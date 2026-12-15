@@ -322,10 +322,10 @@ dialog::backdrop{background:rgba(6,8,12,.75)}
 .sx .dot{background:var(--t3)!important}
 .bd span:before{background:var(--d,#64748B)}
 @media(max-width:600px){#nav{gap:8px;padding:0 12px}#nav .sch{min-width:0;flex:1 1 0}#nav .nl{margin-left:0}#nav .nl button{padding:7px 8px}main{padding:16px 12px 96px}}
-#rmd{width:min(440px,94vw);padding:16px}#rmd h3{margin:0 0 6px;font-size:15px}#rmd p{margin:0 0 12px;color:var(--t2);font-size:13px}
-.rml{max-height:50vh;overflow:auto;border:1px solid var(--line);border-radius:6px;background:var(--well);margin-bottom:12px}
+#rmd{width:min(560px,94vw);padding:16px}#rmd h3{margin:0 0 6px;font-size:15px}#rmd p{margin:0 0 12px;color:var(--t2);font-size:13px}
+.rms{width:100%;margin-bottom:8px}.rmt{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:8px}.rmt button{padding:4px 10px;font-size:12px}.rmc{margin-left:auto;font-size:12px;color:var(--t3)}.rt2{display:flex;flex-direction:column;gap:1px}.rt2 small{color:var(--t3);font-size:11.5px}.rml i.nr{font-style:normal;color:var(--t3);font-size:11.5px;white-space:nowrap}.rml em{font-style:normal;color:var(--am);font-size:12px;font-weight:600;white-space:nowrap}.rml b.w{color:var(--rd);font-size:11.5px;font-weight:500;white-space:nowrap}.rml{max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:6px;background:var(--well);margin-bottom:12px}
 .rml label{display:flex;align-items:center;gap:10px;margin:0;padding:8px 10px;border-bottom:1px solid var(--line);color:var(--t1);font-size:13px}.rml label:last-child{border:0}
-.rml label>*{width:auto;margin:0}.rml label>span{flex:1}.rml label>small{flex:none}.rml input{width:auto;margin:0}.rml span{flex:1;min-width:0;overflow-wrap:anywhere}.rml small{color:var(--rd);font-size:11.5px}
+.rml label>*{width:auto;margin:0}.rml label>span{flex:1}.rml label>small{flex:none}.rml input{width:auto;margin:0}.rml span{flex:1;min-width:0;overflow-wrap:anywhere}
 .rma{display:flex;justify-content:flex-end;gap:24px}.rma .dng{background:var(--rd);border-color:var(--rd);color:#fff;font-weight:600}
 #tabs .rt{margin-left:6px;border-left:1px solid var(--line);border-radius:0 4px 4px 0;padding-left:14px}#tabs .rt[aria-pressed=true]{color:var(--am)}
 </style></head><body><nav id="nav" aria-label="Main"><a class="wm" href="#">Shelf</a><label class="sch"><span aria-hidden="true">⌕</span><input id="q" type="search" placeholder="Search titles" aria-label="Search" autocomplete="off"><kbd>/</kbd></label><div class="nl"><button data-nav="lib" class="on">Library</button><button data-nav="an">Analytics</button><button disabled title="Not built yet">Trends</button><button disabled title="Not built yet">Profile</button></div></nav><main><div id="lib"><div id="stats"></div><div id="warn" role="alert"></div>
@@ -336,7 +336,7 @@ dialog::backdrop{background:rgba(6,8,12,.75)}
 <div id="more" hidden><label>Status<select id="fs"></select></label><label>Genre<select id="fg"></select></label><label>Score<select id="min"><option value="">Any</option><option value="9">9 and up</option><option value="8">8 and up</option><option value="7">7 and up</option><option value="6">6 and up</option><option value="none">Not rated</option></select></label><label><input type="checkbox" id="nc">Missing cover</label></div>
 <div class="bar"><div class="seg" id="sorts" role="group" aria-label="Sort"></div><div class="seg" id="views" role="group" aria-label="View" style="margin-left:auto"><button data-v="grid" aria-label="Grid view">▦</button><button data-v="rows" aria-label="List view">☰</button></div></div>
 <div id="note" role="status"></div><div id="list"></div>
-<div class="seg" id="io" role="group" aria-label="Import and export"><button id="im">Import from Comix or backup</button><button id="ij">Import JSON</button><input id="jf" type="file" hidden><button id="xj">Export JSON</button><button id="xc">Export CSV</button><button id="dm">Add demo title</button><button id="dx">Remove demos</button><input id="file" type="file" accept=".xlsx,.json,.csv" hidden></div>
+<div class="seg" id="io" role="group" aria-label="Import and export"><button id="im">Import from Comix or backup</button><button id="gb" hidden></button><button id="ij">Import JSON</button><input id="jf" type="file" hidden><button id="xj">Export JSON</button><button id="xc">Export CSV</button><button id="dm">Add demo title</button><button id="dx">Remove demos</button><input id="file" type="file" accept=".xlsx,.json,.csv" hidden></div>
 </div><section id="page" hidden></section></main><div id="selbar" hidden></div>
 <dialog id="lb" aria-label="Cover gallery"></dialog>
 <dialog id="view" aria-label="Title details"></dialog>
@@ -353,7 +353,7 @@ navigator.storage?.persist?.();if('serviceWorker'in navigator)navigator.serviceW
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" crossorigin="anonymous"></script>
 <script>
-const SEED=[],KEY='manhwaShelf.v1',FIELDS=['zoom','fit','pos','gallery','added','updated','readAt','cover','title','genre','status','rel','read','total','latest','al','characters','art','story','world','notes','reviews','reviewDraft','doneAt','comix'],
+const SEED=[],KEY='manhwaShelf.v1',FIELDS=['zoom','fit','pos','gallery','added','updated','readAt','cover','title','genre','status','rel','read','total','latest','al','characters','art','story','world','notes','reviews','reviewDraft','doneAt'],
 ST=['Marinating','Reading','Completed','On Hold','Dropped','Plan to Read'],CATS=['characters','art','story','world'],RELS=['Ongoing','Hiatus','Completed','Cancelled'],RC={Ongoing:'#22C55E',Hiatus:'#64748B',Completed:'#94A3B8',Cancelled:'#EF4444'},TABS=['Marinating','Reading','Completed','On Hold','Plan to Read','Dropped'],L=s=>s==='On Hold'?'On-Hold':s,GS=m=>String(m.genre||'').split(',').map(t=>t.trim()).filter(Boolean),$=s=>document.querySelector(s);
 let covers={},covRef=null,pic=null,list=SEED,canSave=true,editing=null;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -549,16 +549,28 @@ if(!rows.length||!('title'in rows[0])||!('chapter'in rows[0]))throw 0;const key=
 return rows.map(r=>({title:String(r.title).replace(/â€¦/g,'…'),read:r.chapter,status:ST.find(a=>key(a)===key(r.folder))||'',al:(String(r.url_al||'').match(/manga\/(\d+)/)||[])[1]||''}))}
 function merge(inc){const out=list.map(m=>({...m}));let up=0,add=0;const kept=[],seen=new Set();for(const n of inc){const k=norm(n.title);if(!k)continue;
 const m=out.find(o=>norm(o.title)===k)||out.find(o=>/(\.\.\.|…)$/.test(o.title)&&k.startsWith(norm(o.title)));
-if(!m){const t=Date.now();{const c=clean({...n,comix:true,added:t,updated:t});out.push(c);seen.add(c)}add++;continue}m.comix=true;seen.add(m);const was=JSON.stringify(m);if(/(\.\.\.|…)$/.test(m.title))m.title=n.title;
-if(n.status)m.status=n.status;if(n.al)m.al=n.al;if(+n.read>(+m.read||0)){m.read=+n.read;m.readAt=Date.now()}else if(+n.read>0&&+n.read<+m.read)kept.push(`${m.title} (${m.read}, Comix ${n.read})`);if(JSON.stringify(m)!==was){m.updated=Date.now();up++}}return{out,up,add,kept,gone:out.filter(m=>m.comix&&!seen.has(m))}}
-function askRemove(r){const d=$('#rmd'),g=r.gone,n=g.length;d.returnValue='';
-d.innerHTML=`<form method="dialog"><h3>${n} title${n>1?'s':''} no longer in Comix</h3><p>These came from an earlier Comix import and aren’t in this export. Untick any you want to keep.</p><div class="rml">${g.map((m,i)=>`<label><input type="checkbox" data-i="${i}" checked><span>${esc(m.title)}</span>${m.reviews.length?`<small>${m.reviews.length} review${m.reviews.length>1?'s':''} will be deleted</small>`:''}</label>`).join('')}</div><div class="rma"><button value="keep">Keep all</button><button value="rm" class="dng">Remove selected</button></div></form>`;
-d.onclose=()=>{if(d.returnValue!=='rm'||!imp)return;const drop=new Set([...d.querySelectorAll('input:checked')].map(x=>g[+x.dataset.i]));if(!drop.size)return;imp.items=r.out.filter(m=>!drop.has(m));imp.label+=`, ${drop.size} removed`;$('#im').textContent=imp.label};d.showModal()}
-let imp=null;const IM='Import from Comix or backup';
-$('#im').onclick=()=>{if(!imp)return $('#file').click();if(!ready)return;list=imp.items;imp.pics.forEach(([k,d])=>putCover(k,d));imp=null;$('#im').textContent=IM;$('#note').textContent='';save()};
-$('#file').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{const x=/\.xlsx$/i.test(file.name),s=x?await file.arrayBuffer():await file.text();if(!ready)throw 0;
+if(!m){const t=Date.now();{const c=clean({...n,added:t,updated:t});out.push(c);seen.add(c)}add++;continue}seen.add(m);const was=JSON.stringify(m);if(/(\.\.\.|…)$/.test(m.title))m.title=n.title;
+if(n.status)m.status=n.status;if(n.al)m.al=n.al;if(+n.read>(+m.read||0)){m.read=+n.read;m.readAt=Date.now()}else if(+n.read>0&&+n.read<+m.read)kept.push(`${m.title} (${m.read}, Comix ${n.read})`);if(JSON.stringify(m)!==was){m.updated=Date.now();up++}}return{out,up,add,kept,gone:out.filter(m=>!seen.has(m)&&!m.title.startsWith('Demo · ')).sort((a,b)=>a.title.localeCompare(b.title))}}
+function askRemove(r){const d=$('#rmd'),g=r.gone,n=g.length,sel=new Set(imp&&imp.drop||[]);let qs='';
+const rated=m=>avg(m)!==null||m.reviews.length>0,pl=(k,w)=>k+' '+w+(k>1?'s':'');
+const paint=()=>{const v=g.map((m,i)=>[m,i]).filter(([m])=>m.title.toLowerCase().includes(qs));
+d.querySelector('.rml').innerHTML=v.map(([m,i])=>{const a=avg(m);return`<label><input type="checkbox" data-i="${i}" ${sel.has(i)?'checked':''}><span class="rt2">${esc(m.title)}<small>${m.status} · Ch. ${m.read===''?'–':m.read}</small></span>${a!==null?`<em>★ ${a.toFixed(1)}</em>`:'<i class="nr">Not rated</i>'}${m.reviews.length?`<b class="w">${pl(m.reviews.length,'review')}</b>`:''}</label>`}).join('')||'<p class="empty" style="padding:10px">No matches.</p>';
+d.querySelector('.rmgo').textContent=sel.size?'Remove '+pl(sel.size,'title'):'Keep all';d.querySelector('.rmc').textContent=sel.size+' of '+n+' selected'};
+d.innerHTML=`<h3>${pl(n,'title')} not in this Comix export</h3><p>Tick the ones to remove. Nothing is deleted until you tap Apply on the import button. Titles with a score or reviews show them so you can spot ones worth keeping.</p><input type="search" class="rms" placeholder="Filter these titles" aria-label="Filter these titles"><div class="rmt"><button type="button" data-a="all">Select all</button><button type="button" data-a="unr">Select unrated</button><button type="button" data-a="none">Clear</button><span class="rmc"></span></div><div class="rml"></div><div class="rma"><button type="button" data-a="close">Close</button><button type="button" class="dng rmgo" data-a="go"></button></div>`;
+const vis=()=>g.map((m,i)=>[m,i]).filter(([m])=>m.title.toLowerCase().includes(qs));
+d.oninput=e=>{if(e.target.classList.contains('rms')){qs=e.target.value.trim().toLowerCase();paint()}};
+d.onchange=e=>{const i=e.target.dataset.i;if(i==null)return;e.target.checked?sel.add(+i):sel.delete(+i);paint()};
+d.onclick=e=>{const a=e.target.closest('[data-a]');if(!a)return;const k=a.dataset.a;
+if(k==='all')vis().forEach(([,i])=>sel.add(i));else if(k==='unr')vis().forEach(([m,i])=>{if(avg(m)===null)sel.add(i)});else if(k==='none')sel.clear();
+else if(k==='close')return d.close();
+else if(k==='go'&&imp){const drop=new Set([...sel].map(i=>g[i]));imp.drop=[...sel];imp.items=drop.size?r.out.filter(m=>!drop.has(m)):r.out;imp.label=imp.base+(drop.size?`, ${drop.size} removed`:'');$('#im').textContent=imp.label;return d.close()}
+paint()};
+paint();d.showModal()}
+let imp=null;$('#gb').onclick=()=>{if(imp&&imp.r)askRemove(imp.r)};const IM='Import from Comix or backup';
+$('#im').onclick=()=>{if(!imp)return $('#file').click();if(!ready)return;list=imp.items;imp.pics.forEach(([k,d])=>putCover(k,d));imp=null;$('#gb').hidden=true;$('#im').textContent=IM;$('#note').textContent='';save()};
+$('#file').onchange=async e=>{const file=e.target.files[0];if(!file)return;$('#gb').hidden=true;try{const x=/\.xlsx$/i.test(file.name),s=x?await file.arrayBuffer():await file.text();if(!ready)throw 0;
 if(x){const r=merge(parseComix(s)),low=r.kept.length?' Kept your higher chapter for: '+r.kept.join('; ')+'.':'';if(!r.up&&!r.add&&!r.gone.length){$('#note').textContent='Already up to date.'+low;return}
-imp={items:r.out,pics:[]};imp.label=`Apply: ${r.up} updated, ${r.add} new`;$('#im').textContent=imp.label;$('#note').textContent='Scores, notes and covers are kept. Tap Apply to save.'+low;if(r.gone.length)askRemove(r)}
+imp={items:r.out,pics:[]};imp.label=`Apply: ${r.up} updated, ${r.add} new`;imp.base=imp.label;imp.r=r;$('#im').textContent=imp.label;$('#gb').hidden=!r.gone.length;$('#gb').textContent=`Review ${r.gone.length} not in Comix`;$('#note').textContent='Scores, notes and covers are kept. Tap Apply to save.'+low;if(r.gone.length)askRemove(r)}
 else{const raw=/\.csv$/i.test(file.name)?parseCSV(s):JSON.parse(s),pics=[];const n=raw.map(o=>{const m=clean(o);if(!/^[\w-]*$/.test(m.cover))m.cover='';if(m.cover&&/^data:image\//.test(o.coverData))pics.push([m.cover,o.coverData]);for(const[k,d]of [...(Array.isArray(o.galleryData)?o.galleryData:[]),...(Array.isArray(o.reviewImageData)?o.reviewImageData:[])])if(/^[\w-]+$/.test(k)&&/^data:image\//.test(d))pics.push([k,d]);return m}).filter(m=>m.title);
 if(!n.length)throw 0;imp={items:n,pics};$('#im').textContent=`Replace list with ${n.length} titles`}}
 catch(x){warn('That file couldn’t be read. Use a Comix Excel export or a backup from this app.')}e.target.value=''};
