@@ -322,6 +322,12 @@ dialog::backdrop{background:rgba(6,8,12,.75)}
 .sx .dot{background:var(--t3)!important}
 .bd span:before{background:var(--d,#64748B)}
 @media(max-width:600px){#nav{gap:8px;padding:0 12px}#nav .sch{min-width:0;flex:1 1 0}#nav .nl{margin-left:0}#nav .nl button{padding:7px 8px}main{padding:16px 12px 96px}}
+#rmd{width:min(440px,94vw);padding:16px}#rmd h3{margin:0 0 6px;font-size:15px}#rmd p{margin:0 0 12px;color:var(--t2);font-size:13px}
+.rml{max-height:50vh;overflow:auto;border:1px solid var(--line);border-radius:6px;background:var(--well);margin-bottom:12px}
+.rml label{display:flex;align-items:center;gap:10px;margin:0;padding:8px 10px;border-bottom:1px solid var(--line);color:var(--t1);font-size:13px}.rml label:last-child{border:0}
+.rml label>*{width:auto;margin:0}.rml label>span{flex:1}.rml label>small{flex:none}.rml input{width:auto;margin:0}.rml span{flex:1;min-width:0;overflow-wrap:anywhere}.rml small{color:var(--rd);font-size:11.5px}
+.rma{display:flex;justify-content:flex-end;gap:24px}.rma .dng{background:var(--rd);border-color:var(--rd);color:#fff;font-weight:600}
+#tabs .rt{margin-left:6px;border-left:1px solid var(--line);border-radius:0 4px 4px 0;padding-left:14px}#tabs .rt[aria-pressed=true]{color:var(--am)}
 </style></head><body><nav id="nav" aria-label="Main"><a class="wm" href="#">Shelf</a><label class="sch"><span aria-hidden="true">⌕</span><input id="q" type="search" placeholder="Search titles" aria-label="Search" autocomplete="off"><kbd>/</kbd></label><div class="nl"><button data-nav="lib" class="on">Library</button><button data-nav="an">Analytics</button><button disabled title="Not built yet">Trends</button><button disabled title="Not built yet">Profile</button></div></nav><main><div id="lib"><div id="stats"></div><div id="warn" role="alert"></div>
 <div class="head"><div><h2>Your library</h2><small id="shown"></small></div><div><button class="main" id="ins_b">Insights</button><button class="main" id="all_b" hidden>Select all</button><button class="main" id="sel_b">Select</button><button class="main" id="sync_b">Sync status</button><button class="main" id="add">Add title</button></div></div>
 <div class="seg" id="tabs" role="group" aria-label="Folders"></div>
@@ -334,6 +340,7 @@ dialog::backdrop{background:rgba(6,8,12,.75)}
 </div><section id="page" hidden></section></main><div id="selbar" hidden></div>
 <dialog id="lb" aria-label="Cover gallery"></dialog>
 <dialog id="view" aria-label="Title details"></dialog>
+<dialog id="rmd" aria-label="Remove missing titles"></dialog>
 <dialog id="dlg"><form method="dialog" id="f"></form></dialog>
 <script>
 const showErr=m=>{try{const w=document.querySelector('#warn');if(w)w.textContent='Something went wrong ('+(m==='Script error.'?'a script from another site failed':m)+'). If it keeps happening, export a backup and reload.'}catch(_){}};addEventListener('error',e=>showErr(e.message||'unknown'));addEventListener('unhandledrejection',e=>showErr(String((e.reason&&e.reason.message)||e.reason||'unknown')));
@@ -346,7 +353,7 @@ navigator.storage?.persist?.();if('serviceWorker'in navigator)navigator.serviceW
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" crossorigin="anonymous"></script>
 <script>
-const SEED=[],KEY='manhwaShelf.v1',FIELDS=['zoom','fit','pos','gallery','added','updated','readAt','cover','title','genre','status','rel','read','total','latest','al','characters','art','story','world','notes','reviews','reviewDraft','doneAt'],
+const SEED=[],KEY='manhwaShelf.v1',FIELDS=['zoom','fit','pos','gallery','added','updated','readAt','cover','title','genre','status','rel','read','total','latest','al','characters','art','story','world','notes','reviews','reviewDraft','doneAt','comix'],
 ST=['Marinating','Reading','Completed','On Hold','Dropped','Plan to Read'],CATS=['characters','art','story','world'],RELS=['Ongoing','Hiatus','Completed','Cancelled'],RC={Ongoing:'#22C55E',Hiatus:'#64748B',Completed:'#94A3B8',Cancelled:'#EF4444'},TABS=['Marinating','Reading','Completed','On Hold','Plan to Read','Dropped'],L=s=>s==='On Hold'?'On-Hold':s,GS=m=>String(m.genre||'').split(',').map(t=>t.trim()).filter(Boolean),$=s=>document.querySelector(s);
 let covers={},covRef=null,pic=null,list=SEED,canSave=true,editing=null;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -435,7 +442,7 @@ do{const k=Math.min(1,max/Math.max(im.width,im.height));c.width=Math.round(im.wi
 const src=m=>{const d=covers[m.cover];return /^data:image\//.test(d)?esc(d):''};
 const avg=m=>{const a=CATS.map(k=>m[k]).filter(v=>v!==''&&v!=null).map(Number).filter(Number.isFinite);return a.length?a.reduce((x,y)=>x+y,0)/a.length:null};
 function tone(){return''}
-let tab='',so='score',view='grid',insOn=false,selOn=false,onlySel=false,askDel=false,sel=new Set();try{view=localStorage.getItem(KEY+'.v')||view}catch(e){}
+let tab='',rated=false,so='score',view='grid',insOn=false,selOn=false,onlySel=false,askDel=false,sel=new Set();try{view=localStorage.getItem(KEY+'.v')||view}catch(e){}
 const SORTS={score:'Top rated',added:'Recently added',read:'Most read',left:'Nearly caught up',title:'A to Z'},HUE={Marinating:'#CBD5E1',Reading:'#22C55E',Completed:'#94A3B8','On Hold':'#64748B',Dropped:'#EF4444','Plan to Read':'#475569'};
 const ago=t=>{if(!+t)return'';const h=(Date.now()-t)/36e5;return h<1?'just now':h<24?Math.floor(h)+'h ago':Math.floor(h/24)+'d ago'};
 const btn=(a,k,on,t)=>`<button data-${a}="${k}" aria-pressed="${on}">${t}</button>`;
@@ -443,12 +450,12 @@ function draw(){const q=$('#q').value.toLowerCase(),min=$('#min').value,nc=$('#n
 const genres=[...new Set(list.flatMap(GS))].sort(),g=genres.includes($('#fg').value)?$('#fg').value:'';
 $('#fg').innerHTML='<option value="">Any</option>'+genres.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');$('#fg').value=g;
 $('#fs').innerHTML='<option value="">Any</option>'+TABS.map(x=>`<option value="${x}">${L(x)}</option>`).join('');$('#fs').value=tab;
-let v=list.map((m,i)=>({m,i,a:avg(m)})).filter(x=>(!tab||x.m.status===tab)&&x.m.title.toLowerCase().includes(q)&&(!g||GS(x.m).includes(g))&&(!(selOn&&onlySel)||sel.has(x.i))&&(!nc||!src(x.m))&&(!min||(min==='none'?x.a===null:x.a!==null&&x.a>=+min)));
+let v=list.map((m,i)=>({m,i,a:avg(m)})).filter(x=>(!tab||x.m.status===tab)&&(!rated||x.a!==null)&&x.m.title.toLowerCase().includes(q)&&(!g||GS(x.m).includes(g))&&(!(selOn&&onlySel)||sel.has(x.i))&&(!nc||!src(x.m))&&(!min||(min==='none'?x.a===null:x.a!==null&&x.a>=+min)));
 const od=so,rem=m=>{const t=+m.latest>0?+m.latest:+m.total;return m.status==='Completed'||!(t>0)?1e9:Math.max(0,t-(+m.read||0))};v.sort((x,y)=>od==='title'?x.m.title.localeCompare(y.m.title):od==='score'?(y.a??-1)-(x.a??-1):od==='left'?rem(x.m)-rem(y.m):od==='read'?(+y.m.read||0)-(+x.m.read||0):(+y.m[od]||0)-(+x.m[od]||0)||(od==='added'?y.i-x.i:0));
 const all=list.map(avg).filter(a=>a!==null),count=s=>list.filter(m=>m.status===s).length;
 const num=(n,l)=>`<div><b>${n}</b><span>${l}</span></div>`;
 $('#stats').innerHTML=`<div class="nums">${num(list.length,'Titles')}${num(Math.round(list.reduce((t,m)=>t+(+m.read||0),0)).toLocaleString(),'Chapters read')}${num(all.length?(all.reduce((a,b)=>a+b,0)/all.length).toFixed(2):'–','Average score')}${num(all.length+' / '+list.length,'Rated')}</div>`;
-$('#tabs').innerHTML=btn('t','',!tab,'All')+TABS.map(s=>btn('t',s,tab===s,L(s))).join('');
+$('#tabs').innerHTML=btn('t','',!tab,'All')+TABS.map(s=>btn('t',s,tab===s,L(s))).join('')+`<button data-r="1" class="rt" aria-pressed="${rated}">★ Rated</button>`;
 $('#shown').textContent=v.length===list.length?list.length+' titles':v.length+' of '+list.length+' titles';
 $('#sorts').innerHTML=Object.keys(SORTS).map(k=>btn('s',k,so===k,(so===k?'↓ ':'')+SORTS[k])).join('');
 [...$('#views').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view));
@@ -526,7 +533,7 @@ try{for(let i=0;i<ids.length;i+=50){const r=await fetch('https://graphql.anilist
 let ch=0;list.forEach(m=>{const x=found[m.al];if(!x)return;const rel=M[x.status]||m.rel,lt=x.status==='FINISHED'&&x.chapters>0?x.chapters:m.latest;if(rel!==m.rel||lt!==m.latest){m.rel=rel;m.latest=lt;ch++}});
 const un=list.length-ids.length,tail=un?` ${un} title${un>1?'s have':' has'} no AniList link.`:'';n.textContent=(ch?`Updated ${ch} of ${ids.length} linked titles from AniList.`:'Everything linked was already up to date.')+tail;if(ch)save()};
 $('#ins_b').onclick=()=>{insOn=!insOn;draw()};$('#add').onclick=()=>open_(null);$('#fs').onchange=e=>{tab=e.target.value;draw()};['q','min','nc','fg'].forEach(id=>$('#'+id).oninput=draw);
-$('#tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(b){tab=b.dataset.t;draw()}};
+$('#tabs').onclick=e=>{if(e.target.closest('[data-r]')){rated=!rated;draw();return}const b=e.target.closest('[data-t]');if(b){tab=b.dataset.t;draw()}};
 $('#sorts').onclick=e=>{const b=e.target.closest('[data-s]');if(b){so=b.dataset.s;draw()}};
 $('#views').onclick=e=>{const b=e.target.closest('[data-v]');if(b){view=b.dataset.v;try{localStorage.setItem(KEY+'.v',view)}catch(x){}draw()}};
 $('#fb').onclick=()=>{const h=$('#more').hidden=!$('#more').hidden;$('#fb').setAttribute('aria-expanded',!h)};
@@ -540,15 +547,18 @@ const norm=t=>String(t).toLowerCase().replace(/(\.\.\.|…)$/,'').replace(/[^\p{
 function parseComix(buf){const wb=XLSX.read(buf,{type:'array'});const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''});
 if(!rows.length||!('title'in rows[0])||!('chapter'in rows[0]))throw 0;const key=t=>String(t).toLowerCase().replace(/[^a-z]/g,'');
 return rows.map(r=>({title:String(r.title).replace(/â€¦/g,'…'),read:r.chapter,status:ST.find(a=>key(a)===key(r.folder))||'',al:(String(r.url_al||'').match(/manga\/(\d+)/)||[])[1]||''}))}
-function merge(inc){const out=list.map(m=>({...m}));let up=0,add=0;const kept=[];for(const n of inc){const k=norm(n.title);if(!k)continue;
+function merge(inc){const out=list.map(m=>({...m}));let up=0,add=0;const kept=[],seen=new Set();for(const n of inc){const k=norm(n.title);if(!k)continue;
 const m=out.find(o=>norm(o.title)===k)||out.find(o=>/(\.\.\.|…)$/.test(o.title)&&k.startsWith(norm(o.title)));
-if(!m){const t=Date.now();out.push(clean({...n,added:t,updated:t}));add++;continue}const was=JSON.stringify(m);if(/(\.\.\.|…)$/.test(m.title))m.title=n.title;
-if(n.status)m.status=n.status;if(n.al)m.al=n.al;if(+n.read>(+m.read||0)){m.read=+n.read;m.readAt=Date.now()}else if(+n.read>0&&+n.read<+m.read)kept.push(`${m.title} (${m.read}, Comix ${n.read})`);if(JSON.stringify(m)!==was){m.updated=Date.now();up++}}return{out,up,add,kept}}
+if(!m){const t=Date.now();{const c=clean({...n,comix:true,added:t,updated:t});out.push(c);seen.add(c)}add++;continue}m.comix=true;seen.add(m);const was=JSON.stringify(m);if(/(\.\.\.|…)$/.test(m.title))m.title=n.title;
+if(n.status)m.status=n.status;if(n.al)m.al=n.al;if(+n.read>(+m.read||0)){m.read=+n.read;m.readAt=Date.now()}else if(+n.read>0&&+n.read<+m.read)kept.push(`${m.title} (${m.read}, Comix ${n.read})`);if(JSON.stringify(m)!==was){m.updated=Date.now();up++}}return{out,up,add,kept,gone:out.filter(m=>m.comix&&!seen.has(m))}}
+function askRemove(r){const d=$('#rmd'),g=r.gone,n=g.length;d.returnValue='';
+d.innerHTML=`<form method="dialog"><h3>${n} title${n>1?'s':''} no longer in Comix</h3><p>These came from an earlier Comix import and aren’t in this export. Untick any you want to keep.</p><div class="rml">${g.map((m,i)=>`<label><input type="checkbox" data-i="${i}" checked><span>${esc(m.title)}</span>${m.reviews.length?`<small>${m.reviews.length} review${m.reviews.length>1?'s':''} will be deleted</small>`:''}</label>`).join('')}</div><div class="rma"><button value="keep">Keep all</button><button value="rm" class="dng">Remove selected</button></div></form>`;
+d.onclose=()=>{if(d.returnValue!=='rm'||!imp)return;const drop=new Set([...d.querySelectorAll('input:checked')].map(x=>g[+x.dataset.i]));if(!drop.size)return;imp.items=r.out.filter(m=>!drop.has(m));imp.label+=`, ${drop.size} removed`;$('#im').textContent=imp.label};d.showModal()}
 let imp=null;const IM='Import from Comix or backup';
 $('#im').onclick=()=>{if(!imp)return $('#file').click();if(!ready)return;list=imp.items;imp.pics.forEach(([k,d])=>putCover(k,d));imp=null;$('#im').textContent=IM;$('#note').textContent='';save()};
 $('#file').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{const x=/\.xlsx$/i.test(file.name),s=x?await file.arrayBuffer():await file.text();if(!ready)throw 0;
-if(x){const r=merge(parseComix(s)),low=r.kept.length?' Kept your higher chapter for: '+r.kept.join('; ')+'.':'';if(!r.up&&!r.add){$('#note').textContent='Already up to date.'+low;return}
-imp={items:r.out,pics:[]};$('#im').textContent=`Apply: ${r.up} updated, ${r.add} new`;$('#note').textContent='Scores, notes and covers are kept. Tap Apply to save.'+low}
+if(x){const r=merge(parseComix(s)),low=r.kept.length?' Kept your higher chapter for: '+r.kept.join('; ')+'.':'';if(!r.up&&!r.add&&!r.gone.length){$('#note').textContent='Already up to date.'+low;return}
+imp={items:r.out,pics:[]};imp.label=`Apply: ${r.up} updated, ${r.add} new`;$('#im').textContent=imp.label;$('#note').textContent='Scores, notes and covers are kept. Tap Apply to save.'+low;if(r.gone.length)askRemove(r)}
 else{const raw=/\.csv$/i.test(file.name)?parseCSV(s):JSON.parse(s),pics=[];const n=raw.map(o=>{const m=clean(o);if(!/^[\w-]*$/.test(m.cover))m.cover='';if(m.cover&&/^data:image\//.test(o.coverData))pics.push([m.cover,o.coverData]);for(const[k,d]of [...(Array.isArray(o.galleryData)?o.galleryData:[]),...(Array.isArray(o.reviewImageData)?o.reviewImageData:[])])if(/^[\w-]+$/.test(k)&&/^data:image\//.test(d))pics.push([k,d]);return m}).filter(m=>m.title);
 if(!n.length)throw 0;imp={items:n,pics};$('#im').textContent=`Replace list with ${n.length} titles`}}
 catch(x){warn('That file couldn’t be read. Use a Comix Excel export or a backup from this app.')}e.target.value=''};
