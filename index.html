@@ -90,6 +90,32 @@ article{cursor:pointer}.cv{aspect-ratio:257/362;border-radius:6px;background:#2b
 .ad{display:flex;gap:8px;align-items:flex-end}.ad label{flex:1;margin:0}.tg .ad{align-items:stretch}.tg .ad input{flex:1}.main2{background:#5dc269;color:#0b0d10;font-weight:700;border-color:#5dc269}
 .rh{display:flex;justify-content:space-between;align-items:center}.rm{display:flex;gap:10px;align-items:baseline;font-weight:600;margin-bottom:8px}.rb{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}.ra{display:flex;gap:6px}.ra button{padding:3px 10px;font-size:12px;border:0;background:none;color:#8d979b}
 .pr{display:flex;justify-content:space-between;font-size:13px;padding:3px 0}.pg svg{width:100%;height:auto}
+
+/* Review composer */
+.reviewbox{background:#1b2430;border:1px solid #344253;border-radius:12px;padding:16px;margin:12px 0 18px}
+.review-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.review-head h3{margin:0!important;font-size:17px!important}
+.review-scores{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}
+.review-scores label,.review-meta label{display:block;color:#aeb8c5;font-size:13px;margin:0}
+.review-scores select,.review-meta input,.review-meta select,.reviewbox textarea,.tag-select{width:100%;margin-top:4px;background:#101722;border:1px solid #39485b;border-radius:8px;padding:10px;color:#eef2f6}
+.overall{display:inline-flex;align-items:center;gap:7px;background:#443c20;border:1px solid #85702b;color:#f4d66b;border-radius:9px;padding:7px 11px;font-weight:700;margin:0 0 12px}
+.overall strong{font-size:17px}
+.review-meta{display:grid;grid-template-columns:130px minmax(180px,1fr) 130px;gap:10px;align-items:end;margin-bottom:12px}
+.reviewbox textarea{min-height:112px;resize:vertical;line-height:1.55}
+.tag-section{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
+.tag-section h4{margin:0 0 7px;font-size:13px;color:#aeb8c5}
+.tag-row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:7px}
+.tag-row .chip{margin:0}
+.tag-select{margin:0}
+.review-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.review-actions .push{margin-left:auto}
+.attachments{display:flex;flex-wrap:wrap;gap:8px;margin-top:9px}
+.attachments img{width:76px;height:76px;object-fit:cover;border-radius:8px;border:1px solid #465367}
+.attachments button{padding:3px 7px;font-size:12px}
+.review-photos{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0}
+.review-photos img{width:84px;height:84px;object-fit:cover;border-radius:8px}
+.draft-note{font-size:12px;color:#9eabb9;margin-top:6px}
+@media(max-width:600px){.review-meta{grid-template-columns:1fr 1fr}.review-meta label:nth-child(2){grid-column:1/-1}.review-scores{grid-template-columns:repeat(2,minmax(0,1fr))}.tag-section{grid-template-columns:1fr}.review-meta{grid-template-columns:1fr}.review-actions .push{margin-left:0}}
 </style></head><body><main><div id="lib">
 <header id="hero"></header><div id="stats"></div><div id="warn" role="alert"></div>
 <div class="head"><div><h2>Your library</h2><small id="shown"></small></div><div><button class="main" id="ins_b">Insights</button><button class="main" id="all_b" hidden>Select all</button><button class="main" id="sel_b">Select</button><button class="main" id="sync_b">Sync status</button><button class="main" id="add">Add title</button></div></div>
@@ -115,12 +141,12 @@ navigator.storage?.persist?.();if('serviceWorker'in navigator)navigator.serviceW
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" crossorigin="anonymous"></script>
 <script>
-const SEED=[],KEY='manhwaShelf.v1',FIELDS=['zoom','fit','pos','gallery','added','updated','readAt','cover','title','genre','status','rel','read','total','latest','al','characters','art','story','world','notes','reviews'],
+const SEED=[],KEY='manhwaShelf.v1',FIELDS=['zoom','fit','pos','gallery','added','updated','readAt','cover','title','genre','status','rel','read','total','latest','al','characters','art','story','world','notes','reviews','reviewDraft'],
 ST=['Marinating','Reading','Completed','On Hold','Dropped','Plan to Read'],CATS=['characters','art','story','world'],RELS=['Ongoing','Hiatus','Completed','Cancelled'],RC={Ongoing:'#5dc269',Hiatus:'#e0a63a',Completed:'#8b95a1',Cancelled:'#d9534f'},TABS=['Marinating','Reading','Completed','On Hold','Plan to Read','Dropped'],L=s=>s==='On Hold'?'On-Hold':s,GS=m=>String(m.genre||'').split(',').map(t=>t.trim()).filter(Boolean),$=s=>document.querySelector(s);
 let covers={},covRef=null,pic=null,list=SEED,canSave=true,editing=null;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 function clean(o){const r={};FIELDS.forEach(k=>r[k]=o[k]??'');r.title=String(r.title).trim();if(!ST.includes(r.status))r.status='Reading';
-if(!RELS.includes(r.rel))r.rel='';['read','total','latest',...CATS].forEach(k=>{let n=r[k]===''?NaN:Number(r[k]);r[k]=Number.isFinite(n)&&n>=0?(CATS.includes(k)?Math.min(n,10):n):''});r.reviews=revs(r);if(!r.reviews.length&&(CATS.some(k=>r[k]!=='')||String(r.notes).trim())){const q=split(r.notes);r.reviews=[{id:'old',t:+r.updated||+r.added||0,ch:r.read,...Object.fromEntries(CATS.map(k=>[k,r[k]])),text:q.other.join('\n'),good:q.good,bad:q.bad}]}r.notes='';return r}
+if(!RELS.includes(r.rel))r.rel='';['read','total','latest',...CATS].forEach(k=>{let n=r[k]===''?NaN:Number(r[k]);r[k]=Number.isFinite(n)&&n>=0?(CATS.includes(k)?Math.min(n,10):n):''});r.reviews=revs(r);r.reviewDraft=normalDraft(r.reviewDraft);if(!r.reviews.length&&(CATS.some(k=>r[k]!=='')||String(r.notes).trim())){const q=split(r.notes);r.reviews=[{id:'old',t:+r.updated||+r.added||0,ch:r.read,...Object.fromEntries(CATS.map(k=>[k,r[k]])),text:q.other.join('\n'),good:q.good,bad:q.bad}]}r.notes='';return r}
 let ready=false,ref=null,dl_=null,pending=false,writing=false;
 const warn=t=>$('#warn').textContent=t;
 function local(){try{const s=localStorage.getItem(KEY);if(s)list=JSON.parse(s).map(clean);covers=JSON.parse(localStorage.getItem(KEY+'.c')||'{}');ready=true;warn('Saved on this device only.')}catch(e){canSave=false;ready=true;warn('Saving isn’t working here. Export a backup to keep your changes.')}draw()}
@@ -240,7 +266,7 @@ $('#sorts').onclick=e=>{const b=e.target.closest('[data-s]');if(b){so=b.dataset.
 $('#views').onclick=e=>{const b=e.target.closest('[data-v]');if(b){view=b.dataset.v;try{localStorage.setItem(KEY+'.v',view)}catch(x){}draw()}};
 $('#fb').onclick=()=>{const h=$('#more').hidden=!$('#more').hidden;$('#fb').setAttribute('aria-expanded',!h)};
 async function dl(name,text){if(!dl_)return;try{await dl_.save({filename:name,data:text})}catch(e){warn('The download didn’t go through.')}}
-$('#xj').onclick=()=>dl('manhwa-backup.json',JSON.stringify(list.map(m=>({...m,coverData:covers[m.cover]||'',galleryData:extra(m).map(k=>[k,covers[k]||''])})),null,2),'application/json');
+$('#xj').onclick=()=>dl('manhwa-backup.json',JSON.stringify(list.map(m=>({...m,coverData:covers[m.cover]||'',galleryData:extra(m).map(k=>[k,covers[k]||'']),reviewImageData:[...new Set([...(m.reviews||[]).flatMap(r=>r.attachments||[]),...(m.reviewDraft?.attachments||[])])].map(k=>[k,covers[k]||''])})),null,2),'application/json');
 $('#xc').onclick=()=>dl('manhwa-backup.csv','\ufeff'+[FIELDS,...list.map(m=>FIELDS.map(k=>k==='reviews'?JSON.stringify(m[k]||[]):m[k]))].map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n'),'text/csv');
 function parseCSV(s){const rows=[[]];let c='',q=false;s=s.replace(/^\ufeff/,'');for(let i=0;i<s.length;i++){const x=s[i];
 if(q){if(x==='"'){if(s[i+1]==='"'){c+='"';i++}else q=false}else c+=x}else if(x==='"')q=true;else if(x===','){rows.at(-1).push(c);c=''}else if(x==='\n'){rows.at(-1).push(c);c='';rows.push([])}else if(x!=='\r')c+=x}
@@ -258,19 +284,39 @@ $('#im').onclick=()=>{if(!imp)return $('#file').click();if(!ready)return;list=im
 $('#file').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{const x=/\.xlsx$/i.test(file.name),s=x?await file.arrayBuffer():await file.text();if(!ready)throw 0;
 if(x){const r=merge(parseComix(s)),low=r.kept.length?' Kept your higher chapter for: '+r.kept.join('; ')+'.':'';if(!r.up&&!r.add){$('#note').textContent='Already up to date.'+low;return}
 imp={items:r.out,pics:[]};$('#im').textContent=`Apply: ${r.up} updated, ${r.add} new`;$('#note').textContent='Scores, notes and covers are kept. Tap Apply to save.'+low}
-else{const raw=/\.csv$/i.test(file.name)?parseCSV(s):JSON.parse(s),pics=[];const n=raw.map(o=>{const m=clean(o);if(!/^[\w-]*$/.test(m.cover))m.cover='';if(m.cover&&/^data:image\//.test(o.coverData))pics.push([m.cover,o.coverData]);for(const[k,d]of Array.isArray(o.galleryData)?o.galleryData:[])if(/^[\w-]+$/.test(k)&&/^data:image\//.test(d))pics.push([k,d]);return m}).filter(m=>m.title);
+else{const raw=/\.csv$/i.test(file.name)?parseCSV(s):JSON.parse(s),pics=[];const n=raw.map(o=>{const m=clean(o);if(!/^[\w-]*$/.test(m.cover))m.cover='';if(m.cover&&/^data:image\//.test(o.coverData))pics.push([m.cover,o.coverData]);for(const[k,d]of [...(Array.isArray(o.galleryData)?o.galleryData:[]),...(Array.isArray(o.reviewImageData)?o.reviewImageData:[])])if(/^[\w-]+$/.test(k)&&/^data:image\//.test(d))pics.push([k,d]);return m}).filter(m=>m.title);
 if(!n.length)throw 0;imp={items:n,pics};$('#im').textContent=`Replace list with ${n.length} titles`}}
 catch(x){warn('That file couldn’t be read. Use a Comix Excel export or a backup from this app.')}e.target.value=''};
 $('#ij').onclick=()=>$('#jf').click();$('#jf').onchange=async e=>{if(!e.target.files[0])return;if(!/\.json$/i.test(e.target.files[0].name)){warn('Choose a .json backup file.');e.target.value='';return}warn('');await $('#file').onchange(e);if(imp)$('#note').textContent='Tap “Replace list” to finish importing.';if(imp)$('#im').scrollIntoView({block:'center'})};
+function normalDraft(x){
+ if(!x||typeof x!=='object')return null;
+ const n=v=>v===''||v==null?'':Math.min(10,Math.max(1,+v||1));
+ return {id:String(x.id||''),t:+x.t||0,ch:x.ch??'',mode:String(x.mode||'Reading'),context:String(x.context||''),characters:n(x.characters),art:n(x.art),story:n(x.story),world:n(x.world),text:String(x.text||'').slice(0,5000),good:Array.isArray(x.good)?x.good.slice(0,30):[],bad:Array.isArray(x.bad)?x.bad.slice(0,30):[],attachments:Array.isArray(x.attachments)?x.attachments.filter(k=>/^[\w-]+$/.test(k)).slice(0,12):[]};
+}
 function revs(r){let a=r.reviews;if(typeof a==='string')try{a=JSON.parse(a)}catch(e){a=[]}if(!Array.isArray(a))return[];const n=v=>{v=v===''||v==null?NaN:+v;return Number.isFinite(v)&&v>=0?v:''},tg=x=>(Array.isArray(x)?x:[]).map(t=>String(t).trim().slice(0,60)).filter(Boolean).slice(0,20);
-return a.filter(x=>x&&typeof x==='object').slice(0,300).map((x,i)=>({id:typeof x.id==='string'&&/^[\w-]+$/.test(x.id)?x.id:'r'+i,t:n(x.t)||0,ch:n(x.ch),...Object.fromEntries(CATS.map(k=>[k,n(x[k])===''?'':Math.min(10,n(x[k]))])),text:String(x.text||'').slice(0,5000),good:tg(x.good),bad:tg(x.bad)})).filter(x=>x.text.trim()||x.good.length||x.bad.length||CATS.some(k=>x[k]!==''))}
-const CN={characters:'Characters',art:'Art',story:'Story',world:'Worldbuilding'},f1=v=>v===null||v===''?'–':String(+(+v).toFixed(1)),when=t=>+t?new Date(+t).toLocaleDateString('en-GB'):'';
+return a.filter(x=>x&&typeof x==='object').slice(0,300).map((x,i)=>({id:typeof x.id==='string'&&/^[\w-]+$/.test(x.id)?x.id:'r'+i,t:n(x.t)||0,ch:n(x.ch),context:String(x.context||'Reading'),...Object.fromEntries(CATS.map(k=>[k,n(x[k])===''?'':Math.min(10,n(x[k]))])),text:String(x.text||'').slice(0,5000),good:tg(x.good),bad:tg(x.bad),attachments:(Array.isArray(x.attachments)?x.attachments:[]).filter(k=>/^[\w-]+$/.test(k)).slice(0,12)})).filter(x=>x.text.trim()||x.good.length||x.bad.length||x.attachments.length||CATS.some(k=>x[k]!==''))}
+const CN={characters:'Characters',art:'Art',story:'Story',world:'Worldbuilding'},f1=v=>v===null||v===''?'–':String(+(+v).toFixed(1)).replace(/\.0$/,''),when=t=>+t?new Date(+t).toLocaleDateString('en-GB'):'';
 let draft=null,armR=null,prOn=false;
-const blank=i=>({i,id:'',t:0,ch:'',characters:'',art:'',story:'',world:'',text:'',good:[],bad:[],gi:'',bi:''});
-function reviewsUI(m){const i=cur();if(!draft||draft.i!==i)draft=blank(i);const d=draft,rs=[...m.reviews].sort((a,b)=>b.t-a.t);
-const tin=(k,l)=>`<div class="tg"><div>${d[k].map((t,j)=>`<button type="button" class="chip ${k}" data-rv="rm:${k}:${j}">${esc(t)} ×</button>`).join('')}</div><div class="ad"><input data-d="${k[0]}i" value="${esc(d[k[0]+'i'])}" placeholder="${l}"><button type="button" data-rv="add:${k}">Add</button></div></div>`;
-return`<h3>${d.id?'Edit review':'Write a review'}</h3><div class="cmt"><div class="rt">${CATS.map(k=>`<label>${CN[k]}<input data-d="${k}" type="number" min="0" max="10" step="any" inputmode="decimal" value="${esc(d[k])}" placeholder="–"></label>`).join('')}</div><p style="margin:10px 0 0"><span class="ov">★ <b id="dov">${f1(avg(d))}</b> /10 overall</span></p><textarea data-d="text" rows="4" placeholder="Your thoughts at this point in the story…">${esc(d.text)}</textarea>${tin('good','Add a positive, e.g. Great art')}${tin('bad','Add a negative, e.g. Slow pacing')}<div class="ad" style="margin-top:6px"><label>At chapter<input data-d="ch" type="number" min="0" step="any" inputmode="decimal" value="${esc(d.ch)}" placeholder="${+m.read||0}"></label><button class="main2" data-rv="post">${d.id?'Save changes':'Post review'}</button>${d.id?'<button data-rv="cancel">Cancel</button>':''}</div></div>
-<div class="rh"><h3>Reviews (${rs.length})</h3>${rs.length?`<button data-rv="prog" aria-pressed="${prOn}">${prOn?'Hide progression':'Progression'}</button>`:''}</div>${prOn?progress(m):''}`+rs.map(x=>{const a=avg(x);return`<div class="rv"><div class="rm">Made at ch. ${x.ch===''?'–':x.ch}<small>${when(x.t)}</small></div><div class="rb">${a===null?'':`<span class="ov">★ <b>${f1(a)}</b> /10</span>`}${CATS.filter(k=>x[k]!=='').map(k=>`<span class="tile" ${tone(x[k])}>${CN[k]} ${f1(x[k])}</span>`).join('')}</div>${x.text?`<p>${esc(x.text)}</p>`:''}<div>${x.good.map(t=>`<span class="chip good">${esc(t)}</span>`).join('')}${x.bad.map(t=>`<span class="chip bad">${esc(t)}</span>`).join('')}</div><div class="ra"><button data-rv="ed:${x.id}">Edit</button><button data-rv="del:${x.id}">${armR===x.id?'Tap again to delete':'Delete'}</button></div></div>`}).join('')}
+const defaultTags={good:['Great art','Great pacing','Great worldbuilding','Good character development','Good choreography / fights','Amazing payoff','Good dialogue','Ok pacing'],bad:['Pacing issues','Cliche rivals','Weak character development','Repetitive arcs','Poor dialogue','Confusing plot']};
+function tagBank(k){try{const saved=JSON.parse(localStorage.getItem(KEY+'.tags')||'{}');return [...new Set([...(defaultTags[k]||[]),...(Array.isArray(saved[k])?saved[k]:[])])]}catch(e){return defaultTags[k]||[]}}
+function saveTag(k,t){try{const saved=JSON.parse(localStorage.getItem(KEY+'.tags')||'{}');saved[k]=[...new Set([...(saved[k]||[]),t])];localStorage.setItem(KEY+'.tags',JSON.stringify(saved))}catch(e){}}
+const blank=i=>({i,id:'',t:0,ch:'',mode:'Reading',context:'',characters:'',art:'',story:'',world:'',text:'',good:[],bad:[],attachments:[]});
+function reviewDraft(m){return normalDraft(m.reviewDraft)||blank(cur())}
+function reviewsUI(m){
+ const i=cur();if(!draft||draft.i!==i)draft={...reviewDraft(m),i};const d=draft,rs=[...m.reviews].sort((a,b)=>b.t-a.t);
+ const tagger=k=>`<section><h4>${k==='good'?'Positives':'Negatives'}</h4><div class="tag-row">${d[k].map((t,j)=>`<button type="button" class="chip ${k}" data-rv="rm:${k}:${j}">${esc(t)} ×</button>`).join('')||'<small>No tags selected</small>'}</div><select class="tag-select" data-tag="${k}"><option value="">＋ Add ${k==='good'?'positive':'negative'}</option>${tagBank(k).map(t=>`<option value="${esc(t)}">${esc(t)}</option>`).join('')}<option value="__custom">＋ Create custom tag…</option></select></section>`;
+ const scoreSelect=k=>`<label>${CN[k]}<select data-d="${k}"><option value="">— / 10</option>${Array.from({length:10},(_,j)=>j+1).map(v=>`<option value="${v}" ${String(d[k])===String(v)?'selected':''}>${v} / 10</option>`).join('')}</select></label>`;
+ return`<div class="reviewbox"><div class="review-head"><h3>${d.id?'Edit review':'Write a review'}</h3><small>Rate this point in the story</small></div>
+ <div class="review-scores">${CATS.map(scoreSelect).join('')}</div>
+ <div class="overall">★ <strong id="dov">${f1(avg(d))}</strong> / 10 overall</div>
+ <div class="review-meta"><label>Mode<select data-d="mode"><option ${d.mode==='Reading'?'selected':''}>Reading</option><option ${d.mode==='Finished'?'selected':''}>Finished</option><option ${d.mode==='Re-reading'?'selected':''}>Re-reading</option></select></label><label>Context<input data-d="context" value="${esc(d.context)}" placeholder="e.g. Season 2 Climax / Tournament"></label><label>At chapter<input data-d="ch" type="number" min="0" step="1" inputmode="numeric" value="${esc(d.ch)}" placeholder="${+m.read||0}"></label></div>
+ <textarea data-d="text" rows="4" placeholder="Your thoughts at this point in the story…">${esc(d.text)}</textarea>
+ <div class="tag-section">${tagger('good')}${tagger('bad')}</div>
+ <div><label style="display:inline-block;margin:0">Attachments <input type="file" id="reviewFiles" accept="image/*" multiple style="display:none"></label><button type="button" data-rv="attach">＋ Attach photos</button><small> Add panels, screenshots or other images (up to 12).</small></div>
+ <div class="attachments">${d.attachments.map((k,j)=>`<div><img src="${src({cover:k})}" alt="Review attachment ${j+1}"><button type="button" data-rv="unattach:${j}">Remove</button></div>`).join('')}</div>
+ <div class="review-actions"><button type="button" data-rv="draft">Save draft</button><button type="button" data-rv="discard">Discard draft</button><button type="button" class="main2 push" data-rv="post">${d.id?'Save changes':'Post review'}</button>${d.id?'<button type="button" data-rv="cancel">Cancel edit</button>':''}</div><div class="draft-note">${m.reviewDraft?'A saved draft is available for this title.':'Drafts are saved with this title and can be resumed later.'}</div></div>
+ <div class="rh"><h3>Reviews (${rs.length})</h3>${rs.length?`<button data-rv="prog" aria-pressed="${prOn}">${prOn?'Hide progression':'Progression'}</button>`:''}</div>${prOn?progress(m):''}`+rs.map(x=>{const a=avg(x);return`<div class="rv"><div class="rm">${esc(x.mode||'Reading')}${x.context?' · '+esc(x.context):''} · ch. ${x.ch===''?'–':x.ch}<small>${when(x.t)}</small></div><div class="rb">${a===null?'':`<span class="ov">★ <b>${f1(a)}</b> /10</span>`}${CATS.filter(k=>x[k]!=='').map(k=>`<span class="tile" ${tone(x[k])}>${CN[k]} ${f1(x[k])}</span>`).join('')}</div>${x.text?`<p>${esc(x.text)}</p>`:''}<div>${x.good.map(t=>`<span class="chip good">${esc(t)}</span>`).join('')}${x.bad.map(t=>`<span class="chip bad">${esc(t)}</span>`).join('')}</div>${x.attachments.length?`<div class="review-photos">${x.attachments.map(k=>`<img src="${src({cover:k})}" alt="Review attachment">`).join('')}</div>`:''}<div class="ra"><button data-rv="ed:${x.id}">Edit</button><button data-rv="del:${x.id}">${armR===x.id?'Tap again to delete':'Delete'}</button></div></div>`}).join('')
+}
 function progress(m){const P=m.reviews.filter(x=>avg(x)!==null).sort((a,b)=>a.t-b.t||a.ch-b.ch),n=P.length;
 if(n<2)return`<div class="pg"><b>${n?'Only one rating so far':'No ratings yet'}</b><p>Post another review as you read further to see how your thoughts change.</p></div>`;
 const o=P.map(avg),F=o[0],La=o[n-1],dl=La-F,mx=Math.max(...o),mn=Math.min(...o),pk=o.indexOf(mx),tr=o.indexOf(mn),f=f1,ch=i=>'ch. '+P[i].ch,fls=a=>{let c=0,p=0;a.forEach(v=>{if(Math.abs(v)>=.5){const q=Math.sign(v);if(p&&q!==p)c++;p=q}});return c},fl=fls(o.slice(1).map((v,j)=>v-o[j]));let h,s;
@@ -289,16 +335,33 @@ if(T.length>1){const B=T[T.length-1],E=T.slice(0,-1),L=t=>t.toLowerCase(),has=(a
 ng=sh(B.good.filter(t=>!has(eg,t))),nb=sh(B.bad.filter(t=>!has(eb,t))),rec=sh(B.bad.filter(t=>has(eb,t))),gone=sh(eb.filter((t,j)=>eb.findIndex(u=>L(u)===L(t))===j&&!has(B.bad,t)));
 if(ng)ln.push('New praise: '+ng);if(nb)ln.push('New complaints: '+nb);if(rec)ln.push('Still raising: '+rec);if(gone)ln.push('Complaints no longer raised: '+gone)}
 return`<div class="pg"><b>${h}</b><p>${s} ${ex.join(' ')}</p>${svg}${cs.filter(c=>c.v.length>1).map(c=>`<div class="pr"><span>${CN[c.k]}</span><span>${f(c.v[0])} → ${f(c.v[c.v.length-1])}</span><span>${c.d>=.5?'▲':c.d<=-.5?'▼':'–'}</span></div>`).join('')}${ln.map(x=>`<p class="cap">${esc(x)}</p>`).join('')}</div>`}
-const flush=k=>{const key=k[0]+'i',t=String(draft[key]).trim().slice(0,60);if(t&&draft[k].length<20&&!draft[k].some(x=>x.toLowerCase()===t.toLowerCase()))draft[k].push(t);draft[key]=''},fin=m=>{const L=[...m.reviews].sort((a,b)=>b.t-a.t).find(x=>avg(x)!==null);CATS.forEach(k=>m[k]=L?L[k]:'');m.updated=Date.now();save();draw()};
+const flush=k=>{const key=k[0]+'i',t=String(draft[key]||'').trim().slice(0,60);if(t&&draft[k].length<20&&!draft[k].some(x=>x.toLowerCase()===t.toLowerCase()))draft[k].push(t);draft[key]=''},fin=m=>{const L=[...m.reviews].sort((a,b)=>b.t-a.t).find(x=>avg(x)!==null);CATS.forEach(k=>m[k]=L?L[k]:'');m.updated=Date.now();save();draw()};
+function saveReviewDraft(m){m.reviewDraft=normalDraft(draft);m.updated=Date.now();save();warn('Review draft saved.')}
 $('#page').addEventListener('input',e=>{const k=e.target.dataset.d;if(!k||!draft)return;draft[k]=e.target.value;if(CATS.includes(k))$('#dov').textContent=f1(avg(draft))});
-$('#page').addEventListener('keydown',e=>{const k=e.target.dataset&&e.target.dataset.d;if(e.key==='Enter'&&(k==='gi'||k==='bi')){e.preventDefault();flush(k==='gi'?'good':'bad');page()}});
+$('#page').addEventListener('change',async e=>{
+ const k=e.target.dataset.d;if(k&&draft){draft[k]=e.target.value;if(CATS.includes(k))$('#dov').textContent=f1(avg(draft))}
+ const tg=e.target.dataset.tag;if(tg&&e.target.value){let t=e.target.value;if(t==='__custom'){t=prompt('Create a reusable '+(tg==='good'?'positive':'negative')+' tag:','');if(t&&t.trim()){t=t.trim().slice(0,60);saveTag(tg,t)}}if(t&&t!=='__custom'&&!draft[tg].some(x=>x.toLowerCase()===t.toLowerCase()))draft[tg].push(t);page()}
+});
 $('#page').addEventListener('click',e=>{const b=e.target.closest('[data-rv]');if(!b||!draft)return;const[a,x,y]=b.dataset.rv.split(':'),m=list[cur()];if(!m)return;
-if(a==='add'){flush(x);page()}else if(a==='rm'){draft[x].splice(+y,1);page()}else if(a==='prog'){prOn=!prOn;page()}else if(a==='cancel'){draft=blank(cur());page()}
-else if(a==='ed'){const r=m.reviews.find(q=>q.id===x);if(r){draft={...blank(cur()),...r,good:[...r.good],bad:[...r.bad]};page();$('#page [data-d=text]').scrollIntoView({block:'center'})}}
+if(a==='attach'){$('#reviewFiles').click()}
+else if(a==='unattach'){draft.attachments.splice(+x,1);page()}
+else if(a==='draft'){saveReviewDraft(m);page()}
+else if(a==='discard'){if(confirm('Discard this saved review draft?')){m.reviewDraft=null;draft=blank(cur());save();page()}}
+else if(a==='rm'){draft[x].splice(+y,1);page()}
+else if(a==='prog'){prOn=!prOn;page()}
+else if(a==='cancel'){draft={...blank(cur()),i:cur()};page()}
+else if(a==='ed'){const r=m.reviews.find(q=>q.id===x);if(r){draft={...blank(cur()),...r,good:[...r.good],bad:[...r.bad],attachments:[...(r.attachments||[])]};page();$('#page [data-d=text]').scrollIntoView({block:'center'})}}
 else if(a==='del'){if(armR!==x){armR=x;page();return}armR=null;if(!ready)return;m.reviews=m.reviews.filter(q=>q.id!==x);fin(m)}
-else if(a==='post'){if(!ready)return;flush('good');flush('bad');const d=draft,r={id:d.id||'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),t:d.id?d.t:Date.now(),ch:d.ch===''?(+m.read||0):Math.max(0,+d.ch||0),...Object.fromEntries(CATS.map(k=>[k,d[k]===''?'':Math.min(10,Math.max(0,+d[k]||0))])),text:d.text.trim(),good:d.good,bad:d.bad};
-if(!(r.text||r.good.length||r.bad.length||CATS.some(k=>r[k]!==''))){warn('Add a rating, a note or a tag first.');return}
-m.reviews=d.id?m.reviews.map(q=>q.id===d.id?r:q):[r,...m.reviews];draft=blank(cur());fin(m)}});
+else if(a==='post'){if(!ready)return;const d=draft,r={id:d.id||'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),t:d.id?d.t:Date.now(),ch:d.ch===''?(+m.read||0):Math.max(0,+d.ch||0),mode:d.mode||'Reading',context:d.context||'',...Object.fromEntries(CATS.map(k=>[k,d[k]===''?'':Math.min(10,Math.max(1,+d[k]||1))])),text:d.text.trim(),good:d.good,bad:d.bad,attachments:d.attachments||[]};
+if(!(r.text||r.good.length||r.bad.length||r.attachments.length||CATS.some(k=>r[k]!==''))){warn('Add a rating, a note, a tag or an attachment first.');return}
+m.reviews=d.id?m.reviews.map(q=>q.id===d.id?r:q):[r,...m.reviews];m.reviewDraft=null;draft={...blank(cur()),i:cur()};fin(m)}
+});
+$('#page').addEventListener('change',async e=>{
+ if(e.target.id!=='reviewFiles'||!e.target.files.length)return;
+ const files=[...e.target.files].slice(0,Math.max(0,12-draft.attachments.length));
+ for(const file of files){try{const data=await shrink(file),key='r'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);await putCover(key,data);draft.attachments.push(key)}catch(err){warn('One attachment could not be added.')}}
+ page();e.target.value='';
+});
 ['#warn','#note'].forEach(s=>{const el=$(s);let a,b;new MutationObserver(()=>{clearTimeout(a);clearTimeout(b);el.style.opacity='';const t=el.textContent;if(!t||/…$/.test(t))return;a=setTimeout(()=>{el.style.transition='opacity .4s';el.style.opacity=0;b=setTimeout(()=>{el.textContent='';el.style.opacity=''},400)},Math.min(8000,Math.max(5000,3000+t.length*45)))}).observe(el,{childList:true,characterData:true,subtree:true})});
 
 draw();start();
