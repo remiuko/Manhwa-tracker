@@ -218,7 +218,7 @@ dialog::backdrop{background:rgba(6,8,12,.75)}
 #nav .nl{display:flex;gap:2px;margin-left:auto}
 #nav .nl button{background:none;border:0;color:var(--t2);font-weight:500;padding:7px 10px}
 #nav .nl button.on{color:var(--t1);background:var(--surf)}
-#nav .nl button:disabled{color:var(--t3);cursor:default;opacity:.7}
+
 /* overview metrics */
 #stats{background:none;padding:0;margin:0 0 20px;border-radius:0;display:block}
 .who{display:none}
@@ -273,7 +273,7 @@ dialog::backdrop{background:rgba(6,8,12,.75)}
 .jh .net{font-size:15px;font-weight:600}.jh .sm{margin-left:auto}
 .up{color:var(--g)}.dn{color:var(--rd)}.eq{color:var(--t3)}
 .pcs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-@media(max-width:600px){.pcs,.nums{grid-template-columns:repeat(2,1fr)}#nav .nl button:nth-child(n+3){display:none}#nav .wm{display:none}#nav kbd{display:none}}
+@media(max-width:600px){.pcs,.nums{grid-template-columns:repeat(2,1fr)}#nav .wm{display:none}#nav kbd{display:none}}
 .pc{background:var(--well);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px}
 .pc b{display:block;font-size:20px;font-weight:600;margin-top:6px}.pc b small{font-size:12px;font-weight:400;margin-left:2px}
 .pc .bar{display:block;height:3px;background:var(--line);border-radius:2px;margin:8px 0 6px;overflow:hidden}.pc .bar u{display:block;height:100%}
@@ -321,14 +321,31 @@ dialog::backdrop{background:rgba(6,8,12,.75)}
 .tl span.up{color:var(--g)}.tl span.dn{color:var(--rd)}
 .sx .dot{background:var(--t3)!important}
 .bd span:before{background:var(--d,#64748B)}
-@media(max-width:600px){#nav{gap:8px;padding:0 12px}#nav .sch{min-width:0;flex:1 1 0}#nav .nl{margin-left:0}#nav .nl button{padding:7px 8px}main{padding:16px 12px 96px}}
+@media(max-width:600px){#nav{gap:8px;padding:0 12px}#nav .sch{min-width:0;flex:1 1 0}#nav .nl{margin-left:0}#nav .nl button{padding:7px 6px;font-size:12.5px}main{padding:16px 12px 96px}}
 #rmd{width:min(560px,94vw);padding:16px}#rmd h3{margin:0 0 6px;font-size:15px}#rmd p{margin:0 0 12px;color:var(--t2);font-size:13px}
 .rms{width:100%;margin-bottom:8px}.rmt{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:8px}.rmt button{padding:4px 10px;font-size:12px}.rmc{margin-left:auto;font-size:12px;color:var(--t3)}.rt2{display:flex;flex-direction:column;gap:1px}.rt2 small{color:var(--t3);font-size:11.5px}.rml i.nr{font-style:normal;color:var(--t3);font-size:11.5px;white-space:nowrap}.rml em{font-style:normal;color:var(--am);font-size:12px;font-weight:600;white-space:nowrap}.rml b.w{color:var(--rd);font-size:11.5px;font-weight:500;white-space:nowrap}.rml{max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:6px;background:var(--well);margin-bottom:12px}
 .rml label{display:flex;align-items:center;gap:10px;margin:0;padding:8px 10px;border-bottom:1px solid var(--line);color:var(--t1);font-size:13px}.rml label:last-child{border:0}
 .rml label>*{width:auto;margin:0}.rml label>span{flex:1}.rml label>small{flex:none}.rml input{width:auto;margin:0}.rml span{flex:1;min-width:0;overflow-wrap:anywhere}
 .rma{display:flex;justify-content:flex-end;gap:24px}.rma .dng{background:var(--rd);border-color:var(--rd);color:#fff;font-weight:600}
 #tabs .rt{margin-left:6px;border-left:1px solid var(--line);border-radius:0 4px 4px 0;padding-left:14px}#tabs .rt[aria-pressed=true]{color:var(--am)}
-</style></head><body><nav id="nav" aria-label="Main"><a class="wm" href="#">Shelf</a><label class="sch"><span aria-hidden="true">⌕</span><input id="q" type="search" placeholder="Search titles" aria-label="Search" autocomplete="off"><kbd>/</kbd></label><div class="nl"><button data-nav="lib" class="on">Library</button><button data-nav="an">Analytics</button><button disabled title="Not built yet">Trends</button><button disabled title="Not built yet">Profile</button></div></nav><main><div id="lib"><div id="stats"></div><div id="warn" role="alert"></div>
+.vw[hidden]{display:none}
+.vh{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:10px;margin:0 0 14px}.vh h2{margin:0;font-size:20px;font-weight:600;letter-spacing:-.01em}.vh small{color:var(--t3)}
+.vw .nums{margin-bottom:12px}.nums b small{font-size:12px;font-weight:500;margin-left:4px}
+.lead{margin:0 0 12px;font-size:15px;color:var(--t1)}
+.vg{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-bottom:12px}.vg>.jd{margin:0}
+.jd>h4:first-child,.jd .jh h4{margin:0 0 10px}.jd .jh h4{margin:0}.vw .jd{margin-bottom:12px}
+.lg{display:flex;align-items:center;gap:12px;font-size:12px}.lg i{display:inline-block;width:10px;height:10px;margin-right:5px;vertical-align:-1px}.ld{background:var(--am);border-radius:50%}.lb{background:var(--line);border-radius:2px}
+.tc{width:100%;height:auto;display:block;overflow:visible}.tc text{fill:var(--t3);font:8px var(--font)}.tc .gl{stroke:var(--line);stroke-width:1}.tc .cb{fill:#2A3446}.tc .cl{fill:none;stroke:var(--am);stroke-width:2;stroke-linejoin:round}.tc .cd{fill:var(--am);stroke:var(--surf);stroke-width:2}
+.rl{list-style:none;margin:0;padding:0}.rl li{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.rl li:last-child{border:0}
+.rl a{flex:1;min-width:0;color:var(--t1);text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rl a:hover{text-decoration:underline}.rl b{font-weight:600;font-size:13px}
+.hf img,.hf .th{width:32px;height:46px;flex:none;border-radius:3px;object-fit:cover;background:var(--well);border:1px solid var(--line)}
+.am{color:var(--am)}b.am{color:var(--am)}
+.gr{display:grid;grid-template-columns:minmax(70px,1fr) 2fr 28px 50px;gap:10px;align-items:center;font-size:13px;margin:8px 0}.gr b{text-align:right;font-weight:600}.gr .am{text-align:right;font-size:12px}
+.gb{height:6px;background:var(--well);border-radius:3px;overflow:hidden}.gb u{display:block;height:100%;background:var(--t3)}
+.vw .cap a{color:var(--t1)}
+.stw{position:relative;display:inline-flex}.stmenu{position:absolute;bottom:calc(100% + 8px);left:0;min-width:160px;display:grid;gap:2px;padding:4px;background:var(--surf);border:1px solid var(--line);border-radius:8px}
+#selbar .stmenu button{height:36px;padding:0 12px;border:0;border-radius:4px;background:none;text-align:left;font-weight:500;line-height:36px}#selbar .stmenu button:hover{background:var(--well)}
+</style></head><body><nav id="nav" aria-label="Main"><a class="wm" href="#">Shelf</a><label class="sch"><span aria-hidden="true">⌕</span><input id="q" type="search" placeholder="Search titles" aria-label="Search" autocomplete="off"><kbd>/</kbd></label><div class="nl"><button data-nav="lib" class="on">Library</button><button data-nav="an">Analytics</button><button data-nav="trends">Trends</button><button data-nav="profile">Profile</button></div></nav><main><div id="lib"><div id="stats"></div><div id="warn" role="alert"></div>
 <div class="head"><div><h2>Your library</h2><small id="shown"></small></div><div><button class="main" id="ins_b">Insights</button><button class="main" id="all_b" hidden>Select all</button><button class="main" id="sel_b">Select</button><button class="main" id="sync_b">Sync status</button><button class="main" id="add">Add title</button></div></div>
 <div class="seg" id="tabs" role="group" aria-label="Folders"></div>
 <section id="ins" class="ins" hidden></section>
@@ -337,7 +354,7 @@ dialog::backdrop{background:rgba(6,8,12,.75)}
 <div class="bar"><div class="seg" id="sorts" role="group" aria-label="Sort"></div><div class="seg" id="views" role="group" aria-label="View" style="margin-left:auto"><button data-v="grid" aria-label="Grid view">▦</button><button data-v="rows" aria-label="List view">☰</button></div></div>
 <div id="note" role="status"></div><div id="list"></div>
 <div class="seg" id="io" role="group" aria-label="Import and export"><button id="im">Import from Comix or backup</button><button id="gb" hidden></button><button id="ij">Import JSON</button><input id="jf" type="file" hidden><button id="xj">Export JSON</button><button id="xc">Export CSV</button><button id="dm">Add demo title</button><button id="dx">Remove demos</button><input id="file" type="file" accept=".xlsx,.json,.csv" hidden></div>
-</div><section id="page" hidden></section></main><div id="selbar" hidden></div>
+</div><section id="page" hidden></section><section id="trends" class="vw" hidden></section><section id="profile" class="vw" hidden></section></main><div id="selbar" hidden></div>
 <dialog id="lb" aria-label="Cover gallery"></dialog>
 <dialog id="view" aria-label="Title details"></dialog>
 <dialog id="rmd" aria-label="Remove missing titles"></dialog>
@@ -354,7 +371,7 @@ navigator.storage?.persist?.();if('serviceWorker'in navigator)navigator.serviceW
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" crossorigin="anonymous"></script>
 <script>
 const SEED=[],KEY='manhwaShelf.v1',FIELDS=['zoom','fit','pos','gallery','added','updated','readAt','cover','title','genre','status','rel','read','total','latest','al','characters','art','story','world','notes','reviews','reviewDraft','doneAt'],
-ST=['Marinating','Reading','Completed','On Hold','Dropped','Plan to Read'],CATS=['characters','art','story','world'],RELS=['Ongoing','Hiatus','Completed','Cancelled'],RC={Ongoing:'#22C55E',Hiatus:'#64748B',Completed:'#94A3B8',Cancelled:'#EF4444'},TABS=['Marinating','Reading','Completed','On Hold','Plan to Read','Dropped'],L=s=>s==='On Hold'?'On-Hold':s,GS=m=>String(m.genre||'').split(',').map(t=>t.trim()).filter(Boolean),$=s=>document.querySelector(s);
+ST=['Reading','Backlog','Completed','Dropped'],CATS=['characters','art','story','world'],RELS=['Ongoing','Hiatus','Completed','Cancelled'],RC={Ongoing:'#22C55E',Hiatus:'#64748B',Completed:'#94A3B8',Cancelled:'#EF4444'},TABS=['Reading','Backlog','Completed','Dropped'],L=s=>s,GS=m=>String(m.genre||'').split(',').map(t=>t.trim()).filter(Boolean),$=s=>document.querySelector(s);
 let covers={},covRef=null,pic=null,list=SEED,canSave=true,editing=null;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 /* ---- AI overview ----
@@ -408,7 +425,7 @@ document.addEventListener('click',async e=>{
   const all=aiLoad();all[key]={sig,t:Date.now(),data:Object.fromEntries(AI_FIELDS.map(k=>[k,d[k].trim()]))};aiSave(all);aiS={t:key,busy:false,err:''};
  }catch(x){aiS={t:key,busy:false,err:'Couldn’t get an AI overview ('+((x&&x.message)||'network error')+').'}}
  page()});
-function clean(o){const r={};FIELDS.forEach(k=>r[k]=o[k]??'');r.title=String(r.title).trim();if(!ST.includes(r.status))r.status='Reading';
+function clean(o){const r={};FIELDS.forEach(k=>r[k]=o[k]??'');r.title=String(r.title).trim();if(['Marinating','On Hold','Plan to Read'].includes(r.status))r.status='Backlog';if(!ST.includes(r.status))r.status='Reading';
 if(!RELS.includes(r.rel))r.rel='';['read','total','latest','doneAt',...CATS].forEach(k=>{let n=r[k]===''?NaN:Number(r[k]);r[k]=Number.isFinite(n)&&n>=0?(CATS.includes(k)?Math.min(n,10):n):''});r.reviews=revs(r);r.reviewDraft=normalDraft(r.reviewDraft);if(!r.reviews.length&&(CATS.some(k=>r[k]!=='')||String(r.notes).trim())){const q=split(r.notes);r.reviews=[{id:'old',t:+r.updated||+r.added||0,ch:r.read,...Object.fromEntries(CATS.map(k=>[k,r[k]])),text:q.other.join('\n'),good:q.good,bad:q.bad,attachments:[]}]}{const L=[...r.reviews].sort((a,b)=>b.t-a.t).find(x=>avg(x)!==null);if(L)CATS.forEach(k=>r[k]=L[k])}r.notes='';return r}
 let ready=false,ref=null,dl_=null,pending=false,writing=false;
 const warn=t=>$('#warn').textContent=t;
@@ -442,8 +459,8 @@ do{const k=Math.min(1,max/Math.max(im.width,im.height));c.width=Math.round(im.wi
 const src=m=>{const d=covers[m.cover];return /^data:image\//.test(d)?esc(d):''};
 const avg=m=>{const a=CATS.map(k=>m[k]).filter(v=>v!==''&&v!=null).map(Number).filter(Number.isFinite);return a.length?a.reduce((x,y)=>x+y,0)/a.length:null};
 function tone(){return''}
-let tab='',rated=false,so='score',view='grid',insOn=false,selOn=false,onlySel=false,askDel=false,sel=new Set();try{view=localStorage.getItem(KEY+'.v')||view}catch(e){}
-const SORTS={score:'Top rated',added:'Recently added',read:'Most read',left:'Nearly caught up',title:'A to Z'},HUE={Marinating:'#CBD5E1',Reading:'#22C55E',Completed:'#94A3B8','On Hold':'#64748B',Dropped:'#EF4444','Plan to Read':'#475569'};
+let trR=12,stOpen=false,tab='',rated=false,so='score',view='grid',insOn=false,selOn=false,onlySel=false,askDel=false,sel=new Set();try{view=localStorage.getItem(KEY+'.v')||view}catch(e){}
+const SORTS={score:'Top rated',read:'Most read',left:'Nearly caught up',title:'A to Z'},HUE={Reading:'#22C55E',Backlog:'#64748B',Completed:'#94A3B8',Dropped:'#EF4444'};
 const ago=t=>{if(!+t)return'';const h=(Date.now()-t)/36e5;return h<1?'just now':h<24?Math.floor(h)+'h ago':Math.floor(h/24)+'d ago'};
 const btn=(a,k,on,t)=>`<button data-${a}="${k}" aria-pressed="${on}">${t}</button>`;
 function draw(){const q=$('#q').value.toLowerCase(),min=$('#min').value,nc=$('#nc').checked;
@@ -463,9 +480,9 @@ const pic_=(m,i)=>{const L2=+m.latest,bh=L2-(+m.read||0);return `<div class="cv"
 $('#list').className=view==='rows'?'rows':'';
 $('#list').innerHTML=v.map(({m,i,a})=>{const info=`<div class="meta"><span class="ch">Ch. ${prog(m)}</span>${score(a)}</div><h2><a href="#t-${i}">${esc(m.title)}</a></h2><span class="sb s-${m.status.toLowerCase().replace(/ /g,'-')}">${m.status}</span>`;return`<article class="${view==='rows'?'row':''}${selOn?' pick':''}${sel.has(i)?' on':''}" data-open="${i}">${pic_(m,i)}${view==='rows'?`<div>${info}</div>`:info}</article>`}).join('')||'<p>No titles match. Clear the filters or add one.</p>';
 insights();page();selbar()}
-function selbar(){$('#sel_b').textContent=selOn?'Cancel':'Select';$('#all_b').hidden=!selOn;const b=$('#selbar'),n=sel.size;b.hidden=!selOn||!$('#page').hidden;
-b.innerHTML=askDel?`<span class="q">Delete ${n} title${n>1?'s':''}?</span><button data-sa="yes" class="dng">Delete</button><button data-sa="no">Keep</button>`:`<button data-sa="show">${onlySel?'Show all':`Show Selected (${n})`}</button><button data-sa="trash" class="rnd" aria-label="Delete selected" ${n?'':'disabled'}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button>`}
-function insights(){const el=$('#ins');el.hidden=!insOn;$('#ins_b').setAttribute('aria-pressed',insOn);document.querySelectorAll('#nav [data-nav]').forEach(b=>b.classList.toggle('on',b.dataset.nav===(insOn&&!/^#t-/.test(location.hash)?'an':'lib')));if(!insOn)return;const n=list.length;if(!n){el.innerHTML='<div>Add a few titles to see your insights.</div>';return}
+function selbar(){$('#sel_b').textContent=selOn?'Cancel':'Select';$('#all_b').hidden=!selOn;const b=$('#selbar'),n=sel.size;b.hidden=!selOn||!$('#page').hidden||/^#(trends|profile)$/.test(location.hash);
+b.innerHTML=askDel?`<span class="q">Delete ${n} title${n>1?'s':''}?</span><button data-sa="yes" class="dng">Delete</button><button data-sa="no">Keep</button>`:`<span class="stw"><button data-sa="status" aria-expanded="${stOpen&&n>0}" ${n?'':'disabled'}>Status</button>${stOpen&&n?`<div class="stmenu">${TABS.map(x=>`<button data-sa="set:${x}">${x}</button>`).join('')}</div>`:''}</span><button data-sa="show">${onlySel?'Show all':`Show Selected (${n})`}</button><button data-sa="trash" class="rnd" aria-label="Delete selected" ${n?'':'disabled'}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button>`}
+function insights(){const el=$('#ins');el.hidden=!insOn;$('#ins_b').setAttribute('aria-pressed',insOn);document.querySelectorAll('#nav [data-nav]').forEach(b=>b.classList.toggle('on',b.dataset.nav===(/^#(trends|profile)$/.test(location.hash)?location.hash.slice(1):insOn&&!/^#t-/.test(location.hash)?'an':'lib')));if(!insOn)return;const n=list.length;if(!n){el.innerHTML='<div>Add a few titles to see your insights.</div>';return}
 const br=(l,x,mx,c,t)=>`<div class="br"><span>${esc(l)}</span><div class="t"><i style="width:${mx?Math.min(100,x/mx*100):0}%;background:${c}"></i></div><b>${t??x}</b></div>`,sc=list.map(avg).filter(a=>a!==null),cnt=s=>list.filter(m=>m.status===s).length;
 const hist=Array.from({length:10},(_,k)=>sc.filter(a=>Math.min(9,Math.floor(a))===k).length),hm=Math.max(1,...hist),G={};list.forEach(m=>GS(m).forEach(g=>G[g]=(G[g]||0)+1));
 const top=Object.entries(G).sort((a,b)=>b[1]-a[1]).slice(0,6),read=list.reduce((t,m)=>t+(+m.read||0),0),kn=list.filter(m=>+m.total>0),kr=kn.reduce((t,m)=>t+Math.min(+m.read||0,+m.total),0),kt=kn.reduce((t,m)=>t+ +m.total,0),best=list.map((m,i)=>({m,a:avg(m)})).filter(x=>x.a!==null).sort((x,y)=>y.a-x.a)[0];
@@ -486,7 +503,7 @@ function dash(m){
  const tg=tc('good')+tc('bad');
  const tl=P.map((x,i)=>{const d=i?o[i]-o[i-1]:null,c=d===null||Math.abs(d)<.05?'#64748B':d>0?'#22C55E':'#EF4444',lb=x.context||(x.ch!==''&&x.ch!=null?'Ch. '+x.ch:when(x.t)||'Review '+(i+1));return`<li style="--c:${c}"><b>${f1(o[i])}</b><span>${esc(lb)}</span>${d===null?'':`<span class="${cl(d)}">${sg(d)}</span>`}</li>`}).join('');
  return`<section class="jd"><div class="jh"><span class="cp">${esc(arch)}</span>${P.length>1?`<span class="net ${cl(net)}">Net ${sg(net)}</span><span class="sm">${f1(F)} → ${f1(La)}</span>`:''}</div><div class="pcs">${pil}</div>${tg?`<h4 class="ml">Sentiment</h4><div class="tgs">${tg}</div>`:''}<h4 class="ml">Timeline</h4><ol class="tl">${tl}</ol></section>`}
-function page(){const h=/^#t-(\d+)$/.exec(location.hash),i=h?+h[1]:-1,m=list[i];$('#lib').hidden=!!m;$('#page').hidden=!m;if(!m)return;
+function page(){const rt=/^#(trends|profile)$/.exec(location.hash);$('#trends').hidden=!rt||rt[1]!=='trends';$('#profile').hidden=!rt||rt[1]!=='profile';if(rt){$('#lib').hidden=$('#page').hidden=true;window[rt[1]==='trends'?'renderTrends':'renderProfile']?.();return}const h=/^#t-(\d+)$/.exec(location.hash),i=h?+h[1]:-1,m=list[i];$('#lib').hidden=!!m;$('#page').hidden=!m;if(!m)return;
 const a=avg(m),c=split(m.notes),N={characters:'Characters',art:'Art',story:'Story',world:'Worldbuilding'},day=t=>+t?new Date(+t).toLocaleDateString('en-GB'):'–';
 const row=(k,l,x='type="number" min="0" step="any" inputmode="decimal"',st='')=>`<label>${l}<input data-f="${k}" value="${esc(m[k])}" placeholder="–" ${x} ${st}></label>`;
 const block=(k,t,icon)=>c[k].length?`<h3>${t} (${c[k].length})</h3>`+c[k].map(x=>`<div class="com ${k}"><b aria-hidden="true">${icon}</b><div>${esc(x)}</div></div>`).join(''):'';
@@ -526,7 +543,7 @@ else{if(!ready)return;const was=+m.read||0,n=Math.max(0,was+ +a);if(n!==was){m.r
 $('#page').onchange=e=>{const k=e.target.dataset.f;if(!k||!ready)return;const m=list[cur()],n=clean({...m,[k]:e.target.value});if(n[k]!==m[k]){m[k]=n[k];m.updated=Date.now();if(k==='read')m.readAt=m.updated;if(k==='status')m.doneAt=n.status==='Completed'?(m.read!==''?m.read:m.total):'';save()}else draw()};
 $('#sel_b').onclick=()=>{selOn=!selOn;sel.clear();onlySel=askDel=false;draw()};
 $('#all_b').onclick=()=>{document.querySelectorAll('#list [data-open]').forEach(c=>sel.add(+c.dataset.open));draw()};
-$('#selbar').onclick=e=>{const a=e.target.closest('[data-sa]')?.dataset.sa;if(!a)return;if(a==='show')onlySel=!onlySel;else if(a==='trash'&&sel.size)askDel=true;else if(a==='no')askDel=false;else if(a==='yes'){if(!ready)return;[...sel].sort((x,y)=>y-x).forEach(i=>list.splice(i,1));sel.clear();selOn=onlySel=askDel=false;save();return}draw()};
+$('#selbar').onclick=e=>{const a=e.target.closest('[data-sa]')?.dataset.sa;if(!a)return;if(a!=='status')stOpen=false;if(a==='status'){stOpen=!stOpen&&sel.size>0}else if(a.startsWith('set:')){if(!ready||!sel.size)return;const t=a.slice(4),now=Date.now(),c=sel.size;sel.forEach(i=>{const m=list[i];if(m&&m.status!==t){m.status=t;m.updated=now;m.doneAt=t==='Completed'?(m.read!==''?m.read:m.total):''}});$('#note').textContent=`Moved ${c} title${c>1?'s':''} to ${t}.`;sel.clear();onlySel=false;save();return}else if(a==='show')onlySel=!onlySel;else if(a==='trash'&&sel.size)askDel=true;else if(a==='no')askDel=false;else if(a==='yes'){if(!ready)return;[...sel].sort((x,y)=>y-x).forEach(i=>list.splice(i,1));sel.clear();selOn=onlySel=askDel=false;save();return}draw()};
 $('#sync_b').onclick=async()=>{if(!ready)return;const ids=list.filter(m=>m.al),n=$('#note');if(!ids.length){n.textContent='Import your Comix spreadsheet first, so each title is linked to AniList.';return}
 n.textContent='Checking AniList…';const M={RELEASING:'Ongoing',HIATUS:'Hiatus',FINISHED:'Completed',CANCELLED:'Cancelled'},found={};
 try{for(let i=0;i<ids.length;i+=50){const r=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({query:'query($ids:[Int]){Page(perPage:50){media(id_in:$ids,type:MANGA){id status chapters}}}',variables:{ids:ids.slice(i,i+50).map(m=>+m.al)}})});if(!r.ok)throw new Error('AniList replied '+r.status);(await r.json()).data.Page.media.forEach(x=>found[x.id]=x)}}catch(e){n.textContent='Couldn’t reach AniList ('+((e&&e.message)||'request blocked')+'), so nothing was changed. If you’re in the preview inside Claude, open your own website address in Safari and try again there.';return}
@@ -546,7 +563,7 @@ rows.at(-1).push(c);const h=rows.shift().map(k=>k.trim().toLowerCase());if(!h.in
 const norm=t=>String(t).toLowerCase().replace(/(\.\.\.|…)$/,'').replace(/[^\p{L}\p{N}]/gu,'');
 function parseComix(buf){const wb=XLSX.read(buf,{type:'array'});const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''});
 if(!rows.length||!('title'in rows[0])||!('chapter'in rows[0]))throw 0;const key=t=>String(t).toLowerCase().replace(/[^a-z]/g,'');
-return rows.map(r=>({title:String(r.title).replace(/â€¦/g,'…'),read:r.chapter,status:ST.find(a=>key(a)===key(r.folder))||'',al:(String(r.url_al||'').match(/manga\/(\d+)/)||[])[1]||''}))}
+return rows.map(r=>({title:String(r.title).replace(/â€¦/g,'…'),read:r.chapter,status:ST.find(a=>key(a)===key(r.folder))||(['marinating','onhold','plantoread'].includes(key(r.folder))?'Backlog':''),al:(String(r.url_al||'').match(/manga\/(\d+)/)||[])[1]||''}))}
 function merge(inc){const out=list.map(m=>({...m}));let up=0,add=0;const kept=[],seen=new Set();for(const n of inc){const k=norm(n.title);if(!k)continue;
 const m=out.find(o=>norm(o.title)===k)||out.find(o=>/(\.\.\.|…)$/.test(o.title)&&k.startsWith(norm(o.title)));
 if(!m){const t=Date.now();{const c=clean({...n,added:t,updated:t});out.push(c);seen.add(c)}add++;continue}seen.add(m);const was=JSON.stringify(m);if(/(\.\.\.|…)$/.test(m.title))m.title=n.title;
@@ -638,7 +655,7 @@ const doneAt=m=>m.status==='Completed'?(+m.doneAt>0?+m.doneAt:+m.read>0?+m.read:
 function journey(m){
  const rc=[...new Set(m.reviews.filter(x=>x.ch!==''&&x.ch!=null).map(x=>+x.ch))].sort((a,b)=>a-b),dn=doneAt(m),rd=m.read===''?'–':m.read;
  const a=m.rel?(m.rel==='Completed'?'Series completed':'Series '+m.rel.toLowerCase())+(+m.total>0?' · '+m.total+' ch':+m.latest>0?' · '+m.latest+' ch so far':''):'';
- const b=m.status==='Completed'?'Finished at ch. '+(dn||'–'):m.status==='Dropped'?'Dropped at ch. '+rd:m.status==='On Hold'?'On hold at ch. '+rd:'';
+ const b=m.status==='Completed'?'Finished at ch. '+(dn||'–'):m.status==='Dropped'?'Dropped at ch. '+rd:m.status==='Backlog'?'In backlog at ch. '+rd:'';
  const c=rc.length?'Reviewed at ch. '+(rc.length>6?'… ':'')+rc.slice(-6).join(' · '):'';
  return`<div class="jr">${[a,b,c].filter(Boolean).map(x=>`<span>${esc(x)}</span>`).join('')}</div>`}
 function levelRuns(o){
@@ -730,10 +747,48 @@ $('#page').addEventListener('change',async e=>{
 
 draw();start();
 </script><script>
-(()=>{const q=$('#q'),clean=()=>{if(/^#t-/.test(location.hash))history.replaceState(null,'',location.pathname+location.search)};
+(()=>{const q=$('#q'),clean=()=>{if(location.hash)history.replaceState(null,'',location.pathname+location.search)};
 addEventListener('keydown',e=>{const t=document.activeElement.tagName;if(e.key==='/'&&!e.metaKey&&!e.ctrlKey&&!/^(INPUT|TEXTAREA|SELECT)$/.test(t)){e.preventDefault();q.focus();q.select()}else if(e.key==='Escape'&&document.activeElement===q)q.blur()});
-q.addEventListener('input',()=>{if(/^#t-/.test(location.hash)){clean();draw()}});
-$('#nav').addEventListener('click',e=>{const b=e.target.closest('[data-nav]');if(!b)return;clean();insOn=b.dataset.nav==='an';draw()});
+q.addEventListener('input',()=>{if(location.hash){clean();draw()}});
+$('#nav').addEventListener('click',e=>{const b=e.target.closest('[data-nav]');if(!b)return;const k=b.dataset.nav;scrollTo(0,0);if(k==='trends'||k==='profile'){selOn=false;sel.clear();location.hash=k;return}clean();insOn=k==='an';draw()});
 $('#nav .wm').addEventListener('click',e=>{e.preventDefault();clean();draw()})})();
+const MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],gsg=v=>Math.abs(v)<.05?'±0':(v>=0?'+':'−')+f1(Math.abs(v)),gcl=v=>Math.abs(v)<.05?'eq':v>0?'up':'dn',mean=a=>a.length?a.reduce((s,v)=>s+v,0)/a.length:null,wl=(n,w)=>n+' '+w+(n===1?'':'s');
+function renderTrends(){
+ const el=$('#trends'),now=Date.now(),span=trR?trR*30.44*864e5:0,all=[];
+ list.forEach((m,i)=>m.reviews.forEach(x=>{const a=avg(x);if(a!==null)all.push({m,i,a,x,t:+x.t||0})}));
+ const dated=all.filter(r=>r.t>0),cur=dated.filter(r=>!trR||r.t>=now-span).sort((a,b)=>a.t-b.t),prev=trR?dated.filter(r=>r.t<now-span&&r.t>=now-2*span):[];
+ const ca=mean(cur.map(r=>r.a)),pa=mean(prev.map(r=>r.a)),key=t=>{const d=new Date(t);return d.getFullYear()*12+d.getMonth()};
+ const seg=[[3,'3M'],[6,'6M'],[12,'12M'],[0,'All']].map(([v,l])=>`<button data-tr="${v}" aria-pressed="${trR===v}">${l}</button>`).join('');
+ const head=`<div class="vh"><div><h2>Trends</h2><small>How your scores have moved over time</small></div><div class="seg">${seg}</div></div>`;
+ if(!cur.length){el.innerHTML=head+`<section class="jd"><p class="empty">No dated reviews in this range. Log reviews as you read and your trend builds here.${all.length>dated.length?' '+wl(all.length-dated.length,'review')+' without a date are left out.':''}</p></section>`;return}
+ const k1=key(now);let k0=trR?k1-trR:key(cur[0].t);if(k1-k0>23)k0=k1-23;
+ const B=[];for(let k=k0;k<=k1;k++)B.push({k,n:0,s:0});cur.forEach(r=>{const b=B[key(r.t)-k0];if(b){b.n++;b.s+=r.a}});
+ const av=B.filter(b=>b.n).map(b=>b.s/b.n),lo=Math.max(0,Math.floor(Math.min(...av))-1),hi=10,W=640,H=210,pl=30,pr=8,pt=10,pb=24,pw=W-pl-pr,ph=H-pt-pb,bw=pw/B.length,ys=v=>pt+ph*(1-(v-lo)/(hi-lo)),mx=Math.max(...B.map(b=>b.n)),st=hi-lo>6?2:1;
+ let g='';for(let v=lo;v<=hi;v+=st)g+=`<line x1="${pl}" x2="${W-pr}" y1="${ys(v)}" y2="${ys(v)}" class="gl"/><text x="${pl-6}" y="${ys(v)+4}" text-anchor="end">${v}</text>`;
+ const ev=Math.ceil(B.length/12),pts=[];let bars='',xl='',dots='';
+ B.forEach((b,i)=>{const x=pl+(i+.5)*bw,mo=b.k%12,yr=Math.floor(b.k/12);if(b.n){const h=ph*.28*b.n/mx;bars+=`<rect x="${x-Math.min(bw*.3,12)}" y="${pt+ph-h}" width="${Math.min(bw*.6,24)}" height="${h}" rx="2" class="cb"><title>${wl(b.n,'review')}</title></rect>`;const y=ys(b.s/b.n);pts.push(x+','+y);dots+=`<circle cx="${x}" cy="${y}" r="3.5" class="cd"><title>${MN[mo]} ${yr}: ${f1(b.s/b.n)} average, ${wl(b.n,'review')}</title></circle>`}
+  if((B.length-1-i)%ev===0)xl+=`<text x="${x}" y="${H-6}" text-anchor="middle">${MN[mo]}${mo===0||i===0?' '+String(yr).slice(2):''}</text>`});
+ const svg=`<svg viewBox="0 0 ${W} ${H}" class="tc" role="img" aria-label="Average review score by month">${g}${bars}${pts.length>1?`<polyline points="${pts.join(' ')}" class="cl"/>`:''}${dots}${xl}</svg>`;
+ const best=B.filter(b=>b.n>=2).sort((a,b)=>b.s/b.n-a.s/a.n)[0],ti=new Set(cur.map(r=>r.i)).size,dl=pa!==null?`<small class="${gcl(ca-pa)}">${gsg(ca-pa)} vs previous</small>`:'';
+ const wells=`<div class="nums"><div><b>${cur.length}</b><span>Reviews logged</span></div><div><b>${f1(ca)} ${dl}</b><span>Average score</span></div><div><b>${ti}</b><span>Titles reviewed</span></div><div><b>${best?f1(best.s/best.n):'–'}</b><span>${best?'Best month · '+MN[best.k%12]+' '+Math.floor(best.k/12):'Best month'}</span></div></div>`;
+ const gp=new Map();cur.forEach(r=>{if(!gp.has(r.i))gp.set(r.i,[]);gp.get(r.i).push(r)});
+ const mv=[...gp.values()].filter(a=>a.length>1).map(a=>({i:a[0].i,m:a[0].m,f:a[0].a,l:a.at(-1).a,d:a.at(-1).a-a[0].a})),row=x=>`<li><a href="#t-${x.i}">${esc(x.m.title)}</a><span class="sm">${f1(x.f)} → ${f1(x.l)}</span><b class="${gcl(x.d)}">${gsg(x.d)}</b></li>`;
+ const ris=mv.filter(x=>x.d>=.05).sort((a,b)=>b.d-a.d).slice(0,5),fal=mv.filter(x=>x.d<=-.05).sort((a,b)=>a.d-b.d).slice(0,5),lst=a=>a.length?`<ul class="rl">${a.map(row).join('')}</ul>`:'<p class="empty">Nothing here yet. A title needs two reviews in this range.</p>';
+ let dr='';if(cur.length>=4){const h=Math.floor(cur.length/2);dr=CATS.map(k=>{const e=mean(cur.slice(0,h).map(r=>r.x[k]).filter(v=>v!==''&&v!=null).map(Number)),l=mean(cur.slice(h).map(r=>r.x[k]).filter(v=>v!==''&&v!=null).map(Number));return e===null||l===null?'':`<div class="pc"><span class="ml">${CS[k]}</span><b>${f1(l)}<small>/10</small></b><span class="pd ${gcl(l-e)}">${gsg(l-e)} from ${f1(e)}</span></div>`}).join('')}
+ el.innerHTML=head+wells+`<section class="jd"><div class="jh"><h4 class="ml">Average score by month</h4><span class="sm lg"><i class="ld"></i>Average <i class="lb"></i>Reviews logged</span></div>${svg}${all.length>dated.length?`<p class="cap">${wl(all.length-dated.length,'review')} without a date are left out.</p>`:''}</section><div class="vg"><section class="jd"><h4 class="ml">Rising</h4>${lst(ris)}</section><section class="jd"><h4 class="ml">Falling</h4>${lst(fal)}</section></div>${dr?`<section class="jd"><h4 class="ml">Pillar drift · first half vs second half of this range</h4><div class="pcs">${dr}</div></section>`:''}`}
+$('#trends').onclick=e=>{const b=e.target.closest('[data-tr]');if(b){trR=+b.dataset.tr;renderTrends()}};
+function renderProfile(){
+ const el=$('#profile'),n=list.length,R=list.map((m,i)=>({m,i,a:avg(m)})).filter(x=>x.a!==null).sort((x,y)=>y.a-x.a),cnt=s=>list.filter(m=>m.status===s).length,done=cnt('Completed'),drop=cnt('Dropped');
+ const head=`<div class="vh"><div><h2>Profile</h2><small>Your taste as a reader, across everything you’ve scored</small></div></div>`;
+ if(!R.length){el.innerHTML=head+'<section class="jd"><p class="empty">Rate a few titles and your taste profile builds here.</p></section>';return}
+ const P=CATS.map(k=>{const v=list.map(m=>m[k]).filter(v=>v!==''&&v!=null).map(Number);return{k,v:mean(v),n:v.length}}).filter(p=>p.v!==null),hiP=[...P].sort((a,b)=>b.v-a.v)[0],loP=[...P].sort((a,b)=>a.v-b.v)[0];
+ const sum=P.length>1&&hiP.k!==loP.k?`You score ${CN[hiP.k].toLowerCase()} highest (${f1(hiP.v)}) and ${CN[loP.k].toLowerCase()} lowest (${f1(loP.v)}).`:'';
+ const fin=done+drop?Math.round(done/(done+drop)*100)+'%':'–',gen=Math.round(R.filter(x=>x.a>=8).length/R.length*100),mr=[...list].sort((a,b)=>b.reviews.length-a.reviews.length)[0],tr=list.reduce((t,m)=>t+m.reviews.length,0);
+ const wells=`<div class="nums"><div><b>${fin}</b><span>Finish rate</span></div><div><b>${gen}%</b><span>Scored 8 or higher</span></div><div><b>${f1(mean(R.map(x=>x.a)))}</b><span>Average score given</span></div><div><b>${tr}</b><span>Reviews written</span></div></div>`;
+ const fp=P.map(p=>`<div class="br"><span>${CS[p.k]}</span><div class="t"><i style="${barCss(p.v)}"></i></div><b>${f1(p.v)}</b></div>`).join('');
+ const G=new Map();list.forEach(m=>GS(m).forEach(g=>{const o=G.get(g)||{n:0,s:[]};o.n++;const a=avg(m);if(a!==null)o.s.push(a);G.set(g,o)}));
+ const gl=[...G].sort((a,b)=>b[1].n-a[1].n).slice(0,8),gm=gl.length?gl[0][1].n:1,gr=gl.map(([g,o])=>`<div class="gr"><span>${esc(g)}</span><div class="gb"><u style="width:${o.n/gm*100}%"></u></div><b>${o.n}</b><span class="am">${o.s.length?'★ '+f1(mean(o.s)):'–'}</span></div>`).join('');
+ const li=x=>{const u=src(x.m);return`<li>${u?`<img src="${u}" alt="">`:'<span class="th"></span>'}<a href="#t-${x.i}">${esc(x.m.title)}</a><span class="sb s-${x.m.status.toLowerCase()}">${x.m.status}</span><b class="am">★ ${f1(x.a)}</b></li>`},top=R.slice(0,5),low=R.length>=8?R.slice(-3).reverse():[];
+ el.innerHTML=head+(sum?`<p class="lead">${sum}</p>`:'')+wells+`<div class="vg"><section class="jd"><h4 class="ml">Taste fingerprint</h4>${fp}<p class="cap">Average of your latest score on each pillar, across ${wl(R.length,'rated title')}.</p></section><section class="jd"><h4 class="ml">Genres</h4>${gr||'<p class="empty">Add genres to your titles to see them here.</p>'}<p class="cap">Title count, with your average score in each genre.</p></section></div><div class="vg"><section class="jd"><h4 class="ml">Hall of fame</h4><ul class="rl hf">${top.map(li).join('')}</ul></section>${low.length?`<section class="jd"><h4 class="ml">Toughest scores</h4><ul class="rl hf">${low.map(li).join('')}</ul></section>`:''}</div>${mr&&mr.reviews.length>1?`<p class="cap">Most reviewed: <a href="#t-${list.indexOf(mr)}">${esc(mr.title)}</a> (${mr.reviews.length} reviews).</p>`:''}`}
 </script>
 </body></html>
