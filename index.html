@@ -66,12 +66,18 @@ article{cursor:pointer}.cv{aspect-ratio:257/362;border-radius:6px;background:#2b
 .props label>[style]{width:70px;font-weight:700}
 #page h3{font-size:14px;margin:16px 0 8px}
 @media(max-width:600px){main{padding:12px}#list{grid-template-columns:repeat(auto-fill,minmax(105px,1fr))}.find{flex-wrap:wrap}.find label{flex-basis:100%}.hd .cv{width:110px}}
+.ins{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin-bottom:22px}.ins[hidden]{display:none}.ins>div{background:#2b3134;border-radius:10px;padding:14px}
+.ins h3{margin:0 0 10px;font:600 11px ui-monospace,monospace;letter-spacing:2px;text-transform:uppercase;color:#71797d}
+.br{display:grid;grid-template-columns:92px 1fr 36px;gap:8px;align-items:center;font-size:12.5px;margin:6px 0}.br b{text-align:right;font-weight:600}.br .t{height:8px;background:#222729;border-radius:4px;overflow:hidden}.br i{display:block;height:100%}
+.stack{display:flex;height:12px;border-radius:6px;overflow:hidden;margin-bottom:10px}.hist{display:flex;align-items:flex-end;gap:4px;height:92px}.hist div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;font-size:10px;color:#71797d}.hist i{width:100%;min-height:2px;background:#4a90d9;border-radius:3px 3px 0 0}
+.cap{margin:10px 0 0;font-size:12px;color:#8d979b}#ins_b[aria-pressed=true]{color:#e3e8ea}.head>div:last-child{display:flex;gap:6px}.seg{overflow-x:auto}
 </style></head><body><main><div id="lib">
 <header id="hero"></header><div id="stats"></div><div id="warn" role="alert"></div>
-<div class="head"><div><h2>Your library</h2><small id="shown"></small></div><button class="main" id="add">Add title</button></div>
+<div class="head"><div><h2>Your library</h2><small id="shown"></small></div><div><button class="main" id="ins_b">Insights</button><button class="main" id="add">Add title</button></div></div>
 <div class="seg" id="tabs" role="group" aria-label="Folders"></div>
+<section id="ins" class="ins" hidden></section>
 <div class="find"><label><span aria-hidden="true">⌕</span><input id="q" type="search" placeholder="Search your library..." aria-label="Search"></label><button id="fb" aria-expanded="false">≡ Advanced filters</button></div>
-<div id="more" hidden><label>Status<select id="fs"></select></label><label>Genre<select id="fg"></select></label><label>Score<select id="min"><option value="">Any</option><option value="9">9 and up</option><option value="8">8 and up</option><option value="7">7 and up</option><option value="6">6 and up</option><option value="none">Not rated</option></select></label><label>Order<select id="ord"><option value="">Use sort bar</option><option value="score">Top rated</option><option value="title">A to Z</option></select></label><label><input type="checkbox" id="nc">Missing cover</label></div>
+<div id="more" hidden><label>Status<select id="fs"></select></label><label>Genre<select id="fg"></select></label><label>Score<select id="min"><option value="">Any</option><option value="9">9 and up</option><option value="8">8 and up</option><option value="7">7 and up</option><option value="6">6 and up</option><option value="none">Not rated</option></select></label><label><input type="checkbox" id="nc">Missing cover</label></div>
 <div class="bar"><div class="seg" id="sorts" role="group" aria-label="Sort"></div><div class="seg" id="views" role="group" aria-label="View" style="margin-left:auto"><button data-v="grid" aria-label="Grid view">▦</button><button data-v="rows" aria-label="List view">☰</button></div></div>
 <div id="note" role="status"></div><div id="list"></div>
 <div class="seg" id="io" role="group" aria-label="Import and export"><button id="im">Import from Comix or backup</button><button id="ij">Import JSON</button><input id="jf" type="file" hidden><button id="xj">Export JSON</button><button id="xc">Export CSV</button><input id="file" type="file" accept=".xlsx,.json,.csv" hidden></div>
@@ -128,8 +134,8 @@ const src=m=>{const d=covers[m.cover];return /^data:image\//.test(d)?esc(d):''};
 const avg=m=>{const a=CATS.map(k=>m[k]).filter(v=>v!=='');return a.length?a.reduce((x,y)=>x+y,0)/a.length:null};
 function tone(v){if(v===null||v==='')return'';const c=v>=9.55?'#3b8790':v>=8.995?'#2f6239':v>=7.995?'#5dc269':v>=7.495?'#edd05b':v>=6.995?'#e8a03c':v>=5.995?'#d9534f':'#7b3f99';
 return`style="background:${c};color:${['#5dc269','#edd05b','#e8a03c'].includes(c)?'#111':'#fff'}"`}
-let tab='',so='updated',view='grid';try{view=localStorage.getItem(KEY+'.v')||view}catch(e){}
-const SORTS={updated:'Recently updated',added:'Recently added',readAt:'Recently read',score:'Top rated',title:'A to Z'},HUE={Marinating:'#b57bd8',Reading:'#5dc269',Completed:'#4a90d9','On Hold':'#e8a03c',Dropped:'#d9534f','Plan to Read':'#8b95a1'};
+let tab='',so='score',view='grid',insOn=false;try{view=localStorage.getItem(KEY+'.v')||view}catch(e){}
+const SORTS={score:'Top rated',added:'Recently added',read:'Most read',left:'Nearly caught up',title:'A to Z'},HUE={Marinating:'#b57bd8',Reading:'#5dc269',Completed:'#4a90d9','On Hold':'#e8a03c',Dropped:'#d9534f','Plan to Read':'#8b95a1'};
 const ago=t=>{if(!+t)return'';const h=(Date.now()-t)/36e5;return h<1?'just now':h<24?Math.floor(h)+'h ago':Math.floor(h/24)+'d ago'};
 const btn=(a,k,on,t)=>`<button data-${a}="${k}" aria-pressed="${on}">${t}</button>`;
 function draw(){const q=$('#q').value.toLowerCase(),min=$('#min').value,nc=$('#nc').checked;
@@ -137,19 +143,28 @@ const genres=[...new Set(list.flatMap(GS))].sort(),g=genres.includes($('#fg').va
 $('#fg').innerHTML='<option value="">Any</option>'+genres.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');$('#fg').value=g;
 $('#fs').innerHTML='<option value="">Any</option>'+TABS.map(x=>`<option value="${x}">${L(x)}</option>`).join('');$('#fs').value=tab;
 let v=list.map((m,i)=>({m,i,a:avg(m)})).filter(x=>(!tab||x.m.status===tab)&&x.m.title.toLowerCase().includes(q)&&(!g||GS(x.m).includes(g))&&(!nc||!src(x.m))&&(!min||(min==='none'?x.a===null:x.a!==null&&x.a>=+min)));
-const od=$('#ord').value||so;v.sort((x,y)=>od==='title'?x.m.title.localeCompare(y.m.title):od==='score'?(y.a??-1)-(x.a??-1):(+y.m[od]||0)-(+x.m[od]||0)||(od==='added'?y.i-x.i:0));
+const od=so,rem=m=>m.status==='Completed'||!(+m.total>0)?1e9:Math.max(0,m.total-(+m.read||0));v.sort((x,y)=>od==='title'?x.m.title.localeCompare(y.m.title):od==='score'?(y.a??-1)-(x.a??-1):od==='left'?rem(x.m)-rem(y.m):od==='read'?(+y.m.read||0)-(+x.m.read||0):(+y.m[od]||0)-(+x.m[od]||0)||(od==='added'?y.i-x.i:0));
 const all=list.map(avg).filter(a=>a!==null),count=s=>list.filter(m=>m.status===s).length;
 const num=(n,l)=>`<div><b>${n}</b><span>${l}</span></div>`;
 $('#stats').innerHTML=`<div class="who"><i aria-hidden="true">M</i>Manhwa shelf</div><div class="nums">${num(list.length,'Titles')}${num(Math.round(list.reduce((t,m)=>t+(+m.read||0),0)).toLocaleString(),'Chapters read')}${num(all.length?(all.reduce((a,b)=>a+b,0)/all.length).toFixed(2):'–','Average score')}${num(all.length+' / '+list.length,'Rated')}</div>`;
 $('#tabs').innerHTML=btn('t','',!tab,'All')+TABS.map(s=>btn('t',s,tab===s,L(s))).join('');
 $('#shown').textContent=v.length===list.length?list.length+' titles':v.length+' of '+list.length+' titles';
-$('#sorts').innerHTML=['updated','added','readAt'].map(k=>btn('s',k,so===k,(so===k?'↓ ':'')+SORTS[k])).join('');
+$('#sorts').innerHTML=Object.keys(SORTS).map(k=>btn('s',k,so===k,(so===k?'↓ ':'')+SORTS[k])).join('');
 [...$('#views').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view));
-const pic_=m=>`<div class="cv">${src(m)?`<img src="${src(m)}" alt="" style="${look(m)}">`:'<span class="ph">No cover</span>'}</div>`;
+const pic_=m=>`<div class="cv">${src(m)?`<img src="${src(m)}" alt="" style="${look(m)}">`:'<span class="ph"></span>'}</div>`;
 $('#list').className=view==='rows'?'rows':'';
-$('#list').innerHTML=v.map(({m,i,a})=>{const info=`<div class="meta"><span>🔖 ${chap(m)}</span>${score(a)}</div><h2><a href="#t-${i}">${esc(m.title)}</a></h2>`;return`<article class="${view==='rows'?'row':''}" data-open="${i}">${pic_(m)}${view==='rows'?`<div>${info}</div>`:info}</article>`}).join('')||'<p>No titles match. Clear the filters or add one.</p>';
-page()}
-const chap=m=>`${m.read===''?'–':m.read} / ${m.total===''?'–':m.total}`,score=a=>`<span class="tile" ${tone(a)} title="Score">${a===null?'–':a.toFixed(2)}</span>`;
+$('#list').innerHTML=v.map(({m,i,a})=>{const info=`<div class="meta"><span>${prog(m)}</span>${score(a)}</div><h2><a href="#t-${i}">${esc(m.title)}</a></h2>`;return`<article class="${view==='rows'?'row':''}" data-open="${i}">${pic_(m)}${view==='rows'?`<div>${info}</div>`:info}</article>`}).join('')||'<p>No titles match. Clear the filters or add one.</p>';
+insights();page()}
+function insights(){const el=$('#ins');el.hidden=!insOn;$('#ins_b').setAttribute('aria-pressed',insOn);if(!insOn)return;const n=list.length;if(!n){el.innerHTML='<div>Add a few titles to see your insights.</div>';return}
+const br=(l,x,mx,c,t)=>`<div class="br"><span>${esc(l)}</span><div class="t"><i style="width:${mx?Math.min(100,x/mx*100):0}%;background:${c}"></i></div><b>${t??x}</b></div>`,sc=list.map(avg).filter(a=>a!==null),cnt=s=>list.filter(m=>m.status===s).length;
+const hist=Array.from({length:10},(_,k)=>sc.filter(a=>Math.min(9,Math.floor(a))===k).length),hm=Math.max(1,...hist),G={};list.forEach(m=>GS(m).forEach(g=>G[g]=(G[g]||0)+1));
+const top=Object.entries(G).sort((a,b)=>b[1]-a[1]).slice(0,6),read=list.reduce((t,m)=>t+(+m.read||0),0),kn=list.filter(m=>+m.total>0),kr=kn.reduce((t,m)=>t+Math.min(+m.read||0,+m.total),0),kt=kn.reduce((t,m)=>t+ +m.total,0),best=list.map((m,i)=>({m,a:avg(m)})).filter(x=>x.a!==null).sort((x,y)=>y.a-x.a)[0];
+el.innerHTML=`<div><h3>Status</h3><div class="stack">${TABS.map(s=>`<i style="flex:${cnt(s)};background:${HUE[s]}"></i>`).join('')}</div>${TABS.map(s=>br(L(s),cnt(s),n,HUE[s])).join('')}</div>
+<div><h3>Score spread</h3><div class="hist">${hist.map((c,k)=>`<div><i style="height:${c/hm*70}px"></i>${k}</div>`).join('')}</div><p class="cap">${sc.length} rated${sc.length?` · average ${(sc.reduce((a,b)=>a+b,0)/sc.length).toFixed(2)}`:''}</p></div>
+<div><h3>Average by category</h3>${CATS.map(k=>{const v=list.map(m=>m[k]).filter(x=>x!=='');return br(k[0].toUpperCase()+k.slice(1),v.length?v.reduce((a,b)=>a+b,0)/v.length:0,10,'#d9a441',v.length?(v.reduce((a,b)=>a+b,0)/v.length).toFixed(1):'–')}).join('')}</div>
+<div><h3>Top genres</h3>${top.length?top.map(([g,c])=>br(g,c,top[0][1],'#b57bd8')).join(''):'<p class="cap">Add genres to your titles to see them here.</p>'}</div>
+<div><h3>Progress</h3>${br('Known chapters',kr,kt,'#5dc269',kt?Math.round(kr/kt*100)+'%':'–')}${br('Completed',cnt('Completed'),n,'#4a90d9',Math.round(cnt('Completed')/n*100)+'%')}<p class="cap">${read.toLocaleString()} chapters read · ${Math.round(read/n)} per title${best?` · top score ${best.a.toFixed(2)}, ${esc(best.m.title)}`:''}</p></div>`}
+const prog=m=>{const x=m.read===''?'–':m.read;return +m.total>0?`${x} / ${m.total}`:m.status==='Completed'?`${x} / –`:`${x}`},chap=m=>`${m.read===''?'–':m.read} / ${m.total===''?'–':m.total}`,score=a=>`<span class="tile" ${tone(a)} title="Score">${a===null?'–':a.toFixed(2)}</span>`;
 function page(){const h=/^#t-(\d+)$/.exec(location.hash),i=h?+h[1]:-1,m=list[i];$('#lib').hidden=!!m;$('#page').hidden=!m;if(!m)return;
 const a=avg(m),c=split(m.notes),N={characters:'Characters',art:'Art',story:'Story',world:'Worldbuilding'},day=t=>+t?new Date(+t).toLocaleDateString('en-GB'):'–';
 const row=(k,l,x='type="number" min="0" step="any" inputmode="decimal"',st='')=>`<label>${l}<input data-f="${k}" value="${esc(m[k])}" placeholder="–" ${x} ${st}></label>`;
@@ -189,7 +204,7 @@ $('#page').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;const a
 if(a==='back'){leave();draw()}else if(a==='cover'){imgs(m).length?lightbox(i):open_(i)}else if(a==='edit')open_(i);
 else{if(!ready)return;const was=+m.read||0,n=Math.max(0,was+ +a);if(n!==was){m.read=n;m.updated=m.readAt=Date.now();save()}}};
 $('#page').onchange=e=>{const k=e.target.dataset.f;if(!k||!ready)return;const m=list[cur()],n=clean({...m,[k]:e.target.value});if(n[k]!==m[k]){m[k]=n[k];m.updated=Date.now();if(k==='read')m.readAt=m.updated;save()}else draw()};
-$('#add').onclick=()=>open_(null);$('#fs').onchange=e=>{tab=e.target.value;draw()};['q','min','nc','fg','ord'].forEach(id=>$('#'+id).oninput=draw);
+$('#ins_b').onclick=()=>{insOn=!insOn;draw()};$('#add').onclick=()=>open_(null);$('#fs').onchange=e=>{tab=e.target.value;draw()};['q','min','nc','fg'].forEach(id=>$('#'+id).oninput=draw);
 $('#tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(b){tab=b.dataset.t;draw()}};
 $('#sorts').onclick=e=>{const b=e.target.closest('[data-s]');if(b){so=b.dataset.s;draw()}};
 $('#views').onclick=e=>{const b=e.target.closest('[data-v]');if(b){view=b.dataset.v;try{localStorage.setItem(KEY+'.v',view)}catch(x){}draw()}};
