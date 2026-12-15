@@ -1,0 +1,186 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Manhwa shelf</title><meta name="claude:search" content="A personal manhwa reading tracker. Add cover art, import a Comix export, record status, category scores and notes, search and sort titles, and export backups. A dark grid of cover art with colour-coded ratings."><style>
+:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}*{box-sizing:border-box}body{margin:0;background:#0b0d10;color:#eef0f2;font:16px/1.4 system-ui,sans-serif}
+main{max-width:1180px;margin:auto;padding:16px}h1{margin:0;font-size:30px}#stats{color:#a8b0ba;margin:4px 0 14px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+button,input,select,textarea{font:inherit;color:inherit;background:#181c22;border:1px solid #303743;border-radius:8px;padding:9px 12px}
+button{cursor:pointer}button.main{background:#5dc269;color:#0b0d10;border-color:#5dc269;font-weight:700}#q{flex:1;min-width:160px}
+#list{display:grid;gap:22px 14px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));align-items:start}
+article{min-width:0}.cv{display:block;position:relative;width:100%;aspect-ratio:2/3;padding:0;border-radius:12px;overflow:hidden;background:#181c22}
+.cv img{width:100%;height:100%;object-fit:cover;display:block}.cv .ph{display:grid;place-content:center;height:100%;padding:12px;color:#a8b0ba;font-size:13px;text-align:center}
+.pill{position:absolute;top:8px;left:8px;background:#0b0d10d9;color:#eef0f2;border-radius:7px;padding:3px 8px;font-size:12px}
+.strip{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;margin-top:6px}.strip .tile{height:5px;padding:0;border-radius:3px}
+h2{margin:8px 0 2px;font-size:15px;line-height:1.3;overflow-wrap:anywhere}small{color:#a8b0ba}
+.meta{display:flex;justify-content:space-between;gap:6px;align-items:center}.tile{border-radius:6px;padding:2px 7px;font-weight:800;background:#252b33;color:#fff;font-size:13px}
+#prev{width:120px;aspect-ratio:2/3;object-fit:cover;border-radius:10px;display:block;margin-bottom:8px}
+p{margin:8px 0;font-size:14px;color:#c5ccd4}
+dialog{background:#12161b;color:inherit;border:1px solid #303743;border-radius:14px;width:min(440px,94vw)}
+label{display:block;font-size:13px;color:#a8b0ba;margin-bottom:8px}label>*{display:block;width:100%;margin-top:3px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}#warn{color:#e8a03c}
+#stats{background:#12161b;border-radius:14px;padding:16px;margin:12px 0}.nums{display:flex;flex-wrap:wrap;gap:14px 34px}.nums b{display:block;font-size:24px}.nums span{font-size:12px;color:#a8b0ba}
+.split{display:flex;gap:2px;height:8px;margin-top:14px;border-radius:4px;overflow:hidden}
+.seg{display:flex;gap:4px;overflow-x:auto;margin-bottom:12px}.seg button{white-space:nowrap;border-color:transparent;background:none;color:#a8b0ba}.seg button[aria-pressed=true]{background:#252b33;color:#fff}
+#more{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}#more[hidden]{display:none}#more label{display:flex;gap:6px;align-items:center;margin:0}#more label>*{width:auto}
+#list.rows{grid-template-columns:1fr;gap:6px}.row{display:flex;gap:12px;align-items:center;background:#12161b;border-radius:10px;padding:10px}.row .cv{width:56px;flex:none;border-radius:6px}.row .ph{padding:2px;font-size:10px}
+.row>div{flex:1;min-width:0}.row h2{margin:0 0 4px}.row progress{width:100%;max-width:220px;height:4px;display:block;margin-top:4px;accent-color:#5dc269}.row select{padding:6px;max-width:120px;font-size:13px}
+@media(max-width:520px){.row{flex-wrap:wrap}.row>div{flex-basis:60%}}
+#view{width:min(520px,94vw);max-height:88vh;padding:18px}.top{display:flex;gap:14px;margin-bottom:14px}.top img{width:100px;aspect-ratio:2/3;object-fit:cover;border-radius:10px}.top h2{margin:0 0 6px;font-size:19px}
+.scores{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.scores .tile{text-align:center;padding:6px 2px}.scores span{display:block;font-size:11px;font-weight:500}
+#view h3{font-size:14px;margin:16px 0 8px}.com{border-left:4px solid #8b95a1;background:#181c22;border-radius:8px;padding:10px 12px;margin-bottom:6px;display:flex;gap:10px}.com.good{border-color:#5dc269;background:#14241a}.com.bad{border-color:#e5605c;background:#291719}.good b{color:#5dc269}.bad b{color:#ff7d78}h2[data-view]{cursor:pointer}
+#lb{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);border:0;border-radius:0;background:#000;box-sizing:border-box}#lb[open]{display:flex;flex-direction:column}
+.track{flex:1;min-height:0;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}.track img{flex:0 0 100%;width:100%;height:100%;object-fit:contain;scroll-snap-align:center;scroll-snap-stop:always}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;padding:10px;color:#eee}
+#frame{width:180px;aspect-ratio:2/3;overflow:hidden;border-radius:10px;margin:0 auto 8px;background:#000;touch-action:none}#frame:has(>[hidden]){display:none}#frame #prev{width:100%;height:100%;margin:0;border-radius:0;cursor:grab}
+#hero{display:flex;align-items:flex-end;min-height:132px;padding:18px;border-radius:16px 16px 0 0;background:linear-gradient(115deg,#704080,#2d3d69 52%,#151b26)}
+#stats{margin:0 0 24px;border-radius:0 0 16px 16px}@media(min-width:700px){.nums{justify-content:flex-end}}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}.head h2{margin:0;font-size:21px}
+#tabs{background:#12161b;border-radius:10px;padding:4px}
+.step{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:6px}.step button{min-width:36px;padding:5px 10px}
+.ops{display:flex;gap:6px;margin-top:6px}.ops select{flex:1;min-width:0;padding:6px;font-size:13px}.ops button{padding:5px 10px}
+.row .step{justify-content:flex-start}.row .ops{max-width:240px}
+</style><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Shelf"><style>body{padding-top:env(safe-area-inset-top,0px);background:#0b0d10}</style></head><body><main>
+<header id="hero"><h1>Manhwa shelf</h1></header><div id="stats"></div><div id="warn" role="alert"></div>
+<div class="head"><div><h2>Your library</h2><small id="shown"></small></div><button class="main" id="add">Add title</button></div>
+<div class="seg" id="tabs" role="group" aria-label="Folders"></div>
+<div class="bar"><input id="q" type="search" placeholder="Search your library" aria-label="Search"><button id="fb" aria-expanded="false">Filters</button></div>
+<div id="more" hidden><label>Status<select id="fs"></select></label><label>Genre<select id="fg"></select></label><label>Score<select id="min"><option value="">Any</option><option value="9">9 and up</option><option value="8">8 and up</option><option value="7">7 and up</option><option value="6">6 and up</option><option value="none">Not rated</option></select></label><label><input type="checkbox" id="nc">Missing cover</label></div>
+<div class="bar"><div class="seg" id="sorts" role="group" aria-label="Sort"></div><div class="seg" id="views" role="group" aria-label="View" style="margin-left:auto"><button data-v="grid">Grid</button><button data-v="rows">List</button></div></div>
+<div id="note" role="status"></div><div id="list"></div>
+<div class="bar" style="margin-top:20px"><button id="im">Import from Comix or backup</button><button id="ij">Import JSON</button><input id="jf" type="file" hidden><button id="xj">Export JSON</button><button id="xc">Export CSV</button><input id="file" type="file" accept=".xlsx,.json,.csv" hidden></div>
+</main>
+<dialog id="lb" aria-label="Cover gallery"></dialog>
+<dialog id="view" aria-label="Title details"></dialog>
+<dialog id="dlg"><form method="dialog" id="f"></form></dialog>
+<script>
+const idb=new Promise((ok,no)=>{const r=indexedDB.open('manhwa-shelf',1);r.onupgradeneeded=()=>r.result.createObjectStore('d');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+const run=async(mode,f)=>{const db=await idb;return new Promise((ok,no)=>{const t=db.transaction('d',mode),q=f(t.objectStore('d'));t.oncomplete=()=>ok(q.result);t.onerror=t.onabort=()=>no(t.error)})};
+const doc=p=>({set:v=>run('readwrite',o=>o.put(v,p)),onSnapshot:(cb,err)=>run('readonly',o=>o.get(p)).then(v=>cb({exists:!!v,data:()=>v,metadata:{fromCache:false}}),err)});
+const collection=p=>({doc:k=>doc(p+'/'+k),onSnapshot:async(cb,err)=>{try{const r=IDBKeyRange.bound(p+'/',p+'/\uffff'),keys=await run('readonly',o=>o.getAllKeys(r)),vals=await run('readonly',o=>o.getAll(r));cb({docs:keys.map((k,n)=>({id:k.slice(p.length+1),data:()=>vals[n]}))})}catch(e){err(e)}}});
+window.claude={use:async n=>({db:{doc,collection},user:{id:async()=>'me'},downloads:{save:async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data]));a.download=filename;a.click()}}}[n])};
+navigator.storage?.persist?.();if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+const SEED=[],KEY='manhwaShelf.v1',FIELDS=['zoom','fit','pos','gallery','added','updated','readAt','cover','title','genre','status','read','total','characters','art','story','world','notes'],
+ST=['Marinating','Reading','Completed','On Hold','Dropped','Plan to Read'],CATS=['characters','art','story','world'],TABS=['Marinating','Reading','Completed','On Hold','Plan to Read','Dropped'],L=s=>s==='On Hold'?'On-Hold':s,GS=m=>String(m.genre||'').split(',').map(t=>t.trim()).filter(Boolean),$=s=>document.querySelector(s);
+let covers={},covRef=null,pic=null,list=SEED,canSave=true,editing=null;
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+function clean(o){const r={};FIELDS.forEach(k=>r[k]=o[k]??'');r.title=String(r.title).trim();if(!ST.includes(r.status))r.status='Reading';
+['read','total',...CATS].forEach(k=>{let n=r[k]===''?NaN:Number(r[k]);r[k]=Number.isFinite(n)&&n>=0?(CATS.includes(k)?Math.min(n,10):n):''});return r}
+let ready=false,ref=null,dl_=null,pending=false,writing=false;
+const warn=t=>$('#warn').textContent=t;
+function local(){try{const s=localStorage.getItem(KEY);if(s)list=JSON.parse(s).map(clean);covers=JSON.parse(localStorage.getItem(KEY+'.c')||'{}');ready=true;warn('Saved on this device only.')}catch(e){canSave=false;ready=true;warn('Saving isn’t working here. Export a backup to keep your changes.')}draw()}
+async function start(){warn('Loading your list…');
+try{const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);claude.use('downloads').then(d=>{dl_=d;$('#xj').hidden=$('#xc').hidden=!d});
+const id=db&&user?await user.id():null;if(!id)return local();ref=db.doc('data/users/'+id+'/shelf');
+covRef=db.collection('data/users/'+id+'/shelf/covers');covRef.onSnapshot(sn=>{sn.docs.forEach(d=>covers[d.id]=d.data().d);draw()},()=>warn('Couldn’t load covers. Reload to try again.'));
+ref.onSnapshot(sn=>{if(writing||pending||$('#dlg').open)return;if(sn.exists)list=sn.data().items.map(m=>clean({...m}));if(!sn.metadata.fromCache){ready=true;warn('')}draw()},()=>{ready=false;warn('Couldn’t load your saved list. Reload to try again.')})}catch(e){local()}}
+async function push(){pending=true;if(writing)return;writing=true;while(pending){pending=false;try{await ref.set({items:list});warn('')}catch(e){warn('Couldn’t save. Export a backup, then reload.')}}writing=false}
+function save(){if(!ready){warn('Still loading, so that change wasn’t saved.');return}if(ref)push();else if(canSave)try{localStorage.setItem(KEY,JSON.stringify(list))}catch(e){warn('Couldn’t save. Export a backup now.')}draw()}
+async function putCover(k,d){covers[k]=d;try{if(covRef)await covRef.doc(k).set({d});else localStorage.setItem(KEY+'.c',JSON.stringify(covers))}catch(e){warn('That cover couldn’t be saved.')}draw()}
+const extra=m=>String(m.gallery||'').split(',').filter(k=>/^[\w-]+$/.test(k));
+const imgs=m=>[m.cover,...extra(m)].filter(k=>k&&src({cover:k}));
+let lbm=null,lbn=0,arm=false;
+function lightbox(i){lbm=list[i];lbn=0;draw_lb();$('#lb').showModal();go(0)}
+function draw_lb(){const k=imgs(lbm);arm=false;$('#lb').innerHTML=`<div class="ctl"><span id="cnt"></span><button data-a="close">Close</button></div><div class="track">${k.map((x,n)=>`<img src="${src({cover:x})}" alt="Image ${n+1}">`).join('')}</div><div class="ctl"><button data-a="prev">‹ Prev</button><button data-a="next">Next ›</button><button data-a="cover">Make cover</button><button data-a="del">Remove</button><button data-a="add">Add images</button></div>`;
+const t=$('#lb .track');t.onscroll=()=>{const n=Math.round(t.scrollLeft/(t.clientWidth||1));if(n!==lbn){lbn=n;arm=false;count()}}}
+const count=()=>{$('#cnt').textContent=(lbn+1)+' / '+imgs(lbm).length};
+function go(n){const len=imgs(lbm).length,t=$('#lb .track');lbn=Math.max(0,Math.min(len-1,n));t.scrollLeft=lbn*t.clientWidth;count()}
+function setImgs(k){if(!ready)return;lbm.cover=k[0]||'';lbm.gallery=k.slice(1).join(',');lbm.updated=Date.now();save()}
+$('#lb').onclick=e=>{const a=e.target.dataset.a;if(!a)return;const k=imgs(lbm);
+if(a==='close')$('#lb').close();else if(a==='prev')go(lbn-1);else if(a==='next')go(lbn+1);
+else if(a==='add'){$('#lb').close();open_(list.indexOf(lbm));$('#pic').click()}
+else if(a==='cover'){setImgs([k[lbn],...k.filter((x,n)=>n!==lbn)]);draw_lb();go(0)}
+else if(!arm){arm=true;e.target.textContent='Tap again to remove'}
+else{const n=lbn;setImgs(k.filter((x,j)=>j!==n));if(k.length===1)$('#lb').close();else{draw_lb();go(n)}}};
+$('#lb').onkeydown=e=>{if(e.key==='ArrowLeft')go(lbn-1);if(e.key==='ArrowRight')go(lbn+1)};
+async function shrink(file){const im=await createImageBitmap(file),c=document.createElement('canvas');let max=1400,q=.85,out;
+do{const k=Math.min(1,max/Math.max(im.width,im.height));c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);out=c.toDataURL('image/jpeg',q);max*=.85;q=Math.max(.6,q-.05)}while(out.length>190000);return out}
+const src=m=>{const d=covers[m.cover];return /^data:image\//.test(d)?esc(d):''};
+const avg=m=>{const a=CATS.map(k=>m[k]).filter(v=>v!=='');return a.length?a.reduce((x,y)=>x+y,0)/a.length:null};
+function tone(v){if(v===null||v==='')return'';const c=v>=9.55?'#3b8790':v>=8.995?'#2f6239':v>=7.995?'#5dc269':v>=7.495?'#edd05b':v>=6.995?'#e8a03c':v>=5.995?'#d9534f':'#7b3f99';
+return`style="background:${c};color:${['#5dc269','#edd05b','#e8a03c'].includes(c)?'#111':'#fff'}"`}
+let tab='',so='updated',view='grid';try{view=localStorage.getItem(KEY+'.v')||view}catch(e){}
+const SORTS={updated:'Recently updated',added:'Recently added',readAt:'Recently read',score:'Top rated',title:'A to Z'},HUE={Marinating:'#b57bd8',Reading:'#5dc269',Completed:'#4a90d9','On Hold':'#e8a03c',Dropped:'#d9534f','Plan to Read':'#8b95a1'};
+const ago=t=>{if(!+t)return'';const h=(Date.now()-t)/36e5;return h<1?'just now':h<24?Math.floor(h)+'h ago':Math.floor(h/24)+'d ago'};
+const btn=(a,k,on,t)=>`<button data-${a}="${k}" aria-pressed="${on}">${t}</button>`;
+function draw(){const q=$('#q').value.toLowerCase(),min=$('#min').value,nc=$('#nc').checked;
+const genres=[...new Set(list.flatMap(GS))].sort(),g=genres.includes($('#fg').value)?$('#fg').value:'';
+$('#fg').innerHTML='<option value="">Any</option>'+genres.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');$('#fg').value=g;
+$('#fs').innerHTML='<option value="">Any</option>'+TABS.map(x=>`<option value="${x}">${L(x)}</option>`).join('');$('#fs').value=tab;
+let v=list.map((m,i)=>({m,i,a:avg(m)})).filter(x=>(!tab||x.m.status===tab)&&x.m.title.toLowerCase().includes(q)&&(!g||GS(x.m).includes(g))&&(!nc||!src(x.m))&&(!min||(min==='none'?x.a===null:x.a!==null&&x.a>=+min)));
+v.sort((x,y)=>so==='title'?x.m.title.localeCompare(y.m.title):so==='score'?(y.a??-1)-(x.a??-1):(+y.m[so]||0)-(+x.m[so]||0)||(so==='added'?y.i-x.i:0));
+const all=list.map(avg).filter(a=>a!==null),count=s=>list.filter(m=>m.status===s).length;
+const num=(n,l)=>`<div><b>${n}</b><span>${l}</span></div>`;
+$('#stats').innerHTML=`<div class="nums">${num(list.length,'Titles')}${num(Math.round(list.reduce((t,m)=>t+(+m.read||0),0)).toLocaleString(),'Chapters read')}${num(all.length?(all.reduce((a,b)=>a+b,0)/all.length).toFixed(2):'–','Average score')}${num(all.length+' / '+list.length,'Rated')}</div><div class="split">${ST.map(s=>count(s)?`<div title="${s}: ${count(s)}" style="flex:${count(s)};background:${HUE[s]}"></div>`:'').join('')}</div>`;
+$('#tabs').innerHTML=btn('t','',!tab,'All '+list.length)+TABS.map(s=>btn('t',s,tab===s,`<span style="color:${HUE[s]}">●</span> ${L(s)} ${count(s)}`)).join('');
+$('#shown').textContent=v.length===list.length?list.length+' titles':v.length+' of '+list.length+' titles';
+$('#sorts').innerHTML=Object.entries(SORTS).map(([k,t])=>btn('s',k,so===k,t)).join('');
+[...$('#views').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view));
+const cover=(m,i)=>`<button class="cv" data-cover="${i}" aria-label="View images for ${esc(m.title)}">${src(m)?`<img src="${src(m)}" alt="" style="${look(m)}">`:'<span class="ph">Add cover</span>'}${view==='grid'?`<span class="pill">${L(m.status)}</span>`:''}</button>`;
+const chap=m=>`Ch. ${m.read===''?0:m.read}${m.total===''?'':' / '+m.total}`,score=(m,a)=>`<span class="tile" ${tone(a)}>${a===null?'–':a.toFixed(2)}</span>`;
+const step=(m,i)=>`<div class="step"><button data-inc="${i}" data-by="-1" aria-label="One chapter back">−</button><small>${chap(m)}</small><button data-inc="${i}" data-by="1" aria-label="One chapter forward">+</button></div>`,ops=(m,i)=>`<div class="ops"><select data-st="${i}" aria-label="Status">${TABS.map(s=>`<option value="${s}" ${s===m.status?'selected':''}>${L(s)}</option>`).join('')}</select><button data-edit="${i}" aria-label="Edit ${esc(m.title)}">⋯</button></div>`;
+$('#list').className=view==='rows'?'rows':'';
+$('#list').innerHTML=v.map(({m,i,a})=>view==='rows'?`<article class="row">${cover(m,i)}<div><h2 data-view="${i}">${esc(m.title)}</h2><small>${ago(m.updated)}</small>${+m.total>0?`<progress max="${m.total}" value="${+m.read||0}"></progress>`:''}${step(m,i)}${ops(m,i)}</div>${score(m,a)}</article>`
+:`<article>${cover(m,i)}<div class="strip">${CATS.map(k=>`<div class="tile" title="${k} ${m[k]}" ${tone(m[k])}></div>`).join('')}</div><h2 data-view="${i}">${esc(m.title)}</h2><div class="meta"><small>${GS(m).map(esc).join(', ')}</small>${score(m,a)}</div>${step(m,i)}${ops(m,i)}</article>`).join('')||'<p>No titles match. Clear the filters or add one.</p>'}
+function split(n){const r={good:[],bad:[],other:[]};String(n).split('\n').forEach(line=>{let k='other';line.split('•').forEach(p=>{let t=p.trim();const c=t.charAt(0);if(c&&'✔✓+'.includes(c)){k='good';t=t.slice(1)}else if(c&&'✘✗-'.includes(c)){k='bad';t=t.slice(1)}t=t.replace(/^\uFE0F/,'').trim();if(t)r[k].push(t)})});return r}
+function show(i){const m=list[i],c=split(m.notes),a=avg(m);
+const block=(k,h,icon)=>c[k].length?`<h3>${h} (${c[k].length})</h3>`+c[k].map(t=>`<div class="com ${k}"><b aria-hidden="true">${icon}</b><div>${esc(t)}</div></div>`).join(''):'';
+$('#view').innerHTML=`<div class="top">${src(m)?`<img src="${src(m)}" alt="">`:''}<div><h2>${esc(m.title)}</h2><small>${m.status}, chapter ${m.read===''?0:m.read}${m.total===''?'':' of '+m.total}</small><p><span class="tile" ${tone(a)}>${a===null?'Not rated':a.toFixed(2)+' overall'}</span></p></div></div><div class="scores">${CATS.map(k=>`<div class="tile" ${tone(m[k])}><span>${k==='characters'?'Chars':k[0].toUpperCase()+k.slice(1)}</span>${m[k]===''?'–':m[k]}</div>`).join('')}</div>${block('good','Positives','✔')+block('bad','Negatives','✘')+block('other','Other notes','•')||'<p>No comments yet. Tap Edit to add some.</p>'}<div class="bar" style="margin:16px 0 0"><button class="main" data-go="${i}">Edit</button><button data-close>Close</button></div>`;
+$('#view').showModal()}
+$('#view').onclick=e=>{const d=e.target.dataset;if(d.go!==undefined){$('#view').close();open_(+d.go)}else if('close' in d)$('#view').close()};
+const xy=p=>{const n=({top:'50 0',bottom:'50 100',left:'0 50',right:'100 50'}[p]||String(p||'')).split(' ').map(parseFloat);return n.length===2&&n.every(v=>v>=0&&v<=100)?n:[50,50]};
+const zoomOf=m=>Math.max(1,Math.min(3,+m.zoom||1));
+const look=m=>{const[x,y]=xy(m.pos);return`object-fit:${m.fit==='contain'?'contain':'cover'};object-position:${x}% ${y}%;transform:scale(${zoomOf(m)});transform-origin:${x}% ${y}%`};
+let drag=null;
+const reframe=()=>{const f=$('#f').elements;$('#prev').style.cssText=look({fit:f.fit.value,pos:f.pos.value,zoom:f.zoom.value})};
+$('#f').oninput=e=>{if(['zoom','fit'].includes(e.target.name))reframe()};
+$('#f').onpointerdown=e=>{if(e.target.id!=='prev')return;e.preventDefault();e.target.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,p:xy($('#f').elements.pos.value)}};
+$('#f').onpointermove=e=>{if(!drag)return;const b=$('#frame').getBoundingClientRect(),c=v=>Math.round(Math.max(0,Math.min(100,v)));$('#f').elements.pos.value=c(drag.p[0]-(e.clientX-drag.x)/b.width*100)+' '+c(drag.p[1]-(e.clientY-drag.y)/b.height*100);reframe()};
+$('#f').onpointerup=$('#f').onpointercancel=()=>{drag=null};
+$('#f').addEventListener('click',e=>{if(e.target.id!=='rs')return;const f=$('#f').elements;f.zoom.value=1;f.pos.value='50 50';f.fit.value='cover';reframe()});
+function open_(i){if(!ready)return;editing=i;const m=i===null?clean({}):list[i];
+const inp=(k,l,x='type="number" min="0" step="any"')=>`<label>${l}<input name="${k}" value="${esc(m[k])}" ${x}></label>`;
+pic=[];
+$('#f').innerHTML=`<div id="frame"><img id="prev" alt="Cover preview, drag to reposition" draggable="false" style="${look(m)}" ${src(m)?`src="${src(m)}"`:'hidden'}></div><small>Drag the preview to position it.</small><label>Zoom<input type="range" name="zoom" min="1" max="3" step="0.05" value="${zoomOf(m)}"></label><input type="hidden" name="pos" value="${xy(m.pos).join(' ')}"><label>Cover size<select name="fit"><option value="cover">Fill the space (crops edges)</option><option value="contain" ${m.fit==='contain'?'selected':''}>Fit the whole image</option></select></label><button type="button" id="rs">Reset framing</button><label>${src(m)?'Add more images':'Add cover and images'}<input type="file" id="pic" accept="image/*" multiple></label><small id="picn"></small>`+inp('title','Title','required')+inp('genre','Genres, separated by commas','')+`<label>Status<select name="status">${TABS.map(s=>`<option value="${s}" ${s===m.status?'selected':''}>${L(s)}</option>`).join('')}</select></label><div class="two">${inp('read','Chapters read')}${inp('total','Total chapters')}${CATS.map(k=>inp(k,k[0].toUpperCase()+k.slice(1)+' (0–10)','type="number" min="0" max="10" step="any"')).join('')}</div>
+${[['good','Positives'],['bad','Negatives'],['other','Other notes']].map(([k,l])=>`<label>${l}, one per line<textarea name="${k}" rows="3">${esc(split(m.notes)[k].join('\n'))}</textarea></label>`).join('')}<div class="bar"><button class="main" value="save">Save title</button><button value="x" formnovalidate>Cancel</button>${i===null?'':'<button type="button" id="del">Delete</button>'}</div>`;
+$('#dlg').returnValue='';$('#dlg').showModal()}
+$('#dlg').onclose=()=>{if($('#dlg').returnValue!=='save')return;const fd=Object.fromEntries(new FormData($('#f'))),join=(k,mark)=>{const a=String(fd[k]||'').split('\n').map(t=>t.trim()).filter(Boolean);return a.length?mark+a.join(' • '):''};fd.notes=[join('good','✔ '),join('bad','✘ '),join('other','')].filter(Boolean).join('\n');const m=clean(fd);if(!m.title)return;const prior=list[editing]||{},keys=[prior.cover,...extra(prior)].filter(Boolean);m.cover=prior.cover||'';m.gallery=prior.gallery||'';
+if(pic&&pic.length&&ready){pic.forEach((d,n)=>{const k='c'+Date.now().toString(36)+n+Math.random().toString(36).slice(2,6);keys.push(k);putCover(k,d)});m.cover=keys[0];m.gallery=keys.slice(1).join(',')}
+const o=list[editing]||{},t=Date.now();m.added=editing===null?t:o.added;m.updated=t;m.readAt=m.read!==(editing===null?'':o.read)?t:o.readAt;
+editing===null?list.push(m):list[editing]=m;save()};
+$('#f').onchange=async e=>{if(e.target.id!=='pic'||!e.target.files.length)return;const files=[...e.target.files],target=pic,save_=$('#f button.main')||$('#f button[value=save]');if(save_)save_.disabled=true;$('#picn').textContent='Preparing images…';
+for(const f of files){try{target.push(await shrink(f))}catch(x){warn('One image couldn’t be read.')}}
+if(save_)save_.disabled=false;$('#picn').textContent=target.length+' ready, tap Save';if(target[0]&&$('#prev').hidden){$('#prev').src=target[0];$('#prev').hidden=false}};
+$('#f').onclick=e=>{if(e.target.id==='del'){if(!e.target.dataset.sure){e.target.dataset.sure=1;e.target.textContent='Tap again to delete';return}list.splice(editing,1);$('#dlg').close();save()}};
+$('#list').onclick=e=>{const d=e.target.closest('[data-edit],[data-view],[data-cover],[data-inc]')?.dataset;if(!d)return;if(d.inc!==undefined){if(!ready)return;const m=list[+d.inc],was=+m.read||0,n=Math.max(0,was+ +d.by);if(n!==was){m.read=n;m.updated=m.readAt=Date.now();save()}return}if(d.cover!==undefined){imgs(list[+d.cover]).length?lightbox(+d.cover):open_(+d.cover)}else if(d.view!==undefined)show(+d.view);else open_(+d.edit)};
+$('#add').onclick=()=>open_(null);$('#fs').onchange=e=>{tab=e.target.value;draw()};['q','min','nc','fg'].forEach(id=>$('#'+id).oninput=draw);
+$('#tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(b){tab=b.dataset.t;draw()}};
+$('#sorts').onclick=e=>{const b=e.target.closest('[data-s]');if(b){so=b.dataset.s;draw()}};
+$('#views').onclick=e=>{const b=e.target.closest('[data-v]');if(b){view=b.dataset.v;try{localStorage.setItem(KEY+'.v',view)}catch(x){}draw()}};
+$('#fb').onclick=()=>{const h=$('#more').hidden=!$('#more').hidden;$('#fb').setAttribute('aria-expanded',!h)};
+$('#list').onchange=e=>{const i=e.target.dataset.st;if(i===undefined)return;if(ready){list[i].status=e.target.value;list[i].updated=Date.now()}save()};
+async function dl(name,text){if(!dl_)return;try{await dl_.save({filename:name,data:text})}catch(e){warn('The download didn’t go through.')}}
+$('#xj').onclick=()=>dl('manhwa-backup.json',JSON.stringify(list.map(m=>({...m,coverData:covers[m.cover]||'',galleryData:extra(m).map(k=>[k,covers[k]||''])})),null,2),'application/json');
+$('#xc').onclick=()=>dl('manhwa-backup.csv','\ufeff'+[FIELDS,...list.map(m=>FIELDS.map(k=>m[k]))].map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n'),'text/csv');
+function parseCSV(s){const rows=[[]];let c='',q=false;s=s.replace(/^\ufeff/,'');for(let i=0;i<s.length;i++){const x=s[i];
+if(q){if(x==='"'){if(s[i+1]==='"'){c+='"';i++}else q=false}else c+=x}else if(x==='"')q=true;else if(x===','){rows.at(-1).push(c);c=''}else if(x==='\n'){rows.at(-1).push(c);c='';rows.push([])}else if(x!=='\r')c+=x}
+rows.at(-1).push(c);const h=rows.shift().map(k=>k.trim().toLowerCase());if(!h.includes('title'))throw 0;return rows.map(r=>Object.fromEntries(h.map((k,i)=>[k,r[i]??''])))}
+const norm=t=>String(t).toLowerCase().replace(/(\.\.\.|…)$/,'').replace(/[^\p{L}\p{N}]/gu,'');
+function parseComix(buf){const wb=XLSX.read(buf,{type:'array'});const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''});
+if(!rows.length||!('title'in rows[0])||!('chapter'in rows[0]))throw 0;const key=t=>String(t).toLowerCase().replace(/[^a-z]/g,'');
+return rows.map(r=>({title:String(r.title).replace(/â€¦/g,'…'),read:r.chapter,status:ST.find(a=>key(a)===key(r.folder))||''}))}
+function merge(inc){const out=list.map(m=>({...m}));let up=0,add=0;const kept=[];for(const n of inc){const k=norm(n.title);if(!k)continue;
+const m=out.find(o=>norm(o.title)===k)||out.find(o=>/(\.\.\.|…)$/.test(o.title)&&k.startsWith(norm(o.title)));
+if(!m){const t=Date.now();out.push(clean({...n,added:t,updated:t}));add++;continue}const was=JSON.stringify(m);if(/(\.\.\.|…)$/.test(m.title))m.title=n.title;
+if(n.status)m.status=n.status;if(+n.read>(+m.read||0)){m.read=+n.read;m.readAt=Date.now()}else if(+n.read>0&&+n.read<+m.read)kept.push(`${m.title} (${m.read}, Comix ${n.read})`);if(JSON.stringify(m)!==was){m.updated=Date.now();up++}}return{out,up,add,kept}}
+let imp=null;const IM='Import from Comix or backup';
+$('#im').onclick=()=>{if(!imp)return $('#file').click();if(!ready)return;list=imp.items;imp.pics.forEach(([k,d])=>putCover(k,d));imp=null;$('#im').textContent=IM;$('#note').textContent='';save()};
+$('#file').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{const x=/\.xlsx$/i.test(file.name),s=x?await file.arrayBuffer():await file.text();if(!ready)throw 0;
+if(x){const r=merge(parseComix(s)),low=r.kept.length?' Kept your higher chapter for: '+r.kept.join('; ')+'.':'';if(!r.up&&!r.add){$('#note').textContent='Already up to date.'+low;return}
+imp={items:r.out,pics:[]};$('#im').textContent=`Apply: ${r.up} updated, ${r.add} new`;$('#note').textContent='Scores, notes and covers are kept. Tap Apply to save.'+low}
+else{const raw=/\.csv$/i.test(file.name)?parseCSV(s):JSON.parse(s),pics=[];const n=raw.map(o=>{const m=clean(o);if(!/^[\w-]*$/.test(m.cover))m.cover='';if(m.cover&&/^data:image\//.test(o.coverData))pics.push([m.cover,o.coverData]);for(const[k,d]of Array.isArray(o.galleryData)?o.galleryData:[])if(/^[\w-]+$/.test(k)&&/^data:image\//.test(d))pics.push([k,d]);return m}).filter(m=>m.title);
+if(!n.length)throw 0;imp={items:n,pics};$('#im').textContent=`Replace list with ${n.length} titles`}}
+catch(x){warn('That file couldn’t be read. Use a Comix Excel export or a backup from this app.')}e.target.value=''};
+$('#ij').onclick=()=>$('#jf').click();$('#jf').onchange=async e=>{if(!e.target.files[0])return;if(!/\.json$/i.test(e.target.files[0].name)){warn('Choose a .json backup file.');e.target.value='';return}warn('');await $('#file').onchange(e);if(imp)$('#note').textContent='Tap “Replace list” to finish importing.';if(imp)$('#im').scrollIntoView({block:'center'})};
+draw();start();
+</script></body></html>
