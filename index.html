@@ -37,16 +37,45 @@ label{display:block;font-size:13px;color:#a8b0ba;margin-bottom:8px}label>*{displ
 .step{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:6px}.step button{min-width:36px;padding:5px 10px}
 .ops{display:flex;gap:6px;margin-top:6px}.ops select{flex:1;min-width:0;padding:6px;font-size:13px}.ops button{padding:5px 10px}
 .row .step{justify-content:flex-start}.row .ops{max-width:240px}
-</style><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Shelf"><style>body{padding-top:env(safe-area-inset-top,0px);background:#0b0d10}</style></head><body><main>
-<header id="hero"><h1>Manhwa shelf</h1></header><div id="stats"></div><div id="warn" role="alert"></div>
+</style><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Shelf"><style>body{padding-top:env(safe-area-inset-top,0px);background:#0b0d10}</style><style>
+body{background:#222729;color:#cfd6d8}main{max-width:1106px;padding:14px 22px}
+#hero{min-height:96px;padding:0;background:linear-gradient(115deg,#416b4d,#35503f 55%,#2b3236);border-radius:10px 10px 0 0}
+#stats{background:#2b3134;border-radius:0 0 10px 10px;padding:8px 20px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
+.who{display:flex;gap:14px;align-items:center;font-size:21px;font-weight:600}.who i{width:52px;height:52px;border-radius:50%;background:#397a51;display:grid;place-content:center;font-style:normal;color:#fff}
+.nums{gap:8px 30px}.nums b{font-size:18px}.nums span{font:10px ui-monospace,monospace;letter-spacing:2px;text-transform:uppercase;color:#71797d}
+.head{margin-bottom:12px}.head h2{font-size:17px}.head small{color:#71797d}button.main{background:none;border:0;color:#8d979b;font-weight:600;font-size:13px}
+.seg{background:#2b3134;border-radius:6px;padding:3px;gap:2px;width:max-content;max-width:100%;margin:0 0 12px}
+.seg button{font-size:12.5px;font-weight:500;padding:6px 12px;border:0;border-radius:4px;color:#71797d}.seg button[aria-pressed=true]{background:#343b3e;color:#e3e8ea}
+.bar .seg{margin:0}.find{display:flex;gap:8px;margin-bottom:22px}
+.find label{flex:1;min-width:0;display:flex;align-items:center;gap:10px;margin:0;padding:0 14px;height:36px;background:#2b3134;border-radius:6px;color:#71797d}
+.find label #q{margin:0;flex:1;min-width:0;background:none;border:0;padding:0}
+#fb{height:36px;padding:0 16px;background:#2b3134;border:0;border-radius:6px;font:600 11px ui-monospace,monospace;letter-spacing:1.5px;text-transform:uppercase;color:#9aa3a7;white-space:nowrap}
+.find label span{width:auto;margin:0}#tabs{background:#2b3134;border-radius:6px;padding:3px}
+#io{display:flex;flex-wrap:wrap;margin-top:28px}#io button{white-space:nowrap}#io input[hidden]{display:none}
+#views button{font-size:17px;line-height:1;padding:4px 9px}
+#list{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:18px 13px}
+article{cursor:pointer}.cv{aspect-ratio:257/362;border-radius:6px;background:#2b3134}
+.meta{margin-top:7px;font:12px ui-monospace,monospace;color:#71797d;min-height:22px}.meta .tile{font-size:12px;padding:1px 6px}
+#list h2{font-size:13px;font-weight:600;margin:4px 0}#list h2 a{color:inherit;text-decoration:none}
+#list .row{background:#2b3134}.row .meta{justify-content:flex-start;gap:14px}
+#page .back{margin-bottom:12px}.hd{display:flex;gap:18px;margin-bottom:18px}.hd .cv{width:150px;flex:none;align-self:flex-start}.hd h2{font-size:22px;margin:0 0 10px}
+.step{justify-content:flex-start;gap:12px}.step button{min-width:44px}
+.props{background:#2b3134;border-radius:10px;padding:4px 14px;margin-bottom:16px}
+.props label{display:grid;grid-template-columns:130px 1fr;align-items:center;margin:0;padding:6px 0;border-bottom:1px solid #353d40;color:#8d979b}
+.props label:last-child{border:0}.props label>*{margin:0;width:100%;border:0;background:none;color:#e3e8ea;padding:6px 8px}
+.props label>[style]{width:70px;font-weight:700}
+#page h3{font-size:14px;margin:16px 0 8px}
+@media(max-width:600px){main{padding:12px}#list{grid-template-columns:repeat(auto-fill,minmax(105px,1fr))}.find{flex-wrap:wrap}.find label{flex-basis:100%}.hd .cv{width:110px}}
+</style></head><body><main><div id="lib">
+<header id="hero"></header><div id="stats"></div><div id="warn" role="alert"></div>
 <div class="head"><div><h2>Your library</h2><small id="shown"></small></div><button class="main" id="add">Add title</button></div>
 <div class="seg" id="tabs" role="group" aria-label="Folders"></div>
-<div class="bar"><input id="q" type="search" placeholder="Search your library" aria-label="Search"><button id="fb" aria-expanded="false">Filters</button></div>
-<div id="more" hidden><label>Status<select id="fs"></select></label><label>Genre<select id="fg"></select></label><label>Score<select id="min"><option value="">Any</option><option value="9">9 and up</option><option value="8">8 and up</option><option value="7">7 and up</option><option value="6">6 and up</option><option value="none">Not rated</option></select></label><label><input type="checkbox" id="nc">Missing cover</label></div>
-<div class="bar"><div class="seg" id="sorts" role="group" aria-label="Sort"></div><div class="seg" id="views" role="group" aria-label="View" style="margin-left:auto"><button data-v="grid">Grid</button><button data-v="rows">List</button></div></div>
+<div class="find"><label><span aria-hidden="true">⌕</span><input id="q" type="search" placeholder="Search your library..." aria-label="Search"></label><button id="fb" aria-expanded="false">≡ Advanced filters</button></div>
+<div id="more" hidden><label>Status<select id="fs"></select></label><label>Genre<select id="fg"></select></label><label>Score<select id="min"><option value="">Any</option><option value="9">9 and up</option><option value="8">8 and up</option><option value="7">7 and up</option><option value="6">6 and up</option><option value="none">Not rated</option></select></label><label>Order<select id="ord"><option value="">Use sort bar</option><option value="score">Top rated</option><option value="title">A to Z</option></select></label><label><input type="checkbox" id="nc">Missing cover</label></div>
+<div class="bar"><div class="seg" id="sorts" role="group" aria-label="Sort"></div><div class="seg" id="views" role="group" aria-label="View" style="margin-left:auto"><button data-v="grid" aria-label="Grid view">▦</button><button data-v="rows" aria-label="List view">☰</button></div></div>
 <div id="note" role="status"></div><div id="list"></div>
-<div class="bar" style="margin-top:20px"><button id="im">Import from Comix or backup</button><button id="ij">Import JSON</button><input id="jf" type="file" hidden><button id="xj">Export JSON</button><button id="xc">Export CSV</button><input id="file" type="file" accept=".xlsx,.json,.csv" hidden></div>
-</main>
+<div class="seg" id="io" role="group" aria-label="Import and export"><button id="im">Import from Comix or backup</button><button id="ij">Import JSON</button><input id="jf" type="file" hidden><button id="xj">Export JSON</button><button id="xc">Export CSV</button><input id="file" type="file" accept=".xlsx,.json,.csv" hidden></div>
+</div><section id="page" hidden></section></main>
 <dialog id="lb" aria-label="Cover gallery"></dialog>
 <dialog id="view" aria-label="Title details"></dialog>
 <dialog id="dlg"><form method="dialog" id="f"></form></dialog>
@@ -108,26 +137,27 @@ const genres=[...new Set(list.flatMap(GS))].sort(),g=genres.includes($('#fg').va
 $('#fg').innerHTML='<option value="">Any</option>'+genres.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');$('#fg').value=g;
 $('#fs').innerHTML='<option value="">Any</option>'+TABS.map(x=>`<option value="${x}">${L(x)}</option>`).join('');$('#fs').value=tab;
 let v=list.map((m,i)=>({m,i,a:avg(m)})).filter(x=>(!tab||x.m.status===tab)&&x.m.title.toLowerCase().includes(q)&&(!g||GS(x.m).includes(g))&&(!nc||!src(x.m))&&(!min||(min==='none'?x.a===null:x.a!==null&&x.a>=+min)));
-v.sort((x,y)=>so==='title'?x.m.title.localeCompare(y.m.title):so==='score'?(y.a??-1)-(x.a??-1):(+y.m[so]||0)-(+x.m[so]||0)||(so==='added'?y.i-x.i:0));
+const od=$('#ord').value||so;v.sort((x,y)=>od==='title'?x.m.title.localeCompare(y.m.title):od==='score'?(y.a??-1)-(x.a??-1):(+y.m[od]||0)-(+x.m[od]||0)||(od==='added'?y.i-x.i:0));
 const all=list.map(avg).filter(a=>a!==null),count=s=>list.filter(m=>m.status===s).length;
 const num=(n,l)=>`<div><b>${n}</b><span>${l}</span></div>`;
-$('#stats').innerHTML=`<div class="nums">${num(list.length,'Titles')}${num(Math.round(list.reduce((t,m)=>t+(+m.read||0),0)).toLocaleString(),'Chapters read')}${num(all.length?(all.reduce((a,b)=>a+b,0)/all.length).toFixed(2):'–','Average score')}${num(all.length+' / '+list.length,'Rated')}</div><div class="split">${ST.map(s=>count(s)?`<div title="${s}: ${count(s)}" style="flex:${count(s)};background:${HUE[s]}"></div>`:'').join('')}</div>`;
-$('#tabs').innerHTML=btn('t','',!tab,'All '+list.length)+TABS.map(s=>btn('t',s,tab===s,`<span style="color:${HUE[s]}">●</span> ${L(s)} ${count(s)}`)).join('');
+$('#stats').innerHTML=`<div class="who"><i aria-hidden="true">M</i>Manhwa shelf</div><div class="nums">${num(list.length,'Titles')}${num(Math.round(list.reduce((t,m)=>t+(+m.read||0),0)).toLocaleString(),'Chapters read')}${num(all.length?(all.reduce((a,b)=>a+b,0)/all.length).toFixed(2):'–','Average score')}${num(all.length+' / '+list.length,'Rated')}</div>`;
+$('#tabs').innerHTML=btn('t','',!tab,'All')+TABS.map(s=>btn('t',s,tab===s,L(s))).join('');
 $('#shown').textContent=v.length===list.length?list.length+' titles':v.length+' of '+list.length+' titles';
-$('#sorts').innerHTML=Object.entries(SORTS).map(([k,t])=>btn('s',k,so===k,t)).join('');
+$('#sorts').innerHTML=['updated','added','readAt'].map(k=>btn('s',k,so===k,(so===k?'↓ ':'')+SORTS[k])).join('');
 [...$('#views').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view));
-const cover=(m,i)=>`<button class="cv" data-cover="${i}" aria-label="View images for ${esc(m.title)}">${src(m)?`<img src="${src(m)}" alt="" style="${look(m)}">`:'<span class="ph">Add cover</span>'}${view==='grid'?`<span class="pill">${L(m.status)}</span>`:''}</button>`;
-const chap=m=>`Ch. ${m.read===''?0:m.read}${m.total===''?'':' / '+m.total}`,score=(m,a)=>`<span class="tile" ${tone(a)}>${a===null?'–':a.toFixed(2)}</span>`;
-const step=(m,i)=>`<div class="step"><button data-inc="${i}" data-by="-1" aria-label="One chapter back">−</button><small>${chap(m)}</small><button data-inc="${i}" data-by="1" aria-label="One chapter forward">+</button></div>`,ops=(m,i)=>`<div class="ops"><select data-st="${i}" aria-label="Status">${TABS.map(s=>`<option value="${s}" ${s===m.status?'selected':''}>${L(s)}</option>`).join('')}</select><button data-edit="${i}" aria-label="Edit ${esc(m.title)}">⋯</button></div>`;
+const pic_=m=>`<div class="cv">${src(m)?`<img src="${src(m)}" alt="" style="${look(m)}">`:'<span class="ph">No cover</span>'}</div>`;
 $('#list').className=view==='rows'?'rows':'';
-$('#list').innerHTML=v.map(({m,i,a})=>view==='rows'?`<article class="row">${cover(m,i)}<div><h2 data-view="${i}">${esc(m.title)}</h2><small>${ago(m.updated)}</small>${+m.total>0?`<progress max="${m.total}" value="${+m.read||0}"></progress>`:''}${step(m,i)}${ops(m,i)}</div>${score(m,a)}</article>`
-:`<article>${cover(m,i)}<div class="strip">${CATS.map(k=>`<div class="tile" title="${k} ${m[k]}" ${tone(m[k])}></div>`).join('')}</div><h2 data-view="${i}">${esc(m.title)}</h2><div class="meta"><small>${GS(m).map(esc).join(', ')}</small>${score(m,a)}</div>${step(m,i)}${ops(m,i)}</article>`).join('')||'<p>No titles match. Clear the filters or add one.</p>'}
+$('#list').innerHTML=v.map(({m,i,a})=>{const info=`<div class="meta"><span>🔖 ${chap(m)}</span>${score(a)}</div><h2><a href="#t-${i}">${esc(m.title)}</a></h2>`;return`<article class="${view==='rows'?'row':''}" data-open="${i}">${pic_(m)}${view==='rows'?`<div>${info}</div>`:info}</article>`}).join('')||'<p>No titles match. Clear the filters or add one.</p>';
+page()}
+const chap=m=>`${m.read===''?'–':m.read} / ${m.total===''?'–':m.total}`,score=a=>`<span class="tile" ${tone(a)} title="Score">${a===null?'–':a.toFixed(2)}</span>`;
+function page(){const h=/^#t-(\d+)$/.exec(location.hash),i=h?+h[1]:-1,m=list[i];$('#lib').hidden=!!m;$('#page').hidden=!m;if(!m)return;
+const a=avg(m),c=split(m.notes),N={characters:'Characters',art:'Art',story:'Story',world:'Worldbuilding'},day=t=>+t?new Date(+t).toLocaleDateString('en-GB'):'–';
+const row=(k,l,x='type="number" min="0" step="any" inputmode="decimal"',st='')=>`<label>${l}<input data-f="${k}" value="${esc(m[k])}" placeholder="–" ${x} ${st}></label>`;
+const block=(k,t,icon)=>c[k].length?`<h3>${t} (${c[k].length})</h3>`+c[k].map(x=>`<div class="com ${k}"><b aria-hidden="true">${icon}</b><div>${esc(x)}</div></div>`).join(''):'';
+$('#page').innerHTML=`<button class="back" data-p="back">← Library</button><div class="hd"><button class="cv" data-p="cover" aria-label="Cover images">${src(m)?`<img src="${src(m)}" alt="" style="${look(m)}">`:'<span class="ph">Add cover</span>'}</button><div><h2>${esc(m.title)}</h2><p>${score(a)} overall score</p><div class="step"><button data-p="-1" aria-label="One chapter back">−</button><span>Ch. ${chap(m)}</span><button data-p="1" aria-label="One chapter forward">+</button></div></div></div>
+<div class="props"><label>Status<select data-f="status">${TABS.map(x=>`<option value="${x}" ${x===m.status?'selected':''}>${L(x)}</option>`).join('')}</select></label>${row('read','Current chapter')}${row('total','Total chapters')}${CATS.map(k=>row(k,N[k],'type="number" min="0" max="10" step="any" inputmode="decimal"',tone(m[k]))).join('')}${row('genre','Genres','type="text"')}<label>Added<span>${day(m.added)}</span></label><label>Last updated<span>${day(m.updated)}</span></label></div>
+${block('good','Positives','✔')+block('bad','Negatives','✘')+block('other','Other notes','•')}<div class="bar" style="margin-top:14px"><button data-p="edit">Edit title, notes and cover</button></div>`}
 function split(n){const r={good:[],bad:[],other:[]};String(n).split('\n').forEach(line=>{let k='other';line.split('•').forEach(p=>{let t=p.trim();const c=t.charAt(0);if(c&&'✔✓+'.includes(c)){k='good';t=t.slice(1)}else if(c&&'✘✗-'.includes(c)){k='bad';t=t.slice(1)}t=t.replace(/^\uFE0F/,'').trim();if(t)r[k].push(t)})});return r}
-function show(i){const m=list[i],c=split(m.notes),a=avg(m);
-const block=(k,h,icon)=>c[k].length?`<h3>${h} (${c[k].length})</h3>`+c[k].map(t=>`<div class="com ${k}"><b aria-hidden="true">${icon}</b><div>${esc(t)}</div></div>`).join(''):'';
-$('#view').innerHTML=`<div class="top">${src(m)?`<img src="${src(m)}" alt="">`:''}<div><h2>${esc(m.title)}</h2><small>${m.status}, chapter ${m.read===''?0:m.read}${m.total===''?'':' of '+m.total}</small><p><span class="tile" ${tone(a)}>${a===null?'Not rated':a.toFixed(2)+' overall'}</span></p></div></div><div class="scores">${CATS.map(k=>`<div class="tile" ${tone(m[k])}><span>${k==='characters'?'Chars':k[0].toUpperCase()+k.slice(1)}</span>${m[k]===''?'–':m[k]}</div>`).join('')}</div>${block('good','Positives','✔')+block('bad','Negatives','✘')+block('other','Other notes','•')||'<p>No comments yet. Tap Edit to add some.</p>'}<div class="bar" style="margin:16px 0 0"><button class="main" data-go="${i}">Edit</button><button data-close>Close</button></div>`;
-$('#view').showModal()}
-$('#view').onclick=e=>{const d=e.target.dataset;if(d.go!==undefined){$('#view').close();open_(+d.go)}else if('close' in d)$('#view').close()};
 const xy=p=>{const n=({top:'50 0',bottom:'50 100',left:'0 50',right:'100 50'}[p]||String(p||'')).split(' ').map(parseFloat);return n.length===2&&n.every(v=>v>=0&&v<=100)?n:[50,50]};
 const zoomOf=m=>Math.max(1,Math.min(3,+m.zoom||1));
 const look=m=>{const[x,y]=xy(m.pos);return`object-fit:${m.fit==='contain'?'contain':'cover'};object-position:${x}% ${y}%;transform:scale(${zoomOf(m)});transform-origin:${x}% ${y}%`};
@@ -151,14 +181,19 @@ editing===null?list.push(m):list[editing]=m;save()};
 $('#f').onchange=async e=>{if(e.target.id!=='pic'||!e.target.files.length)return;const files=[...e.target.files],target=pic,save_=$('#f button.main')||$('#f button[value=save]');if(save_)save_.disabled=true;$('#picn').textContent='Preparing images…';
 for(const f of files){try{target.push(await shrink(f))}catch(x){warn('One image couldn’t be read.')}}
 if(save_)save_.disabled=false;$('#picn').textContent=target.length+' ready, tap Save';if(target[0]&&$('#prev').hidden){$('#prev').src=target[0];$('#prev').hidden=false}};
-$('#f').onclick=e=>{if(e.target.id==='del'){if(!e.target.dataset.sure){e.target.dataset.sure=1;e.target.textContent='Tap again to delete';return}list.splice(editing,1);$('#dlg').close();save()}};
-$('#list').onclick=e=>{const d=e.target.closest('[data-edit],[data-view],[data-cover],[data-inc]')?.dataset;if(!d)return;if(d.inc!==undefined){if(!ready)return;const m=list[+d.inc],was=+m.read||0,n=Math.max(0,was+ +d.by);if(n!==was){m.read=n;m.updated=m.readAt=Date.now();save()}return}if(d.cover!==undefined){imgs(list[+d.cover]).length?lightbox(+d.cover):open_(+d.cover)}else if(d.view!==undefined)show(+d.view);else open_(+d.edit)};
-$('#add').onclick=()=>open_(null);$('#fs').onchange=e=>{tab=e.target.value;draw()};['q','min','nc','fg'].forEach(id=>$('#'+id).oninput=draw);
+$('#f').onclick=e=>{if(e.target.id==='del'){if(!e.target.dataset.sure){e.target.dataset.sure=1;e.target.textContent='Tap again to delete';return}list.splice(editing,1);leave();$('#dlg').close();save()}};
+$('#list').onclick=e=>{const c=e.target.closest('[data-open]');if(c){e.preventDefault();location.hash='t-'+c.dataset.open;scrollTo(0,0)}};
+const cur=()=>+location.hash.slice(3),leave=()=>{history.replaceState(null,'',location.pathname+location.search)};
+addEventListener('hashchange',draw);
+$('#page').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;const a=b.dataset.p,i=cur(),m=list[i];
+if(a==='back'){leave();draw()}else if(a==='cover'){imgs(m).length?lightbox(i):open_(i)}else if(a==='edit')open_(i);
+else{if(!ready)return;const was=+m.read||0,n=Math.max(0,was+ +a);if(n!==was){m.read=n;m.updated=m.readAt=Date.now();save()}}};
+$('#page').onchange=e=>{const k=e.target.dataset.f;if(!k||!ready)return;const m=list[cur()],n=clean({...m,[k]:e.target.value});if(n[k]!==m[k]){m[k]=n[k];m.updated=Date.now();if(k==='read')m.readAt=m.updated;save()}else draw()};
+$('#add').onclick=()=>open_(null);$('#fs').onchange=e=>{tab=e.target.value;draw()};['q','min','nc','fg','ord'].forEach(id=>$('#'+id).oninput=draw);
 $('#tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(b){tab=b.dataset.t;draw()}};
 $('#sorts').onclick=e=>{const b=e.target.closest('[data-s]');if(b){so=b.dataset.s;draw()}};
 $('#views').onclick=e=>{const b=e.target.closest('[data-v]');if(b){view=b.dataset.v;try{localStorage.setItem(KEY+'.v',view)}catch(x){}draw()}};
 $('#fb').onclick=()=>{const h=$('#more').hidden=!$('#more').hidden;$('#fb').setAttribute('aria-expanded',!h)};
-$('#list').onchange=e=>{const i=e.target.dataset.st;if(i===undefined)return;if(ready){list[i].status=e.target.value;list[i].updated=Date.now()}save()};
 async function dl(name,text){if(!dl_)return;try{await dl_.save({filename:name,data:text})}catch(e){warn('The download didn’t go through.')}}
 $('#xj').onclick=()=>dl('manhwa-backup.json',JSON.stringify(list.map(m=>({...m,coverData:covers[m.cover]||'',galleryData:extra(m).map(k=>[k,covers[k]||''])})),null,2),'application/json');
 $('#xc').onclick=()=>dl('manhwa-backup.csv','\ufeff'+[FIELDS,...list.map(m=>FIELDS.map(k=>m[k]))].map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n'),'text/csv');
