@@ -37,7 +37,7 @@ label{display:block;font-size:13px;color:#a8b0ba;margin-bottom:8px}label>*{displ
 .step{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:6px}.step button{min-width:36px;padding:5px 10px}
 .ops{display:flex;gap:6px;margin-top:6px}.ops select{flex:1;min-width:0;padding:6px;font-size:13px}.ops button{padding:5px 10px}
 .row .step{justify-content:flex-start}.row .ops{max-width:240px}
-</style><link rel="manifest" href="./manifest.json"><meta name="theme-color" content="#0F131A"><meta name="mobile-web-app-capable" content="yes"><link rel="apple-touch-icon" href="./IMG_0708.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Shelf"><style>body{padding-top:env(safe-area-inset-top,0px);background:#0b0d10}</style><style>
+</style><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0F131A"><meta name="mobile-web-app-capable" content="yes"><link rel="apple-touch-icon" href="icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Shelf"><style>body{padding-top:env(safe-area-inset-top,0px);background:#0b0d10}</style><style>
 body{background:#222729;color:#cfd6d8}main{max-width:1106px;padding:14px 22px}
 #hero{min-height:96px;padding:0;background:linear-gradient(115deg,#416b4d,#35503f 55%,#2b3236);border-radius:10px 10px 0 0}
 #stats{background:#2b3134;border-radius:0 0 10px 10px;padding:8px 20px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
@@ -487,7 +487,7 @@ dialog::backdrop{background:rgba(6,8,12,.75)}
 const showErr=m=>{try{const w=document.querySelector('#warn');if(w)w.textContent='Something went wrong ('+(m==='Script error.'?'a script from another site failed':m)+'). If it keeps happening, export a backup and reload.'}catch(_){}};addEventListener('error',e=>showErr(e.message||'unknown'));addEventListener('unhandledrejection',e=>showErr(String((e.reason&&e.reason.message)||e.reason||'unknown')));
 const idb=new Promise((ok,no)=>{const r=indexedDB.open('manhwa-shelf',1);r.onupgradeneeded=()=>r.result.createObjectStore('d');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 const run=async(mode,f)=>{const db=await idb;return new Promise((ok,no)=>{const t=db.transaction('d',mode),q=f(t.objectStore('d'));t.oncomplete=()=>ok(q.result);t.onerror=t.onabort=()=>no(t.error)})};
-const doc=p=>({set:v=>run('readwrite',o=>o.put(v,p)),onSnapshot:(cb,err)=>run('readonly',o=>o.get(p)).then(v=>cb({exists:!!v,data:()=>v,metadata:{fromCache:false}}),err)});
+const doc=p=>({set:v=>run('readwrite',o=>o.put(v,p)),delete:()=>run('readwrite',o=>o.delete(p)),onSnapshot:(cb,err)=>run('readonly',o=>o.get(p)).then(v=>cb({exists:!!v,data:()=>v,metadata:{fromCache:false}}),err)});
 const collection=p=>({doc:k=>doc(p+'/'+k),onSnapshot:async(cb,err)=>{try{const r=IDBKeyRange.bound(p+'/',p+'/\uffff'),keys=await run('readonly',o=>o.getAllKeys(r)),vals=await run('readonly',o=>o.getAll(r));cb({docs:keys.map((k,n)=>({id:k.slice(p.length+1),data:()=>vals[n]}))})}catch(e){err(e)}}});
 window.claude={use:async n=>({db:{doc,collection},user:{id:async()=>'me'},downloads:{save:async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data]));a.download=filename;a.click()}}}[n])};
 navigator.storage?.persist?.();if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
@@ -971,33 +971,40 @@ function renderShowcase(){
   $('#sc_stage').hidden=!SC.n;$('#sc_studio').hidden=!SC.n;$('#sc_man').hidden=!SC.n;$('#scc').textContent=SC.n?SC.n+(SC.n>1?' images':' image'):'';$('#sc_hint').hidden=!!SC.n;
   if(!SC.n){SC.manage=false;el.classList.remove('mg');$('#sc_mt').hidden=true}
   it.forEach(ensureMid);
-  $('#sc_track').innerHTML=it.map((x,j)=>`<figure class="sci showcase-item" data-i="${j}"><img class="sf" alt="" draggable="false" src="${esc(covers[x.id+'m']||covers[x.id+'t'])}"><img class="fl" alt="${esc(x.cap||'')}" draggable="false" src="${esc(covers[x.id+'t'])}"><i class="scd"></i><span class="scb">${j+1} / ${SC.n}</span><figcaption>${esc(x.cap||'')}</figcaption></figure>`).join('');
+  const nn=it.length,K=SC.K=nn>1?4:0;SC.V=nn?Array.from({length:nn+2*K},(_,d)=>((d-K)%nn+nn)%nn):[];
+  $('#sc_track').innerHTML=SC.V.map((j,d)=>{const x=it[j];return `<figure class="sci showcase-item" data-i="${j}" data-d="${d}"><img class="sf" alt="" draggable="false" src="${esc(covers[x.id+'m']||covers[x.id+'t'])}"><img class="fl" alt="${esc(x.cap||'')}" draggable="false" src="${esc(covers[x.id+'t'])}"><i class="scd"></i><figcaption>${esc(x.cap||'')}</figcaption></figure>`}).join('');
   $('#sc_order').innerHTML=it.map((x,j)=>`<figure data-id="${esc(x.id)}"><img alt="" draggable="false" src="${esc(covers[x.id+'t'])}"><span>${j+1}</span></figure>`).join('');
   $('#sc_order').hidden=!(SC.manage&&SC.n>1);
   SC.w=0;SC.cx=[];clearInterval(SC.t);if(SC.n>1&&!matchMedia('(prefers-reduced-motion:reduce)').matches)SC.t=setInterval(()=>{if(document.hidden||Date.now()<SC.hold||SC.manage||!$('#sc_stage').offsetParent)return;scGo(1)},4500)}
  const st=$('#sc_stage');if(SC.n&&st.clientWidth&&st.clientWidth!==SC.w)scLay()}
 /* Sizes are set once per layout/resize (not per frame): every card is built at its full "active" size and the inactive look is transform: scale(k). */
-function scLay(){const st=$('#sc_stage'),tr=$('#sc_track'),els=[...tr.children],W=SC.w=st.clientWidth,cs=getComputedStyle(st),AH=parseFloat(cs.getPropertyValue('--ah')),SH=parseFloat(cs.getPropertyValue('--sh')),k=SC.k=SH/AH;let G=20;
+function scLay(){const st=$('#sc_stage'),tr=$('#sc_track'),els=[...tr.children];st.style.removeProperty('--ah');st.style.removeProperty('--sh');
+ const W=SC.w=st.clientWidth,cs=getComputedStyle(st),AH0=parseFloat(cs.getPropertyValue('--ah')),SH0=parseFloat(cs.getPropertyValue('--sh')),k=SC.k=SH0/AH0,G=W<=600?8:12;
+ /* shrink the cards just enough that the centre card plus two neighbours each side fit in the stage */
+ let AH=AH0;if(SC.n>1){const as=SC.items.map(m=>Math.min(2.6,Math.max(.6,m.w/m.h))).sort((a,b)=>a-b),ab=as[as.length>>1]||1,fit=(W*.98-4*G)/(ab*(1+3.2*k));AH=Math.round(Math.min(AH0,Math.max(W<=600?120:160,fit)))}
+ st.style.setProperty('--ah',AH+'px');st.style.setProperty('--sh',(AH*k).toFixed(1)+'px');
  st.classList.add('nt');
- SC.wd=els.map((e,i)=>{const m=SC.items[i],a=Math.min(2.6,Math.max(.6,m.w/m.h)),w=Math.round(Math.min(a*AH,W*.9)),mg=(-(1-k)*w/2).toFixed(1)+'px';e.style.width=w+'px';e.style.height=AH+'px';e.style.marginLeft=e.style.marginRight=mg;return w});
- G=Math.ceil(Math.max(20,...SC.wd.map(w=>(1-k)*w/2+8)));tr.style.setProperty('--gap',G+'px');
+ SC.wd=els.map((e,d)=>{const m=SC.items[SC.V[d]],a=Math.min(2.6,Math.max(.6,m.w/m.h)),w=Math.round(Math.min(a*AH,W*.9)),mg=(-(1-k)*w/2).toFixed(1)+'px';e.style.width=w+'px';e.style.height=AH+'px';e.style.marginLeft=e.style.marginRight=mg;return w});
+ tr.style.setProperty('--gap',G+'px');
  const sp=w=>Math.max(0,W/2-G-k*w/2)+'px';tr.style.setProperty('--k',k);tr.style.setProperty('--sl',sp(SC.wd[0]||0));tr.style.setProperty('--sr',sp(SC.wd[SC.wd.length-1]||0));
- SC.cx=els.map(e=>e.offsetLeft+e.offsetWidth/2);scMark(SC.i);scJump(SC.i);scPaint();scSettle();
+ SC.cx=els.map(e=>e.offsetLeft+e.offsetWidth/2);const d0=SC.K+SC.i;scMark(d0);scJump(d0);scPaint();scSettle();
  requestAnimationFrame(()=>requestAnimationFrame(()=>st.classList.remove('nt')))}
-function scPaint(){const tr=$('#sc_track'),x=SC.cx||[],c=tr.scrollLeft+tr.clientWidth/2;[...tr.children].forEach((e,i)=>{const a=x[i]-x[i-1],b=x[i+1]-x[i],step=(c<x[i]?a||b:b||a)||1;e.style.setProperty('--p',Math.max(0,1-Math.abs(x[i]-c)/step).toFixed(3))})}
+function scPaint(){const tr=$('#sc_track'),x=SC.cx||[],c=tr.scrollLeft+tr.clientWidth/2;[...tr.children].forEach((e,i)=>{const a=x[i]-x[i-1],b=x[i+1]-x[i],step=(c<x[i]?a||b:b||a)||1;const p=Math.max(0,1-Math.abs(x[i]-c)/step);e.style.setProperty('--p',p.toFixed(3));e.style.zIndex=Math.round(p*10)})}
 function scJump(i){const tr=$('#sc_track'),e=tr.children[i];if(!e)return;const p=tr.style.scrollBehavior;tr.style.scrollBehavior='auto';tr.scrollLeft=e.offsetLeft+e.offsetWidth/2-tr.clientWidth/2;tr.style.scrollBehavior=p}
-function scMark(i){SC.i=i;const tr=$('#sc_track');[...tr.children].forEach((e,k)=>{e.classList.toggle('on',k===i);e.classList.toggle('bf',k<i);e.classList.toggle('af',k>i)})}
+function scMark(d){SC.d=d;SC.i=SC.V[d]??SC.i;const tr=$('#sc_track');[...tr.children].forEach((e,k)=>{e.classList.toggle('on',k===d);e.classList.toggle('bf',k<d);e.classList.toggle('af',k>d)})}
+/* swiped onto a clone? jump (instantly, invisibly) to the identical real card so the carousel never runs out */
+function scNorm(){if(!SC.K||SC.d==null)return;if(SC.d>=SC.K&&SC.d<SC.K+SC.n)return;const t=SC.K+SC.i;SC.tgt=-1;setTimeout(()=>{if(SC.tgt===-1)SC.tgt=null},300);scMark(t);scJump(t);scPaint()}
 /* heavy work (full-res swap, palette theme) waits until the swipe has settled so it can't cause a dropped frame mid-gesture */
-function scSettle(){const els=$('#sc_track').children;for(let i=0;i<els.length;i++){const m=SC.items[i];i===SC.i?scFull(els[i],m):scThumb(els[i],m)}scTheme(SC.items[SC.i])}
-function scFull(e,m){if(!e||!m||e.dataset.f==='1')return;const d=covers[m.id];if(!/^data:image\//.test(d||''))return;const im=new Image();im.src=d;im.decode().catch(()=>{}).then(()=>{if(e.classList.contains('on')){e.querySelector('.fl').src=d;e.dataset.f='1'}})}
-function scThumb(e,m){if(!e||!m||e.dataset.f!=='1')return;e.dataset.f='';setTimeout(()=>{if(!e.classList.contains('on'))e.querySelector('.fl').src=covers[m.id+'t']},800)}
+function scSettle(){if(!SC.V||!SC.n)return;scNorm();const els=$('#sc_track').children;for(let d=0;d<els.length;d++){const m=SC.items[SC.V[d]];SC.V[d]===SC.i?scFull(els[d],m):scThumb(els[d],m)}scTheme(SC.items[SC.i])}
+function scFull(e,m){if(!e||!m||e.dataset.f==='1')return;const d=covers[m.id];if(!/^data:image\//.test(d||''))return;const im=new Image();im.src=d;im.decode().catch(()=>{}).then(()=>{if(SC.V[+e.dataset.d]===SC.i){e.querySelector('.fl').src=d;e.dataset.f='1'}})}
+function scThumb(e,m){if(!e||!m||e.dataset.f!=='1')return;e.dataset.f='';setTimeout(()=>{if(SC.V[+e.dataset.d]!==SC.i)e.querySelector('.fl').src=covers[m.id+'t']},800)}
 function scTo(i){const tr=$('#sc_track'),e=tr.children[i];if(!e)return;scMark(i);SC.tgt=i;setTimeout(()=>{if(SC.tgt===i)SC.tgt=null},1600);
  tr.scrollTo({left:e.offsetLeft+e.offsetWidth/2-tr.clientWidth/2,behavior:'smooth'})}
-function scGo(d){if(SC.n<2||!d)return;scTo(((SC.i+d)%SC.n+SC.n)%SC.n)}
+function scGo(d){if(SC.n<2||!d)return;scTo(Math.max(0,Math.min(SC.V.length-1,SC.d+d)))}
 (()=>{const tr=$('#sc_track');let raf=0,tm=0,pf=0;
  tr.addEventListener('scroll',()=>{if(!pf)pf=requestAnimationFrame(()=>{pf=0;scPaint()})},{passive:true});
  tr.addEventListener('scroll',()=>{clearTimeout(tm);tm=setTimeout(()=>{SC.tgt=null;scSettle()},140);if(SC.tgt==null)SC.hold=Math.max(SC.hold,Date.now()+8000);if(raf||SC.tgt!=null||!SC.cx||!SC.cx.length)return;
-  raf=requestAnimationFrame(()=>{raf=0;const c=tr.scrollLeft+tr.clientWidth/2;let best=0,dist=1e9;for(let i=0;i<SC.cx.length;i++){const k=Math.abs(SC.cx[i]-c);if(k<dist){dist=k;best=i}}if(best!==SC.i)scMark(best)})},{passive:true})})();
+  raf=requestAnimationFrame(()=>{raf=0;const c=tr.scrollLeft+tr.clientWidth/2;let best=0,dist=1e9;for(let i=0;i<SC.cx.length;i++){const k=Math.abs(SC.cx[i]-c);if(k<dist){dist=k;best=i}}if(best!==SC.d)scMark(best)})},{passive:true})})();
 /* ---- Showcase palette + generated backgrounds ---- */
 const scLs=(k,v)=>{try{if(v===undefined)return localStorage.getItem('shelf.'+k);localStorage.setItem('shelf.'+k,v)}catch(e){return null}};
 const scJ=(k,d)=>{try{return JSON.parse(scLs(k))||d}catch(e){return d}};
@@ -1079,7 +1086,7 @@ async function scCopy(txt,done){try{await navigator.clipboard.writeText(txt)}cat
  
  st.addEventListener('mouseenter',()=>SC.hold=Date.now()+8000);st.addEventListener('focusin',()=>SC.hold=Date.now()+8000);
  st.addEventListener('keydown',e=>{if(e.key==='ArrowRight')scGo(1);else if(e.key==='ArrowLeft')scGo(-1);else if(e.key==='Enter')scOpen()});
- st.addEventListener('click',e=>{const n=e.target.closest('[data-sc]');if(n){scGo(+n.dataset.sc);return}const f=e.target.closest('.sci');if(!f)return;const i=+f.dataset.i;if(i===SC.i){if(!SC.manage)scOpen()}else scTo(i)});
+ st.addEventListener('click',e=>{const n=e.target.closest('[data-sc]');if(n){scGo(+n.dataset.sc);return}const f=e.target.closest('.sci');if(!f)return;if(f.classList.contains('on')){if(!SC.manage)scOpen()}else scTo(+f.dataset.d)});
  $('#sc_add').onclick=()=>fi.click();
  $('#sc_man').onclick=()=>{SC.manage=!SC.manage;$('#sc').classList.toggle('mg',SC.manage);$('#sc_mt').hidden=!SC.manage;$('#sc_man').textContent=SC.manage?'Done':'Manage';$('#sc_order').hidden=!(SC.manage&&SC.n>1)};
  if(window.Sortable)Sortable.create($('#sc_order'),{draggable:'figure',animation:150,delay:150,delayOnTouchOnly:true,forceFallback:true,fallbackOnBody:true,
@@ -1088,11 +1095,12 @@ async function scCopy(txt,done){try{await navigator.clipboard.writeText(txt)}cat
   for(const f of fs){b.textContent=`Adding ${++k} of ${fs.length}…`;try{const im=await createImageBitmap(f),mx=Math.max(im.width,im.height),mn=Math.min(im.width,im.height),id='s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),
    full=await shrink(f,{lim:800000,maxd:Math.min(mx,Math.max(2200,1100*mx/mn))});await putCover(id+'t',thumbOf(im));await putCover(id+'m',midOf(im));await putCover(id,full);man.push({id,w:im.width,h:im.height,cap:''})}catch(x){warn('One image couldn’t be added.')}}
   await scSave(man);b.disabled=false;b.textContent='Add images'};window.scAdd=scAdd;fi.onchange=e=>{const fs=[...e.target.files];e.target.value='';scAdd(fs)};
- $('#sc_mt').onclick=async e=>{const a=e.target.closest('[data-sm]')?.dataset.sm;if(!a||!SC.n)return;const man=scMan(),j=SC.i%SC.n;
+ $('#sc_mt').onclick=async e=>{const a=e.target.closest('[data-sm]')?.dataset.sm;if(!a||!SC.n)return;const man=scMan(),j=SC.i%SC.n;let gone=[];
   if(a==='cap'){const c=prompt('Caption for this image (leave blank for none)',man[j].cap||'');if(c===null)return;man[j].cap=c.trim().slice(0,80)}
   else if(a==='l'||a==='r'){const t=a==='l'?j-1:j+1;if(t<0||t>=man.length)return;[man[j],man[t]]=[man[t],man[j]]}
-  else if(a==='del'){if(!confirm('Remove this image from the showcase?'))return;const[r]=man.splice(j,1);for(const k of [r.id,r.id+'t',r.id+'s',r.id+'m']){delete covers[k];if(covRef)covRef.doc(k).delete().catch(()=>{})}}
-  await scSave(man)};
+  else if(a==='del'){if(!confirm('Remove this image from the showcase?'))return;const[r]=man.splice(j,1);gone=[r.id,r.id+'t',r.id+'s',r.id+'m'];for(const k of gone)delete covers[k]}
+  await scSave(man);
+  if(covRef)for(const k of gone){try{await covRef.doc(k).delete()}catch(e){}}};
  const v=$('#sc_view');
  window.scOpen=()=>{if(!SC.n)return;scShow();if(!v.open)v.showModal()};
  window.scShow=()=>{const m=SC.items[SC.i%SC.n],d=covers[m.id]||covers[m.id+'t'],im=$('#sc_vi');im.src=d;im.alt=m.cap||'';$('#sc_vc').textContent=(m.cap?m.cap+' · ':'')+(SC.i%SC.n+1)+' / '+SC.n;$('#sc_vb').classList.toggle('tall',m.w/m.h<.6)};
