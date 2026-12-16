@@ -1,7 +1,7 @@
 /* Shelf service worker: offline app shell + cached libraries/fonts.
    Bump VER whenever you deploy a new index.html you want installed copies to drop old caches for. */
 const VER = 'shelf-v2';
-const SHELL = ['./', 'index.html', 'manifest.json', 'icon.png', 'icon-192.png', 'icon-512.png'];
+const SHELL = ['./', 'index.html', 'manifest.json', './IMG_0708.png', './IMG_0709.png', './IMG_0710.png'];
 const LIBS = [
   'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
   'https://cdnjs.cloudflare.com/ajax/libs/fuse.js/7.0.0/fuse.min.js',
