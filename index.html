@@ -37,7 +37,7 @@ label{display:block;font-size:13px;color:#a8b0ba;margin-bottom:8px}label>*{displ
 .step{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:6px}.step button{min-width:36px;padding:5px 10px}
 .ops{display:flex;gap:6px;margin-top:6px}.ops select{flex:1;min-width:0;padding:6px;font-size:13px}.ops button{padding:5px 10px}
 .row .step{justify-content:flex-start}.row .ops{max-width:240px}
-</style><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Shelf"><style>body{padding-top:env(safe-area-inset-top,0px);background:#0b0d10}</style><style>
+</style><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0F131A"><meta name="mobile-web-app-capable" content="yes"><link rel="apple-touch-icon" href="icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Shelf"><style>body{padding-top:env(safe-area-inset-top,0px);background:#0b0d10}</style><style>
 body{background:#222729;color:#cfd6d8}main{max-width:1106px;padding:14px 22px}
 #hero{min-height:96px;padding:0;background:linear-gradient(115deg,#416b4d,#35503f 55%,#2b3236);border-radius:10px 10px 0 0}
 #stats{background:#2b3134;border-radius:0 0 10px 10px;padding:8px 20px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
@@ -420,7 +420,56 @@ dialog::backdrop{background:rgba(6,8,12,.75)}
 /* side-card blur: on the image, clipped by the card (change 3.9px to adjust) */
 .sci:not(.on){overflow:hidden;border-radius:12px}
 .sci .sf{filter:blur(3.9px);transform:scale(1.08)}
-</style></head><body><nav id="nav" aria-label="Main"><a class="wm" href="#">Shelf</a><label class="sch"><span aria-hidden="true">⌕</span><input id="q" type="search" placeholder="Search titles" aria-label="Search" autocomplete="off"><kbd>/</kbd></label><div class="nl"><button data-nav="lib" class="on">Library</button><button data-nav="an">Analytics</button><button data-nav="trends">Trends</button><button data-nav="profile">Profile</button></div></nav><main><div id="lib"><section id="sc" class="scw" aria-label="Showcase"><div class="sct"><span class="ml">Showcase</span><span class="scc" id="scc"></span><p id="sc_hint">Add banners, panels or wallpapers to browse here.</p><span class="sp"></span><span id="sc_mt" hidden><button data-sm="cap">Caption</button><button data-sm="l" aria-label="Move left">◀</button><button data-sm="r" aria-label="Move right">▶</button><button data-sm="del" style="color:var(--rd)">Remove</button></span><button id="sc_man" hidden>Manage</button><button id="sc_add">Add images</button><input type="file" id="sc_f" accept="image/*" multiple hidden></div><div class="scs" id="sc_stage" tabindex="0" hidden><div class="scbg sctb" id="sc_bg" data-t="3"></div><div class="sctr" id="sc_track"></div><button class="scn p" data-sc="-1" aria-label="Previous image">‹</button><button class="scn n" data-sc="1" aria-label="Next image">›</button></div><details class="scst" id="sc_studio" hidden><summary>Palette &amp; backgrounds</summary><div class="scsb"><div class="sctabs" id="sc_tabs"><button data-tp="1">Glow</button><button data-tp="2">Mesh</button><button data-tp="3">Spotlight</button><button data-tp="4">Aura</button></div><div class="scsw" id="sc_sw"></div><div class="scm sctb" id="sc_mock" data-t="3"><nav><b>Brand</b><span>Work</span><span>About</span><span>Contact</span></nav><div><h3>Colour that follows the art</h3><p>A background tuned to the active image, with type that stays readable.</p><button class="cta" type="button">Get started</button></div></div><div class="scsa"><button id="sc_css" type="button">Copy production CSS</button></div></div></details></section><dialog id="sc_view" aria-label="Image viewer"><div id="sc_vb"><img id="sc_vi" alt=""></div><button class="svx" data-v="x">Close</button><button class="svn p" data-v="p" aria-label="Previous">‹</button><button class="svn n" data-v="n" aria-label="Next">›</button><div id="sc_vc"></div></dialog><div id="stats"></div><div id="warn" role="alert"></div>
+
+/* ===== Showcase: native scroll-snap swiping (fixes inconsistent swipes) ===== */
+.showcase-track {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;   /* Forces clean locking onto each item */
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x pan-y;       /* swipe the cards, and still scroll the page */
+  gap: 16px;
+}
+
+.showcase-item {
+  flex: 0 0 80%;                   /* Shows a peek of the next card */
+  scroll-snap-align: center;       /* Snaps the active card squarely to center */
+  scroll-snap-stop: always;        /* Prevents fast flicks from skipping multiple cards */
+}
+/* Cards keep their original aspect-based size. The big-active / small-neighbour look is a transform (scale + translate), never width/height. */
+.scs .sctr.showcase-track{position:absolute;left:0;right:0;top:0;height:calc(100% - 24px);align-items:center;gap:var(--gap,20px);overflow-y:hidden;transform:none;transition:none;will-change:auto;scrollbar-width:none;overscroll-behavior-x:contain}
+.sctr.showcase-track::-webkit-scrollbar{display:none}
+.sctr.showcase-track::before{content:"";flex:0 0 var(--sl,0px)}.sctr.showcase-track::after{content:"";flex:0 0 var(--sr,0px)}
+.sci.showcase-item{flex:0 0 auto;filter:none;transform:translate3d(0,0,0) scale(var(--k,.8));transition:transform .35s cubic-bezier(.4,0,.2,1)}
+.nt .sci.showcase-item{transition:none}
+.sci.showcase-item.on{transform:translate3d(0,0,0) scale(1)}
+@media(prefers-reduced-motion:reduce){.sci.showcase-item,.sci .sf,.sci .fl,.scd{transition:none}.sctr.showcase-track{scroll-behavior:auto}}
+/* size, sharpness and labels follow the scroll position (--p: 0 = side, 1 = centre), no timed pop */
+.sci.showcase-item,.sci.showcase-item.on{overflow:hidden;border-radius:12px;transform:translate3d(0,0,0) scale(calc(var(--k,.8) + (1 - var(--k,.8))*var(--p,0)));transition:none}
+.scw.mg .sci.showcase-item.on{overflow:visible}
+.sci.showcase-item .sf{opacity:1;transition:none}
+.sci.showcase-item .fl,.sci.showcase-item .scb,.sci.showcase-item figcaption{opacity:var(--p,0);transition:none}
+.sci.showcase-item .scd{opacity:calc(1 - var(--p,0));transition:none}
+/* showcase reorder strip (Sortable.js, shown in Manage mode) */
+.scor{display:flex;gap:8px;overflow-x:auto;padding:10px 2px 2px;margin-top:8px;scrollbar-width:none}
+.scor[hidden]{display:none}
+.scor figure{position:relative;flex:0 0 auto;margin:0;height:56px;border:1px solid var(--line);border-radius:6px;overflow:hidden;cursor:grab;background:var(--well);touch-action:pan-x;-webkit-user-select:none;user-select:none}
+.scor img{display:block;height:100%;width:auto;max-width:120px;object-fit:cover}
+.scor span{position:absolute;left:3px;top:3px;font-size:10px;line-height:14px;padding:0 4px;background:var(--bg);border-radius:3px;color:var(--t1)}
+/* library drag-to-reorder */
+#list.sortable-on article{cursor:grab;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#list.sortable-on a,#list.sortable-on img{-webkit-touch-callout:none;-webkit-user-drag:none}
+.sortable-ghost{opacity:.35}.sortable-fallback{z-index:60;pointer-events:none}
+/* score bars animate transform (scaleX), never width */
+.rs i u{width:100%;transform-origin:0 50%;transition:transform .25s ease,background .25s ease}
+/* sparklines */
+.spk{display:block;overflow:visible}
+.spk .l{fill:none;stroke:var(--c,var(--t3));stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.spk .a{fill:var(--c,var(--t3));opacity:.14;stroke:none}.spk circle{fill:var(--c,var(--t3))}
+.nums .spk{margin-top:6px;width:100%;max-width:140px;height:24px}
+.jh .spk{width:96px;height:24px;margin-left:12px}
+</style></head><body><nav id="nav" aria-label="Main"><a class="wm" href="#">Shelf</a><label class="sch"><span aria-hidden="true">⌕</span><input id="q" type="search" placeholder="Search titles" aria-label="Search" autocomplete="off"><kbd>/</kbd></label><div class="nl"><button data-nav="lib" class="on">Library</button><button data-nav="an">Analytics</button><button data-nav="trends">Trends</button><button data-nav="profile">Profile</button></div></nav><main><div id="lib"><section id="sc" class="scw" aria-label="Showcase"><div class="sct"><span class="ml">Showcase</span><span class="scc" id="scc"></span><p id="sc_hint">Add banners, panels or wallpapers to browse here.</p><span class="sp"></span><span id="sc_mt" hidden><button data-sm="cap">Caption</button><button data-sm="l" aria-label="Move left">◀</button><button data-sm="r" aria-label="Move right">▶</button><button data-sm="del" style="color:var(--rd)">Remove</button></span><button id="sc_man" hidden>Manage</button><button id="sc_add">Add images</button><input type="file" id="sc_f" accept="image/*" multiple hidden></div><div class="scs" id="sc_stage" tabindex="0" hidden><div class="scbg sctb" id="sc_bg" data-t="3"></div><div class="sctr showcase-track" id="sc_track"></div><button class="scn p" data-sc="-1" aria-label="Previous image">‹</button><button class="scn n" data-sc="1" aria-label="Next image">›</button></div><div class="scor" id="sc_order" aria-label="Drag to reorder showcase images" title="Drag to reorder" hidden></div><details class="scst" id="sc_studio" hidden><summary>Palette &amp; backgrounds</summary><div class="scsb"><div class="sctabs" id="sc_tabs"><button data-tp="1">Glow</button><button data-tp="2">Mesh</button><button data-tp="3">Spotlight</button><button data-tp="4">Aura</button></div><div class="scsw" id="sc_sw"></div><div class="scm sctb" id="sc_mock" data-t="3"><nav><b>Brand</b><span>Work</span><span>About</span><span>Contact</span></nav><div><h3>Colour that follows the art</h3><p>A background tuned to the active image, with type that stays readable.</p><button class="cta" type="button">Get started</button></div></div><div class="scsa"><button id="sc_css" type="button">Copy production CSS</button></div></div></details></section><dialog id="sc_view" aria-label="Image viewer"><div id="sc_vb"><img id="sc_vi" alt=""></div><button class="svx" data-v="x">Close</button><button class="svn p" data-v="p" aria-label="Previous">‹</button><button class="svn n" data-v="n" aria-label="Next">›</button><div id="sc_vc"></div></dialog><div id="stats"></div><div id="warn" role="alert"></div>
 <div class="head"><div><h2>Your library</h2><small id="shown"></small></div><div><button class="main" id="ins_b">Insights</button><button class="main" id="all_b" hidden>Select all</button><button class="main" id="sel_b">Select</button><button class="main" id="sync_b">Sync status</button><button class="main" id="add">Add title</button></div></div>
 <div class="seg" id="tabs" role="group" aria-label="Folders"></div>
 <section id="ins" class="ins" hidden></section>
@@ -441,14 +490,49 @@ const run=async(mode,f)=>{const db=await idb;return new Promise((ok,no)=>{const 
 const doc=p=>({set:v=>run('readwrite',o=>o.put(v,p)),onSnapshot:(cb,err)=>run('readonly',o=>o.get(p)).then(v=>cb({exists:!!v,data:()=>v,metadata:{fromCache:false}}),err)});
 const collection=p=>({doc:k=>doc(p+'/'+k),onSnapshot:async(cb,err)=>{try{const r=IDBKeyRange.bound(p+'/',p+'/\uffff'),keys=await run('readonly',o=>o.getAllKeys(r)),vals=await run('readonly',o=>o.getAll(r));cb({docs:keys.map((k,n)=>({id:k.slice(p.length+1),data:()=>vals[n]}))})}catch(e){err(e)}}});
 window.claude={use:async n=>({db:{doc,collection},user:{id:async()=>'me'},downloads:{save:async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data]));a.download=filename;a.click()}}}[n])};
-navigator.storage?.persist?.();if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+navigator.storage?.persist?.();if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" crossorigin="anonymous"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/fuse.js/7.0.0/fuse.min.js" crossorigin="anonymous"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.2/Sortable.min.js" crossorigin="anonymous"></script>
 <script>
 const SEED=[],KEY='manhwaShelf.v1',FIELDS=['zoom','fit','pos','gallery','added','updated','readAt','cover','title','genre','status','rel','read','total','latest','al','characters','art','story','world','notes','reviews','reviewDraft','doneAt'],
 ST=['Reading','Backlog','Completed','Dropped'],CATS=['characters','art','story','world'],RELS=['Ongoing','Hiatus','Completed','Cancelled'],RC={Ongoing:'#22C55E',Hiatus:'#64748B',Completed:'#94A3B8',Cancelled:'#EF4444'},TABS=['Reading','Backlog','Completed','Dropped'],L=s=>s,GS=m=>String(m.genre||'').split(',').map(t=>t.trim()).filter(Boolean),$=s=>document.querySelector(s);
 let covers={},covRef=null,pic=null,list=SEED,canSave=true,editing=null;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+
+/* ---- fuzzy search (Fuse.js; falls back to plain substring match if its script hasn't loaded) ---- */
+let fzKey='',fz=null;
+function fuzzy(q,getNames){q=String(q||'').trim();if(!q)return null;const ql=q.toLowerCase(),names=getNames(),out=new Map();
+ names.forEach((n,i)=>{if(String(n).toLowerCase().includes(ql))out.set(i,-1)});
+ if(window.Fuse&&ql.length>=3){const key=names.length+'\n'+names.join('\n');if(!fz||key!==fzKey){fz=new Fuse(names.map((t,i)=>({t:String(t),i})),{keys:['t'],threshold:.35,ignoreLocation:true,minMatchCharLength:2,includeScore:true});fzKey=key}
+  for(const r of fz.search(q))if(!out.has(r.item.i))out.set(r.item.i,r.score)}
+ return out}
+/* ---- drag to reorder (Sortable.js). Order only changes under the "My order" sort. ---- */
+let lsort=null,dragAt=0;
+const sortOn=()=>so==='manual'&&!selOn;
+function setupSort(){const el=$('#list');if(!el)return;
+ if(!lsort&&window.Sortable){
+  el.addEventListener('click',e=>{if(Date.now()-dragAt<400){e.preventDefault();e.stopImmediatePropagation()}},true);
+  lsort=Sortable.create(el,{draggable:'article',animation:160,delay:220,delayOnTouchOnly:true,touchStartThreshold:6,forceFallback:true,fallbackOnBody:true,fallbackTolerance:4,disabled:true,
+   onEnd(e){dragAt=Date.now();if(e.oldIndex!==e.newIndex)reorderTo([...el.querySelectorAll(':scope>article')].map(a=>+a.dataset.open))}})}
+ if(lsort)lsort.option('disabled',!sortOn())}
+function reorderTo(order){if(!ready){draw();return}
+ const slots=[...order].sort((a,b)=>a-b),old=list.slice(),to=new Map();
+ order.forEach((idx,k)=>{list[slots[k]]=old[idx];to.set(idx,slots[k])});
+ sel=new Set([...sel].map(i=>to.has(i)?to.get(i):i));save()}
+/* ---- hand-written SVG sparklines ---- */
+const spark=(v,o={})=>{v=v.filter(Number.isFinite);if(v.length<2)return'';const mn=Math.min(...v),mx=Math.max(...v);if(mx===mn)return'';
+ const W=o.w||120,H=o.h||24,p=3,X=i=>p+i*(W-2*p)/(v.length-1),Y=a=>H-p-(a-mn)/(mx-mn)*(H-2*p),pts=v.map((a,i)=>[X(i),Y(a)]),
+ d=pts.map((q,i)=>(i?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)).join(''),e=pts[pts.length-1];
+ return`<svg class="spk" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(o.label||'Trend')}" style="--c:${o.c||'var(--t3)'}"><path class="a" d="${d}L${e[0].toFixed(1)} ${H}L${pts[0][0].toFixed(1)} ${H}Z"/><path class="l" d="${d}"/><circle cx="${e[0].toFixed(1)}" cy="${e[1].toFixed(1)}" r="2.2"/></svg>`};
+/* monthly buckets over the last `span` months: 'count' per month, 'cum' running total, 'avg' mean of months that have data */
+const MS=(rows,mode,span=12)=>{const k=t=>{const d=new Date(t);return d.getFullYear()*12+d.getMonth()},now=k(Date.now()),b=[];for(let i=0;i<span;i++)b.push({n:0,s:0});let base=0;
+ rows.forEach(r=>{if(!(r.t>0))return;const o=now-k(r.t);if(o<0)return;if(o>=span){base++;return}const x=b[span-1-o];x.n++;x.s+=r.v||0});
+ if(mode==='avg')return b.filter(x=>x.n).map(x=>x.s/x.n);
+ if(mode==='cum'){let c=base;return b.map(x=>c+=x.n)}
+ return b.map(x=>x.n)};
+const barT=v=>{v=+v;return v>0?`transform:scaleX(${Math.min(10,v)/10});background:${v<6?'#EF4444':v<7.5?'#F59E0B':'#22C55E'}`:'transform:scaleX(0)'};
 /* ---- AI overview ----
    AI_URL is your proxy. On Netlify it is the function in netlify/functions/overview.mjs.
    If the app is hosted elsewhere (e.g. GitHub Pages), use the full Netlify address,
@@ -539,26 +623,28 @@ const src=m=>{const d=covers[m.cover];return /^data:image\//.test(d)?esc(d):''};
 const avg=m=>{const a=CATS.map(k=>m[k]).filter(v=>v!==''&&v!=null).map(Number).filter(Number.isFinite);return a.length?a.reduce((x,y)=>x+y,0)/a.length:null};
 function tone(){return''}
 let trR=12,stOpen=false,tab='',rated=false,so='score',view='grid',insOn=false,selOn=false,onlySel=false,askDel=false,sel=new Set();try{view=localStorage.getItem(KEY+'.v')||view}catch(e){}
-const SORTS={score:'Top rated',read:'Most read',left:'Nearly caught up',title:'A to Z'},HUE={Reading:'#22C55E',Backlog:'#64748B',Completed:'#94A3B8',Dropped:'#EF4444'};
+const SORTS={score:'Top rated',read:'Most read',left:'Nearly caught up',title:'A to Z',manual:'My order'},HUE={Reading:'#22C55E',Backlog:'#64748B',Completed:'#94A3B8',Dropped:'#EF4444'};
 const ago=t=>{if(!+t)return'';const h=(Date.now()-t)/36e5;return h<1?'just now':h<24?Math.floor(h)+'h ago':Math.floor(h/24)+'d ago'};
 const btn=(a,k,on,t)=>`<button data-${a}="${k}" aria-pressed="${on}">${t}</button>`;
 function draw(){const q=$('#q').value.toLowerCase(),min=$('#min').value,nc=$('#nc').checked;
 const genres=[...new Set(list.flatMap(GS))].sort(),g=genres.includes($('#fg').value)?$('#fg').value:'';
 $('#fg').innerHTML='<option value="">Any</option>'+genres.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');$('#fg').value=g;
 $('#fs').innerHTML='<option value="">Any</option>'+TABS.map(x=>`<option value="${x}">${L(x)}</option>`).join('');$('#fs').value=tab;
-let v=list.map((m,i)=>({m,i,a:avg(m)})).filter(x=>(!tab||x.m.status===tab)&&(!rated||x.a!==null)&&x.m.title.toLowerCase().includes(q)&&(!g||GS(x.m).includes(g))&&(!(selOn&&onlySel)||sel.has(x.i))&&(!nc||!src(x.m))&&(!min||(min==='none'?x.a===null:x.a!==null&&x.a>=+min)));
-const od=so,rem=m=>{const t=+m.latest>0?+m.latest:+m.total;return m.status==='Completed'||!(t>0)?1e9:Math.max(0,t-(+m.read||0))};v.sort((x,y)=>od==='title'?x.m.title.localeCompare(y.m.title):od==='score'?(y.a??-1)-(x.a??-1):od==='left'?rem(x.m)-rem(y.m):od==='read'?(+y.m.read||0)-(+x.m.read||0):(+y.m[od]||0)-(+x.m[od]||0)||(od==='added'?y.i-x.i:0));
+const hits=fuzzy(q,()=>list.map(m=>m.title));let v=list.map((m,i)=>({m,i,a:avg(m)})).filter(x=>(!tab||x.m.status===tab)&&(!rated||x.a!==null)&&(!hits||hits.has(x.i))&&(!g||GS(x.m).includes(g))&&(!(selOn&&onlySel)||sel.has(x.i))&&(!nc||!src(x.m))&&(!min||(min==='none'?x.a===null:x.a!==null&&x.a>=+min)));
+const od=so,rem=m=>{const t=+m.latest>0?+m.latest:+m.total;return m.status==='Completed'||!(t>0)?1e9:Math.max(0,t-(+m.read||0))};v.sort((x,y)=>od==='manual'?x.i-y.i:od==='title'?x.m.title.localeCompare(y.m.title):od==='score'?(y.a??-1)-(x.a??-1):od==='left'?rem(x.m)-rem(y.m):od==='read'?(+y.m.read||0)-(+x.m.read||0):(+y.m[od]||0)-(+x.m[od]||0)||(od==='added'?y.i-x.i:0));
+if(hits&&od!=='manual')v.sort((x,y)=>hits.get(x.i)-hits.get(y.i));
 const all=list.map(avg).filter(a=>a!==null),count=s=>list.filter(m=>m.status===s).length;
-const num=(n,l)=>`<div><b>${n}</b><span>${l}</span></div>`;
-$('#stats').innerHTML=`<div class="nums">${num(list.length,'Titles')}${num(Math.round(list.reduce((t,m)=>t+(+m.read||0),0)).toLocaleString(),'Chapters read')}${num(all.length?(all.reduce((a,b)=>a+b,0)/all.length).toFixed(2):'–','Average score')}${num(all.length+' / '+list.length,'Rated')}</div>`;
+const rr=list.flatMap(m=>m.reviews.map(x=>({t:+x.t,v:avg(x)}))).filter(r=>r.v!==null),av12=MS(rr,'avg'),avC=av12.length>1&&av12[av12.length-1]<av12[0]?'var(--rd)':'var(--g)';
+const num=(n,l,sp='')=>`<div><b>${n}</b><span>${l}</span>${sp}</div>`;
+$('#stats').innerHTML=`<div class="nums">${num(list.length,'Titles',spark(MS(list.map(m=>({t:+m.added})),'cum'),{c:'var(--t2)',label:'Titles added over the last 12 months'}))}${num(Math.round(list.reduce((t,m)=>t+(+m.read||0),0)).toLocaleString(),'Chapters read')}${num(all.length?(all.reduce((a,b)=>a+b,0)/all.length).toFixed(2):'–','Average score',spark(av12,{c:avC,label:'Average review score by month'}))}${num(all.length+' / '+list.length,'Rated',spark(MS(rr,'count'),{c:'var(--g)',label:'Reviews logged per month'}))}</div>`;
 $('#tabs').innerHTML=btn('t','',!tab,'All')+TABS.map(s=>btn('t',s,tab===s,L(s))).join('')+`<button data-r="1" class="rt" aria-pressed="${rated}">★ Rated</button>`;
-$('#shown').textContent=v.length===list.length?list.length+' titles':v.length+' of '+list.length+' titles';
-$('#sorts').innerHTML=Object.keys(SORTS).map(k=>btn('s',k,so===k,(so===k?'↓ ':'')+SORTS[k])).join('');
+$('#shown').textContent=(v.length===list.length?list.length+' titles':v.length+' of '+list.length+' titles')+(sortOn()&&window.Sortable?' · drag to reorder (long-press on touch)':'');
+$('#sorts').innerHTML=Object.keys(SORTS).map(k=>btn('s',k,so===k,(so===k&&k!=='manual'?'↓ ':'')+SORTS[k])).join('');
 [...$('#views').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view));
-const pic_=(m,i)=>{const L2=+m.latest,bh=L2-(+m.read||0);return `<div class="cv">${src(m)?`<img src="${src(m)}" alt="" style="${look(m)}">`:'<span class="ph"></span>'}<div class="bd">${m.rel?`<span class="rl" style="--d:${RC[m.rel]}">${m.rel}</span>`:''}${L2>0?(bh<=0?'<span class="ok">Up to date</span>':`<span>${bh} new</span>`):''}</div>${selOn?`<i class="ck">${sel.has(i)?'✓':''}</i>`:''}</div>`};
-$('#list').className=view==='rows'?'rows':'';
+const pic_=(m,i)=>{const L2=+m.latest,bh=L2-(+m.read||0);return `<div class="cv">${src(m)?`<img draggable="false" src="${src(m)}" alt="" style="${look(m)}">`:'<span class="ph"></span>'}<div class="bd">${m.rel?`<span class="rl" style="--d:${RC[m.rel]}">${m.rel}</span>`:''}${L2>0?(bh<=0?'<span class="ok">Up to date</span>':`<span>${bh} new</span>`):''}</div>${selOn?`<i class="ck">${sel.has(i)?'✓':''}</i>`:''}</div>`};
+$('#list').className=(view==='rows'?'rows':'')+(sortOn()&&window.Sortable?' sortable-on':'');
 $('#list').innerHTML=v.map(({m,i,a})=>{const info=`<div class="meta"><span class="ch">Ch. ${prog(m)}</span>${score(a)}</div><h2><a href="#t-${i}">${esc(m.title)}</a></h2><span class="sb s-${m.status.toLowerCase().replace(/ /g,'-')}">${m.status}</span>`;return`<article class="${view==='rows'?'row':''}${selOn?' pick':''}${sel.has(i)?' on':''}" data-open="${i}">${pic_(m,i)}${view==='rows'?`<div>${info}</div>`:info}</article>`}).join('')||'<p>No titles match. Clear the filters or add one.</p>';
-insights();page();selbar()}
+setupSort();insights();page();selbar()}
 function selbar(){$('#sel_b').textContent=selOn?'Cancel':'Select';$('#all_b').hidden=!selOn;const b=$('#selbar'),n=sel.size;b.hidden=!selOn||!$('#page').hidden||/^#(trends|profile)$/.test(location.hash);
 b.innerHTML=askDel?`<span class="q">Delete ${n} title${n>1?'s':''}?</span><button data-sa="yes" class="dng">Delete</button><button data-sa="no">Keep</button>`:`<span class="stw"><button data-sa="status" aria-expanded="${stOpen&&n>0}" ${n?'':'disabled'}>Status</button>${stOpen&&n?`<div class="stmenu">${TABS.map(x=>`<button data-sa="set:${x}">${x}</button>`).join('')}</div>`:''}</span><button data-sa="show">${onlySel?'Show all':`Show Selected (${n})`}</button><button data-sa="trash" class="rnd" aria-label="Delete selected" ${n?'':'disabled'}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button>`}
 function insights(){const el=$('#ins');el.hidden=!insOn;$('#ins_b').setAttribute('aria-pressed',insOn);document.querySelectorAll('#nav [data-nav]').forEach(b=>b.classList.toggle('on',b.dataset.nav===(/^#(trends|profile)$/.test(location.hash)?location.hash.slice(1):insOn&&!/^#t-/.test(location.hash)?'an':'lib')));if(!insOn)return;const n=list.length;if(!n){el.innerHTML='<div>Add a few titles to see your insights.</div>';return}
@@ -581,7 +667,7 @@ function dash(m){
  const tc=k=>{const c={};P.forEach(x=>x[k].forEach(t=>c[t]=(c[t]||0)+1));return Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([t,n])=>`<span class="tag ${k}">${esc(t)}${n>1?`<b>${n}</b>`:''}</span>`).join('')};
  const tg=tc('good')+tc('bad');
  const tl=P.map((x,i)=>{const d=i?o[i]-o[i-1]:null,c=d===null||Math.abs(d)<.05?'#64748B':d>0?'#22C55E':'#EF4444',lb=x.context||(x.ch!==''&&x.ch!=null?'Ch. '+x.ch:when(x.t)||'Review '+(i+1));return`<li style="--c:${c}"><b>${f1(o[i])}</b><span>${esc(lb)}</span>${d===null?'':`<span class="${cl(d)}">${sg(d)}</span>`}</li>`}).join('');
- return`<section class="jd"><div class="jh"><span class="cp">${esc(arch)}</span>${P.length>1?`<span class="net ${cl(net)}">Net ${sg(net)}</span><span class="sm">${f1(F)} → ${f1(La)}</span>`:''}</div><div class="pcs">${pil}</div>${tg?`<h4 class="ml">Sentiment</h4><div class="tgs">${tg}</div>`:''}<h4 class="ml">Timeline</h4><ol class="tl">${tl}</ol></section>`}
+ return`<section class="jd"><div class="jh"><span class="cp">${esc(arch)}</span>${P.length>1?`<span class="net ${cl(net)}">Net ${sg(net)}</span><span class="sm">${f1(F)} → ${f1(La)}</span>${spark(o,{w:96,h:24,c:net>=.05?'var(--g)':net<=-.05?'var(--rd)':'var(--t3)',label:'Score trend across reviews'})}`:''}</div><div class="pcs">${pil}</div>${tg?`<h4 class="ml">Sentiment</h4><div class="tgs">${tg}</div>`:''}<h4 class="ml">Timeline</h4><ol class="tl">${tl}</ol></section>`}
 function page(){window.renderShowcase&&renderShowcase();const rt=/^#(trends|profile)$/.exec(location.hash);$('#trends').hidden=!rt||rt[1]!=='trends';$('#profile').hidden=!rt||rt[1]!=='profile';if(rt){$('#lib').hidden=$('#page').hidden=true;window[rt[1]==='trends'?'renderTrends':'renderProfile']?.();return}const h=/^#t-(\d+)$/.exec(location.hash),i=h?+h[1]:-1,m=list[i];$('#lib').hidden=!!m;$('#page').hidden=!m;if(!m)return;
 const a=avg(m),c=split(m.notes),N={characters:'Characters',art:'Art',story:'Story',world:'Worldbuilding'},day=t=>+t?new Date(+t).toLocaleDateString('en-GB'):'–';
 const row=(k,l,x='type="number" min="0" step="any" inputmode="decimal"',st='')=>`<label>${l}<input data-f="${k}" value="${esc(m[k])}" placeholder="–" ${x} ${st}></label>`;
@@ -649,11 +735,11 @@ if(!m){const t=Date.now();{const c=clean({...n,added:t,updated:t});out.push(c);s
 if(n.status)m.status=n.status;if(n.al)m.al=n.al;if(+n.read>(+m.read||0)){m.read=+n.read;m.readAt=Date.now()}else if(+n.read>0&&+n.read<+m.read)kept.push(`${m.title} (${m.read}, Comix ${n.read})`);if(JSON.stringify(m)!==was){m.updated=Date.now();up++}}return{out,up,add,kept,gone:out.filter(m=>!seen.has(m)&&!m.title.startsWith('Demo · ')).sort((a,b)=>a.title.localeCompare(b.title))}}
 function askRemove(r){const d=$('#rmd'),g=r.gone,n=g.length,sel=new Set(imp&&imp.drop||[]);let qs='';
 const rated=m=>avg(m)!==null||m.reviews.length>0,pl=(k,w)=>k+' '+w+(k>1?'s':'');
-const paint=()=>{const v=g.map((m,i)=>[m,i]).filter(([m])=>m.title.toLowerCase().includes(qs));
+const paint=()=>{const h=fuzzy(qs,()=>g.map(x=>x.title)),v=g.map((m,i)=>[m,i]).filter(([m,i])=>!h||h.has(i));
 d.querySelector('.rml').innerHTML=v.map(([m,i])=>{const a=avg(m);return`<label><input type="checkbox" data-i="${i}" ${sel.has(i)?'checked':''}><span class="rt2">${esc(m.title)}<small>${m.status} · Ch. ${m.read===''?'–':m.read}</small></span>${a!==null?`<em>★ ${a.toFixed(1)}</em>`:'<i class="nr">Not rated</i>'}${m.reviews.length?`<b class="w">${pl(m.reviews.length,'review')}</b>`:''}</label>`}).join('')||'<p class="empty" style="padding:10px">No matches.</p>';
 d.querySelector('.rmgo').textContent=sel.size?'Remove '+pl(sel.size,'title'):'Keep all';d.querySelector('.rmc').textContent=sel.size+' of '+n+' selected'};
 d.innerHTML=`<h3>${pl(n,'title')} not in this Comix export</h3><p>Tick the ones to remove. Nothing is deleted until you tap Apply on the import button. Titles with a score or reviews show them so you can spot ones worth keeping.</p><input type="search" class="rms" placeholder="Filter these titles" aria-label="Filter these titles"><div class="rmt"><button type="button" data-a="all">Select all</button><button type="button" data-a="unr">Select unrated</button><button type="button" data-a="none">Clear</button><span class="rmc"></span></div><div class="rml"></div><div class="rma"><button type="button" data-a="close">Close</button><button type="button" class="dng rmgo" data-a="go"></button></div>`;
-const vis=()=>g.map((m,i)=>[m,i]).filter(([m])=>m.title.toLowerCase().includes(qs));
+const vis=()=>{const h=fuzzy(qs,()=>g.map(x=>x.title));return g.map((m,i)=>[m,i]).filter(([m,i])=>!h||h.has(i))};
 d.oninput=e=>{if(e.target.classList.contains('rms')){qs=e.target.value.trim().toLowerCase();paint()}};
 d.onchange=e=>{const i=e.target.dataset.i;if(i==null)return;e.target.checked?sel.add(+i):sel.delete(+i);paint()};
 d.onclick=e=>{const a=e.target.closest('[data-a]');if(!a)return;const k=a.dataset.a;
@@ -699,15 +785,15 @@ function saveTag(k,t){try{const saved=JSON.parse(localStorage.getItem(KEY+'.tags
 const blank=i=>({i,id:'',t:0,ch:'',mode:'Reading',context:'',characters:'',art:'',story:'',world:'',text:'',good:[],bad:[],attachments:[]});
 function reviewDraft(m){return normalDraft(m.reviewDraft)||blank(cur())}
 const barCss=v=>{v=+v;return v>0?`width:${Math.min(10,v)*10}%;background:${v<6?'#EF4444':v<7.5?'#F59E0B':'#22C55E'}`:'width:0'};
-function paintOv(){const v=avg(draft),o=$('#dov'),u=$('#dob');if(o)o.textContent=v===null?'–':f1(v);if(u)u.style.cssText=barCss(v)}
+function paintOv(){const v=avg(draft),o=$('#dov'),u=$('#dob');if(o)o.textContent=v===null?'–':f1(v);if(u)u.style.cssText=barT(v)}
 function reviewsUI(m){
  const i=cur();if(!draft||draft.i!==i)draft={...reviewDraft(m),i};const d=draft;
  const SN={characters:'Chars',art:'Art',story:'Story',world:'World'},clip='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>';
- const tile=k=>`<label><span class="sl">${SN[k]}</span><span class="vr"><b class="${d[k]===''?'e':''}">${d[k]===''?'–':d[k]}</b><small>/10</small></span><i><u style="${barCss(d[k])}"></u></i><select data-d="${k}" aria-label="${CN[k]}"><option value="">–</option>${Array.from({length:10},(_,j)=>j+1).map(v=>`<option value="${v}" ${String(d[k])===String(v)?'selected':''}>${v}</option>`).join('')}</select></label>`;
+ const tile=k=>`<label><span class="sl">${SN[k]}</span><span class="vr"><b class="${d[k]===''?'e':''}">${d[k]===''?'–':d[k]}</b><small>/10</small></span><i><u style="${barT(d[k])}"></u></i><select data-d="${k}" aria-label="${CN[k]}"><option value="">–</option>${Array.from({length:10},(_,j)=>j+1).map(v=>`<option value="${v}" ${String(d[k])===String(v)?'selected':''}>${v}</option>`).join('')}</select></label>`;
  const tagSel=k=>!tagBank(k).length?`<button type="button" class="tagadd" data-rv="custom:${k}">＋ ${k==='good'?'Positive':'Negative'}</button>`:`<select class="tag-select" data-tag="${k}" aria-label="Add ${k==='good'?'positive':'negative'} tag"><option value="">＋ ${k==='good'?'Positive':'Negative'}</option>${tagBank(k).map(t=>`<option value="${esc(t)}">${esc(t)}</option>`).join('')}<option value="__custom">＋ Custom…</option></select>`;
  const chips=k=>d[k].map((t,j)=>`<button type="button" class="chip ${k}" data-rv="rm:${k}:${j}">${esc(t)} ×</button>`).join('');
  const composer=`<div class="reviewbox"><h3>${d.id?'Edit review':'Write a review'}</h3>
- <div class="rs">${CATS.map(tile).join('')}<div class="st" aria-label="Overall rating"><div class="so"><span class="sl">Overall rating</span><span class="vr"><b id="dov">${avg(d)===null?'–':f1(avg(d))}</b><small>/10</small></span></div><i><u id="dob" style="${barCss(avg(d))}"></u></i><p class="ov-n">Auto-average of the scores you set. Pillars left blank are skipped.</p></div></div>
+ <div class="rs">${CATS.map(tile).join('')}<div class="st" aria-label="Overall rating"><div class="so"><span class="sl">Overall rating</span><span class="vr"><b id="dov">${avg(d)===null?'–':f1(avg(d))}</b><small>/10</small></span></div><i><u id="dob" style="${barT(avg(d))}"></u></i><p class="ov-n">Auto-average of the scores you set. Pillars left blank are skipped.</p></div></div>
  <div class="rmeta"><select data-d="mode" aria-label="Mode"><option ${d.mode==='Reading'?'selected':''}>Reading</option><option ${d.mode==='Finished'?'selected':''}>Finished</option><option ${d.mode==='Re-reading'?'selected':''}>Re-reading</option></select><input data-d="context" value="${esc(d.context)}" placeholder="Context, e.g. Tournament arc" aria-label="Context"></div>
  <textarea data-d="text" rows="3" placeholder="Your thoughts at this point in the story…">${esc(d.text)}</textarea>
  <div class="tags">${chips('good')}${chips('bad')}${tagSel('good')}${tagSel('bad')}</div>
@@ -798,7 +884,7 @@ const flush=k=>{const key=k[0]+'i',t=String(draft[key]||'').trim().slice(0,60);i
 function saveReviewDraft(m){m.reviewDraft=normalDraft(draft);m.updated=Date.now();save();warn('Review draft saved.')}
 $('#page').addEventListener('input',e=>{const k=e.target.dataset.d;if(!k||!draft)return;draft[k]=e.target.value;if(CATS.includes(k))paintOv()});
 $('#page').addEventListener('change',async e=>{
- const k=e.target.dataset.d;if(k&&draft){draft[k]=e.target.value;if(CATS.includes(k)){paintOv();const b=e.target.parentElement.querySelector('b'),u=e.target.parentElement.querySelector('u');if(b){b.textContent=e.target.value||'–';b.classList.toggle('e',!e.target.value)}if(u)u.style.cssText=barCss(e.target.value)}}
+ const k=e.target.dataset.d;if(k&&draft){draft[k]=e.target.value;if(CATS.includes(k)){paintOv();const b=e.target.parentElement.querySelector('b'),u=e.target.parentElement.querySelector('u');if(b){b.textContent=e.target.value||'–';b.classList.toggle('e',!e.target.value)}if(u)u.style.cssText=barT(e.target.value)}}
  const tg=e.target.dataset.tag;if(tg&&e.target.value){let t=e.target.value;if(t==='__custom'){t=prompt('Create a reusable '+(tg==='good'?'positive':'negative')+' tag:','');if(t&&t.trim()){t=t.trim().slice(0,60);saveTag(tg,t)}}if(t&&t!=='__custom'&&!draft[tg].some(x=>x.toLowerCase()===t.toLowerCase()))draft[tg].push(t);page()}
 });
 $('#page').addEventListener('click',e=>{const b=e.target.closest('[data-rv]');if(!b||!draft)return;const[a,x,y]=b.dataset.rv.split(':'),m=list[cur()];if(!m)return;
@@ -880,30 +966,42 @@ function ensureMid(x){if(covers[x.id+'m']||scMidPend.has(x.id))return;const d=co
 function ensureSoft(x){if(covers[x.id+'s']||scPend.has(x.id))return;scPend.add(x.id);const im=new Image();im.onload=()=>putCover(x.id+'s',softOf(im));im.src=covers[x.id+'t']}
 function renderShowcase(){
  const el=$('#sc');if(!el)return;const it=scMan(),sig=JSON.stringify(it.map(x=>[x.id,x.cap||'',x.w,x.h,!!covers[x.id+'m']]));
- if(sig!==SC.sig){const keep=SC.items[SC.i%Math.max(1,SC.n)],old=SC.i%Math.max(1,SC.n);SC.sig=sig;SC.items=it;SC.n=it.length;
-  let idx=keep?it.findIndex(x=>x.id===keep.id):-1;if(idx<0)idx=Math.min(old,Math.max(0,SC.n-1));SC.i=SC.n+idx;
+ if(sig!==SC.sig){const keep=SC.items[SC.i];SC.sig=sig;SC.items=it;SC.n=it.length;
+  let idx=keep?it.findIndex(x=>x.id===keep.id):-1;if(idx<0)idx=Math.min(SC.i,Math.max(0,SC.n-1));SC.i=Math.max(0,idx);
   $('#sc_stage').hidden=!SC.n;$('#sc_studio').hidden=!SC.n;$('#sc_man').hidden=!SC.n;$('#scc').textContent=SC.n?SC.n+(SC.n>1?' images':' image'):'';$('#sc_hint').hidden=!!SC.n;
   if(!SC.n){SC.manage=false;el.classList.remove('mg');$('#sc_mt').hidden=true}
-  it.forEach(ensureMid);$('#sc_track').innerHTML=[0,1,2].flatMap(r=>it.map((x,j)=>`<figure class="sci" data-i="${r*SC.n+j}"><img class="sf" alt="" draggable="false" src="${esc(covers[x.id+'m']||covers[x.id+'t'])}"><img class="fl" alt="${esc(x.cap||'')}" draggable="false" src="${esc(covers[x.id+'t'])}"><i class="scd"></i><span class="scb">${j+1} / ${SC.n}</span><figcaption>${esc(x.cap||'')}</figcaption></figure>`)).join('');
-  SC.w=0;clearInterval(SC.t);if(SC.n>1&&!matchMedia('(prefers-reduced-motion:reduce)').matches)SC.t=setInterval(()=>{if(document.hidden||Date.now()<SC.hold||SC.manage||!$('#sc_stage').offsetParent)return;scGo(1)},4500)}
- const st=$('#sc_stage');if(SC.n&&st.clientWidth&&st.clientWidth!==SC.w)scLay(false)}
-function scLay(anim){
- const st=$('#sc_stage'),W=SC.w=st.clientWidth,cs=getComputedStyle(st),AH=parseFloat(cs.getPropertyValue('--ah')),SH=parseFloat(cs.getPropertyValue('--sh')),tr=$('#sc_track'),els=tr.children;let x=0,cx=0;
- if(!anim)st.classList.add('nt');
- for(let i=0;i<els.length;i++){const m=SC.items[i%SC.n],a=Math.min(2.6,Math.max(.6,m.w/m.h)),on=i===SC.i,h=on?AH:SH,w=Math.round(Math.min(a*h,W*.9)),e=els[i];
-  if(on)cx=x+w/2;x+=w+20;e.style.width=w+'px';e.style.height=h+'px';
-  if(on&&!e.classList.contains('on')){e.classList.add('on');scFull(e,m)}else if(!on&&e.classList.contains('on')){e.classList.remove('on');scThumb(e,m)}}
- tr.style.transform=`translateX(${Math.round(W/2-cx)}px)`;
- scTheme(SC.items[SC.i%SC.n]);
- if(!anim)requestAnimationFrame(()=>requestAnimationFrame(()=>st.classList.remove('nt')))}
-function scFull(e,m){if(e.dataset.f==='1')return;const d=covers[m.id];if(!/^data:image\//.test(d||''))return;const im=new Image();im.src=d;im.decode().catch(()=>{}).then(()=>{if(e.classList.contains('on')){e.querySelector('.fl').src=d;e.dataset.f='1'}})}
-function scThumb(e,m){if(e.dataset.f!=='1')return;e.dataset.f='';setTimeout(()=>{if(!e.classList.contains('on'))e.querySelector('.fl').src=covers[m.id+'t']},800)}
-function scGo(d){if(SC.n<2||!d)return;clearTimeout(SC.w2);SC.i=Math.max(0,Math.min(SC.n*3-1,SC.i+d));scLay(true);
- SC.w2=setTimeout(()=>{if(SC.i<SC.n||SC.i>=2*SC.n){SC.i=((SC.i%SC.n)+SC.n)%SC.n+SC.n;scLay(false)}},800)}
+  it.forEach(ensureMid);
+  $('#sc_track').innerHTML=it.map((x,j)=>`<figure class="sci showcase-item" data-i="${j}"><img class="sf" alt="" draggable="false" src="${esc(covers[x.id+'m']||covers[x.id+'t'])}"><img class="fl" alt="${esc(x.cap||'')}" draggable="false" src="${esc(covers[x.id+'t'])}"><i class="scd"></i><span class="scb">${j+1} / ${SC.n}</span><figcaption>${esc(x.cap||'')}</figcaption></figure>`).join('');
+  $('#sc_order').innerHTML=it.map((x,j)=>`<figure data-id="${esc(x.id)}"><img alt="" draggable="false" src="${esc(covers[x.id+'t'])}"><span>${j+1}</span></figure>`).join('');
+  $('#sc_order').hidden=!(SC.manage&&SC.n>1);
+  SC.w=0;SC.cx=[];clearInterval(SC.t);if(SC.n>1&&!matchMedia('(prefers-reduced-motion:reduce)').matches)SC.t=setInterval(()=>{if(document.hidden||Date.now()<SC.hold||SC.manage||!$('#sc_stage').offsetParent)return;scGo(1)},4500)}
+ const st=$('#sc_stage');if(SC.n&&st.clientWidth&&st.clientWidth!==SC.w)scLay()}
+/* Sizes are set once per layout/resize (not per frame): every card is built at its full "active" size and the inactive look is transform: scale(k). */
+function scLay(){const st=$('#sc_stage'),tr=$('#sc_track'),els=[...tr.children],W=SC.w=st.clientWidth,cs=getComputedStyle(st),AH=parseFloat(cs.getPropertyValue('--ah')),SH=parseFloat(cs.getPropertyValue('--sh')),k=SC.k=SH/AH;let G=20;
+ st.classList.add('nt');
+ SC.wd=els.map((e,i)=>{const m=SC.items[i],a=Math.min(2.6,Math.max(.6,m.w/m.h)),w=Math.round(Math.min(a*AH,W*.9)),mg=(-(1-k)*w/2).toFixed(1)+'px';e.style.width=w+'px';e.style.height=AH+'px';e.style.marginLeft=e.style.marginRight=mg;return w});
+ G=Math.ceil(Math.max(20,...SC.wd.map(w=>(1-k)*w/2+8)));tr.style.setProperty('--gap',G+'px');
+ const sp=w=>Math.max(0,W/2-G-k*w/2)+'px';tr.style.setProperty('--k',k);tr.style.setProperty('--sl',sp(SC.wd[0]||0));tr.style.setProperty('--sr',sp(SC.wd[SC.wd.length-1]||0));
+ SC.cx=els.map(e=>e.offsetLeft+e.offsetWidth/2);scMark(SC.i);scJump(SC.i);scPaint();scSettle();
+ requestAnimationFrame(()=>requestAnimationFrame(()=>st.classList.remove('nt')))}
+function scPaint(){const tr=$('#sc_track'),x=SC.cx||[],c=tr.scrollLeft+tr.clientWidth/2;[...tr.children].forEach((e,i)=>{const a=x[i]-x[i-1],b=x[i+1]-x[i],step=(c<x[i]?a||b:b||a)||1;e.style.setProperty('--p',Math.max(0,1-Math.abs(x[i]-c)/step).toFixed(3))})}
+function scJump(i){const tr=$('#sc_track'),e=tr.children[i];if(!e)return;const p=tr.style.scrollBehavior;tr.style.scrollBehavior='auto';tr.scrollLeft=e.offsetLeft+e.offsetWidth/2-tr.clientWidth/2;tr.style.scrollBehavior=p}
+function scMark(i){SC.i=i;const tr=$('#sc_track');[...tr.children].forEach((e,k)=>{e.classList.toggle('on',k===i);e.classList.toggle('bf',k<i);e.classList.toggle('af',k>i)})}
+/* heavy work (full-res swap, palette theme) waits until the swipe has settled so it can't cause a dropped frame mid-gesture */
+function scSettle(){const els=$('#sc_track').children;for(let i=0;i<els.length;i++){const m=SC.items[i];i===SC.i?scFull(els[i],m):scThumb(els[i],m)}scTheme(SC.items[SC.i])}
+function scFull(e,m){if(!e||!m||e.dataset.f==='1')return;const d=covers[m.id];if(!/^data:image\//.test(d||''))return;const im=new Image();im.src=d;im.decode().catch(()=>{}).then(()=>{if(e.classList.contains('on')){e.querySelector('.fl').src=d;e.dataset.f='1'}})}
+function scThumb(e,m){if(!e||!m||e.dataset.f!=='1')return;e.dataset.f='';setTimeout(()=>{if(!e.classList.contains('on'))e.querySelector('.fl').src=covers[m.id+'t']},800)}
+function scTo(i){const tr=$('#sc_track'),e=tr.children[i];if(!e)return;scMark(i);SC.tgt=i;setTimeout(()=>{if(SC.tgt===i)SC.tgt=null},1600);
+ tr.scrollTo({left:e.offsetLeft+e.offsetWidth/2-tr.clientWidth/2,behavior:'smooth'})}
+function scGo(d){if(SC.n<2||!d)return;scTo(((SC.i+d)%SC.n+SC.n)%SC.n)}
+(()=>{const tr=$('#sc_track');let raf=0,tm=0,pf=0;
+ tr.addEventListener('scroll',()=>{if(!pf)pf=requestAnimationFrame(()=>{pf=0;scPaint()})},{passive:true});
+ tr.addEventListener('scroll',()=>{clearTimeout(tm);tm=setTimeout(()=>{SC.tgt=null;scSettle()},140);if(SC.tgt==null)SC.hold=Math.max(SC.hold,Date.now()+8000);if(raf||SC.tgt!=null||!SC.cx||!SC.cx.length)return;
+  raf=requestAnimationFrame(()=>{raf=0;const c=tr.scrollLeft+tr.clientWidth/2;let best=0,dist=1e9;for(let i=0;i<SC.cx.length;i++){const k=Math.abs(SC.cx[i]-c);if(k<dist){dist=k;best=i}}if(best!==SC.i)scMark(best)})},{passive:true})})();
 /* ---- Showcase palette + generated backgrounds ---- */
 const scLs=(k,v)=>{try{if(v===undefined)return localStorage.getItem('shelf.'+k);localStorage.setItem('shelf.'+k,v)}catch(e){return null}};
 const scJ=(k,d)=>{try{return JSON.parse(scLs(k))||d}catch(e){return d}};
-const SCP={tpl:[1,2,3,4].includes(+scLs('sc.tpl'))?+scLs('sc.tpl'):3,pal:scJ('sc.pal',{}),tok:null};
+const SCP={tpl:[1,2,3,4].includes(+scLs('sc.tpl'))?+scLs('sc.tpl'):3,pal:scJ('sc.pal2',{}),tok:null};
 const scHex=(r,g,b)=>'#'+[r,g,b].map(v=>Math.round(Math.max(0,Math.min(255,v))).toString(16).padStart(2,'0')).join('');
 const scRgb2hsl=(r,g,b)=>{r/=255;g/=255;b/=255;const M=Math.max(r,g,b),m=Math.min(r,g,b),l=(M+m)/2,d=M-m;let h=0,s=0;if(d){s=d/(1-Math.abs(2*l-1));h=M===r?(g-b)/d+(g<b?6:0):M===g?(b-r)/d+2:(r-g)/d+4;h*=60}return[h,s,l]};
 const scHsl2hex=(h,s,l)=>{h=((h%360)+360)%360;s=Math.max(0,Math.min(1,s));l=Math.max(0,Math.min(1,l));const a=s*Math.min(l,1-l),f=n=>{const k=(n+h/30)%12;return l-a*Math.max(-1,Math.min(k-3,9-k,1))};return scHex(f(0)*255,f(8)*255,f(4)*255)};
@@ -914,6 +1012,7 @@ const scText=h=>scRel(h)>.4?'#1a1c22':'#ffffff';
 const scMix=(a,b,t)=>scHex(...[1,3,5].map(i=>parseInt(a.substr(i,2),16)*(1-t)+parseInt(b.substr(i,2),16)*t));
 const scCl=(v,a,b)=>Math.max(a,Math.min(b,v));
 function scDerive(h,s,l){const o={primary:scHsl2hex(h,s,l),secondary:scHsl2hex(h+20,s,l+.1),accent:scHsl2hex(h,Math.min(1,s+.25),.58),highlight:scHsl2hex(h+10,.6,.8)};return o}
+const scGrey=l=>({primary:scHsl2hex(0,0,l),secondary:scHsl2hex(0,0,l+.12),accent:scHsl2hex(0,0,.66),highlight:scHsl2hex(0,0,.84)});
 /* pure: RGBA pixel array -> {primary,secondary,accent,highlight} */
 function scFromPixels(d){
  const B=new Map();let tot=0,n=0,ar=0,ag=0,ab=0;
@@ -921,11 +1020,11 @@ function scFromPixels(d){
   const L=scLuma(r,g,b);if(L<.18||L>.92)continue;tot++;
   const[h,s,l]=scRgb2hsl(r,g,b),k=s<.12?'n'+Math.floor(l*5):Math.floor(h/20)+'-'+Math.min(2,s*3|0)+'-'+Math.min(2,l*3|0);
   let o=B.get(k);if(!o)B.set(k,o={n:0,r:0,g:0,b:0});o.n++;o.r+=r;o.g+=g;o.b+=b}
- if(!n)return scDerive(215,.3,.4);
- if(tot<n*.03){const[h,s,l]=scRgb2hsl(ar/n,ag/n,ab/n);return scDerive(h,Math.max(s,.12),scCl(l,.32,.5))}
+ if(!n)return null;
+ if(tot<n*.03){const[h,s,l]=scRgb2hsl(ar/n,ag/n,ab/n);return s<.12?scGrey(scCl(l,.32,.5)):scDerive(h,s,scCl(l,.32,.5))}
  const A=[...B.values()].map(o=>{const r=o.r/o.n,g=o.g/o.n,b=o.b/o.n,[h,s,l]=scRgb2hsl(r,g,b),f=o.n/tot;return{r,g,b,h,s,l,f,sc:f*(.35+s*1.65)}}).sort((a,b)=>b.sc-a.sc);
  const D=(a,b)=>Math.hypot(a.r-b.r,a.g-b.g,a.b-b.b),P=A[0],S=A.find(a=>a!==P&&D(a,P)>60);
- if(A.reduce((t,x)=>t+x.s*x.f,0)<.08)return scDerive(P.s<.04?220:P.h,Math.max(P.s,.1),scCl(P.l,.32,.5));
+ if(A.reduce((t,x)=>t+x.s*x.f,0)<.08)return scGrey(scCl(P.l,.32,.5));
  const vib=a=>a.s*(1-Math.abs(a.l-.55)*1.3)*(.55+Math.min(a.f*10,.45)),pool=A.filter(a=>a.f>=.004),byV=pool.slice().sort((a,b)=>vib(b)-vib(a));
  const Ac=byV.find(a=>D(a,P)>45&&(!S||D(a,S)>45))||byV.find(a=>D(a,P)>45)||byV[0]||P;
  const Hl=pool.filter(a=>a.s>.2).sort((a,b)=>(b.l*.65+b.s*.35)-(a.l*.65+a.s*.35))[0]||Ac;
@@ -936,9 +1035,9 @@ function scFromPixels(d){
  {const hx=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16)),u=hx(o.highlight),v=hx(o.accent);if(Math.hypot(u[0]-v[0],u[1]-v[1],u[2]-v[2])<60)o.highlight=scHsl2hex(Hl.h+35,.65,.8)}
  return o}
 const scImg=src=>new Promise((ok,no)=>{const im=new Image();if(!/^(data|blob):/.test(src))im.crossOrigin='anonymous';im.onload=()=>ok(im);im.onerror=no;im.src=src});
-async function scPaletteFromUrl(src){const im=await scImg(src),k=Math.min(1,64/Math.max(im.width,im.height)),w=Math.max(1,Math.round(im.width*k)),h=Math.max(1,Math.round(im.height*k)),c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,w,h);return scFromPixels(x.getImageData(0,0,w,h).data)}
+async function scPaletteFromUrl(src){const im=await scImg(src),k=Math.min(1,64/Math.max(im.width,im.height)),w=Math.max(1,Math.round(im.width*k)),h=Math.max(1,Math.round(im.height*k)),c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,w,h);const p=scFromPixels(x.getImageData(0,0,w,h).data);c.width=c.height=0;if(!p)throw new Error('blank read');return p}
 window.scPaletteFromUrl=scPaletteFromUrl;
-async function scPalette(m){if(SCP.pal[m.id])return SCP.pal[m.id];const p=await scPaletteFromUrl(covers[m.id+'t']);SCP.pal[m.id]=p;const ids=new Set(scMan().map(x=>x.id));for(const k of Object.keys(SCP.pal))if(!ids.has(k))delete SCP.pal[k];scLs('sc.pal',JSON.stringify(SCP.pal));return p}
+async function scPalette(m){if(SCP.pal[m.id])return SCP.pal[m.id];let p;for(const k of ['t','m','']){if(!covers[m.id+k])continue;try{p=await scPaletteFromUrl(covers[m.id+k]);break}catch(e){}}if(!p)throw new Error('no palette');SCP.pal[m.id]=p;const ids=new Set(scMan().map(x=>x.id));for(const k of Object.keys(SCP.pal))if(!ids.has(k))delete SCP.pal[k];scLs('sc.pal2',JSON.stringify(SCP.pal));return p}
 function scTokens(p){const[h,s]=scHex2hsl(p.primary),base=scHsl2hex(h,Math.min(s,.55),.12);return{'--color-primary':p.primary,'--color-secondary':p.secondary,'--color-accent':p.accent,'--color-highlight':p.highlight,'--bg-base':base,'--text-primary':scText(scMix(base,p.primary,.35)),'--text-on-accent':scText(p.accent)}}
 /* templates */
 const svgUri=s=>'data:image/svg+xml,'+encodeURIComponent(s);
@@ -974,15 +1073,17 @@ async function scCopy(txt,done){try{await navigator.clipboard.writeText(txt)}cat
  sec.addEventListener('dragleave',e=>{if(!sec.contains(e.relatedTarget))sec.classList.remove('dz')});
  sec.addEventListener('drop',e=>{if(!hasF(e))return;e.preventDefault();sec.classList.remove('dz');window.scAdd&&window.scAdd([...e.dataTransfer.files].filter(f=>f.type.startsWith('image/')))})})();
 (()=>{const st=$('#sc_stage'),fi=$('#sc_f');let x0=null,mv=false;
- addEventListener('resize',()=>{if(SC.n&&st.clientWidth)scLay(false)});if(window.ResizeObserver)new ResizeObserver(()=>{if(SC.n&&st.clientWidth&&st.clientWidth!==SC.w)scLay(false)}).observe(st);
- st.addEventListener('pointerdown',e=>{x0=e.clientX;mv=false;SC.hold=Date.now()+8000});
- st.addEventListener('pointerup',e=>{if(x0===null)return;const d=e.clientX-x0;x0=null;if(Math.abs(d)>40){mv=true;scGo(d<0?1:-1)}});
- st.addEventListener('pointercancel',()=>{x0=null});
+ addEventListener('resize',()=>{if(SC.n&&st.clientWidth&&st.clientWidth!==SC.w)scLay()});if(window.ResizeObserver)new ResizeObserver(()=>{if(SC.n&&st.clientWidth&&st.clientWidth!==SC.w)scLay(false)}).observe(st);
+ ['pointerdown','touchstart','wheel'].forEach(t=>st.addEventListener(t,()=>{SC.hold=Date.now()+8000;SC.tgt=null},{passive:true}));
+ 
+ 
  st.addEventListener('mouseenter',()=>SC.hold=Date.now()+8000);st.addEventListener('focusin',()=>SC.hold=Date.now()+8000);
  st.addEventListener('keydown',e=>{if(e.key==='ArrowRight')scGo(1);else if(e.key==='ArrowLeft')scGo(-1);else if(e.key==='Enter')scOpen()});
- st.addEventListener('click',e=>{if(mv){mv=false;return}const n=e.target.closest('[data-sc]');if(n){scGo(+n.dataset.sc);return}const f=e.target.closest('.sci');if(!f)return;const i=+f.dataset.i;if(i===SC.i){if(!SC.manage)scOpen()}else scGo(i-SC.i)});
+ st.addEventListener('click',e=>{const n=e.target.closest('[data-sc]');if(n){scGo(+n.dataset.sc);return}const f=e.target.closest('.sci');if(!f)return;const i=+f.dataset.i;if(i===SC.i){if(!SC.manage)scOpen()}else scTo(i)});
  $('#sc_add').onclick=()=>fi.click();
- $('#sc_man').onclick=()=>{SC.manage=!SC.manage;$('#sc').classList.toggle('mg',SC.manage);$('#sc_mt').hidden=!SC.manage;$('#sc_man').textContent=SC.manage?'Done':'Manage'};
+ $('#sc_man').onclick=()=>{SC.manage=!SC.manage;$('#sc').classList.toggle('mg',SC.manage);$('#sc_mt').hidden=!SC.manage;$('#sc_man').textContent=SC.manage?'Done':'Manage';$('#sc_order').hidden=!(SC.manage&&SC.n>1)};
+ if(window.Sortable)Sortable.create($('#sc_order'),{draggable:'figure',animation:150,delay:150,delayOnTouchOnly:true,forceFallback:true,fallbackOnBody:true,
+  onEnd:async e=>{if(e.oldIndex===e.newIndex)return;const ids=[...e.to.querySelectorAll('figure')].map(f=>f.dataset.id),man=scMan(),by=new Map(man.map(x=>[x.id,x])),nx=ids.map(id=>by.get(id)).filter(Boolean);if(nx.length===man.length)await scSave(nx)}});
  const scAdd=async fs=>{if(!fs.length||!ready)return;const man=scMan(),b=$('#sc_add');b.disabled=true;let k=0;
   for(const f of fs){b.textContent=`Adding ${++k} of ${fs.length}…`;try{const im=await createImageBitmap(f),mx=Math.max(im.width,im.height),mn=Math.min(im.width,im.height),id='s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),
    full=await shrink(f,{lim:800000,maxd:Math.min(mx,Math.max(2200,1100*mx/mn))});await putCover(id+'t',thumbOf(im));await putCover(id+'m',midOf(im));await putCover(id,full);man.push({id,w:im.width,h:im.height,cap:''})}catch(x){warn('One image couldn’t be added.')}}
