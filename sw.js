@@ -1,7 +1,7 @@
 /* Shelf service worker: offline app shell + cached libraries/fonts.
    Bump VER whenever you deploy a new index.html you want installed copies to drop old caches for. */
 
-const VER='shelf-v12';
+const VER='shelf-v13';
 
 const SHELL=['./','./index.html','./manifest.json','./IMG_0708.png','./IMG_0709.png','./IMG_0710.png'];
 
