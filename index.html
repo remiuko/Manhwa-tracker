@@ -3626,13 +3626,13 @@ height:24px;
 margin-left:12px
 }
 </style></head><body><nav id="nav" aria-label="Main"><a class="wm" href="#">Shelf</a><label class="sch"><span aria-hidden="true">⌕</span><input id="q" type="search" placeholder="Search titles" aria-label="Search" autocomplete="off"><kbd>/</kbd></label><div class="nl"><button data-nav="lib" class="on">Library</button><button data-nav="an">Analytics</button><button data-nav="trends">Trends</button><button data-nav="profile">Profile</button></div></nav><main><div id="lib"><section id="sc" class="scw" aria-label="Showcase"><div class="sct"><span class="ml">Showcase</span><span class="scc" id="scc"></span><p id="sc_hint">Add banners, panels or wallpapers to browse here.</p><span class="sp"></span><span id="sc_mt" hidden><button data-sm="cap">Caption</button><button data-sm="l" aria-label="Move left">◀</button><button data-sm="r" aria-label="Move right">▶</button><button data-sm="del" style="color:var(--rd)">Remove</button></span><button id="sc_man" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg> Manage</button><button id="sc_add" aria-label="Add images" title="Add images">+</button><input type="file" id="sc_f" accept="image/*" multiple hidden></div><div class="scs" id="sc_stage" tabindex="0" hidden><div class="scbg sctb" id="sc_bg" data-t="3"></div><div class="sctr showcase-track" id="sc_track"></div><button class="scn p" data-sc="-1" aria-label="Previous image">‹</button><button class="scn n" data-sc="1" aria-label="Next image">›</button></div><div class="scor" id="sc_order" aria-label="Drag to reorder showcase images" title="Drag to reorder" hidden></div><details class="scst" id="sc_studio" hidden><summary><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 100 18c1.5 0 2.2-1 1.7-2.2-.5-1.3.3-2.5 1.7-2.5H17a4 4 0 004-4c0-5-4-9.3-9-9.3z"/></svg> Palette &amp; backgrounds</summary><div class="scsb"><div class="sctabs" id="sc_tabs"><button data-tp="1">Glow</button><button data-tp="2">Mesh</button><button data-tp="3">Spotlight</button><button data-tp="4">Aura</button></div><div class="scsw" id="sc_sw"></div><div class="scm sctb" id="sc_mock" data-t="3"><nav><b>Brand</b><span>Work</span><span>About</span><span>Contact</span></nav><div><h3>Colour that follows the art</h3><p>A background tuned to the active image, with type that stays readable.</p><button class="cta" type="button">Get started</button></div></div><div class="scsa"><button id="sc_css" type="button">Copy production CSS</button></div></div></details></section><dialog id="sc_view" aria-label="Image viewer"><div id="sc_vb"><img id="sc_vi" alt=""></div><button class="svx" data-v="x">Close</button><button class="svn p" data-v="p" aria-label="Previous">‹</button><button class="svn n" data-v="n" aria-label="Next">›</button><div id="sc_vc"></div></dialog><div id="stats"></div><div id="warn" role="alert"></div>
-<div class="head"><div><h2>Your library</h2><small id="shown"></small></div><div><button class="main" id="ins_b"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V11M10 20V4M16 20v-6M22 20H2"/></svg><span>Insights</span></button><button class="main" id="all_b" hidden>Select all</button><button class="main" id="sel_b">Select</button><button class="main ic1" id="sync_b" aria-label="Sync status" title="Sync status"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 11-3-6.7M21 4v5h-5"/></svg></button><button class="main ic1" id="add" aria-label="Add title" title="Add title"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div></div>
-<div class="seg" id="tabs" role="group" aria-label="Folders"></div>
+<div class="head"><div><h2>Your library</h2><small id="shown"></small></div><div><button class="main" id="ins_b"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V11M10 20V4M16 20v-6M22 20H2"/></svg><span>Insights</span></button><button class="main" id="all_b" hidden>Select all</button><button class="main" id="sel_b">Select</button><button class="main ic1" id="sync_b" aria-label="Sync status" title="Sync status"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 11-3-6.7M21 4v5h-5"/></svg></button><button class="main ic1" id="al_b" aria-label="Find on AniList" title="Find on AniList"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg></button><button class="main ic1" id="add" aria-label="Add title" title="Add title"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div></div>
+<div class="seg" id="tabs" role="group" aria-label="Folders"></div><div id="sv" aria-label="Saved views"></div>
 <section id="ins" class="ins" hidden></section>
 <div class="find"><button id="fb" aria-expanded="false">≡ Advanced filters</button></div>
 <div id="more" hidden><label>Status<select id="fs"></select></label><label>Genre<select id="fg"></select></label><label>Score<select id="min"><option value="">Any</option><option value="9">9 and up</option><option value="8">8 and up</option><option value="7">7 and up</option><option value="6">6 and up</option><option value="none">Not rated</option></select></label><label><input type="checkbox" id="nc">Missing cover</label></div>
 <div class="bar"><div class="seg" id="sorts" role="group" aria-label="Sort"></div><div class="seg" id="views" role="group" aria-label="View" style="margin-left:auto"><button data-v="grid" aria-label="Grid view" title="Grid"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.2"/><rect x="13" y="4" width="7" height="7" rx="1.2"/><rect x="4" y="13" width="7" height="7" rx="1.2"/><rect x="13" y="13" width="7" height="7" rx="1.2"/></svg></button><button data-v="rows" aria-label="List view" title="List"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg></button></div></div>
-<div id="note" role="status"></div><div id="list"></div>
+<div id="note" role="status"></div><div id="bk" hidden></div><div id="list"></div>
 <div class="seg" id="io" role="group" aria-label="Import and export"><button id="im">Import Comix / backup</button><button id="gb" hidden></button><button id="ij">Import JSON</button><input id="jf" type="file" hidden><button id="xj">Export JSON</button><button id="xc">Export CSV</button><button id="dm">Add demo title</button><button id="dx">Remove demos</button><input id="file" type="file" accept=".xlsx,.json,.csv" hidden></div>
 </div><section id="page" hidden></section><section id="trends" class="vw" hidden></section><section id="profile" class="vw" hidden></section></main><div id="selbar" hidden></div>
 <dialog id="lb" aria-label="Cover gallery"></dialog>
@@ -4393,7 +4393,7 @@ function tone() {
   return ''
 }
 
-let trR=12,stOpen=false,tab='',rated=false,so='score',view='grid',insOn=false,selOn=false,onlySel=false,askDel=false,sel=new Set();
+let onlyNew=false,trR=12,stOpen=false,tab='',rated=false,so='score',view='grid',insOn=false,selOn=false,onlySel=false,askDel=false,sel=new Set();
 try {
   view=localStorage.getItem(KEY+'.v')||view
 } catch(e) { }
@@ -4412,6 +4412,8 @@ const btn=(a,k,on,t) => `<button data-${a}="${k}" aria-pressed="${on}">${t}</but
 /**
  * Redraws the library view using the current filters and sort.
  */
+const behind=m => +m.latest>(+m.read||0)&&m.status!=='Completed';
+
 function draw() {
   const q=$('#q').value.toLowerCase(),min=$('#min').value,nc=$('#nc').checked;
 
@@ -4424,7 +4426,7 @@ function draw() {
   $('#fs').value=tab;
 
   const hits=fuzzy(q,() => list.map(m => m.title));
-  let v=list.map((m,i) => ({ m,i,a: avg(m) })).filter(x => (!tab||x.m.status===tab)&&(!rated||x.a!==null)&&(!hits||hits.has(x.i))&&(!g||GS(x.m).includes(g))&&(!(selOn&&onlySel)||sel.has(x.i))&&(!nc||!src(x.m))&&(!min||(min==='none'? x.a===null:x.a!==null&&x.a>=+min)));
+  let v=list.map((m,i) => ({ m,i,a: avg(m) })).filter(x => (!tab||x.m.status===tab)&&(!onlyNew||behind(x.m))&&(!rated||x.a!==null)&&(!hits||hits.has(x.i))&&(!g||GS(x.m).includes(g))&&(!(selOn&&onlySel)||sel.has(x.i))&&(!nc||!src(x.m))&&(!min||(min==='none'? x.a===null:x.a!==null&&x.a>=+min)));
 
   const od=so,rem=m => {
     const t=+m.latest>0? +m.latest:+m.total;
@@ -4442,7 +4444,7 @@ function draw() {
 
   $('#stats').innerHTML=`<div class="nums">${num(list.length,'Titles',spark(MS(list.map(m => ({ t: +m.added })),'cum'),{ c: 'var(--t2)',label: 'Titles added over the last 12 months' }))}${num(Math.round(list.reduce((t,m) => t+(+m.read||0),0)).toLocaleString(),'Chapters read')}${num(all.length? (all.reduce((a,b) => a+b,0)/all.length).toFixed(2):'–','Average score',spark(av12,{ c: avC,label: 'Average review score by month' }))}${num(all.length+' / '+list.length,'Rated',spark(MS(rr,'count'),{ c: 'var(--g)',label: 'Reviews logged per month' }))}</div>`;
 
-  $('#tabs').innerHTML=btn('t','',!tab,'All')+TABS.map(s => btn('t',s,tab===s,L(s))).join('')+`<button data-r="1" class="rt" aria-pressed="${rated}">★ Rated</button>`;
+  $('#tabs').innerHTML=btn('t','',!tab,'All')+TABS.map(s => btn('t',s,tab===s,L(s))).join('')+`<button data-r="1" class="rt" aria-pressed="${rated}">★ Rated</button><button data-n="1" class="rt" aria-pressed="${onlyNew}" title="Titles with chapters you haven’t read">● New chapters${list.some(behind)? ' ('+list.filter(behind).length+')':''}</button>`;
 
   $('#shown').textContent=(v.length===list.length? list.length+' titles':v.length+' of '+list.length+' titles')+(sortOn()&&window.Sortable? ' · drag to reorder (long-press on touch)':'');
 
@@ -4474,7 +4476,7 @@ function selbar() {
   const b=$('#selbar'),n=sel.size,allBm=n>0&&[...sel].every(i => list[i]&&list[i].bm);
   b.hidden=!selOn||!$('#page').hidden||/^#(trends|profile)$/.test(location.hash);
 
-  b.innerHTML=askDel? `<span class="q">Delete ${n} title${n>1? 's':''}?</span><button data-sa="yes" class="dng">Delete</button><button data-sa="no">Keep</button>`:`<span class="stw"><button data-sa="status" aria-expanded="${stOpen&&n>0}" ${n? '':'disabled'}>Status</button>${stOpen&&n? `<div class="stmenu">${TABS.map(x => `<button data-sa="set:${x}">${x}</button>`).join('')}</div>`:''}</span><button data-sa="show">${onlySel? 'Show all':`Show Selected (${n})`}</button><button data-sa="bm" class="rnd" aria-label="${allBm? 'Remove bookmark':'Bookmark selected'}" title="Bookmark" ${n? '':'disabled'}><svg width="22" height="22" viewBox="0 0 24 24" fill="${allBm? 'currentColor':'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg></button><button data-sa="trash" class="rnd" aria-label="Delete selected" ${n? '':'disabled'}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button>`
+  b.innerHTML=askDel? `<span class="q">Delete ${n} title${n>1? 's':''}?</span><button data-sa="yes" class="dng">Delete</button><button data-sa="no">Keep</button>`:`<span class="stw"><button data-sa="status" aria-expanded="${stOpen&&n>0}" ${n? '':'disabled'}>Status</button>${stOpen&&n? `<div class="stmenu">${TABS.map(x => `<button data-sa="set:${x}">${x}</button>`).join('')}</div>`:''}</span><button data-sa="show">${onlySel? 'Show all':`Show Selected (${n})`}</button><button data-sa="genre" ${n? '':'disabled'}>Genres</button><button data-sa="bm" class="rnd" aria-label="${allBm? 'Remove bookmark':'Bookmark selected'}" title="Bookmark" ${n? '':'disabled'}><svg width="22" height="22" viewBox="0 0 24 24" fill="${allBm? 'currentColor':'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg></button><button data-sa="trash" class="rnd" aria-label="Delete selected" ${n? '':'disabled'}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button>`
 }
 
 
@@ -4841,6 +4843,25 @@ $('#selbar').onclick=e => {
     onlySel=false;
     save();
     return
+  } else if(a==='genre') {
+    if(!ready||!sel.size) return;
+    const t=(prompt('Genres for '+sel.size+' title'+(sel.size>1? 's':'')+'. Comma separated; start one with - to remove it (for example: Action, Romance, -Comedy)')||'').trim();
+    if(!t) return;
+    const add=[],rm=[],now=Date.now();
+    t.split(',').map(x => x.trim()).filter(Boolean).forEach(x => x[0]==='-'? rm.push(x.slice(1).trim().toLowerCase()):add.push(x));
+    sel.forEach(i => {
+      const m=list[i];
+      if(!m) return;
+      const g=GS(m).filter(x => !rm.includes(x.toLowerCase()));
+      add.forEach(x => { if(!g.some(y => y.toLowerCase()===x.toLowerCase())) g.push(x) });
+      m.genre=g.join(', ');
+      m.updated=now
+    });
+    $('#note').textContent='Updated genres on '+sel.size+' title'+(sel.size>1? 's':'')+'.';
+    sel.clear();
+    onlySel=false;
+    save();
+    return
   } else if(a==='bm') {
     if(!ready||!sel.size) return;
     const on=![...sel].every(i => list[i]&&list[i].bm),c=sel.size;
@@ -4946,6 +4967,11 @@ $('#fs').onchange=e => {
 ['q','min','nc','fg'].forEach(id => $('#'+id).oninput=draw);
 
 $('#tabs').onclick=e => {
+  if(e.target.closest('[data-n]')) {
+    onlyNew=!onlyNew;
+    draw();
+    return
+  }
   if(e.target.closest('[data-r]')) {
     rated=!rated;
     draw();
@@ -7189,7 +7215,7 @@ if(p==='theme'){const cur=get('theme',DEF),lt=mode_()==='light',c=get('custom','
 const card=([n,t])=>`<button class="um-card ${n===cur?'on':''}" data-set="theme:${n}"><i style="background:${t[0]};border-color:${t[3]}"><u style="background:${lt?'#333':'#ccd'}"></u><u style="background:#8888;width:75%"></u><s style="background:${t[4]}"></s></i><span class="um-cn"><span>${n}</span>${n===cur?'<b class="um-ck">✓</b>':''}</span></button>`;
 return seg('mode',lt?'light':'dark',[['dark',MOON+' Dark'],['light',SUN+' Light']])+`<div class="um-grid">${Object.keys(THEMES).map(n=>card([n,pal(n,lt?'light':'dark')])).join('')}<button class="um-card ${cur==='Custom'?'on':''}" data-set="theme:Custom"><i class="plus">+</i><span class="um-cn"><span>Custom</span>${cur==='Custom'?'<b class="um-ck">✓</b>':''}</span></button></div>`+(cur==='Custom'?['Background','Panels','Accent'].map((l,i)=>`<label>${l} <input type="color" data-col="${i}" value="${c[i]}"></label> `).join(''):'')}
 if(p==='sections'){const o=order(),h=hidden();return'<p>Drag or use arrows. Hidden sections are skipped.</p><div id="um_secs">'+o.map((k,i)=>`<div class="um-sec" data-k="${k}"><span class="um-grip">⠿</span><b>${SECS[k][0]}</b><button data-mv="${k}:-1" aria-label="Move up" ${i?'':'disabled'}>⌃</button><button data-mv="${k}:1" aria-label="Move down" ${i<o.length-1?'':'disabled'}>⌄</button><button data-eye="${k}" aria-label="Show or hide" aria-pressed="${!h.includes(k)}" ${k==='list'?'disabled':''}>${h.includes(k)?EYEOFF:EYE}</button></div>`).join('')+'</div>'}
-return'<h4>Display</h4>'+row('data-pg="theme"','Theme','Colours and mode',get('theme',DEF),ICN.theme)+row('data-pg="sections"','Home sections','Reorder or hide sections',hidden().length?hidden().length+' hidden':'All shown',ICN.sections)+'<h4>Pages</h4>'+row('data-ins','Insights','Library overview','',ICN.chart)+row('data-an','Analytics','Reading stats','',ICN.pie)+row('data-tr','Trends','Score changes','',ICN.trend)+'<h4>Layout</h4>'+seg('view',view,[['grid',ICN.grid+' Grid'],['rows',ICN.list+' List']])+'<h4>Covers</h4>'+seg('q',get('q','900'),[['900',ICN.sharp+' Sharp'],['600',ICN.feather+' Light']])}
+return'<h4>Display</h4>'+row('data-pg="theme"','Theme','Colours and mode',get('theme',DEF),ICN.theme)+row('data-pg="sections"','Home sections','Reorder or hide sections',hidden().length?hidden().length+' hidden':'All shown',ICN.sections)+'<h4>Pages</h4>'+row('data-ins','Insights','Library overview','',ICN.chart)+row('data-an','Analytics','Reading stats','',ICN.pie)+row('data-tr','Trends','Score changes','',ICN.trend)+'<h4>Tools</h4>'+row('data-dup','Find duplicates','Merge titles that appear twice','',ICN.check)+row('data-alu','Update from AniList','Link titles and fill in blanks','',ICN.refresh)+'<h4>Layout</h4>'+seg('view',view,[['grid',ICN.grid+' Grid'],['rows',ICN.list+' List']])+'<h4>Covers</h4>'+seg('q',get('q','900'),[['900',ICN.sharp+' Sharp'],['600',ICN.feather+' Light']])}
 const dlg=el('dialog','um_dlg');dlg.setAttribute('aria-labelledby','um_title');document.body.append(dlg);const ov=el('div','um_ov');document.body.append(ov);
 let pg='main';
 const note=()=>{const n=$('#um_note');if(n)n.textContent=['#warn','#note'].map(q=>document.querySelector(q)?.textContent||'').filter(Boolean).join(' ')};
@@ -7232,6 +7258,8 @@ if(d.mv){const[k,n]=d.mv.split(':'),o=order(),i=o.indexOf(k);o.splice(i,1);o.spl
 if(d.eye){const h=hidden();put('hide',(h.includes(d.eye)?h.filter(x=>x!==d.eye):[...h,d.eye]).join(','));refresh()}
 if(d.reset){(d.reset==='theme'?['theme','mode','custom']:['order','hide']).forEach(k=>put(k,''));if(d.reset==='theme'){put('theme',DEF);put('mode','dark')}else{put('order','sc,head,folders,filters,sort,list,demo')}refresh()}
 if('an'in d||'ins'in d)openIns();
+if('dup'in d){dlg.close();pop.hidden=true;setTimeout(()=>window.shelfDup&&window.shelfDup(),50)}
+if('alu'in d){dlg.close();pop.hidden=true;setTimeout(()=>window.shelfAlu&&window.shelfAlu(),50)}
 if('tr'in d){dlg.close();pop.hidden=true;location.hash='trends'}
 if(d.set){const[k,v]=d.set.split(':');if(k==='view')$(`#views [data-v="${v}"]`).click();else put(k,v);if(k==='q')draw();refresh()}
 if('new'in d){const n=prompt('Collection name');if(n&&n.trim()){saveCols([...cols(),{n:n.trim(),t:[]}]);show()}}
@@ -7243,6 +7271,469 @@ me.addEventListener('change',e=>{if(e.target.id==='um_name'){put('name',e.target
 addEventListener('hashchange',()=>{pop.hidden=true;dlg.close();draw();show();if(/^#(trends|profile|me\/|t-)/.test(location.hash))scrollTo(0,0)});
 const orig=page;page=function(){orig();if(/^#me\//.test(location.hash))['#lib','#page','#trends'].forEach(s=>$(s).hidden=true)};
 look_();setTimeout(show,800);
+})();
+</script>
+<style>
+#al_b{display:inline-flex;align-items:center;justify-content:center;width:34px;padding:0}
+#al_dlg,#dp_dlg{width:min(440px,94vw);max-height:80vh;padding:0;border:1px solid var(--line);border-radius:16px;background:var(--surf);color:var(--t1);box-shadow:0 28px 70px #000b;overflow:hidden}
+#al_dlg[open],#dp_dlg[open]{display:flex;flex-direction:column}
+#al_dlg::backdrop,#dp_dlg::backdrop{background:rgba(6,8,12,.45);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+#al_dlg header,#dp_dlg header{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line)}
+#al_dlg h3,#dp_dlg h3{margin:0;flex:1;font-size:15px}
+#al_dlg header button,#dp_dlg header button{width:28px;height:28px;padding:0;border:0;background:none;color:var(--t2);font-size:19px;cursor:pointer}
+#al_dlg form,#dp_dlg form{display:flex;gap:8px;padding:12px 16px 4px}
+#al_dlg input,#dp_dlg input{flex:1;min-width:0;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--well);color:var(--t1);font:inherit;font-size:16px}
+#al_res,#dp_res{overflow:auto;padding:8px 16px 16px;display:grid;gap:8px}
+#al_res p,#dp_res p{margin:8px 0;color:var(--t2);font-size:13px}
+.alr{display:flex;gap:12px;align-items:center;text-align:left;width:100%;padding:8px;border-radius:10px;border:1px solid var(--line);background:#8881;color:var(--t1);font:inherit;cursor:pointer}
+.alr img,.alr i{width:44px;height:62px;flex:none;border-radius:6px;object-fit:cover;background:var(--well)}
+.alr b{display:block;font-weight:600;font-size:14px}.alr small{color:var(--t2);font-size:12px}.alr em{font-style:normal;color:var(--acc);font-size:12px}
+#sv{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px;align-items:center}
+#sv button{padding:5px 12px;font-size:12.5px;border-radius:999px;border:1px solid var(--line);background:var(--surf);color:var(--t2);font:inherit;font-size:12.5px;cursor:pointer}
+#sv button[aria-pressed="true"]{color:var(--acc);border-color:var(--acc)}
+#sv .x{padding:5px 8px;margin-left:-8px;border-left:0;border-radius:0 999px 999px 0}#sv .c{border-radius:999px 0 0 999px}
+#sv .sa{border-style:dashed}
+#bk,#ud{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--surf);font-size:13px}
+#bk[hidden],#ud[hidden]{display:none}#bk span,#ud span{flex:1;min-width:180px;color:var(--t2)}#bk button,#ud button{padding:6px 12px;font-size:13px}
+</style>
+<dialog id="dp_dlg" aria-label="Find duplicates"><header><h3>Find duplicates</h3><button type="button" data-dpx aria-label="Close">×</button></header><div id="dp_res"></div></dialog>
+<dialog id="al_dlg" aria-label="Find on AniList"><header><h3>Find on AniList</h3><button type="button" data-alx aria-label="Close">×</button></header><form id="al_f"><input id="al_q" type="search" placeholder="Search a manga or manhwa title" autocomplete="off"><button class="main" type="submit">Search</button></form><div id="al_res"><p>Pick a result to add it with its cover, genres and chapter count.</p></div></dialog>
+<style>
+#au_dlg{width:min(480px,94vw);max-height:86vh;padding:0;border:1px solid var(--line);border-radius:16px;background:var(--surf);color:var(--t1);box-shadow:0 28px 70px #000b;overflow:hidden}
+#au_dlg[open]{display:flex;flex-direction:column}
+#au_dlg::backdrop{background:rgba(6,8,12,.45);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+#au_dlg header{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line)}
+#au_dlg h3{margin:0;flex:1;font-size:15px}
+#au_dlg header button{width:28px;height:28px;padding:0;border:0;background:none;color:var(--t2);font-size:19px;cursor:pointer}
+#au_body{overflow:auto;padding:8px 16px 14px;display:grid;gap:8px;align-content:start}
+#au_body p{margin:6px 0;color:var(--t2);font-size:13px}
+#au_body h4{margin:12px 0 0;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--t2)}
+#au_body progress{width:100%;height:6px;accent-color:var(--acc)}
+#au_foot{display:flex;gap:8px;justify-content:flex-end;padding:12px 16px;border-top:1px solid var(--line)}
+#au_foot button{padding:8px 14px}#au_foot button:disabled{opacity:.45;cursor:default}
+#au_dlg label{display:flex;gap:10px;align-items:flex-start;margin:0;color:inherit;font-size:inherit}
+#au_dlg label>*{width:auto;margin:0;display:revert}
+#au_dlg .alr{align-items:center}
+#au_dlg .alr input,#au_dlg .aur input{flex:none;width:18px;height:18px;padding:0;accent-color:var(--acc)}
+#au_dlg .alr:has(input:checked){border-color:var(--acc)}
+#au_dlg .aur{padding:10px;border:1px solid var(--line);border-radius:10px}
+#au_dlg .aur b{display:block;font-size:14px;font-weight:600}#au_dlg .aur small{display:block;color:var(--t2);font-size:12px}
+#au_dlg .aug{display:grid;gap:6px;padding:10px;border:1px solid var(--line);border-radius:12px}
+#au_dlg .aun{font-weight:600;font-size:14px;overflow-wrap:anywhere}#au_dlg .aun small{display:block;font-weight:400;color:var(--t2);font-size:12px}
+#au_dlg .aus{padding:6px 8px}
+#au_dlg .aum{position:sticky;top:-8px;z-index:1;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--well);font-size:13px}
+#au_dlg .aum b{display:block;font-size:14px}#au_dlg .aum small{color:var(--t2)}
+#au_dlg details{border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+#au_dlg summary{cursor:pointer;font-size:13px;font-weight:600}
+#au_dlg details>div{display:grid;gap:6px;margin-top:8px}
+#au_dlg .aur2{color:#e8a03c;font-size:13px}
+</style>
+<dialog id="au_dlg" aria-label="Update from AniList"><header><h3>Update from AniList</h3><button type="button" data-aux aria-label="Close">×</button></header><div id="au_body"></div><div id="au_foot"></div></dialog>
+<script>
+/** AniList search-and-add, and the backup reminder. */
+(() => {
+const dlg=$('#al_dlg'),res=$('#al_res'),M={ RELEASING: 'Ongoing',HIATUS: 'Hiatus',FINISHED: 'Completed',CANCELLED: 'Cancelled' };
+const plain=h => (new DOMParser().parseFromString(String(h||'').replace(/<br\s*\/?>/gi,'\n'),'text/html').body.textContent||'').replace(/\n{3,}/g,'\n\n').trim();
+let found=[];
+$('#al_b').onclick=() => { res.innerHTML='<p>Pick a result to add it with its cover, genres and chapter count.</p>'; dlg.showModal(); $('#al_q').focus() };
+dlg.addEventListener('click',e => { if(e.target===dlg||e.target.closest('[data-alx]')) dlg.close() });
+$('#al_f').onsubmit=async e => {
+  e.preventDefault();
+  const q=$('#al_q').value.trim();
+  if(!q) return;
+  res.innerHTML='<p>Searching…</p>';
+  try {
+    const r=await fetch('https://graphql.anilist.co',{ method: 'POST',headers: { 'Content-Type': 'application/json',Accept: 'application/json' },body: JSON.stringify({ query: 'query($s:String){Page(perPage:8){media(search:$s,type:MANGA,sort:SEARCH_MATCH){id status chapters genres description(asHtml:false) title{romaji english} coverImage{large medium}}}}',variables: { s: q } }) });
+    if(!r.ok) throw new Error('AniList replied '+r.status);
+    found=(await r.json()).data.Page.media
+  } catch(x) {
+    res.innerHTML='<p>Couldn’t reach AniList ('+esc((x&&x.message)||'request blocked')+'). If you’re in the preview inside Claude, open your own website address in Safari and try again there.</p>';
+    return
+  }
+  res.innerHTML=found.length? found.map((x,i) => { const t=x.title.english||x.title.romaji,have=list.some(m => +m.al===x.id);
+    return `<button class="alr" data-i="${i}">${x.coverImage.medium? `<img src="${esc(x.coverImage.medium)}" alt="" loading="lazy">`:'<i></i>'}<span><b>${esc(t)}</b><small>${esc([M[x.status]||'',x.chapters? x.chapters+' ch':'',(x.genres||[]).slice(0,3).join(', ')].filter(Boolean).join(' · '))}</small>${have? '<br><em>Already in your library</em>':''}</span></button>` }).join(''):'<p>No matches. Try another spelling.</p>'
+};
+res.onclick=async e => {
+  const b=e.target.closest('[data-i]');
+  if(!b||!ready) return;
+  const x=found[+b.dataset.i],t=x.title.english||x.title.romaji;
+  if(list.some(m => +m.al===x.id)) { $('#note').textContent=t+' is already in your library.'; dlg.close(); return }
+  b.disabled=true;
+  const now=Date.now(),fin=x.status==='FINISHED'&&x.chapters>0,m=clean({ title: t,al: x.id,genre: (x.genres||[]).join(', '),status: 'Backlog',rel: M[x.status]||'',latest: fin? x.chapters:'',total: fin? x.chapters:'',read: 0,desc: plain(x.description),added: now,updated: now });
+  let cv=false;
+  try {
+    const bl=await (await fetch(x.coverImage.large)).blob(),d=await new Promise((ok,no) => { const f=new FileReader(); f.onload=() => ok(f.result); f.onerror=no; f.readAsDataURL(bl) }),k='c'+now.toString(36)+Math.random().toString(36).slice(2,6);
+    await putCover(k,d); m.cover=k; cv=true
+  } catch(_) { }
+  list.push(m);
+  save();
+  $('#note').textContent='Added '+t+(cv? '.':' without a cover (it couldn’t be downloaded).');
+  dlg.close()
+};
+
+/* ---- backup reminder: after 7 days or 25 changes since the last JSON export ---- */
+const K='shelf.bk.',g=(k,d) => { try { return localStorage.getItem(K+k)??d } catch(_) { return d } },p=(k,v) => { try { localStorage.setItem(K+k,v) } catch(_) { } };
+if(!g('last','')) p('last',Date.now());
+const bk=$('#bk');
+const show=() => {
+  const days=(Date.now()-(+g('last',Date.now())))/864e5,ch=+g('chg',0),snooze=+g('snz',0);
+  bk.hidden=!(list.length&&Date.now()>snooze&&(days>=7||ch>=25));
+  if(bk.hidden) return;
+  bk.innerHTML=`<span>${ch? ch+' change'+(ch>1? 's':'')+' since':'Last backup:'} ${days<1? 'today':Math.floor(days)+' day'+(Math.floor(days)===1? '':'s')+' ago'}. Titles and covers live only on this device, so keep a copy somewhere safe.</span><button class="main" data-bk="now">Back up now</button><button data-bk="later">Later</button>`
+};
+const sv=save;
+save=function() { sv.apply(this,arguments); p('chg',+g('chg',0)+1); show() };
+bk.onclick=e => {
+  const a=e.target.closest('[data-bk]')?.dataset.bk;
+  if(a==='now') $('#xj').click();
+  if(a==='later') { p('snz',Date.now()+864e5); bk.hidden=true }
+};
+$('#xj').addEventListener('click',() => { p('last',Date.now()); p('chg',0); p('snz',0); bk.hidden=true });
+setTimeout(show,1500);
+/* ---- smart collections: saved filter combinations shown as chips ---- */
+const sk='shelf.ui.smart',sl=() => { try { return JSON.parse(localStorage.getItem(sk)||'[]') } catch(_) { return [] } },ss=a => { try { localStorage.setItem(sk,JSON.stringify(a)) } catch(_) { } };
+const cur=() => ({ tab,rated,onlyNew,so,min: $('#min').value,g: $('#fg').value,nc: $('#nc').checked,q: $('#q').value.trim() });
+const same=(a,b) => ['tab','rated','onlyNew','so','min','g','nc','q'].every(k => (a[k]||false)===(b[k]||false));
+const svb=$('#sv');
+function renderSv() {
+  const c=cur(),a=sl();
+  svb.innerHTML=a.map((v,i) => `<span style="display:inline-flex"><button class="c" data-ap="${i}" aria-pressed="${same(v,c)}">${esc(v.n)}</button><button class="x" data-srm="${i}" aria-label="Delete ${esc(v.n)}">×</button></span>`).join('')+`<button class="sa" data-sv="1" title="Save the current filters as a smart collection">＋ Save view</button>`
+}
+svb.onclick=e => {
+  const b=e.target.closest('button');
+  if(!b) return;
+  const a=sl();
+  if(b.dataset.sv) {
+    const n=(prompt('Name this view (for example “Backlog, 8+”)')||'').trim();
+    if(n) { ss([...a.filter(x => x.n!==n),{ n,...cur() }]); renderSv() }
+  } else if(b.dataset.srm) { a.splice(+b.dataset.srm,1); ss(a); renderSv() }
+  else if(b.dataset.ap) {
+    const v=a[+b.dataset.ap];
+    tab=v.tab||'';rated=!!v.rated;onlyNew=!!v.onlyNew;so=v.so||so;
+    $('#min').value=v.min||'';$('#fg').value=v.g||'';$('#nc').checked=!!v.nc;$('#q').value=v.q||'';
+    draw()
+  }
+};
+const dr=draw;
+draw=function() { dr.apply(this,arguments); renderSv() };
+renderSv();
+/* ---- reading log: counts chapters added to "read" per day, for pace, streaks and the yearly summary ---- */
+const lk='shelf.log',ll=() => { try { return JSON.parse(localStorage.getItem(lk)||'{}') } catch(_) { return {} } },day=t => { const d=new Date(t); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0') };
+const tot=() => list.reduce((t,m) => t+(+m.read||0),0);
+let pT=null,pN=0,snap='',undoSnap='',undoCb=null;
+const iv=setInterval(() => { if(ready) { pT=tot(); pN=list.length; snap=JSON.stringify(list); if(!localStorage.getItem(lk+'.since')) { try { localStorage.setItem(lk+'.since',Date.now()) } catch(_) { } } clearInterval(iv) } },300);
+const ud=document.createElement('div');ud.id='ud';ud.hidden=true;bk.after(ud);let udT=0;
+function showUndo(n,msg,s,cb) {
+  undoSnap=s||snap;
+  undoCb=cb||null;
+  ud.innerHTML=`<span>${msg? esc(msg):`Removed ${n} title${n>1? 's':''}.`}</span><button class="main" data-ud="1">Undo</button><button data-ud="0">Dismiss</button>`;
+  ud.hidden=false;
+  clearTimeout(udT);
+  udT=setTimeout(() => ud.hidden=true,30000)
+}
+ud.onclick=e => {
+  const a=e.target.closest('[data-ud]')?.dataset.ud;
+  if(!a) return;
+  if(a==='1'&&undoSnap&&ready) { try { list.splice(0,list.length,...JSON.parse(undoSnap)); undoSnap=''; if(undoCb) { try { undoCb() } catch(_) { } } undoCb=null; save(); $('#note').textContent='Restored.' } catch(_) { } }
+  ud.hidden=true
+};
+/* ---- merge duplicates ---- */
+const dpd=$('#dp_dlg'),dpr=$('#dp_res'),nk=m => (+m.al>0? 'al'+m.al:'t'+String(m.title).toLowerCase().replace(/[^a-z0-9\u00c0-\uffff]+/g,''));
+const groups=() => { const G={}; list.forEach((m,i) => (G[nk(m)]=G[nk(m)]||[]).push(i)); return Object.values(G).filter(a => a.length>1) };
+function dupUI() {
+  const G=groups();
+  dpr.innerHTML=G.length? '<p>These look like the same title. Merging keeps the furthest progress, all reviews, the cover and every genre. You can undo it right after.</p>'+G.map((a,k) => `<div class="alr" style="cursor:default"><span><b>${esc(list[a[0]].title)}</b><small>${a.length} copies · ${a.map(i => 'Ch. '+(list[i].read||0)).join(', ')}</small></span><button class="main" data-mg="${k}" style="margin-left:auto">Merge</button></div>`).join(''):'<p>No duplicates found. Titles are compared by name and AniList link.</p>';
+  dpr.onclick=e => {
+    const b=e.target.closest('[data-mg]');
+    if(!b||!ready) return;
+    const a=groups()[+b.dataset.mg];
+    if(!a) return;
+    const sc=m => (m.cover? 4:0)+(m.reviews||[]).length+(+m.read||0)/1e3,pi=[...a].sort((x,y) => sc(list[y])-sc(list[x]))[0],P=list[pi],o=a.filter(i => i!==pi).map(i => list[i]);
+    const mx=k => Math.max(...[P,...o].map(m => +m[k]||0))||'',ids=new Set(),rv=[...P.reviews||[],...o.flatMap(m => m.reviews||[])].filter(r => { const k=r.id+'|'+r.t; return ids.has(k)? false:ids.add(k) });
+    const gl=[...new Set([P,...o].flatMap(GS))].join(', '),gal=[...new Set([P,...o].flatMap(m => String(m.gallery||'').split(',')).filter(Boolean))].join(',');
+    const M=clean({ ...P,read: mx('read'),total: mx('total'),latest: mx('latest'),genre: gl,gallery: gal,cover: P.cover||o.map(m => m.cover).find(Boolean)||'',desc: P.desc||o.map(m => m.desc).find(Boolean)||'',al: P.al||o.map(m => m.al).find(Boolean)||'',bm: [P,...o].some(m => m.bm)? 1:'',added: (a => Number.isFinite(a)? a:Date.now())(Math.min(...[P,...o].map(m => +m.added||Infinity))),updated: Date.now(),reviews: rv });
+    list[pi]=M;
+    [...a].filter(i => i!==pi).sort((x,y) => y-x).forEach(i => list.splice(i,1));
+    sel.clear();
+    save();
+    dupUI()
+  }
+}
+window.shelfDup=() => { dupUI(); dpd.showModal() };
+dpd.addEventListener('click',e => { if(e.target===dpd||e.target.closest('[data-dpx]')) dpd.close() });
+/* ---- update from AniList: link unlinked titles, then fill blanks. One undo restores everything. ---- */
+(() => {
+const au=$('#au_dlg'),body=$('#au_body'),foot=$('#au_foot');
+const AM={ RELEASING: 'Ongoing',HIATUS: 'Hiatus',FINISHED: 'Completed',CANCELLED: 'Cancelled' },CO={ KR: 'Korea',JP: 'Japan',CN: 'China',TW: 'Taiwan' };
+const AF='id status chapters genres description(asHtml:false) format countryOfOrigin startDate{year} title{romaji english native} synonyms coverImage{large medium}';
+const nrm=s => String(s||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/&/g,' and ').replace(/[^\p{L}\p{N}]+/gu,'');
+const unb=s => String(s||'').replace(/\s*[(\[][^)\]]*[)\]]\s*/g,' ').trim();
+const nm=x => x.title.english||x.title.romaji||x.title.native||'Untitled';
+const names=x => [x.title.romaji,x.title.english,x.title.native,...(x.synonyms||[])].map(nrm).filter(Boolean);
+const meta=x => [CO[x.countryOfOrigin]||x.countryOfOrigin||'',x.format&&x.format!=='MANGA'? x.format.replace('_',' ').toLowerCase():'',x.startDate&&x.startDate.year||'',x.chapters? x.chapters+' ch':'',AM[x.status]||''].filter(Boolean).join(' · ');
+const gk=a => [...a].map(t => String(t).trim().toLowerCase()).sort().join('|');
+const blank=v => v===''||v==null;
+const sleep=ms => new Promise(r => setTimeout(r,ms));
+const plu=(n,w) => n+' '+w+(n===1? '':'s');
+let S=null,stop=false;
+
+const prog=(t,v) => { const a=$('#au_pt'),b=$('#au_pb'); if(a) a.textContent=t; if(b&&v!=null) b.value=v };
+async function gql(query,variables) {
+  for(let t=0;;t++) {
+    if(stop) throw new Error('cancelled');
+    const r=await fetch('https://graphql.anilist.co',{ method: 'POST',headers: { 'Content-Type': 'application/json',Accept: 'application/json' },body: JSON.stringify({ query,variables }) });
+    if(r.status===429&&t<4) {
+      const w=Math.min(70,Math.max(5,+r.headers.get('Retry-After')||30));
+      for(let n=w;n>0;n--) { if(stop) throw new Error('cancelled'); prog('AniList asked us to slow down. Continuing in '+n+'s…'); await sleep(1000) }
+      continue
+    }
+    if(!r.ok) throw new Error('AniList replied '+r.status);
+    const j=await r.json();
+    if(!j.data) throw new Error((j.errors&&j.errors[0]&&j.errors[0].message)||'AniList returned no data');
+    return j.data
+  }
+}
+
+/** What AniList could add to one title. Only ever fills blanks, except genres when the refresh option is on. */
+function diff(m,x,rf) {
+  const d={},g=x.genres||[],have=GS(m);
+  if(g.length) {
+    if(!have.length) d.genre=g.join(', ');
+    else if(rf&&gk(g)!==gk(have)) { d.genre=g.join(', '); d.gr=1 }
+  }
+  const ds=plain(x.description);
+  if(!String(m.desc||'').trim()&&ds) d.desc=ds;
+  if(!m.rel&&AM[x.status]) d.rel=AM[x.status];
+  const ch=+x.chapters>0? +x.chapters:0;
+  if(ch) {
+    if(blank(m.latest)) d.latest=ch;
+    if(blank(m.total)&&x.status==='FINISHED') d.total=ch
+  }
+  if(!m.cover&&x.coverImage&&x.coverImage.large) d.cover=x.coverImage.large;
+  return d
+}
+const needs=m => !GS(m).length||!m.cover||!String(m.desc||'').trim()||!m.rel||blank(m.latest)||(blank(m.total)&&m.rel!=='Ongoing');
+
+function busy(t) {
+  body.innerHTML=`<p id="au_pt">${esc(t)}</p><progress id="au_pb" max="100" value="0"></progress>`;
+  foot.innerHTML='<button data-au="stop">Cancel</button>'
+}
+function intro(msg) {
+  stop=false;
+  const un=list.filter(m => !(+m.al>0)).length,ln=list.length-un;
+  body.innerHTML=`<p>Links titles that aren’t on AniList yet, then fills in whatever is blank: genres, cover, description, release status and chapter count.</p><p>You review everything before anything changes. Scores, reviews, progress, your reading status and anything you’ve typed are never overwritten, and you can undo the whole update afterwards.</p><label class="aur"><input type="checkbox" id="au_rf"><span><b>Also refresh genres on titles that already have them</b><small>Replaces the genre list with AniList’s. Off by default.</small></span></label><small>${un} not linked · ${ln} linked</small>${msg? `<p class="aur2">${esc(msg)}</p>`:''}`;
+  foot.innerHTML='<button data-au="close">Close</button><button class="main" data-au="scan">Scan library</button>'
+}
+
+async function scan() {
+  const rf=!!($('#au_rf')&&$('#au_rf').checked);
+  stop=false;
+  S={ rf,u: [],lk: [],taken: new Map(list.filter(m => +m.al>0).map(m => [+m.al,m])) };
+  busy('Searching AniList…');
+  try {
+    const un=list.filter(m => !(+m.al>0)&&String(m.title||'').trim()),ln=list.filter(m => +m.al>0&&(rf||needs(m)));
+    const steps=Math.ceil(un.length/5)+Math.ceil(ln.length/50)||1;
+    let done=0;
+    for(let i=0;i<un.length;i+=5) {
+      const ch=un.slice(i,i+5);
+      prog(`Searching titles ${Math.min(i+5,un.length)} of ${un.length}…`,done/steps*100);
+      const q='query('+ch.map((_,j) => `$s${j}:String`).join(',')+'){'+ch.map((_,j) => `q${j}:Page(perPage:5){media(search:$s${j},type:MANGA,sort:SEARCH_MATCH){${AF}}}`).join(' ')+'}',v={};
+      ch.forEach((m,j) => v['s'+j]=unb(m.title)||String(m.title));
+      const data=await gql(q,v);
+      ch.forEach((m,j) => {
+        let cs=(data['q'+j]&&data['q'+j].media)||[];
+        const vr=[nrm(m.title),nrm(unb(m.title))].filter(Boolean),ex=cs.filter(x => names(x).some(n => vr.includes(n)));
+        cs=[...ex,...cs.filter(x => !ex.includes(x))];
+        S.u.push({ m,cs,ex: ex.length,pick: -1,on: true,auto: false })
+      });
+      done++;
+      await sleep(1100)
+    }
+    // Only a single, exact, non-novel match that nothing else claims is linked without asking.
+    S.u.forEach(it => { const x=it.cs[0]; it.auto=!!x&&it.ex===1&&x.format!=='NOVEL'&&!S.taken.has(x.id) });
+    const cnt={};
+    S.u.filter(it => it.auto).forEach(it => cnt[it.cs[0].id]=(cnt[it.cs[0].id]||0)+1);
+    S.u.forEach(it => { if(it.auto&&cnt[it.cs[0].id]>1) it.auto=false; if(it.auto) it.pick=0 });
+    const by={};
+    for(let i=0;i<ln.length;i+=50) {
+      prog(`Checking linked titles ${Math.min(i+50,ln.length)} of ${ln.length}…`,done/steps*100);
+      const data=await gql(`query($ids:[Int]){Page(perPage:50){media(id_in:$ids,type:MANGA){${AF}}}}`,{ ids: ln.slice(i,i+50).map(m => +m.al) });
+      data.Page.media.forEach(x => by[x.id]=x);
+      done++;
+      await sleep(1100)
+    }
+    S.lk=ln.map(m => ({ m,x: by[+m.al] })).filter(r => r.x)
+  } catch(e) {
+    if(!au.open) return;
+    intro(e&&e.message==='cancelled'? 'Cancelled. Nothing was changed.':'Couldn’t reach AniList ('+((e&&e.message)||'request blocked')+'), so nothing was changed. If you’re in the preview inside Claude, open your own website address in Safari and try again there.');
+    return
+  }
+  review()
+}
+
+const why=it => {
+  const x=it.cs[0];
+  if(it.ex>1) return 'Several AniList entries share this name.';
+  if(it.ex===1) return S.taken.has(x.id)? 'The exact match is already linked to “'+S.taken.get(x.id).title+'”.':x.format==='NOVEL'? 'The exact match is a novel.':'Another title in your library matches the same entry.';
+  return 'No exact name match, so these are the closest results.'
+};
+const thumb=x => x.coverImage&&x.coverImage.medium? `<img src="${esc(x.coverImage.medium)}" alt="" loading="lazy">`:'<i></i>';
+const cand=(x,k,i) => { const t=S.taken.get(x.id); return `<label class="alr"><input type="radio" name="p${k}" value="${i}">${thumb(x)}<span><b>${esc(nm(x))}</b><small>${esc(meta(x))}</small>${t? `<br><em>Already linked to ${esc(t.title)}</em>`:''}</span></label>` };
+
+function review() {
+  const all=S.u.map((it,k) => [it,k]),conf=all.filter(([it]) => !it.auto&&it.cs.length),auto=all.filter(([it]) => it.auto),none=S.u.filter(it => !it.cs.length);
+  let h='<div id="au_sum" class="aum"></div>';
+  if(conf.length) h+=`<h4>Confirm these matches (${conf.length})</h4><p>Nothing is linked unless you pick it.</p>`+conf.map(([it,k]) => `<div class="aug"><div class="aun">${esc(it.m.title)}<small>${esc(why(it))}</small></div>${it.cs.slice(0,5).map((x,i) => cand(x,k,i)).join('')}<label class="alr aus"><input type="radio" name="p${k}" value="-1" checked><span><b>Don’t link</b></span></label></div>`).join('');
+  if(auto.length) h+=`<details><summary>Linked automatically by exact name (${auto.length})</summary><div>${auto.map(([it,k]) => `<label class="alr"><input type="checkbox" data-a="${k}" checked>${thumb(it.cs[0])}<span><b>${esc(it.m.title)}</b><small>→ ${esc(nm(it.cs[0]))}${meta(it.cs[0])? ' · '+esc(meta(it.cs[0])):''}</small></span></label>`).join('')}</div></details>`;
+  if(none.length) h+=`<details><summary>No match found (${none.length})</summary><div>${none.map(it => `<small>${esc(it.m.title)}</small>`).join('')}</div></details>`;
+  body.innerHTML=h;
+  foot.innerHTML='<button data-au="intro">Back</button><button class="main" id="au_ap" data-au="apply">Apply</button>';
+  sum()
+}
+
+function plan() {
+  const R=[];
+  S.u.forEach(it => { if(it.pick>=0&&it.on!==false) R.push({ m: it.m,x: it.cs[it.pick],link: true }) });
+  S.lk.forEach(r => R.push({ m: r.m,x: r.x,link: false }));
+  return R
+}
+function sum() {
+  const c={ link: 0,genre: 0,gr: 0,desc: 0,rel: 0,ch: 0,cover: 0 },ti=new Set();
+  plan().forEach(r => {
+    const d=diff(r.m,r.x,S.rf);
+    let n=r.link? 1:0;
+    if(r.link) c.link++;
+    if(d.genre) { d.gr? c.gr++:c.genre++; n=1 }
+    if(d.desc) { c.desc++; n=1 }
+    if(d.rel) { c.rel++; n=1 }
+    if(d.latest!==undefined||d.total!==undefined) { c.ch++; n=1 }
+    if(d.cover) { c.cover++; n=1 }
+    if(n) ti.add(r.m)
+  });
+  const parts=[c.link&&`link ${plu(c.link,'title')}`,c.genre&&`add genres to ${c.genre}`,c.gr&&`refresh genres on ${c.gr}`,c.cover&&`add ${plu(c.cover,'cover')}`,c.desc&&`add ${plu(c.desc,'description')}`,c.rel&&`set release status on ${c.rel}`,c.ch&&`add chapter counts to ${c.ch}`].filter(Boolean);
+  $('#au_sum').innerHTML=ti.size? `<b>${plu(ti.size,'title')} will change</b><small>${esc(parts.join(' · '))}</small>`:'<b>Nothing to change yet</b><small>Everything that can be filled is already filled.</small>';
+  const b=$('#au_ap');
+  if(b) { b.disabled=!ti.size; b.textContent=ti.size? 'Apply to '+plu(ti.size,'title'):'Apply' }
+  return ti.size
+}
+
+async function apply() {
+  stop=false;
+  const R=plan(),need=R.filter(r => diff(r.m,r.x,S.rf).cover),got=new Map();
+  busy('Downloading covers…');
+  let bad=0,ix=0,fin=0;
+  await Promise.all([0,1,2].map(async () => {
+    while(!stop&&ix<need.length) {
+      const r=need[ix++];
+      try {
+        const res=await fetch(r.x.coverImage.large);
+        if(!res.ok) throw 0;
+        got.set(r.m,await shrink(await res.blob()))
+      } catch(_) { bad++ }
+      fin++;
+      prog(`Downloading covers… ${fin} of ${need.length}`,fin/need.length*100)
+    }
+  }));
+  if(!au.open) return;
+  if(stop) { intro('Cancelled. Nothing was changed.'); return }
+  // Everything below changes the library, so snapshot it first. Undo restores this exact snapshot.
+  const before=JSON.stringify(list),c={ link: 0,genre: 0,gr: 0,cover: 0,desc: 0,rel: 0,ch: 0 },ti=new Set(),keys=[];
+  for(const r of R) {
+    const m=r.m,d=diff(m,r.x,S.rf);
+    if(r.link&&!(+m.al>0)) { m.al=r.x.id; c.link++; ti.add(m) }
+    if(d.genre) { m.genre=d.genre; d.gr? c.gr++:c.genre++; ti.add(m) }
+    if(d.desc) { m.desc=d.desc; c.desc++; ti.add(m) }
+    if(d.rel) { m.rel=d.rel; c.rel++; ti.add(m) }
+    if(d.latest!==undefined||d.total!==undefined) {
+      if(d.latest!==undefined) m.latest=d.latest;
+      if(d.total!==undefined) m.total=d.total;
+      c.ch++; ti.add(m)
+    }
+    if(d.cover&&got.has(m)) {
+      const k='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+      await putCover(k,got.get(m));
+      if(!m.cover) { m.cover=k; keys.push(k); c.cover++; ti.add(m) }
+    }
+  }
+  if(!ti.size) { intro('Nothing needed changing.'); return }
+  const parts=[c.link&&`${c.link} linked`,c.genre&&`${plu(c.genre,'genre list')} filled`,c.gr&&`${plu(c.gr,'genre list')} refreshed`,c.cover&&plu(c.cover,'cover'),c.desc&&plu(c.desc,'description'),c.rel&&`${c.rel} status${c.rel===1? '':'es'}`,c.ch&&plu(c.ch,'chapter count')].filter(Boolean);
+  const msg=`Updated ${plu(ti.size,'title')} from AniList: ${parts.join(', ')}.`+(bad? ` ${plu(bad,'cover')} couldn’t be downloaded.`:'');
+  save();
+  au.close();
+  if(/^#me\//.test(location.hash)) location.hash='';
+  // Undo also drops the covers this run added, so they don't linger unused.
+  showUndo(0,msg,before,() => {
+    keys.forEach(k => {
+      Object.keys(covers).filter(x => x===k||x.startsWith(k+'_th')).forEach(x => delete covers[x]);
+      if(covRef) { try { const q=covRef.doc(k).delete(); if(q&&q.catch) q.catch(() => { }) } catch(_) { } }
+    });
+    if(!covRef) { try { localStorage.setItem(KEY+'.c',JSON.stringify(covers)) } catch(_) { } }
+  });
+  setTimeout(() => { try { ud.scrollIntoView({ behavior: 'smooth',block: 'nearest' }) } catch(_) { } },100)
+}
+
+body.addEventListener('change',e => {
+  const t=e.target;
+  if(!S) return;
+  if(t.type==='radio'&&/^p\d+$/.test(t.name)) S.u[+t.name.slice(1)].pick=+t.value;
+  else if(t.dataset.a!==undefined) S.u[+t.dataset.a].on=t.checked;
+  else return;
+  sum()
+});
+au.addEventListener('click',e => {
+  if(e.target===au||e.target.closest('[data-aux]')) { au.close(); return }
+  const a=e.target.closest('[data-au]')?.dataset.au;
+  if(!a) return;
+  if(a==='close') au.close();
+  else if(a==='intro') intro();
+  else if(a==='scan') scan();
+  else if(a==='apply') { if(sum()) apply() }
+  else if(a==='stop') { stop=true; intro('Cancelled. Nothing was changed.') }
+});
+au.addEventListener('close',() => { stop=true });
+window.shelfAlu=() => {
+  if(!ready) { $('#note').textContent='Still loading, so try again in a moment.'; return }
+  intro();
+  au.showModal()
+};
+})();
+
+const sv2=save;
+save=function() {
+  if(ready&&pT!==null) {
+    const t=tot(),d=t-pT;
+    // Imports, deletes and bulk edits change the title count, so they are not logged as reading.
+    if(d>0&&list.length===pN&&d<=200) { const L=ll(),k=day(Date.now()); L[k]=(L[k]||0)+d; try { localStorage.setItem(lk,JSON.stringify(L)) } catch(_) { } }
+    if(list.length<pN) showUndo(pN-list.length);
+    pT=t; pN=list.length; snap=JSON.stringify(list)
+  }
+  return sv2.apply(this,arguments)
+};
+const ins0=insights;
+insights=function() {
+  ins0.apply(this,arguments);
+  const el=$('#ins');
+  if(!insOn||!list.length||!el) return;
+  const L=ll(),now=new Date(),sum=(a,b) => { let n=0; for(let i=a;i<b;i++) n+=L[day(Date.now()-i*864e5)]||0; return n },
+    wk=Array.from({ length: 8 },(_,i) => sum((7-i)*7,(8-i)*7)),wm=Math.max(1,...wk);
+  let st=0,i=L[day(Date.now())]? 0:1;
+  while(L[day(Date.now()-i*864e5)]) { st++; i++ }
+  let best=0,run=0;
+  Object.keys(L).sort().forEach((k,j,a) => { if(!L[k]) return; const pv=a[j-1]; run=pv&&L[pv]&&Math.round((new Date(k)-new Date(pv))/864e5)===1? run+1:1; best=Math.max(best,run) });
+  const yr=now.getFullYear(),yl=Object.entries(L).filter(([k]) => k.startsWith(yr+'-')).reduce((t,[,v]) => t+v,0),added=list.filter(m => new Date(+m.added||0).getFullYear()===yr).length,
+    top=list.filter(m => +m.added&&new Date(+m.added).getFullYear()===yr&&avg(m)!==null).sort((a,b) => avg(b)-avg(a))[0],since=+localStorage.getItem(lk+'.since')||0;
+  const c=document.createElement('div');
+  c.innerHTML=`<h3>Reading pace</h3><div class="hist">${wk.map((n,j) => `<div><i style="height:${n/wm*70}px"></i>${j===7? 'now':(7-j)+'w'}</div>`).join('')}</div><p class="cap">${sum(0,7)} chapters in the last 7 days · ${sum(0,30)} in 30 days</p><p class="cap">Streak ${st} day${st===1? '':'s'} · best ${best}${since? ' · tracking since '+new Date(since).toLocaleDateString():''}</p>`;
+  const y=document.createElement('div');
+  y.innerHTML=`<h3>${yr} so far</h3><p class="cap">${yl} chapters logged · ${added} title${added===1? '':'s'} added</p>${top? `<p class="cap">Top-rated new title: ${esc(top.title)} (${avg(top).toFixed(2)})</p>`:''}<p class="cap">Chapter history starts the day this was added, so older reading isn’t counted.</p>`;
+  el.append(c,y)
+};
+/* ---- new-chapter check: runs the AniList refresh on open, at most every 12 hours ---- */
+setTimeout(() => {
+  if(!ready||!list.some(m => m.al)||Date.now()-(+g('chk',0))<432e5) return;
+  p('chk',Date.now());
+  $('#sync_b').click()
+},3000)
 })();
 </script>
 </body></html>
