@@ -1,7 +1,7 @@
 /* Shelf service worker: offline app shell + cached libraries/fonts.
-   Bump VER whenever you deploy a new index.html you want installed copies to drop old caches for. */
+   Bump VER whenever you change SHELL or LIBS, or any file other than index.html. */
 
-const VER='shelf-v15';
+const VER='shelf-v16';
 
 const SHELL=['./','./index.html','./manifest.json','./IMG_0708.png','./IMG_0709.png','./IMG_0710.png'];
 
@@ -13,125 +13,66 @@ const LIBS=[
 
 const HOSTS=['cdnjs.cloudflare.com','fonts.googleapis.com','fonts.gstatic.com'];
 
+const PAGE_KEY='./index.html';
 
-/**
- * Caches the app files so it works offline.
- *
- * Args:
- *   e (Event): The install event.
- */
+
+/** Pre-caches the app shell and libraries. One failed file must not block the rest. */
 self.addEventListener('install',e => {
-
   e.waitUntil((async () => {
-
     const c=await caches.open(VER);
-    // allSettled: one unreachable file must not block installing the rest
-
     await Promise.allSettled([
       ...SHELL.map(u => c.add(new Request(u,{ cache: 'reload' }))),
       ...LIBS.map(u => c.add(new Request(u,{ mode: 'cors',credentials: 'omit' })))
     ]);
-
     await self.skipWaiting();
-
   })());
-
 });
 
 
-/**
- * Deletes caches from older versions.
- *
- * Args:
- *   e (Event): The activate event.
- */
+/** Deletes caches from older versions and takes control of open pages. */
 self.addEventListener('activate',e => {
-
   e.waitUntil((async () => {
-
     for(const k of await caches.keys()) if(k.startsWith('shelf-')&&k!==VER) await caches.delete(k);
-
     await self.clients.claim();
-
   })());
-
 });
 
 
-/**
- * Answers requests: pages from the network first, other app files from the cache first.
- *
- * Args:
- *   e (Event): The fetch event.
- */
+/** Page loads: network first. With a saved copy, give up after 2.5s so a weak signal doesn't stall launch. */
+async function page(req) {
+  const cache=await caches.open(VER);
+  const saved=await cache.match(PAGE_KEY,{ ignoreSearch: true })||await cache.match('./',{ ignoreSearch: true });
+  const net=fetch(req).then(r => {
+    if(r&&r.ok) cache.put(PAGE_KEY,r.clone());
+    return r;
+  });
+  if(!saved) return net.catch(() => Response.error());
+  try {
+    const r=await Promise.race([net,new Promise((_,no) => setTimeout(() => no(new Error('timeout')),2500))]);
+    return r.ok? r:saved;
+  } catch(_) {
+    net.catch(() => {});   // let the late request finish quietly and refresh the cache
+    return saved;
+  }
+}
+
+/** Everything else we host or depend on: cached copy now, refreshed in the background. */
+async function asset(e) {
+  const req=e.request,hit=await caches.match(req);
+  const net=fetch(req).then(r => {
+    if(r&&(r.ok||r.type==='opaque')) {
+      const cp=r.clone();
+      caches.open(VER).then(c => c.put(req,cp));
+    }
+    return r;
+  }).catch(() => hit||Response.error());
+  if(hit) { e.waitUntil(net); return hit }
+  return net;
+}
+
 self.addEventListener('fetch',e => {
-
   const req=e.request,url=new URL(req.url);
-
   if(req.method!=='GET'||url.pathname.startsWith('/.netlify/')) return;
-
-  // Page loads: network first (so updates arrive), 4s timeout, then the cached app.
-
-  if(req.mode==='navigate') {
-
-    e.respondWith((async () => {
-
-      const cached=() => caches.match('index.html').then(r => r||caches.match('./'));
-
-      try {
-
-        const r=await Promise.race([
-          fetch(req),
-          new Promise((_,no) => setTimeout(() => no(new Error('timeout')),4000))
-        ]);
-
-        if(r&&r.ok) {
-          const cp=r.clone();
-          caches.open(VER).then(c => c.put('index.html',cp));
-        }
-
-        return r.ok? r:(await cached())||r;
-
-      } catch(_) {
-
-        return (await cached())||Response.error();
-
-      }
-
-    })());
-
-    return;
-
-  }
-
-  // Everything else we host or depend on: cached copy now, refresh in the background.
-
-  if(url.origin===location.origin||HOSTS.includes(url.hostname)) {
-
-    e.respondWith((async () => {
-
-      const hit=await caches.match(req);
-
-      const net=fetch(req).then(r => {
-
-        if(r&&(r.ok||r.type==='opaque')) {
-          const cp=r.clone();
-          caches.open(VER).then(c => c.put(req,cp));
-        }
-
-        return r;
-
-      }).catch(() => hit);
-
-      if(hit) {
-        e.waitUntil(net);
-        return hit;
-      }
-
-      return net;
-
-    })());
-
-  }
-
+  if(req.mode==='navigate') { e.respondWith(page(req)); return }
+  if(url.origin===location.origin||HOSTS.includes(url.hostname)) e.respondWith(asset(e));
 });
