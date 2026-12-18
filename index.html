@@ -4540,11 +4540,23 @@ const prog=m => {
 
 const CS={ characters: 'Chars',art: 'Art',story: 'Story',world: 'World' };
 
+const UIO={ desc: '',jd: '' };
+document.addEventListener('toggle',e => {
+  const k=e.target&&e.target.dataset&&e.target.dataset.uio;
+  if(k) UIO[k]=e.target.open? location.hash:''
+},true);
+
+const descBox=m => {
+  const t=String(m.desc||'').trim();
+  if(!t) return '';
+  return `<details class="dbox" data-uio="desc"${UIO.desc===location.hash? ' open':''}><summary><span class="dot" style="--c:#6b7a89"></span><b>Description</b><span class="pv">${esc(t.replace(/\s+/g,' ').slice(0,160))}</span>${sxChev}</summary><p style="white-space:pre-line">${esc(m.desc)}</p></details>`
+};
+
 function dash(m) {
 
   const P=m.reviews.filter(x => avg(x)!==null).sort((a,b) => a.t-b.t||(+a.ch||0)-(+b.ch||0));
 
-  if(!P.length) return '<section class="jd"><p class="empty">Log a review to see this title’s rating journey.</p></section>';
+  if(!P.length) return '<section class="jd jslim"><p class="empty">Log a review to see this title’s rating journey.</p></section>';
 
   const o=P.map(avg),F=o[0],La=o[o.length-1],net=La-F,sg=v => (v>=0? '+':'−')+f1(Math.abs(v)),cl=v => Math.abs(v)<.05? 'eq':v>0? 'up':'dn';
 
@@ -4570,7 +4582,9 @@ function dash(m) {
     return `<li style="--c:${c}"><b>${f1(o[i])}</b><span>${esc(lb)}</span>${d===null? '':`<span class="${cl(d)}">${sg(d)}</span>`}</li>`
   }).join('');
 
-  return `<section class="jd"><div class="jh"><span class="cp">${esc(arch)}</span>${P.length>1? `<span class="net ${cl(net)}">Net ${sg(net)}</span><span class="sm">${f1(F)} → ${f1(La)}</span>${spark(o,{ w: 96,h: 24,c: net>=.05? 'var(--g)':net<=-.05? 'var(--rd)':'var(--t3)',label: 'Score trend across reviews' })}`:''}</div><div class="pcs">${pil}</div>${tg? `<h4 class="ml">Sentiment</h4><div class="tgs">${tg}</div>`:''}<h4 class="ml">Timeline</h4><ol class="tl">${tl}</ol></section>`
+  const chips=`<span class="cp">${esc(arch)}</span>${P.length>1? `<span class="net ${cl(net)}">Net ${sg(net)}</span><span class="sm">${f1(F)} → ${f1(La)}</span>${spark(o,{ w: 64,h: 18,c: net>=.05? 'var(--g)':net<=-.05? 'var(--rd)':'var(--t3)',label: 'Score trend across reviews' })}`:''}`;
+
+  return `<details class="jd jbox" data-uio="jd"${UIO.jd===location.hash? ' open':''}><summary><span class="dot" style="--c:#6b7a89"></span><b>Rating journey</b><span class="jsm">${chips}</span>${sxChev}</summary><div class="jbody"><div class="pcs">${pil}</div>${tg? `<h4 class="ml">Sentiment</h4><div class="tgs">${tg}</div>`:''}<h4 class="ml">Timeline</h4><ol class="tl">${tl}</ol></div></details>`
 }
 
 
@@ -4599,8 +4613,8 @@ function page() {
   const block=(k,t,icon) => c[k].length? `<h3>${t} (${c[k].length})</h3>`+c[k].map(x => `<div class="com ${k}"><b aria-hidden="true">${icon}</b><div>${esc(x)}</div></div>`).join(''):'';
 
   const fa=document.activeElement,fk=fa&&fa.dataset&&fa.dataset.d,fp=fa&&fa.selectionStart;
-  $('#page').innerHTML=`<button class="back" data-p="back">← Library</button><div class="hd"><button class="cv" data-p="cover" aria-label="Cover images">${src(m)? `<img src="${src(m)}" alt="" style="${look(m)}">`:'<span class="ph">Add cover</span>'}</button><div><h2>${esc(m.title)}</h2><p>${score(a)} overall score</p><div class="step"><button data-p="-1" aria-label="One chapter back">−</button><span>Ch. ${chap(m)}</span><button data-p="1" aria-label="One chapter forward">+</button></div>${journey(m)}</div></div>
-<div class="cols"><div class="mc">${m.desc? `<details><summary>Description</summary><p style="white-space:pre-line">${esc(m.desc)}</p></details>`:''}${dash(m)}${reviewsUI(m)}</div><aside><div class="props"><label>Status<select data-f="status">${TABS.map(x => `<option value="${x}" ${x===m.status? 'selected':''}>${L(x)}</option>`).join('')}</select></label><label>Release<select data-f="rel"><option value="">–</option>${RELS.map(x => `<option ${x===m.rel? 'selected':''}>${x}</option>`).join('')}</select></label>${row('read','Current chapter')}${row('latest','Latest chapter')}${row('total','Total chapters')}${row('genre','Genres','type="text"')}<label>Added<span>${day(m.added)}</span></label><label>Last updated<span>${day(m.updated)}</span></label></div><div class="bar"><button data-p="edit">Edit title and cover</button></div></aside></div>`;
+  $('#page').innerHTML=`<button class="back" data-p="back">← Library</button><div class="hd"><button class="cv" data-p="cover" aria-label="Cover images">${src(m)? `<img src="${src(m)}" alt="" style="${look(m)}">`:'<span class="ph">Add cover</span>'}</button><div><h2>${esc(m.title)}</h2><p>${score(a)} overall score</p><div class="step"><button data-p="-1" aria-label="One chapter back">−</button><span>Ch. ${chap(m)}</span><button data-p="1" aria-label="One chapter forward">+</button></div>${journey(m)}</div>${revBox(m)}</div>
+<div class="cols"><div class="mc">${descBox(m)}${dash(m)}${reviewsUI(m)}</div><aside><div class="props"><label>Status<select data-f="status">${TABS.map(x => `<option value="${x}" ${x===m.status? 'selected':''}>${L(x)}</option>`).join('')}</select></label><label>Release<select data-f="rel"><option value="">–</option>${RELS.map(x => `<option ${x===m.rel? 'selected':''}>${x}</option>`).join('')}</select></label>${row('read','Current chapter')}${row('latest','Latest chapter')}${row('total','Total chapters')}${row('genre','Genres','type="text"')}<label>Added<span>${day(m.added)}</span></label><label>Last updated<span>${day(m.updated)}</span></label></div><div class="bar"><button data-p="edit">Edit title and cover</button></div></aside></div>`;
   if(fk) {
     const e=$('#page [data-d="'+fk+'"]');
     if(e) {
@@ -5488,15 +5502,22 @@ const doneAt=m => m.status==='Completed'? (+m.doneAt>0? +m.doneAt:+m.read>0? +m.
 
 function journey(m) {
 
-  const rc=[...new Set(m.reviews.filter(x => x.ch!==''&&x.ch!=null).map(x => +x.ch))].sort((a,b) => a-b),dn=doneAt(m),rd=m.read===''? '–':m.read;
+  const dn=doneAt(m),rd=m.read===''? '–':m.read;
 
   const a=m.rel? (m.rel==='Completed'? 'Series completed':'Series '+m.rel.toLowerCase())+(+m.total>0? ' · '+m.total+' ch':+m.latest>0? ' · '+m.latest+' ch so far':''):'';
 
   const b=m.status==='Completed'? 'Finished at ch. '+(dn||'–'):m.status==='Dropped'? 'Dropped at ch. '+rd:m.status==='Backlog'? 'In backlog at ch. '+rd:'';
 
-  const c=rc.length? 'Reviewed at ch. '+(rc.length>6? '… ':'')+rc.slice(-6).join(' · '):'';
+  const hue=g => { let h=0; for(const c of g.toLowerCase()) h=(h*31+c.charCodeAt(0))%360; return h };
+  const gn=GS(m).map(g => `<span style="--h:${hue(g)}">${esc(g)}</span>`).join('');
 
-  return `<div class="jr">${[a,b,c].filter(Boolean).map(x => `<span>${esc(x)}</span>`).join('')}</div>`
+  return `<div class="jr">${[a,b].filter(Boolean).map(x => `<span>${esc(x)}</span>`).join('')}</div>${gn? `<div class="gn">${gn}</div>`:''}`
+}
+
+function revBox(m) {
+  const rc=[...new Set(m.reviews.filter(x => x.ch!==''&&x.ch!=null).map(x => +x.ch))].filter(x => !isNaN(x)).sort((a,b) => a-b);
+  if(!rc.length) return '';
+  return `<div class="rvch" aria-label="Chapters you reviewed"><b>Reviewed at</b><div class="rvl" tabindex="0">${rc.map(c => `<span>Ch. ${c}</span>`).join('')}</div></div>`
 }
 
 function levelRuns(o) {
@@ -7987,7 +8008,7 @@ window.alGenres=(title,cb) => {
   res.innerHTML='<p>Pick the matching title. Only its genres are used. Your cover and everything else stay as they are.</p>';
   $('#al_q').value=title||'';
   dlg.showModal();
-  if(String(title||'').trim()) $('#al_f').requestSubmit(); else $('#al_q').focus()
+  if(String(title||'').trim()) $('#al_f').requestSubmit(); else if(!matchMedia('(pointer:coarse)').matches) $('#al_q').focus()
 };
 $('#f').addEventListener('click',e => {
   if(!e.target.closest('#f_ag')) return;
@@ -7999,7 +8020,7 @@ $('#f').addEventListener('click',e => {
     n.textContent=!all.length? 'AniList has no genres listed for that title.':add.length? 'Added '+add.join(', ')+'. Press Save title to keep it.':'This title already has all of AniList’s genres.'
   })
 });
-$('#al_b').onclick=() => { gm=null; dlg.querySelector('h3').textContent='Find on AniList'; res.innerHTML='<p>Pick a result to add it with its cover, genres and chapter count.</p>'; dlg.showModal(); $('#al_q').focus() };
+$('#al_b').onclick=() => { gm=null; dlg.querySelector('h3').textContent='Find on AniList'; res.innerHTML='<p>Pick a result to add it with its cover, genres and chapter count.</p>'; dlg.showModal(); if(!matchMedia('(pointer:coarse)').matches) $('#al_q').focus() };
 dlg.addEventListener('click',e => { if(e.target===dlg||e.target.closest('[data-alx]')) dlg.close() });
 $('#al_f').onsubmit=async e => {
   e.preventDefault();
@@ -8541,6 +8562,86 @@ F.addEventListener('click',async e => {
 document.addEventListener('keydown',e => { if(e.key==='Escape'&&el('ts_res')&&!el('ts_res').hidden) { hide(); e.stopPropagation() } },true);
 /* every time the form is rebuilt for a new title */
 new MutationObserver(() => { FX=null; found=[]; zsync(); fitSync(); relCheck(); ensureFX() }).observe(F,{ childList: true });
+})();
+</script>
+
+<style id="fixes-1">
+/* folder chips: Rated / New chapters same size as the other tabs */
+#tabs .rt{padding:5px 11px;font-size:12.5px;min-width:0;flex:0 0 auto}
+/* title header */
+.hd{align-items:flex-start}
+.hd>div:nth-child(2){flex:1;min-width:0}
+.gn{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.gn span{font-size:12px;line-height:1.5;padding:2px 10px;border-radius:6px;color:hsl(var(--h) 85% 78%);background:hsl(var(--h) 55% 45% / .2);border:1px solid hsl(var(--h) 60% 55% / .45)}
+.rvch{flex:none;width:112px;align-self:flex-start;height:168px;display:flex;flex-direction:column;background:var(--well);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.rvch b{flex:none;padding:6px 8px;font-size:10.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--t3);border-bottom:1px solid var(--line)}
+.rvl{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.rvl span{display:block;padding:4px 8px;font-size:12px;color:var(--t2);font-variant-numeric:tabular-nums;border-bottom:1px solid var(--line)}
+.rvl span:last-child{border-bottom:0}
+@media(max-width:600px){.hd{flex-wrap:wrap}.rvch{width:100%;height:auto;max-height:112px}}
+/* description + rating journey: compact, collapsible like the review sections */
+.dbox,.jd.jbox{background:#161B24;border:1px solid #242C3A;border-radius:8px;margin:0 0 10px;padding:0;color:#F1F5F9}
+.dbox>summary,.jbox>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:9px 12px;font-size:13px;min-width:0}
+.dbox>summary::-webkit-details-marker,.jbox>summary::-webkit-details-marker{display:none}
+.dbox>summary b,.jbox>summary b{font-weight:600;flex:none;font-size:13px}
+.dbox .dot,.jbox .dot{width:7px;height:7px;border-radius:50%;background:var(--c);flex:none}
+.dbox .pv{flex:1;min-width:0;font-size:12px;color:#64748B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dbox[open] .pv{display:none}
+.dbox .chv,.jbox .chv{flex:none;color:#64748B;transition:transform .15s;margin-left:auto}
+.dbox:not([open]) .chv,.jbox:not([open]) .chv{transform:rotate(-90deg)}
+.dbox>p{margin:0;padding:0 12px 12px;font-size:13.5px;line-height:1.55;color:#cbd5e1}
+.jbox .jsm{flex:1;min-width:0;display:flex;align-items:center;gap:8px;overflow:hidden;white-space:nowrap}
+.jbox[open] .jsm{display:none}
+.jbox .jbody{padding:2px 12px 12px}
+.jbox .pcs{gap:6px}
+.jbox .pc{padding:7px 9px}
+.jd.jslim{padding:9px 12px;margin-bottom:10px}
+.jd.jslim p{margin:0;font-size:12.5px}
+/* dialogs: lift above the on-screen keyboard */
+html.kb-open dialog[open]{position:fixed;inset:auto;left:0;right:0;top:calc(var(--vvt,0px) + 8px);bottom:auto;margin:0 auto;max-height:calc(var(--vvh,100vh) - 16px)!important}
+</style>
+<script>
+(() => {
+  /* tap the dimmed background to close any pop-up */
+  let down=null;
+  document.addEventListener('pointerdown',e => { down=e.target instanceof HTMLDialogElement? e.target:null },true);
+  document.addEventListener('click',e => {
+    const d=e.target;
+    if(!(d instanceof HTMLDialogElement)||!d.open||d!==down) return;
+    const r=d.getBoundingClientRect();
+    if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom) return;
+    d.close()
+  },true);
+
+  /* touch screens: opening a pop-up should not summon the keyboard */
+  const coarse=() => matchMedia('(pointer:coarse)').matches;
+  const show=HTMLDialogElement.prototype.showModal;
+  HTMLDialogElement.prototype.showModal=function() {
+    if(coarse()) { this.setAttribute('tabindex','-1'); this.setAttribute('autofocus','') }
+    const r=show.apply(this,arguments);
+    if(coarse()) {
+      const off=() => { const a=document.activeElement; if(a&&this.contains(a)&&/^(INPUT|TEXTAREA)$/.test(a.tagName)) a.blur() };
+      off(); setTimeout(off,0); setTimeout(off,120)
+    }
+    return r
+  };
+
+  /* keyboard up: shrink and pin the pop-up to the visible area */
+  const vv=window.visualViewport;
+  if(vv) {
+    const root=document.documentElement;
+    const upd=() => {
+      root.style.setProperty('--vvh',vv.height+'px');
+      root.style.setProperty('--vvt',vv.offsetTop+'px');
+      root.classList.toggle('kb-open',window.innerHeight-vv.height>120&&!!document.querySelector('dialog[open]'))
+    };
+    vv.addEventListener('resize',upd);
+    vv.addEventListener('scroll',upd);
+    document.addEventListener('focusin',e => {
+      if(e.target.closest&&e.target.closest('dialog[open]')) setTimeout(() => { upd(); try { e.target.scrollIntoView({ block: 'nearest' }) } catch(_) {} },350)
+    });
+    document.addEventListener('close',() => setTimeout(upd,50),true)
+  }
 })();
 </script>
 </body></html>
