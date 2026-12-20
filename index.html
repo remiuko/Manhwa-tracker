@@ -8013,7 +8013,7 @@ const note=()=>{const n=$('#um_note');if(n)n.textContent=['#warn','#note'].map(q
 function modal(p){pg=p;const io=p==='io',sub=p==='theme'||p==='sections'||p==='vis',y=dlg.querySelector('.um-body')?.scrollTop||0;if(box.parentNode&&dlg.contains(box))hold.append(box);
 const T={main:['Settings','Saved on this device'],theme:['Theme','Pick a look or make your own'],sections:['Home sections','Reorder or hide'],vis:['Buttons & features','Show or hide buttons'],io:['Upload / Import','Bring in or back up your library']}[p];
 dlg.innerHTML=`<header>${sub?'<button data-pg="main" aria-label="Back">‹</button>':''}<h3 id="um_title">${T[0]}<small>${T[1]}</small></h3><button data-x aria-label="Close">×</button></header><div class="um-body opt">${io?'<p id="um_note" role="status"></p>':options(p)}</div><footer>${sub&&p!=='vis'?`<button data-reset="${p}">Reset ${p}</button>`:'<span></span>'}<button class="main" data-x>Done</button></footer>`;
-if(io){$('#um_note').before(box)}if(!dlg.open)dlg.showModal();ov.classList.add('on');dlg.querySelector('.um-body').scrollTop=y;
+if(io){$('#um_note').before(box)}if(!dlg.open)dlg.show();ov.classList.add('on');dlg.querySelector('.um-body').scrollTop=y;
 if(p==='sections'&&window.Sortable)Sortable.create($('#um_secs'),{handle:'.um-grip',animation:150,onEnd:()=>{put('order',[...$('#um_secs').children].map(e=>e.dataset.k).join(','));look_();modal('sections')}})}
 const refresh=()=>{look_();if(dlg.open)modal(pg);show()};
 /** Lists titles as links to their pages. */
@@ -9127,7 +9127,6 @@ const G=[
  ['s_title','A to Z',0,'#sorts [data-s="title"]{display:none!important}'],
  ['s_man','My order (drag to reorder)',1,'#sorts [data-s="manual"]{display:none!important}']]],
 ['Title page',[
- ['tp_layout','Edit-layout pencil',0,'#page>.lay-open{display:none!important}'],
  ['tp_back','Back to library button',0,'#page>.back{display:none!important}'],
  ['tp_hd','Header card (cover, title, status)',0,'#page [data-blk="hd"]{display:none!important}'],
  ['tp_cover','Cover button (opens images)',0,'#page .hd .cv{display:none!important}'],
@@ -9310,8 +9309,7 @@ function tag(p) {
     kids.slice().sort((a,b) => at(a.dataset.blk)-at(b.dataset.blk)).forEach(k => c.appendChild(k))
   });
   $$('[data-blk]',p).forEach(applyBlock);
-  if(!p.querySelector(':scope>.lay-open')) p.append(mk('button','lay-open','<span data-stu="toggle" style="display:contents">'+PEN+'</span>'));
-  const b=p.querySelector(':scope>.lay-open'); b.dataset.stu='toggle'; b.setAttribute('aria-label','Edit layout')
+  p.querySelectorAll(':scope>.lay-open').forEach(x => x.remove())
 }
 
 function applyBlock(el) {
@@ -10292,7 +10290,7 @@ void main(){
     raf=0;
     if(!host||!vis||document.hidden||!cs) return;
     const v=cur(),m=v.s/50,moving=animOn()&&m>0;
-    if(moving&&now-last<32) { raf=requestAnimationFrame(frame); return }  /* about 30 frames a second is plenty for slow clouds */
+    if(moving&&(now-last<32||root.classList.contains('is-scrolling'))) { raf=requestAnimationFrame(frame); return }  /* about 30 frames a second is plenty for slow clouds */
     const dt=Math.min(.1,(now-last)/1000||0.016); last=now;
     if(moving) T+=dt*m*(RATE[curT]||1)*(curT===5? gust(now):1);
     let fading=false; const k=1-Math.exp(-dt*7);
@@ -10446,11 +10444,13 @@ html:not(.g1):not(.g2):not(.g3) #sc .scsb,#sc .scsb{position:absolute;left:0;top
   const closeMore=() => { if(more&&!more.hidden) { more.hidden=true; fb&&fb.setAttribute('aria-expanded','false') } };
   document.addEventListener('click',e => {
     const t=e.target;
-    if(st&&st.open&&!t.closest('#sc,#rg_ui,dialog')) st.open=false;
-    if(more&&!more.hidden&&!t.closest('.find')) closeMore()
+    if(st&&st.open&&!t.closest('#sc,#rg_ui,dialog,#nav,.pop,#selbar')) st.open=false;
+    if(more&&!more.hidden&&!t.closest('.find,#nav,dialog,.pop,#selbar')) closeMore()
   });
   document.addEventListener('keydown',e => {
     if(e.key!=='Escape') return;
+    const ud=document.getElementById('um_dlg');
+    if(ud&&ud.open&&ud.contains(document.activeElement)) { ud.close(); return }
     if(st&&st.open&&!document.querySelector('#rg_ui.fs')) st.open=false;
     closeMore()
   })
@@ -10698,6 +10698,57 @@ html.wmx-busy,html.wmx-busy *{-webkit-user-select:none!important;user-select:non
     else { L += ax; T += ay }
     const c = clampRect(L, T, W, H); place(d, c.L, c.T, c.W, c.H); remember(d);
   }, true);
+
+  /* ---- pinch with two fingers on a window to make it smaller or bigger ----
+     A small dead zone (the fingers must move ~12% apart or together before anything happens) and
+     damping (the window follows at about half speed) keep it from feeling twitchy. */
+  const PZ_DEAD = 0.12, PZ_GAIN = 0.55;
+  const winOf = t => {
+    if (!(t instanceof Element)) return null;
+    const d = t.closest('dialog[open]');
+    if (d) return SKIP.has(d.id) ? null : d;
+    const p = t.closest(PANELS);
+    return p && visible(p) ? p : null;
+  };
+  const TP = new Map(); let P = null;
+  const gap = () => { const [a, b] = [...TP.values()].slice(0, 2); return Math.hypot(a.x - b.x, a.y - b.y) };
+  addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'touch') return;
+    TP.set(e.pointerId, { x: e.clientX, y: e.clientY, el: winOf(e.target) });
+    if (P || TP.size !== 2) return;
+    const [a, b] = [...TP.values()];
+    if (!a.el || a.el !== b.el) return;
+    if (A) { A = null; document.documentElement.classList.remove('wmx-busy') }   /* a second finger cancels a drag */
+    if (isDlg(a.el)) prepare(a.el);
+    const d0 = gap(); if (d0 < 40) return;
+    P = { el: a.el, d0, r0: a.el.getBoundingClientRect(), on: false, ids: [...TP.keys()] };
+  }, true);
+  addEventListener('pointermove', e => {
+    const t = TP.get(e.pointerId); if (!t) return;
+    t.x = e.clientX; t.y = e.clientY;
+    if (!P || !P.ids.every(i => TP.has(i))) return;
+    const ratio = gap() / P.d0;
+    const ex = ratio > 1 + PZ_DEAD ? ratio - 1 - PZ_DEAD : ratio < 1 - PZ_DEAD ? ratio - 1 + PZ_DEAD : 0;
+    if (!P.on) { if (!ex) return; P.on = true; S(P.el).sized = true; document.documentElement.classList.add('wmx-busy') }
+    const k = Math.max(0.3, 1 + ex * PZ_GAIN), r = P.r0;
+    const minW = Math.min(260, vw() - 16), minH = Math.min(160, vh() - 16);
+    const W = Math.min(Math.max(minW, r.width * k), vw() - 8), H = Math.min(Math.max(minH, r.height * k), vh() - 8);
+    const c = clampRect(r.left + (r.width - W) / 2, r.top + (r.height - H) / 2, W, H);   /* grows and shrinks around its centre */
+    place(P.el, c.L, c.T, c.W, c.H);
+    e.preventDefault();
+  }, { capture: true, passive: false });
+  const pend = e => {
+    TP.delete(e.pointerId);
+    if (!P || !P.ids.includes(e.pointerId)) return;
+    const q = P; P = null;
+    document.documentElement.classList.remove('wmx-busy');
+    if (q.on) { swallow = Date.now() + 250; remember(q.el) }
+  };
+  addEventListener('pointerup', pend, true);
+  addEventListener('pointercancel', pend, true);
+  /* stop the browser zooming the whole page while two fingers are on a window */
+  addEventListener('touchmove', e => { if (P || (e.touches.length === 2 && winOf(e.target))) e.preventDefault() }, { capture: true, passive: false });
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(n => addEventListener(n, e => { if (P || winOf(e.target)) e.preventDefault() }, { capture: true, passive: false }));
 })();
 </script>
 <style id="nx_css">
@@ -11079,6 +11130,62 @@ html.wmx-busy,html.wmx-busy *{-webkit-user-select:none!important;user-select:non
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); K && !K.hidden ? closeK() : openK() }
   }, true);
   window.nxQuickFind = openK;
+})();
+</script>
+
+<style id="ui_fix_pass">
+/* 1. Title page: the details column stays inside the page, lined up with the box above it */
+#page .cols>aside{min-width:0;grid-template-columns:minmax(0,1fr)}
+#page .cols>aside>*,#page .cols .props{min-width:0;max-width:100%;box-sizing:border-box}
+#page .props select{max-width:100%}
+/* 2. Background layer: its own GPU layer, a little taller than the screen, never drawn black */
+#pgbg{top:-8vh;bottom:-8vh;left:0;right:0;inset-inline:0;background-color:var(--bg-base,#0b0d11);-webkit-transform:translate3d(0,0,0);transform:translate3d(0,0,0);will-change:transform;-webkit-backface-visibility:hidden;backface-visibility:hidden;contain:layout paint style}
+#pgbg .fxcv{-webkit-transform:translateZ(0);transform:translateZ(0)}
+html.is-scrolling #pgbg,html.is-scrolling .sctb,html.is-scrolling .sctb>.wisp{animation-play-state:paused!important}
+/* 3. Top bar: folder tabs, search, then the buttons, all on one row; dropdowns sit above everything */
+@media(min-width:701px){
+  html:root:not(.g1):not(.g2):not(.g3) #nav{flex-wrap:nowrap!important;gap:0 10px!important}
+  html:root:not(.g1):not(.g2):not(.g3) #nav #trk{order:1!important;flex:0 1 auto!important;min-width:0}
+  html:root:not(.g1):not(.g2):not(.g3) #nav .sch{order:2!important;flex:1 1 0!important;width:auto!important;min-width:150px!important;max-width:none!important;margin:0 !important;height:38px!important}
+  html:root:not(.g1):not(.g2):not(.g3) #nav .um{order:3!important;flex:none!important;margin:0 0 0 auto!important}
+  html:root:not(.g1):not(.g2):not(.g3) #nav .sch kbd{display:none}
+}
+html body .pop{z-index:2147483200!important}
+/* 5. Settings opens as a normal window, so the Palette (and other panels) stay open and usable beside it */
+#um_ov,#um_ov.on{display:none!important}
+#um_dlg[open]:not(:modal){position:fixed;inset:0;margin:auto;height:fit-content;z-index:2147483100;box-shadow:0 28px 70px #000b,0 0 0 1px var(--line)}
+/* pinch to resize: windows take two-finger gestures themselves, one-finger scrolling still works */
+dialog.wmx-on,#sc .scsb,#more{touch-action:pan-x pan-y}
+/* no highlight ring around the × close buttons (they were auto-focused when a window opened) */
+html:root dialog button[aria-label="Close"],html:root dialog header>button,html:root dialog [data-x],html:root dialog [data-alx],html:root dialog [data-aux],html:root dialog [data-dpx],html:root dialog .nx-x{-webkit-tap-highlight-color:transparent}
+html:root dialog button[aria-label="Close"]:focus,html:root dialog button[aria-label="Close"]:focus-visible,html:root dialog header>button:focus,html:root dialog header>button:focus-visible,html:root dialog [data-x]:focus,html:root dialog [data-x]:focus-visible,html:root dialog [data-alx]:focus-visible,html:root dialog [data-aux]:focus-visible,html:root dialog [data-dpx]:focus-visible,html:root dialog .nx-x:focus,html:root dialog .nx-x:focus-visible{outline:none!important;box-shadow:none!important}
+/* taps register on the first touch: no double-tap-zoom delay on buttons */
+button,summary,[role="button"],label,#sc_add{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+/* 6. "2 of 11" moves to the top corner, clear of the picture, and is fainter */
+.scs .scpill{left:auto;right:12px;transform:none;background:rgba(10,12,16,.08);color:rgba(255,255,255,.6);border-color:rgba(255,255,255,.05)}
+</style>
+<script id="ui_fix_pass_js">
+(() => {
+  /* flag the page while it scrolls so animated backgrounds hold still and stop competing with the scroll */
+  const root=document.documentElement;let t=0;
+  const on=() => { root.classList.add('is-scrolling'); clearTimeout(t); t=setTimeout(() => root.classList.remove('is-scrolling'),140) };
+  addEventListener('scroll',on,{ passive: true,capture: true });
+  addEventListener('touchmove',on,{ passive: true });
+})();
+</script>
+
+<script id="sc_add_tap_js">
+(() => {
+  /* showcase +: open the picker on the first touch release instead of waiting for the delayed click */
+  const b=document.getElementById('sc_add'),fi=document.getElementById('sc_f');
+  if(!b||!fi) return;
+  let t=0;
+  b.addEventListener('pointerup',e => {
+    if(e.pointerType==='mouse'||b.disabled) return;
+    t=Date.now(); e.preventDefault(); fi.click()
+  });
+  /* the click that follows the same tap must not open the picker a second time */
+  b.addEventListener('click',e => { if(Date.now()-t<600) { e.stopImmediatePropagation(); e.preventDefault() } },true)
 })();
 </script>
 </body></html>
