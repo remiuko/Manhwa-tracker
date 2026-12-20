@@ -10700,4 +10700,385 @@ html.wmx-busy,html.wmx-busy *{-webkit-user-select:none!important;user-select:non
   }, true);
 })();
 </script>
+<style id="nx_css">
+/* ================= Notion-style editing ================= */
+#dlg.nx{width:min(780px,96vw);max-height:min(92vh,900px);padding:0;overflow:auto;border-radius:16px;border:1px solid var(--line);background:var(--surf);color:var(--t1);box-shadow:0 30px 80px #000c}
+#dlg.nx::backdrop{background:rgba(6,8,12,.6)}
+#dlg.nx #f{display:block;padding:0;margin:0}
+.nx-top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:10px 16px 10px 22px;background:color-mix(in srgb,var(--surf) 90%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);font-size:13px;color:var(--t3)}
+.nx-top .crumb{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nx-top .crumb b{color:var(--t2);font-weight:500}
+.nx-state{font-size:12px;color:var(--t3);white-space:nowrap}
+.nx-state.on{color:var(--acc)}
+#f .nx-top button.nx-x{width:30px;height:30px;padding:0;display:grid;place-items:center;border:0;border-radius:8px;background:none;color:var(--t2);font-size:20px;line-height:1;cursor:pointer;margin:0}
+#f .nx-top button.nx-x:hover{background:#ffffff14;color:var(--t1)}
+.nx-body{display:grid;grid-template-columns:176px minmax(0,1fr);gap:8px 28px;padding:20px 26px 8px;align-items:start}
+.nx-side{display:grid;gap:8px;align-content:start}
+.nx-main{min-width:0}
+@media(max-width:600px){.nx-body{grid-template-columns:1fr;padding:16px 16px 6px}.nx-side{justify-items:center}}
+#dlg.nx #frame{width:176px;margin:0}
+#dlg.nx .nx-side label.addpic{margin:0;padding:8px 10px;gap:8px;font-size:12.5px;border-style:solid;background:none}
+#dlg.nx .nx-side label.addpic:hover{background:#ffffff0d}
+#dlg.nx .nx-side .addpic .plus{width:24px;height:24px;font-size:16px;border-radius:7px}
+#dlg.nx .nx-side #picn{display:block}
+.nx-cs{width:100%}
+.nx-cs>summary{list-style:none;cursor:pointer;color:var(--t3);font-size:12.5px;padding:6px 8px;border-radius:8px;user-select:none}
+.nx-cs>summary::-webkit-details-marker{display:none}
+.nx-cs>summary:hover{background:#ffffff0d;color:var(--t2)}
+.nx-cs[open]>summary{color:var(--t2)}
+#dlg.nx .nx-cs .cvp{margin:6px 0 0}
+/* title */
+#dlg.nx .nx-title{display:block;font-size:0;margin:0 0 6px;color:inherit}
+#dlg.nx .nx-title .tsi{display:none}
+#dlg.nx .nx-title .tsw input{box-sizing:border-box;font-family:inherit;font-weight:700;font-size:30px;line-height:1.2;width:calc(100% + 16px);padding:6px 8px;margin:0 -8px;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--t1);box-shadow:none}
+#dlg.nx .nx-title .tsw input::placeholder{color:var(--t3);font-weight:600}
+#dlg.nx .nx-title .tsw input:hover{background:#ffffff0a}
+#dlg.nx .nx-title .tsw input:focus{background:#ffffff0d;border-color:var(--line);outline:none}
+/* properties */
+.nx-h{display:flex;align-items:center;gap:8px;margin:14px 0 4px;color:var(--t3);font:600 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.16em;text-transform:uppercase}
+.nx-h::after{content:"";flex:1;height:1px;background:var(--line)}
+.nx-props{display:grid;gap:1px}
+#dlg.nx .nx-props label{display:grid;grid-template-columns:150px minmax(0,1fr);align-items:center;gap:8px;margin:0;padding:2px 4px;min-height:36px;border-radius:8px;font-size:13.5px;color:var(--t3)}
+#dlg.nx .nx-props label:hover{background:#ffffff08}
+#dlg.nx .nx-props .two{display:contents}
+#dlg.nx .nx-props input:not([type=range]),#dlg.nx .nx-props select{margin:0;width:100%;min-width:0;padding:7px 9px;font:inherit;font-size:14px;color:var(--t1);background:transparent;border:1px solid transparent;border-radius:8px;box-shadow:none}
+#dlg.nx .nx-props input:hover,#dlg.nx .nx-props select:hover{background:#ffffff0d}
+#dlg.nx .nx-props input:focus,#dlg.nx .nx-props select:focus{background:var(--well);border-color:var(--acc);outline:none}
+#dlg.nx .nx-props select{appearance:none;-webkit-appearance:none;cursor:pointer;width:auto;justify-self:start;padding-right:12px}
+#dlg.nx .nx-props select[name=status]{font-weight:600;border-radius:999px;padding:4px 14px;background:color-mix(in srgb,var(--pc,#8a94a2) 22%,transparent);color:var(--pc,#c5ccd4)}
+#dlg.nx .nx-props select[name=status][data-v=Reading]{--pc:#4ade80}
+#dlg.nx .nx-props select[name=status][data-v=Backlog]{--pc:#8ab4ff}
+#dlg.nx .nx-props select[name=status][data-v=Completed]{--pc:#c4a2ff}
+#dlg.nx .nx-props select[name=status][data-v=Dropped]{--pc:#ff8a8a}
+#dlg.nx .nx-props select[name=rel]{border-radius:999px;padding:4px 14px;background:#ffffff10}
+.nx-num{display:flex;align-items:center;gap:4px;min-width:0}
+.nx-num input{flex:1;min-width:0}
+.nx-num button{flex:none;width:28px;height:28px;padding:0;margin:0;display:grid;place-items:center;border:1px solid var(--line);border-radius:8px;background:none;color:var(--t2);font-size:16px;line-height:1;cursor:pointer}
+.nx-num button:hover{background:#ffffff14;color:var(--t1)}
+.nx-prog{display:grid;gap:6px;margin:10px 4px 2px}
+.nx-prog i{display:block;height:6px;border-radius:4px;background:var(--well);overflow:hidden}
+.nx-prog i u{display:block;height:100%;width:0;border-radius:4px;background:var(--acc);transition:width .25s}
+.nx-prog div{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;font-size:12.5px;color:var(--t3)}
+.nx-prog button{padding:5px 10px;margin:0;font-size:12.5px;border:1px solid var(--line);border-radius:999px;background:none;color:var(--t2);cursor:pointer}
+.nx-prog button:hover{background:#ffffff14;color:var(--t1)}
+#dlg.nx #f_rn{display:block;margin:8px 4px 0;color:var(--t3)}
+/* footer */
+#dlg.nx #f>.bar{position:sticky;bottom:0;z-index:5;display:flex;gap:8px;align-items:center;margin:14px 0 0;padding:12px 22px;background:color-mix(in srgb,var(--surf) 92%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-top:1px solid var(--line)}
+#dlg.nx #f>.bar button{margin:0}
+#dlg.nx #f>.bar #del{margin-left:auto;color:#ff8a8a}
+.nx-kbd{margin-left:6px;font-size:11px;color:var(--t3)}
+.nx-kbd kbd{font:inherit;padding:1px 5px;border:1px solid var(--line);border-radius:5px}
+/* toast */
+.nx-toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translate(-50%,12px);z-index:2147483600;padding:9px 16px;border-radius:999px;background:var(--surf);border:1px solid var(--line);color:var(--t1);font-size:13px;box-shadow:0 12px 30px #000a;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
+.nx-toast.on{opacity:1;transform:translate(-50%,0)}
+/* title page: click-to-edit */
+#page .hd h2[data-nxt]{cursor:text;border-radius:8px;padding:2px 6px;margin-left:-6px}
+#page .hd h2[data-nxt]:hover{background:#ffffff0a}
+#page .hd h2 input.nx-tin{font:inherit;width:100%;margin:0;padding:0 6px;color:inherit;background:var(--well);border:1px solid var(--acc);border-radius:8px;outline:none}
+#page .props label{border-radius:8px;transition:background .12s}
+#page .props label:hover{background:#ffffff08}
+#page .props input,#page .props select{border:1px solid transparent;background:transparent;border-radius:8px}
+#page .props input:hover,#page .props select:hover{background:#ffffff0d}
+#page .props input:focus,#page .props select:focus{background:var(--well);border-color:var(--acc);outline:none}
+.nx-pnum{display:flex;align-items:center;gap:4px;justify-content:flex-end}
+.nx-pnum button{width:26px;height:26px;padding:0;display:grid;place-items:center;border:1px solid var(--line);border-radius:7px;background:none;color:var(--t2);cursor:pointer;opacity:0;transition:opacity .12s}
+#page .props label:hover .nx-pnum button,#page .props label:focus-within .nx-pnum button{opacity:1}
+@media(pointer:coarse){.nx-pnum button{opacity:1}}
+/* cards: quick actions */
+#list article{position:relative}
+#list article .nx-q{position:absolute;top:6px;right:6px;z-index:4;display:flex;gap:4px;opacity:0;transition:opacity .12s}
+#list article:hover .nx-q,#list article:focus-within .nx-q{opacity:1}
+@media(pointer:coarse){#list article .nx-q{opacity:1}}
+#list article.row .nx-q{top:50%;transform:translateY(-50%);right:10px}
+.nx-q button{min-width:30px;height:30px;padding:0 8px;margin:0;display:grid;place-items:center;border:1px solid #ffffff2a;border-radius:9px;background:rgba(14,12,14,.72);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#f4f1f2;font-weight:600;font-size:12px;line-height:1;font-family:inherit;cursor:pointer}
+.nx-q button:hover{background:rgba(40,34,40,.9)}
+/* context menu + command palette */
+.nx-menu{position:fixed;z-index:2147483500;min-width:210px;max-width:min(300px,92vw);max-height:min(70vh,520px);overflow:auto;padding:6px;border-radius:12px;background:var(--surf);border:1px solid var(--line);box-shadow:0 18px 50px #000b;color:var(--t1);font-size:13.5px}
+.nx-menu button{display:flex;align-items:center;gap:10px;width:100%;margin:0;padding:8px 10px;border:0;border-radius:8px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.nx-menu button:hover,.nx-menu button.sel{background:#ffffff14}
+.nx-menu button i{flex:none;width:18px;text-align:center;font-style:normal;color:var(--t3)}
+.nx-menu button span{margin-left:auto;color:var(--t3);font-size:12px}
+.nx-menu hr{border:0;height:1px;margin:5px 4px;background:var(--line)}
+.nx-menu h6{margin:6px 10px 4px;color:var(--t3);font:600 10.5px/1 ui-monospace,Menlo,monospace;letter-spacing:.16em;text-transform:uppercase}
+.nx-menu .dng{color:#ff8a8a}
+#nx_k{position:fixed;inset:0;z-index:2147483400;display:grid;place-items:start center;padding:12vh 12px 0;background:rgba(6,8,12,.55);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+#nx_k[hidden]{display:none}
+#nx_k .box{width:min(620px,100%);border-radius:16px;background:var(--surf);border:1px solid var(--line);box-shadow:0 30px 80px #000c;overflow:hidden}
+#nx_k input{display:block;width:100%;margin:0;padding:16px 18px;font:inherit;font-size:16px;color:var(--t1);background:none;border:0;border-bottom:1px solid var(--line);outline:none;border-radius:0;box-sizing:border-box}
+#nx_k .res{max-height:min(55vh,430px);overflow:auto;padding:6px}
+#nx_k .res button{display:flex;align-items:center;gap:12px;width:100%;margin:0;padding:9px 12px;border:0;border-radius:9px;background:none;color:var(--t1);font:inherit;font-size:14px;text-align:left;cursor:pointer}
+#nx_k .res button.sel,#nx_k .res button:hover{background:#ffffff14}
+#nx_k .res button i{flex:none;width:20px;text-align:center;font-style:normal;color:var(--t3)}
+#nx_k .res button small{margin-left:auto;color:var(--t3);font-size:12px;white-space:nowrap}
+#nx_k .res h6{margin:8px 12px 4px;color:var(--t3);font:600 10.5px/1 ui-monospace,Menlo,monospace;letter-spacing:.16em;text-transform:uppercase}
+#nx_k .res p{margin:14px;color:var(--t3);font-size:13px}
+</style>
+<script id="nx_js">
+(() => {
+  const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const dlg = $('#dlg'), form = $('#f'), page = $('#page');
+  if (!dlg || !form) return;
+  const esc_ = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  let tt = 0;
+  const toast = msg => {
+    let t = $('.nx-toast');
+    if (!t) { t = document.createElement('div'); t.className = 'nx-toast'; t.setAttribute('role', 'status'); document.body.append(t) }
+    t.textContent = msg; t.classList.add('on');
+    clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 1500);
+  };
+  const fire = (el, type) => el.dispatchEvent(new Event(type, { bubbles: true }));
+  const num = v => { const n = parseFloat(v); return isFinite(n) ? n : 0 };
+
+  /* ---------------- 1. The edit pop-up, laid out like a Notion page ---------------- */
+  let snap = '', touched = false, deleting = false;
+  const ser = () => JSON.stringify([...new FormData(form).entries()].map(([k, v]) => [k, typeof v === 'string' ? v : '']));
+  const isNew = () => !form.querySelector('#del');
+  const dirty = () => touched || ser() !== snap;
+  const auto = () => !deleting && !isNew() && dirty() && ($('[name=title]', form)?.value || '').trim() !== '';
+  const mkState = () => {
+    const s = $('.nx-state', form); if (!s) return;
+    const d = dirty(); s.classList.toggle('on', d);
+    s.textContent = isNew() ? 'New title' : d ? 'Unsaved · saves when you close' : 'All changes saved';
+  };
+  const stepper = (inp, step) => {
+    const w = document.createElement('div'); w.className = 'nx-num'; inp.replaceWith(w); w.append(inp);
+    const mk = (t, d, l) => {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.setAttribute('aria-label', l);
+      b.onclick = () => { inp.value = String(Math.max(0, +(num(inp.value) + d).toFixed(2))); fire(inp, 'input'); fire(inp, 'change'); inp.focus() };
+      return b;
+    };
+    w.prepend(mk('-', -step, 'One less')); w.append(mk('+', step, 'One more'));
+  };
+  function progress() {
+    const r = num($('[name=read]', form)?.value), t = num($('[name=total]', form)?.value) || num($('[name=latest]', form)?.value);
+    const u = $('.nx-prog u', form), s = $('.nx-prog .pc', form); if (!u) return;
+    const p = t > 0 ? Math.max(0, Math.min(100, r / t * 100)) : 0;
+    u.style.width = p + '%'; s.textContent = t > 0 ? Math.round(p) + '% · ' + r + ' of ' + t : (r ? r + ' read' : 'No chapter count yet');
+  }
+  function enhance() {
+    if ($('.nx-top', form)) return;
+    const title = $('[name=title]', form); if (!title) return;
+    dlg.classList.add('nx');
+    const ic = { status: '◐', rel: '◷', read: '▤', total: 'Σ', link: '↗' };
+    const kids = [...form.children];
+    const tl = kids.find(k => k.tagName === 'LABEL' && k.contains(title));
+    const frame = $('#frame', form), cvp = $('.cvp', form), pic = $('label.addpic', form), picn = $('#picn', form), bar = $('.bar', form), rn = $('#f_rn', form);
+    const labels = $$('label', form).filter(l => l !== tl && l !== pic && l.querySelector('[name]') && !l.closest('.cvp'));
+    const top = document.createElement('div'); top.className = 'nx-top';
+    top.innerHTML = '<span class="crumb"><b>Library</b> / <span class="ct"></span></span><span class="nx-state"></span><button type="button" class="nx-x" aria-label="Close" title="Close">×</button>';
+    const body = document.createElement('div'); body.className = 'nx-body';
+    const side = document.createElement('div'); side.className = 'nx-side';
+    const main = document.createElement('div'); main.className = 'nx-main';
+    const props = document.createElement('div'); props.className = 'nx-props';
+    if (frame) side.append(frame);
+    if (pic) side.append(pic); if (picn) side.append(picn);
+    if (cvp) { const d = document.createElement('details'); d.className = 'nx-cs'; d.innerHTML = '<summary>Cover settings</summary>'; d.append(cvp); side.append(d) }
+    if (tl) { tl.classList.add('nx-title'); main.append(tl) }
+    const h = document.createElement('div'); h.className = 'nx-h'; h.textContent = 'Properties'; main.append(h);
+    labels.forEach(l => { const n = $('[name]', l).name; if (ic[n]) l.dataset.ic = ic[n]; props.append(l) });
+    $$('.two', form).forEach(t => t.remove());
+    main.append(props);
+    const pr = document.createElement('div'); pr.className = 'nx-prog';
+    pr.innerHTML = '<i><u></u></i><div><span class="pc"></span><span><button type="button" data-q="one">+1 chapter</button> <button type="button" data-q="up">Mark caught up</button></span></div>';
+    main.append(pr); if (rn) main.append(rn);
+    body.append(side, main);
+    form.prepend(top, body);
+    if (bar) {
+      form.append(bar);
+      const ok = $('[value=save]', bar), no = $('[value=x]', bar);
+      if (ok) ok.innerHTML = (isNew() ? 'Add title' : 'Done') + '<span class="nx-kbd"><kbd>Ctrl</kbd> <kbd>↵</kbd></span>';
+      if (no) no.textContent = isNew() ? 'Cancel' : 'Discard changes';
+    }
+    ['read', 'total'].forEach(n => { const i = $('[name=' + n + ']', form); if (i) stepper(i, 1) });
+    const st = $('[name=status]', form); if (st) st.dataset.v = st.value;
+    $('.ct', top).textContent = title.value || 'New title';
+    snap = ''; touched = false; deleting = false;
+    setTimeout(() => { snap = ser(); mkState(); progress() }, 160);
+    mkState(); progress();
+  }
+  new MutationObserver(() => { if (!$('.nx-top', form)) enhance() }).observe(form, { childList: true });
+  new MutationObserver(() => {
+    if (dlg.open) { touched = false; deleting = false; snap = ''; setTimeout(() => { snap = ser(); mkState() }, 200); if (!$('.nx-top', form)) enhance() }
+  }).observe(dlg, { attributes: true, attributeFilter: ['open'] });
+  const upd = e => {
+    if (e.target.name === 'title') { const c = $('.nx-top .ct', form); if (c) c.textContent = e.target.value || 'Untitled' }
+    if (e.target.name === 'status') e.target.dataset.v = e.target.value;
+    if (e.type === 'change' || e.type === 'input') touched = touched || (e.target.name && e.target.type !== 'range' ? ser() !== snap : true);
+    progress(); mkState();
+  };
+  form.addEventListener('input', upd);
+  form.addEventListener('change', upd);
+  form.addEventListener('click', e => {
+    const q = e.target.closest('[data-q]');
+    if (q) {
+      const r = $('[name=read]', form), t = $('[name=total]', form), l = $('[name=latest]', form);
+      if (q.dataset.q === 'one') r.value = String(num(r.value) + 1);
+      else { const goal = num(l && l.value) || num(t && t.value); if (goal) r.value = String(goal); else { toast('Set the total chapters first'); return } }
+      fire(r, 'input'); fire(r, 'change'); return;
+    }
+    if (e.target.closest('.nx-x')) { e.preventDefault(); dlg.close() }
+    if (e.target.id === 'del' && e.target.dataset.sure) deleting = true;
+  }, true);
+  /* closing the page saves it, like Notion; Discard changes throws edits away */
+  const oc = dlg.close;
+  dlg.close = function (v) { if (v === undefined && dlg.classList.contains('nx') && auto()) v = 'save'; return oc.call(this, v) };
+  dlg.addEventListener('cancel', () => { if (dlg.classList.contains('nx') && auto()) dlg.returnValue = 'save' });
+  form.addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); const b = $('.bar [value=save]', form); if (b) form.requestSubmit(b) }
+  });
+
+  /* ---------------- 2. Title page: click the name to rename, steppers on numbers ---------------- */
+  const cur = () => +location.hash.slice(3);
+  const touch = (m, k) => { m.updated = Date.now(); if (k === 'read') m.readAt = m.updated };
+  function enhancePage() {
+    if (!page || page.hidden) return;
+    const h2 = $('.hd h2', page);
+    if (h2 && !h2.dataset.nxt) { h2.dataset.nxt = '1'; h2.title = 'Click to rename' }
+    $$('.props label', page).forEach(l => {
+      if (l.dataset.nx) return;
+      const i = $('input[type=number][data-f]', l); if (!i) return; l.dataset.nx = '1';
+      const w = document.createElement('div'); w.className = 'nx-pnum'; i.replaceWith(w); w.append(i);
+      const mk = (t, d) => {
+        const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.setAttribute('aria-label', d < 0 ? 'One less' : 'One more');
+        b.onclick = () => { i.value = String(Math.max(0, +(num(i.value) + d).toFixed(2))); fire(i, 'change') };
+        return b;
+      };
+      w.prepend(mk('-', -1)); w.append(mk('+', 1));
+    });
+  }
+  if (page) new MutationObserver(() => {
+    if (!$('.hd h2[data-nxt]', page) || $('.props label:not([data-nx]) input[type=number]', page)) enhancePage();
+  }).observe(page, { childList: true, subtree: true });
+  if (page) page.addEventListener('click', e => {
+    const h2 = e.target.closest('.hd h2[data-nxt]'); if (!h2 || $('input', h2)) return;
+    const m = list[cur()]; if (!m) return;
+    const old = m.title, inp = document.createElement('input'); inp.className = 'nx-tin'; inp.value = old; inp.maxLength = 200;
+    inp.setAttribute('aria-label', 'Title');
+    h2.textContent = ''; h2.append(inp); inp.focus(); inp.select();
+    let done = false;
+    const end = ok => {
+      if (done) return; done = true;
+      const v = inp.value.trim();
+      if (ok && v && v !== old) { m.title = v; touch(m); save(); toast('Renamed'); h2.textContent = m.title }
+      else { h2.textContent = old }
+    };
+    inp.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); end(true) } else if (ev.key === 'Escape') { ev.stopPropagation(); end(false) } };
+    inp.onblur = () => end(true);
+  }, true);
+  if (page) page.addEventListener('change', e => { if (e.target.dataset && e.target.dataset.f) setTimeout(() => toast('Saved'), 60) }, false);
+  addEventListener('keydown', e => {
+    if (e.target.closest && e.target.closest('input,textarea,select,[contenteditable]')) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if ((e.key === 'e' || e.key === 'E') && location.hash.startsWith('#t-') && list[cur()]) { e.preventDefault(); open_(cur()) }
+  });
+
+  /* ---------------- 3. Main page: quick buttons and a right-click menu on every card ---------------- */
+  const act = {
+    plus: (m, d) => { const n = Math.max(0, num(m.read) + d); m.read = n; touch(m, 'read') },
+    up: m => { const g = num(m.latest) || num(m.total); if (g) { m.read = g; touch(m, 'read') } },
+    status: (m, s) => { m.status = s; m.doneAt = s === 'Completed' ? (m.read !== '' ? m.read : m.total) : ''; touch(m) }
+  };
+  const menu = { el: null, close() { if (this.el) { this.el.remove(); this.el = null } } };
+  function openMenu(i, x, y) {
+    const m = list[i]; if (!m) return; menu.close();
+    const el = document.createElement('div'); el.className = 'nx-menu'; el.setAttribute('role', 'menu');
+    const it = (ic, t, a, extra = '', cls = '') => `<button type="button" role="menuitem" data-a="${a}" class="${cls}"><i>${ic}</i>${t}${extra ? `<span>${extra}</span>` : ''}</button>`;
+    el.innerHTML = it('↗', 'Open page', 'open') + it('✎', 'Edit…', 'edit', 'E') + '<hr>' +
+      it('+', 'Add a chapter', 'p1', 'Ch. ' + (num(m.read) + 1)) + it('-', 'Remove a chapter', 'm1') +
+      it('⏭️', 'Mark caught up', 'up') + '<hr><h6>Status</h6>' +
+      TABS.map(s => it(s === m.status ? '●' : '○', esc_(s), 's:' + s)).join('') + '<hr>' +
+      it('⧉', 'Duplicate', 'dup') + (m.link ? it('🔗', 'Open reading link', 'link') : '');
+    document.body.append(el); menu.el = el;
+    const r = el.getBoundingClientRect();
+    el.style.left = Math.max(8, Math.min(x, innerWidth - r.width - 8)) + 'px';
+    el.style.top = Math.max(8, Math.min(y, innerHeight - r.height - 8)) + 'px';
+    el.onclick = ev => {
+      const b = ev.target.closest('[data-a]'); if (!b) return;
+      const a = b.dataset.a; menu.close();
+      if (a === 'open') { location.hash = 't-' + i; scrollTo(0, 0); return }
+      if (a === 'edit') { open_(i); return }
+      if (a === 'link') { window.open(m.link, '_blank', 'noopener'); return }
+      if (a === 'dup') { const c = clean({ ...JSON.parse(JSON.stringify(m)), title: m.title + ' (copy)', added: Date.now(), updated: Date.now() }); list.splice(i + 1, 0, c); save(); toast('Duplicated'); return }
+      if (a === 'p1') act.plus(m, 1); else if (a === 'm1') act.plus(m, -1); else if (a === 'up') act.up(m);
+      else if (a.startsWith('s:')) act.status(m, a.slice(2));
+      save(); toast('Updated');
+    };
+    (el.querySelector('button') || el).focus && el.querySelector('button').focus();
+  }
+  addEventListener('pointerdown', e => { if (menu.el && !menu.el.contains(e.target)) menu.close() }, true);
+  addEventListener('keydown', e => { if (e.key === 'Escape') menu.close() }, true);
+  addEventListener('scroll', () => menu.close(), true);
+  const list_ = $('#list');
+  if (list_) {
+    list_.addEventListener('contextmenu', e => {
+      const c = e.target.closest('[data-open]'); if (!c || c.classList.contains('pick')) return;
+      e.preventDefault(); openMenu(+c.dataset.open, e.clientX, e.clientY);
+    });
+    list_.addEventListener('click', e => {
+      const b = e.target.closest('.nx-q button'); if (!b) return;
+      e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+      const c = b.closest('[data-open]'), i = +c.dataset.open, m = list[i];
+      if (b.dataset.k === 'more') { const r = b.getBoundingClientRect(); openMenu(i, r.left, r.bottom + 4); return }
+      if (m) { act.plus(m, 1); save(); toast('Ch. ' + m.read) }
+    }, true);
+    const decorate = () => {
+      $$('#list article[data-open]').forEach(a => {
+        if (a.querySelector('.nx-q') || a.classList.contains('pick')) return;
+        const q = document.createElement('div'); q.className = 'nx-q';
+        q.innerHTML = '<button type="button" data-k="plus" title="Add a chapter" aria-label="Add a chapter">+1</button><button type="button" data-k="more" title="More actions" aria-label="More actions">⋯</button>';
+        a.append(q);
+      });
+    };
+    new MutationObserver(decorate).observe(list_, { childList: true });
+    decorate();
+  }
+
+  /* ---------------- 4. Command palette: Ctrl/⌘ + K ---------------- */
+  let K = null, ki = 0, items = [];
+  const actions = [
+    ['+', 'Add a title', '#add'], ['⚙', 'Settings', '#um_set'], ['☑', 'Select titles', '#sel_b'], ['⟳', 'Sync now', '#sync_b'],
+    ['⌂', 'Go to Library', '[data-nav=lib]'], ['▥', 'Go to Analytics', '[data-nav=an]'], ['↗', 'Go to Trends', '[data-nav=trends]'], ['☺', 'Go to Profile', '[data-nav=profile]']
+  ];
+  function paintK() {
+    const q = $('input', K).value.trim().toLowerCase();
+    const ts = (window.list || list).map((m, i) => ({ m, i })).filter(x => !q || x.m.title.toLowerCase().includes(q)).slice(0, q ? 8 : 5);
+    const as = actions.filter(a => (!q || a[1].toLowerCase().includes(q)) && $(a[2]));
+    items = [...ts.map(x => ({ t: 'title', ...x })), ...as.map(a => ({ t: 'act', a }))];
+    ki = Math.min(ki, Math.max(0, items.length - 1));
+    const res = $('.res', K); let h = '', n = 0;
+    if (ts.length) { h += '<h6>' + (q ? 'Titles' : 'Recent titles') + '</h6>'; ts.forEach(x => { h += `<button type="button" data-n="${n++}"><i>▤</i>${esc_(x.m.title)}<small>${esc_(x.m.status)} · Ch. ${esc_(x.m.read || 0)}</small></button>` }) }
+    if (as.length) { h += '<h6>Actions</h6>'; as.forEach(a => { h += `<button type="button" data-n="${n++}"><i>${a[0]}</i>${a[1]}</button>` }) }
+    res.innerHTML = h || '<p>Nothing matches.</p>';
+    $$('button', res).forEach((b, j) => b.classList.toggle('sel', j === ki));
+    const s = $('button.sel', res); s && s.scrollIntoView({ block: 'nearest' });
+  }
+  function runK(j) {
+    const it = items[j]; if (!it) return; closeK();
+    if (it.t === 'title') { location.hash = 't-' + it.i; scrollTo(0, 0) } else { const el = $(it.a[2]); el && el.click() }
+  }
+  function openK() {
+    if (document.querySelector('dialog[open]')) return;
+    if (!K) {
+      K = document.createElement('div'); K.id = 'nx_k'; K.hidden = true;
+      K.innerHTML = '<div class="box" role="dialog" aria-label="Quick find"><input type="search" placeholder="Jump to a title or run an action…" aria-label="Quick find" autocomplete="off"><div class="res"></div></div>';
+      document.body.append(K);
+      K.addEventListener('pointerdown', e => { if (e.target === K) closeK() });
+      $('input', K).addEventListener('input', () => { ki = 0; paintK() });
+      $('input', K).addEventListener('keydown', e => {
+        if (e.key === 'ArrowDown') { e.preventDefault(); ki = Math.min(items.length - 1, ki + 1); paintK() }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); ki = Math.max(0, ki - 1); paintK() }
+        else if (e.key === 'Enter') { e.preventDefault(); runK(ki) }
+        else if (e.key === 'Escape') { e.preventDefault(); closeK() }
+      });
+      $('.res', K).addEventListener('click', e => { const b = e.target.closest('[data-n]'); if (b) runK(+b.dataset.n) });
+    }
+    K.hidden = false; $('input', K).value = ''; ki = 0; paintK(); $('input', K).focus();
+  }
+  const closeK = () => { if (K) K.hidden = true };
+  addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); K && !K.hidden ? closeK() : openK() }
+  }, true);
+  window.nxQuickFind = openK;
+})();
+</script>
 </body></html>
