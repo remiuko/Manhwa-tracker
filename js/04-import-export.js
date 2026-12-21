@@ -76,6 +76,12 @@ function parseComix(buf) {
   const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{ defval: '' });
 
   if(!rows.length||!('title' in rows[0])||!('chapter' in rows[0])) throw 0;
+  return comixRows(rows)
+}
+
+const comixLike=a => Array.isArray(a)&&a.length>0&&a[0]&&typeof a[0]==='object'&&'title' in a[0]&&'chapter' in a[0]&&!('reviews' in a[0])&&!('read' in a[0]);
+
+function comixRows(rows) {
   const key=t => String(t).toLowerCase().replace(/[^a-z]/g,'');
 
   return rows.map(r => ({ title: String(r.title).replace(/â€¦/g,'…'),read: r.chapter,status: ST.find(a => key(a)===key(r.folder))||(['marinating','onhold','plantoread'].includes(key(r.folder))? 'Backlog':''),al: (String(r.url_al||'').match(/manga\/(\d+)/)||[])[1]||'' }))
@@ -202,13 +208,16 @@ const IM='Import Comix / backup';
 $('#im').onclick=() => {
   if(!imp) return $('#file').click();
   if(!ready) return;
+  const before=JSON.stringify(list),has=m => avg(m)!==null||(m.reviews||[]).length>0,lost=list.filter(has).length,kept=imp.items.filter(has).length;
+  if(lost>kept&&!confirm('This replaces your library, and '+(lost-kept)+' rated or reviewed title'+(lost-kept>1? 's':'')+' would lose their ratings or reviews. Replace anyway?')) return;
   list=imp.items;
   imp.pics.forEach(([k,d]) => putCover(k,d));
   imp=null;
   $('#gb').hidden=true;
   $('#im').textContent=IM;
   $('#note').textContent='';
-  save()
+  save();
+  if(window.shelfUndo&&before!==JSON.stringify(list)) window.shelfUndo(0,'Library updated. Undo restores your previous list.',before)
 };
 
 $('#file').onchange=async e => {
@@ -218,9 +227,10 @@ $('#file').onchange=async e => {
   try {
     const x=/\.xlsx$/i.test(file.name),s=x? await file.arrayBuffer():await file.text();
     if(!ready) throw 0;
+    const rawj=x? null:(/\.csv$/i.test(file.name)? parseCSV(s):JSON.parse(s)),cm=x? parseComix(s):(comixLike(rawj)? comixRows(rawj):null);
 
-    if(x) {
-      const r=merge(parseComix(s)),low=r.kept.length? ' Kept your higher chapter for: '+r.kept.join('; ')+'.':'';
+    if(cm) {
+      const r=merge(cm),low=r.kept.length? ' Kept your higher chapter for: '+r.kept.join('; ')+'.':'';
       if(!r.up&&!r.add&&!r.gone.length) {
         $('#note').textContent='Already up to date.'+low;
         return
@@ -237,7 +247,7 @@ $('#file').onchange=async e => {
       if(r.gone.length) askRemove(r)
     }
     else {
-      const raw=/\.csv$/i.test(file.name)? parseCSV(s):JSON.parse(s),pics=[];
+      const raw=rawj,pics=[];
       const n=raw.map(o => {
         const m=clean(o);
         if(!/^[\w-]*$/.test(m.cover)) m.cover='';
