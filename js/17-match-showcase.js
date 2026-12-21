@@ -372,8 +372,29 @@ window.PGM=PGM;
     });
   }
 
+  function isPanelVisible(el) {
+    if (el.tagName === 'DIALOG') return el.hasAttribute('open');
+    if (el.hidden) return false;
+    const cs = getComputedStyle(el);
+    if (cs.display === 'none' || cs.visibility === 'hidden') return false;
+    // Avoid capturing zero-size hidden popups/drawers as stray boxes
+    if (el.classList.contains('fxp') || el.classList.contains('scsb')) {
+      return el.classList.contains('on') || el.classList.contains('open') || el.hasAttribute('open');
+    }
+    return true;
+  }
+
   function scan() {
-    document.querySelectorAll(TARGETS).forEach(initPanel);
+    document.querySelectorAll(TARGETS).forEach((el) => {
+      if (!isPanelVisible(el)) {
+        if (el.dataset.wxInit === '1') {
+          el.style.display = 'none';
+        }
+        return;
+      }
+      el.style.display = '';
+      initPanel(el);
+    });
   }
 
   window.addEventListener('resize', () => {
