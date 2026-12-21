@@ -137,36 +137,47 @@
     A = Object.assign({ id: e.pointerId, x0: e.clientX, y0: e.clientY, r0: p.el.getBoundingClientRect(), moved: false }, p);
     if (p.mode === 'rz' || e.pointerType === 'mouse') e.preventDefault();
   }, true);
+  let moveRaf = 0, lastEv = null;
+  function flushMove() {
+    moveRaf = 0;
+    const e = lastEv;
+    if (!A || !e) return;
+    const dx = e.clientX - A.x0, dy = e.clientY - A.y0;
+    if (!A.moved) {
+      if (Math.hypot(dx, dy) < 3) return;
+      A.moved = true; document.documentElement.classList.add('wmx-busy');
+      A.el.style.willChange = A.mode === 'mv' ? 'left, top, translate' : 'width, height';
+      if (A.mode === 'rz') S(A.el).sized = true;
+    }
+    const r = A.r0; let L = r.left, T = r.top, W = r.width, H = r.height;
+    if (A.mode === 'mv') { L += dx; T += dy }
+    else {
+      const minW = Math.min(260, vw() - 16), minH = Math.min(160, vh() - 16);
+      if (A.E) W = Math.max(minW, r.width + dx);
+      if (A.W) { W = Math.max(minW, r.width - dx); L = r.right - W }
+      if (A.S) H = Math.max(minH, r.height + dy);
+      if (A.N) { H = Math.max(minH, r.height - dy); T = r.bottom - H }
+      if (!A.W) W = Math.min(W, vw() - L);
+      if (!A.N) H = Math.min(H, vh() - T);
+      W = Math.min(W, vw()); H = Math.min(H, vh());
+    }
+    const c = clampRect(L, T, W, H);
+    place(A.el, c.L, c.T, c.W, c.H);
+  }
   addEventListener('pointermove', e => {
     if (A) {
       if (e.pointerId !== A.id) return;
-      const dx = e.clientX - A.x0, dy = e.clientY - A.y0;
-      if (!A.moved) {
-        if (Math.hypot(dx, dy) < 3) return;
-        A.moved = true; document.documentElement.classList.add('wmx-busy');
-        if (A.mode === 'rz') S(A.el).sized = true;
-      }
-      const r = A.r0; let L = r.left, T = r.top, W = r.width, H = r.height;
-      if (A.mode === 'mv') { L += dx; T += dy }
-      else {
-        const minW = Math.min(260, vw() - 16), minH = Math.min(160, vh() - 16);
-        if (A.E) W = Math.max(minW, r.width + dx);
-        if (A.W) { W = Math.max(minW, r.width - dx); L = r.right - W }
-        if (A.S) H = Math.max(minH, r.height + dy);
-        if (A.N) { H = Math.max(minH, r.height - dy); T = r.bottom - H }
-        if (!A.W) W = Math.min(W, vw() - L);
-        if (!A.N) H = Math.min(H, vh() - T);
-        W = Math.min(W, vw()); H = Math.min(H, vh());
-      }
-      const c = clampRect(L, T, W, H);
-      place(A.el, c.L, c.T, c.W, c.H);
+      lastEv = e;
+      if (!moveRaf) moveRaf = requestAnimationFrame(flushMove);
       e.preventDefault(); return;
     }
     if (e.pointerType === 'mouse') hover(e);
   }, { capture: true, passive: false });
   const end = e => {
     if (!A || e.pointerId !== A.id) return;
-    const a = A; A = null;
+    if (moveRaf) { cancelAnimationFrame(moveRaf); moveRaf = 0 }
+    const a = A; A = null; lastEv = null;
+    a.el.style.willChange = '';
     document.documentElement.classList.remove('wmx-busy');
     if (a.moved) { swallow = Date.now() + 120; remember(a.el) }
   };

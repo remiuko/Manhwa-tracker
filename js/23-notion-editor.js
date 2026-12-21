@@ -29,7 +29,7 @@
     const w = document.createElement('div'); w.className = 'nx-num'; inp.replaceWith(w); w.append(inp);
     const mk = (t, d, l) => {
       const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.setAttribute('aria-label', l);
-      b.onclick = () => { let n = Math.max(0, +(num(inp.value) + d).toFixed(2)); const max = num($('[name=total]', form)?.value); if (d > 0 && inp.name === 'read' && max > 0) n = Math.min(n, Math.max(max, num(inp.value))); inp.value = String(n); fire(inp, 'input'); fire(inp, 'change'); inp.focus() };
+      b.onclick = () => { inp.value = String(Math.max(0, +(num(inp.value) + d).toFixed(2))); fire(inp, 'input'); fire(inp, 'change'); inp.focus() };
       return b;
     };
     w.prepend(mk('-', -step, 'One less')); w.append(mk('+', step, 'One more'));
@@ -97,7 +97,7 @@
     const q = e.target.closest('[data-q]');
     if (q) {
       const r = $('[name=read]', form), t = $('[name=total]', form), l = $('[name=latest]', form);
-      if (q.dataset.q === 'one') { const n = num(r.value) + 1, max = num(t && t.value); r.value = String(max > 0 ? Math.min(n, Math.max(max, num(r.value))) : n) }
+      if (q.dataset.q === 'one') r.value = String(num(r.value) + 1);
       else { const goal = num(l && l.value) || num(t && t.value); if (goal) r.value = String(goal); else { toast('Set the total chapters first'); return } }
       fire(r, 'input'); fire(r, 'change'); return;
     }
@@ -125,7 +125,7 @@
       const w = document.createElement('div'); w.className = 'nx-pnum'; i.replaceWith(w); w.append(i);
       const mk = (t, d) => {
         const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.setAttribute('aria-label', d < 0 ? 'One less' : 'One more');
-        b.onclick = () => { let n = Math.max(0, +(num(i.value) + d).toFixed(2)); const max = num(list[cur()]?.total); if (d > 0 && i.dataset.f === 'read' && max > 0) n = Math.min(n, Math.max(max, num(i.value))); i.value = String(n); fire(i, 'change') };
+        b.onclick = () => { i.value = String(Math.max(0, +(num(i.value) + d).toFixed(2))); fire(i, 'change') };
         return b;
       };
       w.prepend(mk('-', -1)); w.append(mk('+', 1));
@@ -159,7 +159,7 @@
 
   /* ---------------- 3. Main page: quick buttons and a right-click menu on every card ---------------- */
   const act = {
-    plus: (m, d) => { let n = Math.max(0, num(m.read) + d); if (d > 0 && num(m.total) > 0) n = Math.min(n, Math.max(num(m.total), num(m.read))); m.read = n; touch(m, 'read') },
+    plus: (m, d) => { const n = Math.max(0, num(m.read) + d); m.read = n; touch(m, 'read') },
     up: m => { const g = num(m.latest) || num(m.total); if (g) { m.read = g; touch(m, 'read') } },
     status: (m, s) => { m.status = s; m.doneAt = s === 'Completed' ? (m.read !== '' ? m.read : m.total) : ''; touch(m) }
   };
@@ -210,7 +210,7 @@
       $$('#list article[data-open]').forEach(a => {
         if (a.querySelector('.nx-q') || a.classList.contains('pick')) return;
         const q = document.createElement('div'); q.className = 'nx-q';
-        q.innerHTML = '<button type="button" data-k="plus" title="Add a chapter" aria-label="Add a chapter">+1</button><button type="button" data-k="more" title="More actions" aria-label="More actions">⋯</button>';
+        q.innerHTML = '<button type="button" data-k="more" title="More actions" aria-label="More actions">⋯</button>';
         a.append(q);
       });
     };
