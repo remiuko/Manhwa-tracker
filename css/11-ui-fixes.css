@@ -207,24 +207,30 @@ html #nav #trk button:not([aria-pressed=true]){
 }
 
 /* Popups, advanced filters, Studio/Arena/Settings dialogs, banners */
-dialog,
-#um_dlg,
-dialog.stu,
-#lay_dlg,
-#trk_dlg,
-#ar_dlg,
-#al_dlg,
-#dp_dlg,
-#au_dlg,
-#more,
-.pop,
-.scsb,
+dialog[open],
+#um_dlg[open],
+dialog.stu[open],
+#lay_dlg[open],
+#trk_dlg[open],
+#ar_dlg[open],
+#al_dlg[open],
+#dp_dlg[open],
+#au_dlg[open],
+#more.on,
+#more[open],
+.pop.on,
+.pop.open,
+.scsb.on,
 #bk,
 #ud,
 .vis{
   background-color:var(--guard-surface-strong)!important;
   color:var(--guard-text)!important;
   border-color:var(--guard-border)!important;
+}
+.pop:not(.on):not(.open):not([open]),
+#more:not(.on):not([open]){
+  display:none!important;
 }
 dialog :is(p,small,.mut,label,.ar_c small),
 #um_dlg :is(p,small,.mut,label),
@@ -262,7 +268,9 @@ dialog.wx-ready,
   display:flex!important;
   flex-direction:column!important;
 }
-dialog.wx-ready:not([open]){display:none!important}
+dialog.wx-ready:not([open]),
+.fxp.wx-ready:not(.on):not(.open):not([open]),
+.scsb.wx-ready:not(.on):not(.open):not([open]){display:none!important}
 dialog.wx-ready.wx-active,
 .fxp.wx-ready.wx-active,
 .scsb.wx-ready.wx-active{
