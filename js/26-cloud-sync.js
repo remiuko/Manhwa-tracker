@@ -34,25 +34,50 @@
   const readLib=async()=>(await run('readonly',o=>o.get(LIB)))?.items||null;
   const writeLib=items=>run('readwrite',o=>o.put({items},LIB));
 
-  async function covers(t){
+  /* Covers live in Supabase Storage as covers/<user id>/<hex of key>. Picture-only covers are stored as real image files. */
+  const enc=k=>Array.from(new TextEncoder().encode(k),x=>x.toString(16).padStart(2,'0')).join('');
+  const dec=h=>new TextDecoder().decode(new Uint8Array((h.match(/../g)||[]).map(x=>parseInt(x,16))));
+  async function file(path,t,opt={}){
+    const r=await fetch(URL_+'/storage/v1/object/'+path,{...opt,headers:{apikey:PUB,Authorization:'Bearer '+t,...opt.headers}});
+    if(!r.ok)throw new Error('Cover transfer failed ('+r.status+')');
+    return r;
+  }
+  async function pack(v){
+    if(typeof v?.d==='string'&&v.d.startsWith('data:image/')&&Object.keys(v).length===1)return(await fetch(v.d)).blob();
+    return new Blob([JSON.stringify(v)],{type:'application/json'});
+  }
+  async function unpack(blob){
+    if(!blob.type.startsWith('image/'))return JSON.parse(await blob.text());
+    return new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok({d:f.result});f.onerror=()=>no(f.error);f.readAsDataURL(blob)});
+  }
+  async function covers(t,id){
     const range=IDBKeyRange.bound(COV,COV+'\uffff');
     const local=(await run('readonly',o=>o.getAllKeys(range))).map(k=>k.slice(COV.length)).filter(k=>!k.includes('_th'));
-    const remote=[];
+    const stored=[];
+    for(let offset=0;;offset+=1000){
+      const page=await call('/storage/v1/object/list/covers',{method:'POST',token:t,body:{prefix:id,limit:1000,offset}});
+      stored.push(...page.map(o=>dec(o.name)));
+      if(page.length<1000)break;
+    }
+    /* covers uploaded by the first version of sync are still rows in the table */
+    const old=[];
     for(let from=0;;from+=1000){
       const page=await call(`/rest/v1/shelf_docs?select=path&path=like.cover/*&order=path&limit=1000&offset=${from}`,{token:t});
-      remote.push(...page.map(r=>r.path.slice(6)));
+      old.push(...page.map(r=>r.path.slice(6)));
       if(page.length<1000)break;
     }
     let got=0;
-    for(const k of local.filter(k=>!remote.includes(k))){
+    for(const k of local.filter(k=>!stored.includes(k))){
       say('Uploading covers…');
-      const v=await run('readonly',o=>o.get(COV+k));
-      await call('/rest/v1/shelf_docs?on_conflict=user_id,path',{method:'POST',token:t,prefer:'resolution=merge-duplicates',body:{path:'cover/'+k,data:v}});
+      const body=await pack(await run('readonly',o=>o.get(COV+k)));
+      await file(`covers/${id}/${enc(k)}`,t,{method:'POST',headers:{'Content-Type':body.type,'x-upsert':'true'},body});
     }
-    for(const k of remote.filter(k=>!local.includes(k))){
+    for(const k of new Set([...stored,...old].filter(k=>!local.includes(k)))){
       say('Downloading covers…');
-      const [r]=await call('/rest/v1/shelf_docs?select=data&path=eq.'+encodeURIComponent('cover/'+k),{token:t});
-      if(r){await run('readwrite',o=>o.put(r.data,COV+k));got++}
+      let v;
+      if(stored.includes(k))v=await unpack(await(await file(`authenticated/covers/${id}/${enc(k)}`,t)).blob());
+      else v=(await call('/rest/v1/shelf_docs?select=data&path=eq.'+encodeURIComponent('cover/'+k),{token:t}))[0]?.data;
+      if(v){await run('readwrite',o=>o.put(v,COV+k));got++}
     }
     return got;
   }
@@ -78,7 +103,7 @@
         if(!res.length)return; /* try again next round */
         at=res[0].updated_at;
       }
-      const got=await covers(t);
+      const got=await covers(t,id);
       if((pulled||got)&&manual!==true&&document.querySelector('dialog[open]'))return say('Changes found. Close this window to load them.');
       if(pulled){
         /* an edit made while we were syncing wins: leave it for the next round */
