@@ -29,7 +29,7 @@
     const w = document.createElement('div'); w.className = 'nx-num'; inp.replaceWith(w); w.append(inp);
     const mk = (t, d, l) => {
       const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.setAttribute('aria-label', l);
-      b.onclick = () => { inp.value = String(Math.max(0, +(num(inp.value) + d).toFixed(2))); fire(inp, 'input'); fire(inp, 'change'); inp.focus() };
+      b.onclick = () => { let n = Math.max(0, +(num(inp.value) + d).toFixed(2)); const max = num($('[name=total]', form)?.value); if (d > 0 && inp.name === 'read' && max > 0) n = Math.min(n, Math.max(max, num(inp.value))); inp.value = String(n); fire(inp, 'input'); fire(inp, 'change'); inp.focus() };
       return b;
     };
     w.prepend(mk('-', -step, 'One less')); w.append(mk('+', step, 'One more'));
@@ -125,7 +125,7 @@
       const w = document.createElement('div'); w.className = 'nx-pnum'; i.replaceWith(w); w.append(i);
       const mk = (t, d) => {
         const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.setAttribute('aria-label', d < 0 ? 'One less' : 'One more');
-        b.onclick = () => { i.value = String(Math.max(0, +(num(i.value) + d).toFixed(2))); fire(i, 'change') };
+        b.onclick = () => { let n = Math.max(0, +(num(i.value) + d).toFixed(2)); const max = num(list[cur()]?.total); if (d > 0 && i.dataset.f === 'read' && max > 0) n = Math.min(n, Math.max(max, num(i.value))); i.value = String(n); fire(i, 'change') };
         return b;
       };
       w.prepend(mk('-', -1)); w.append(mk('+', 1));
