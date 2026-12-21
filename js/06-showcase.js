@@ -907,7 +907,14 @@ const SCT={
       if(b) document.documentElement.style.setProperty(k,'url("'+b+'")')
     }
   };
-  (window.requestIdleCallback||(f => setTimeout(f,400)))(go)
+  /* Only bake when the Sky template is in use (it cost ~0.6s of main-thread time on every launch). */
+  let baked=false;
+  window.skyBake=() => {
+    if(baked) return;
+    baked=true;
+    (window.requestIdleCallback||(f => setTimeout(f,400)))(go)
+  };
+  if(SCP.tpl===5) window.skyBake()
 })();
 /* ---- pick the palette from part of the image: brush or box an area and the colours come only from there ---- */
 const RG_N=192,RG_ROLES=['primary','secondary','accent','highlight'],RG={ id: null,w: 0,h: 0,px: null,mc: null,im: null,hist: [],redo: [],tool: 'brush',tok: 0,any: false,fs: false,ph: null,view: { z: 1,tx: 0,ty: 0 },q: 1,zt: 0 },SCPOOL={};
@@ -1213,6 +1220,7 @@ function scTheme(m) {
 
 function scSetTpl(n,fade) {
   SCP.tpl=n;
+  if(n===5&&window.skyBake) skyBake();
   scLs('sc.tpl',String(n));
   for(const e of [$('#sc_bg'),$('#sc_mock')]) {
     e.dataset.t=n;
