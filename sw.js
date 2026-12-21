@@ -1,9 +1,50 @@
 /* Shelf service worker: offline app shell + cached libraries/fonts.
-   Bump VER whenever you change SHELL or LIBS, or any file other than index.html. */
+   Bump VER whenever you change SHELL or LIBS, or ANY file other than index.html
+   (that now includes everything in css/ and js/). Add every new css/js file to SHELL. */
 
-const VER='shelf-v16';
+const VER='shelf-v17';
 
-const SHELL=['./','./index.html','./manifest.json','./IMG_0708.png','./IMG_0709.png','./IMG_0710.png'];
+const SHELL=[
+  './','./index.html','./manifest.json','./IMG_0708.png','./IMG_0709.png','./IMG_0710.png',
+  // styles (load order)
+  './css/01-base.css',
+  './css/02-design-system.css',
+  './css/03-arena-visibility-titlepage.css',
+  './css/04-settings-nav.css',
+  './css/05-dialogs-anilist-auth.css',
+  './css/06-studio-trackers.css',
+  './css/07-glass.css',
+  './css/08-fx-layout-polish.css',
+  './css/09-windows.css',
+  './css/10-notion-editor.css',
+  './css/11-ui-fixes.css',
+  // scripts (load order)
+  './js/01-core.js',
+  './js/02-storage-sync.js',
+  './js/03-library-render.js',
+  './js/04-import-export.js',
+  './js/05-reviews-insights.js',
+  './js/06-showcase.js',
+  './js/07-settings-theme-data.js',
+  './js/08-anilist-backup-reminder.js',
+  './js/09-edit-form.js',
+  './js/10-popup-behaviour.js',
+  './js/11-announce-undo-titlepage.js',
+  './js/12-arena.js',
+  './js/13-visibility.js',
+  './js/14-studio-trackers.js',
+  './js/15-covers-find-dialog.js',
+  './js/16-number-boxes.js',
+  './js/17-match-showcase.js',
+  './js/18-webgl-sky.js',
+  './js/19-glass-header.js',
+  './js/20-fx-controls.js',
+  './js/21-ui-pass-2.js',
+  './js/22-window-manager.js',
+  './js/23-notion-editor.js',
+  './js/24-scroll-flag.js',
+  './js/25-showcase-add-tap.js'
+];
 
 const LIBS=[
   'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
