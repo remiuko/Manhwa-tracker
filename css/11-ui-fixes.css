@@ -30,3 +30,11 @@ html:root dialog button[aria-label="Close"]:focus,html:root dialog button[aria-l
 button,summary,[role="button"],label,#sc_add{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 /* 6. "2 of 11" moves to the top corner, clear of the picture, and is fainter */
 .scs .scpill{left:auto;right:12px;transform:none;background:rgba(10,12,16,.08);color:rgba(255,255,255,.6);border-color:rgba(255,255,255,.05)}
+
+/* QA fixes: advanced filter labels must not overlap; review validation message */
+.find #more label{flex:1 0 auto;min-width:max-content;gap:8px;white-space:nowrap}
+.find #more label select{width:auto;margin:0;flex:1 0 auto}
+.ract .rv-err{flex-basis:100%;margin:6px 0 0;font-size:13px;color:#ff8a80}
+/* QA fix: title page sidebar number fields pushed the page wider than the screen */
+#page .props,#page .props label,#page .props .nx-pnum{min-width:0}
+#page .props .nx-pnum input{flex:1 1 0;min-width:0;width:100%}
