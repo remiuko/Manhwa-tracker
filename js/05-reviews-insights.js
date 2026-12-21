@@ -448,6 +448,7 @@ $('#page').addEventListener('click',e => {
 
     if(!(r.text||r.good.length||r.bad.length||r.attachments.length||CATS.some(k => r[k]!==''))) {
       warn('Add a rating, a note, a tag or an attachment first.');
+      { const box=e.target.closest('.ract'); if(box&&!box.querySelector('.rv-err')) box.insertAdjacentHTML('beforeend','<p class="rv-err" role="alert">Add a rating, a note, a tag or an attachment first.</p>') }
       return
     }
 

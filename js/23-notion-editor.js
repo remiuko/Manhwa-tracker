@@ -97,7 +97,7 @@
     const q = e.target.closest('[data-q]');
     if (q) {
       const r = $('[name=read]', form), t = $('[name=total]', form), l = $('[name=latest]', form);
-      if (q.dataset.q === 'one') r.value = String(num(r.value) + 1);
+      if (q.dataset.q === 'one') { const n = num(r.value) + 1, max = num(t && t.value); r.value = String(max > 0 ? Math.min(n, Math.max(max, num(r.value))) : n) }
       else { const goal = num(l && l.value) || num(t && t.value); if (goal) r.value = String(goal); else { toast('Set the total chapters first'); return } }
       fire(r, 'input'); fire(r, 'change'); return;
     }
@@ -159,7 +159,7 @@
 
   /* ---------------- 3. Main page: quick buttons and a right-click menu on every card ---------------- */
   const act = {
-    plus: (m, d) => { const n = Math.max(0, num(m.read) + d); m.read = n; touch(m, 'read') },
+    plus: (m, d) => { let n = Math.max(0, num(m.read) + d); if (d > 0 && num(m.total) > 0) n = Math.min(n, Math.max(num(m.total), num(m.read))); m.read = n; touch(m, 'read') },
     up: m => { const g = num(m.latest) || num(m.total); if (g) { m.read = g; touch(m, 'read') } },
     status: (m, s) => { m.status = s; m.doneAt = s === 'Completed' ? (m.read !== '' ? m.read : m.total) : ''; touch(m) }
   };

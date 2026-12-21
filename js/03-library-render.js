@@ -479,7 +479,7 @@ $('#page').onclick=e => {
   } else if(a==='edit') open_(i);
   else {
     if(!ready) return;
-    const was=+m.read||0,n=Math.max(0,was+ +a);
+    const was=+m.read||0,n=Math.max(0,+m.total>0&&+a>0? Math.min(was+ +a,Math.max(+m.total,was)):was+ +a);
     if(n!==was) {
       m.read=n;
       m.updated=m.readAt=Date.now();
