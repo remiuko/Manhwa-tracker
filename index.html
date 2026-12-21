@@ -18,6 +18,8 @@
 <link rel="stylesheet" href="css/01-base.css">
 <link rel="stylesheet" href="css/02-design-system.css">
 <link rel="stylesheet" href="css/03-arena-visibility-titlepage.css">
+</head><body>
+<!-- later layers: must come after any <style> that scripts add to <head> -->
 <link rel="stylesheet" href="css/04-settings-nav.css">
 <link rel="stylesheet" href="css/05-dialogs-anilist-auth.css">
 <link rel="stylesheet" href="css/06-studio-trackers.css">
@@ -26,7 +28,7 @@
 <link rel="stylesheet" href="css/09-windows.css">
 <link rel="stylesheet" href="css/10-notion-editor.css">
 <link rel="stylesheet" href="css/11-ui-fixes.css">
-</head><body><nav
+<nav
     id="nav" aria-label="Main"><a
     class="wm" href="#">Shelf</a><label
     class="sch"><span
@@ -296,13 +298,13 @@ if('serviceWorker' in navigator) addEventListener('load',() => {
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" crossorigin="anonymous" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/fuse.js/7.0.0/fuse.min.js" crossorigin="anonymous" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.2/Sortable.min.js" crossorigin="anonymous" defer></script>
-<script src="js/01-core.js"></script>
-<script src="js/02-storage-sync.js"></script>
-<script src="js/03-library-render.js"></script>
-<script src="js/04-import-export.js"></script>
-<script src="js/05-reviews-insights.js"></script><script src="js/06-showcase.js"></script>
+<script defer src="js/01-core.js"></script>
+<script defer src="js/02-storage-sync.js"></script>
+<script defer src="js/03-library-render.js"></script>
+<script defer src="js/04-import-export.js"></script>
+<script defer src="js/05-reviews-insights.js"></script><script defer src="js/06-showcase.js"></script>
 
-<script src="js/07-settings-theme-data.js"></script>
+<script defer src="js/07-settings-theme-data.js"></script>
 
 <dialog
     id="dp_dlg" aria-label="Find duplicates"><header><h3>Find duplicates</h3><button
@@ -321,32 +323,32 @@ if('serviceWorker' in navigator) addEventListener('load',() => {
     type="button" data-aux aria-label="Close">×</button></header><div
     id="au_body"></div><div
     id="au_foot"></div></dialog>
-<script src="js/08-anilist-backup-reminder.js"></script>
-<script src="js/09-edit-form.js"></script>
+<script defer src="js/08-anilist-backup-reminder.js"></script>
+<script defer src="js/09-edit-form.js"></script>
 
-<script src="js/10-popup-behaviour.js"></script>
+<script defer src="js/10-popup-behaviour.js"></script>
 
-<script src="js/11-announce-undo-titlepage.js"></script>
-<script src="js/12-arena.js"></script><script src="js/13-visibility.js"></script>
-<script src="js/14-studio-trackers.js"></script>
+<script defer src="js/11-announce-undo-titlepage.js"></script>
+<script defer src="js/12-arena.js"></script><script defer src="js/13-visibility.js"></script>
+<script defer src="js/14-studio-trackers.js"></script>
 
-<script src="js/15-covers-find-dialog.js"></script>
-<script src="js/16-number-boxes.js"></script>
-<script src="js/17-match-showcase.js"></script>
+<script defer src="js/15-covers-find-dialog.js"></script>
+<script defer src="js/16-number-boxes.js"></script>
+<script defer src="js/17-match-showcase.js"></script>
 
-<script src="js/18-webgl-sky.js"></script>
+<script defer src="js/18-webgl-sky.js"></script>
 
-<script src="js/19-glass-header.js"></script>
+<script defer src="js/19-glass-header.js"></script>
 
-<script src="js/20-fx-controls.js"></script>
+<script defer src="js/20-fx-controls.js"></script>
 
-<script src="js/21-ui-pass-2.js"></script>
+<script defer src="js/21-ui-pass-2.js"></script>
 
-<script src="js/22-window-manager.js"></script>
+<script defer src="js/22-window-manager.js"></script>
 
-<script src="js/23-notion-editor.js"></script>
+<script defer src="js/23-notion-editor.js"></script>
 
-<script src="js/24-scroll-flag.js"></script>
+<script defer src="js/24-scroll-flag.js"></script>
 
-<script src="js/25-showcase-add-tap.js"></script>
+<script defer src="js/25-showcase-add-tap.js"></script>
 </body></html>
