@@ -38,3 +38,8 @@ button,summary,[role="button"],label,#sc_add{touch-action:manipulation;-webkit-t
 /* QA fix: title page sidebar number fields pushed the page wider than the screen */
 #page .props,#page .props label,#page .props .nx-pnum{min-width:0}
 #page .props .nx-pnum input{flex:1 1 0;min-width:0;width:100%}
+/* header stays on screen while scrolling */
+html:root:not(.g1):not(.g2):not(.g3) body #nav,html body #nav{position:sticky!important;top:0;z-index:40!important;padding-top:max(12px,env(safe-area-inset-top,0px))!important;background:color-mix(in srgb,var(--surf) 72%,transparent)!important;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+/* panels still scroll by touch or trackpad, without showing scrollbars */
+html body .scsb,html body .scsb *,html body .fxp,html body .fxp *,html body .pop,html body .pop *,html body #more{scrollbar-width:none!important}
+html body .scsb::-webkit-scrollbar,html body .scsb *::-webkit-scrollbar,html body .fxp::-webkit-scrollbar,html body .fxp *::-webkit-scrollbar,html body .pop::-webkit-scrollbar,html body .pop *::-webkit-scrollbar,html body #more::-webkit-scrollbar{display:none!important}
