@@ -23,6 +23,7 @@ function harness({seed=[],failUpload=false,corruptAfterUpload=false}={}){
     enc:value=>encode(value),dec:value=>Buffer.from(value,'hex').toString('utf8'),
     validateDownloadedCover(value){if(!value||typeof value.d!=='string'||!value.d.startsWith('data:image/'))throw new Error('Cloud cover is missing or invalid');return value;},
     pack:async value=>new Blob([value.d],{type:'image/png'}),
+    unpack:async blob=>({d:'data:image/png;base64,'+Buffer.from(await blob.text()).toString('base64')}),
     file:async(path,token,options={})=>{
       if(options.method==='POST'){
         uploads.push({path,body:options.body});
@@ -37,7 +38,7 @@ function harness({seed=[],failUpload=false,corruptAfterUpload=false}={}){
     },
     crypto:webcrypto,Uint8Array,Array,Number,String,Object,Error,Math,Promise,Blob,Map,Set
   };
-  vm.runInNewContext(source.slice(start,end)+';globalThis.api={fingerprintBlob,fingerprintCover,coverObjectPath,uploadImmutableCover};',context);
+  vm.runInNewContext(source.slice(start,end)+';globalThis.api={fingerprintBlob,fingerprintCover,coverObjectPath,uploadImmutableCover,downloadImmutableCover};',context);
   return {api:context.api,objects,uploads};
 }
 
@@ -94,4 +95,30 @@ test('a newly uploaded object that fails read-back verification is rejected',asy
   const h=harness({corruptAfterUpload:true});
   await assert.rejects(h.api.uploadImmutableCover(key,{d:'data:image/png;base64,QUJD'},0,accountId,'token'),e=>e.code==='COVER_INTEGRITY');
   assert.equal(h.objects.size,1);
+});
+
+
+test('immutable download verifies bytes against the pointer before unpacking',async()=>{
+  const h=harness();
+  const uploaded=await h.api.uploadImmutableCover(key,{d:'data:image/png;base64,QUJD'},0,accountId,'token');
+  const downloaded=await h.api.downloadImmutableCover(uploaded,accountId,'token');
+  assert.equal(downloaded.fingerprint,uploaded.fingerprint);
+  assert.equal(downloaded.revision,uploaded.revision);
+  assert.equal(downloaded.value.d,'data:image/png;base64,'+Buffer.from('data:image/png;base64,QUJD').toString('base64'));
+});
+
+test('immutable download rejects a pointer with a mismatched object path before fetching',async()=>{
+  const h=harness();
+  const state={key,revision:1,fingerprint:'sha256:'+'a'.repeat(64),objectPath:'mutable'};
+  await assert.rejects(h.api.downloadImmutableCover(state,accountId,'token'),/pointer path does not match/);
+  assert.equal(h.uploads.length,0);
+});
+
+test('immutable download rejects tampered remote bytes without returning an image',async()=>{
+  const value={d:'data:image/png;base64,QUJD'};
+  const seed=harness();
+  const fingerprint=await seed.api.fingerprintCover(value);
+  const objectPath=seed.api.coverObjectPath(accountId,key,1,fingerprint);
+  const h=harness({seed:[['covers/'+objectPath,new Blob(['tampered'],{type:'image/png'})]]});
+  await assert.rejects(h.api.downloadImmutableCover({key,revision:1,fingerprint,objectPath},accountId,'token'),e=>e.code==='COVER_INTEGRITY');
 });
