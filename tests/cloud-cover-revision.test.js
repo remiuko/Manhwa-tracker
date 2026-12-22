@@ -183,3 +183,14 @@ test('cover revision planner rejects changed bytes published under the same revi
   assert.equal(api.planCoverRevision(meta(5,'a'),meta(5,'b'),base).action,'conflict');
   assert.equal(api.planCoverRevision(meta(6,'b'),meta(5,'b'),base).action,'conflict');
 });
+
+
+test('validated cloud pointers retain the revision schema consumed by reconciliation planning',()=>{
+  const row={path:'cover-state/'+Buffer.from(coverKey).toString('hex'),data:{
+    version:1,key:coverKey,revision:3,fingerprint,
+    objectPath:api.coverObjectPath(accountId,coverKey,3,fingerprint)
+  }};
+  const remote=api.validateCoverState(row,coverKey,accountId);
+  assert.equal(remote.version,1);
+  assert.equal(api.planLocalCoverReconciliation(fingerprint,remote,remote).action,'same');
+});
