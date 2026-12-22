@@ -178,7 +178,7 @@ The preparatory work for the visual phase is now in place:
 - The navigation prototype is isolated from production markup and documents the 390×844, 700×900, 768×1024, 1024×768 and 1366×900 comparison matrix.
 - Keyboard focus, Settings Escape/focus restoration, reduced motion, floating-window viewport reflow, stacking, pinch exclusions and resize-hit-area safeguards have regression coverage.
 - The stylesheet order and documented override counts are now checked by an automated inventory test.
-- The development and clean review branches both pass the complete regression suite; their 38-file snapshots are byte-for-byte aligned.
+- The development and clean review branches both pass the complete regression suite; their 41-file snapshots are byte-for-byte aligned.
 
 This checkpoint authorises beginning the next visual work as a preview-only branch exercise. It does **not** authorise a production redesign, merge or deployment. The next visual session should begin with the navigation/library overview, then compare screenshots across the documented viewport matrix and preserve the runtime theme variants. Real iPad Safari, desktop-browser and VoiceOver checks remain release gates.
 
