@@ -415,3 +415,43 @@ test('tombstone filtering safely handles missing lists and ignores malformed mar
   const item = { kind: 'Manga', title: 'Keep me' };
   assert.equal(filter([item], [{ key: null }, {}, { key: 42 }])[0].title, 'Keep me');
 });
+
+
+test('an existing tombstone filters a stale remote title and repairs both copies', async () => {
+  const removed = { kind: 'Manga', title: 'Previously deleted', updated: 10 };
+  const kept = { kind: 'Manga', title: 'Still wanted', updated: 20 };
+  const marker = { path: 'deleted/' + Buffer.from('Manga|previously deleted').toString('hex'), data: { key: 'Manga|previously deleted', deletedAt: 1766300000000, version: 1 } };
+  const result = await runSync({
+    baselineItems: [removed, kept],
+    baselineKeys: ['Manga|previously deleted', 'Manga|still wanted'],
+    localItems: [removed, kept],
+    remoteItems: [removed, kept],
+    syncTombstones: [marker],
+    remoteAt: '2026-12-22T11:00:00.000Z'
+  });
+  assert.deepEqual(JSON.parse(JSON.stringify(result.store.get(LIB).items.map(x => x.title))), ['Still wanted']);
+  assert.deepEqual(JSON.parse(JSON.stringify(result.remote.data.items.map(x => x.title))), ['Still wanted']);
+  assert.ok(result.requests.some(x => x.method === 'PATCH' && x.url.includes('path=eq.library')));
+});
+
+test('invalid tombstone pagination fails closed before reading or writing the cloud library', async () => {
+  const kept = { kind: 'Manga', title: 'Keep me', updated: 10 };
+  const result = await runSync({
+    baselineItems: [kept], baselineKeys: ['Manga|keep me'],
+    localItems: [kept], remoteItems: [kept],
+    syncTombstoneRange: '0-0/*'
+  });
+  assert.equal(result.requests.some(x => x.url.includes('path=eq.library')), false);
+  assert.equal(result.requests.some(x => x.method === 'PATCH'), false);
+  assert.equal(JSON.parse(result.local.get(META)).at, '2026-12-22T11:00:00.000Z');
+});
+
+test('an unavailable local library does not turn the entire prior baseline into deletions', async () => {
+  const result = await runSync({
+    baselineItems: [{ kind: 'Manga', title: 'Existing title' }],
+    baselineKeys: ['Manga|existing title'],
+    localItems: null,
+    remoteItems: [{ kind: 'Manga', title: 'Existing title' }]
+  });
+  assert.equal(result.requests.some(x => x.method === 'POST' && x.url.includes('on_conflict=user_id,path')), false);
+});
