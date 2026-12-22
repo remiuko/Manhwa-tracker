@@ -14,6 +14,20 @@ ALTER TABLE private.cover_migration_reservations ENABLE ROW LEVEL SECURITY;
 GRANT SELECT, INSERT ON private.cover_migration_reservations TO authenticated;
 GRANT SELECT ON private.cover_migration_reservations TO service_role;
 
+CREATE TABLE private.cover_state_pointers (
+  owner_id uuid NOT NULL,
+  cover_key text NOT NULL,
+  revision text NOT NULL,
+  PRIMARY KEY(owner_id,cover_key)
+);
+ALTER TABLE private.cover_state_pointers ENABLE ROW LEVEL SECURITY;
+GRANT SELECT ON private.cover_state_pointers TO authenticated, service_role;
+GRANT INSERT ON private.cover_state_pointers TO service_role;
+CREATE POLICY cover_state_pointers_select_own
+ON private.cover_state_pointers
+FOR SELECT TO authenticated
+USING (owner_id = (SELECT auth.uid()));
+
 CREATE POLICY cover_migration_reservations_select_own
 ON private.cover_migration_reservations
 FOR SELECT TO authenticated
@@ -45,6 +59,9 @@ BEGIN
   IF EXISTS (
     SELECT 1 FROM private.cover_migration_reservations
     WHERE owner_id = v_owner AND cover_key = p_cover_key
+  ) OR EXISTS (
+    SELECT 1 FROM private.cover_state_pointers
+    WHERE owner_id = v_owner AND cover_key = p_cover_key
   ) THEN
     RETURN false;
   END IF;
@@ -55,6 +72,34 @@ BEGIN
 END;
 $$;
 GRANT EXECUTE ON FUNCTION public.reserve_cover_migration(text) TO authenticated;
+
+-- Test-only service-role publication RPC: pointer insertion and reservation
+-- release occur in one transaction while holding the same per-cover lock.
+CREATE OR REPLACE FUNCTION public.publish_cover_pointer(p_owner uuid, p_cover_key text)
+RETURNS boolean
+LANGUAGE plpgsql
+VOLATILE
+SECURITY DEFINER
+SET search_path = ''
+AS $
+BEGIN
+  PERFORM pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended(p_owner::text || ':' || p_cover_key, 0)
+  );
+  IF NOT EXISTS (
+    SELECT 1 FROM private.cover_migration_reservations
+    WHERE owner_id=p_owner AND cover_key=p_cover_key
+  ) THEN
+    RAISE EXCEPTION 'cover migration reservation is required';
+  END IF;
+  INSERT INTO private.cover_state_pointers(owner_id,cover_key,revision)
+  VALUES(p_owner,p_cover_key,pg_catalog.gen_random_uuid()::text);
+  DELETE FROM private.cover_migration_reservations
+  WHERE owner_id=p_owner AND cover_key=p_cover_key;
+  RETURN true;
+END;
+$;
+GRANT EXECUTE ON FUNCTION public.publish_cover_pointer(uuid,text) TO service_role;
 
 CREATE OR REPLACE FUNCTION public.guard_legacy_cover_storage_write()
 RETURNS trigger
@@ -106,16 +151,26 @@ BEGIN
 
   -- Separate statements after the locks are required for VOLATILE functions:
   -- each query obtains a fresh READ COMMITTED snapshot after any lock wait.
-  IF old_owner IS NOT NULL AND EXISTS (
-    SELECT 1 FROM private.cover_migration_reservations
-    WHERE owner_id=old_owner AND cover_key=old_key
+  IF old_owner IS NOT NULL AND (
+    EXISTS (
+      SELECT 1 FROM private.cover_migration_reservations
+      WHERE owner_id=old_owner AND cover_key=old_key
+    ) OR EXISTS (
+      SELECT 1 FROM private.cover_state_pointers
+      WHERE owner_id=old_owner AND cover_key=old_key
+    )
   ) THEN
     RAISE EXCEPTION 'legacy cover path is reserved or versioned';
   END IF;
 
-  IF new_owner IS NOT NULL AND EXISTS (
-    SELECT 1 FROM private.cover_migration_reservations
-    WHERE owner_id=new_owner AND cover_key=new_key
+  IF new_owner IS NOT NULL AND (
+    EXISTS (
+      SELECT 1 FROM private.cover_migration_reservations
+      WHERE owner_id=new_owner AND cover_key=new_key
+    ) OR EXISTS (
+      SELECT 1 FROM private.cover_state_pointers
+      WHERE owner_id=new_owner AND cover_key=new_key
+    )
   ) THEN
     RAISE EXCEPTION 'legacy cover path is reserved or versioned';
   END IF;
