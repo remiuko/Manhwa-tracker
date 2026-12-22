@@ -64,3 +64,44 @@ test('thumbnail generation discards stale work after its source cover changes', 
   assert.match(storageSource, /if\(\(thVersions\.get\(k\)\|\|0\)!==version\|\|covers\[k\]!==source\) return/);
   assert.match(storageSource, /if\(\(thVersions\.get\(k\)\|\|0\)!==version&&covers\[k\]\) thQueue\.add\(k\)/);
 });
+
+
+test('thumbnail invalidation clears both sizes and removes derived cloud records', async () => {
+  const match = storageSource.match(/function invalidateThumbnails\(k\)\s*\{[\s\S]*?\n\}/);
+  assert.ok(match, 'thumbnail invalidation helper is present');
+  const deleted = [];
+  const covers = { 'cover-a': 'new-image', 'cover-a_th600': 'old-600', 'cover-a_th900': 'old-900' };
+  const context = {
+    covers,
+    thVersions: new Map(),
+    covRef: { doc: key => ({ delete: () => { deleted.push(key); return Promise.resolve(); } }) },
+    KEY: 'shelf',
+    localStorage: { setItem() { throw new Error('cloud cache should not write local storage'); } }
+  };
+  vm.runInNewContext(match[0] + '\\nglobalThis.testInvalidate=invalidateThumbnails;', context);
+  context.testInvalidate('cover-a');
+  await Promise.resolve();
+  assert.equal(covers['cover-a_th600'], undefined);
+  assert.equal(covers['cover-a_th900'], undefined);
+  assert.equal(covers['cover-a'], 'new-image');
+  assert.equal(context.thVersions.get('cover-a'), 1);
+  assert.deepEqual(deleted.sort(), ['cover-a_th600', 'cover-a_th900']);
+});
+
+test('local thumbnail invalidation persists removal of cached variants', () => {
+  const match = storageSource.match(/function invalidateThumbnails\(k\)\s*\{[\s\S]*?\n\}/);
+  const covers = { 'cover-a': 'new-image', 'cover-a_th600': 'old-600', 'cover-a_th900': 'old-900' };
+  let saved = null;
+  const context = {
+    covers,
+    thVersions: new Map(),
+    covRef: null,
+    KEY: 'shelf',
+    localStorage: { setItem(key, value) { saved = [key, value]; } }
+  };
+  vm.runInNewContext(match[0] + '\\nglobalThis.testInvalidate=invalidateThumbnails;', context);
+  context.testInvalidate('cover-a');
+  assert.equal(saved[0], 'shelf.c');
+  assert.equal(JSON.parse(saved[1])['cover-a_th600'], undefined);
+  assert.equal(JSON.parse(saved[1])['cover-a_th900'], undefined);
+});
