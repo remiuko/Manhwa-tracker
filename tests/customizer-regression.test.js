@@ -16,7 +16,7 @@ test('global customisation workspace is reachable from all app pages',()=>{
 });
 
 test('customisation preferences persist and update live layout controls',()=>{
-  for(const token of ['shelf.customizer.v1','nxSave','nxApply','--nx-content-width','--nx-card-min','--nx-card-gap','--nx-radius','--nx-font-scale','--nx-accent','data-nx-order','data-nx-visible'])
+  for(const token of ['shelf.customizer.v1','nxSave','nxApply','--nx-content-width','--nx-card-min','--nx-card-gap','--nx-radius','--nx-font-scale','--nx-accent','--nx-cover-ratio','data-nx-cover','data-nx-order','data-nx-visible'])
     assert.ok(js.includes(token),'missing customisation behaviour: '+token);
 });
 
@@ -28,4 +28,11 @@ test('customisation UI has responsive preview and visibility styling',()=>{
 test('website editor script passes the Node syntax parser',()=>{
   const result=spawnSync(process.execPath,['--check',path.join(root,'js/23-notion-editor.js')],{encoding:'utf8'});
   assert.equal(result.status,0,result.stderr||result.stdout);
+});
+
+test('cover shape presets update the Library and live preview without touching title data',()=>{
+  for(const token of ["cover:'257/362'","data-nx-cover","nxCfg.cover=b.dataset.nxCover","--nx-cover-ratio"])
+    assert.ok(js.includes(token),'missing cover shape control: '+token);
+  assert.match(css, /#list \.cv\{aspect-ratio:var\(--nx-cover-ratio,257\/362\)!important\}/);
+  assert.match(css, /\.nx-c-sample>i\{aspect-ratio:var\(--nx-cover-ratio,257\/362\)\}/);
 });
