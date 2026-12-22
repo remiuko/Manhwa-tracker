@@ -37,13 +37,13 @@
   const readLib=async()=>(await run('readonly',o=>o.get(LIB)))?.items||null;
 
   function parseContentRange(value){
-    if(typeof value!=='string')throw new Error('Tombstone pagination stopped: Content-Range is missing.');
+    if(typeof value!=='string')throw new Error('Cloud metadata pagination stopped: Content-Range is missing.');
     if(value.trim()==='*/0')return {start:0,end:-1,total:0,empty:true};
     const m=/^(\d+)-(\d+)\/(\d+)$/.exec(value.trim());
-    if(!m)throw new Error('Tombstone pagination stopped: Content-Range is invalid or incomplete.');
+    if(!m)throw new Error('Cloud metadata pagination stopped: Content-Range is invalid or incomplete.');
     const start=Number(m[1]),end=Number(m[2]),total=Number(m[3]);
     if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||!Number.isSafeInteger(total)||start!==0||end<start||total<=end)
-      throw new Error('Tombstone pagination stopped: Content-Range is inconsistent.');
+      throw new Error('Cloud metadata pagination stopped: Content-Range is inconsistent.');
     return {start,end,total};
   }
   function validateTombstone(row){
