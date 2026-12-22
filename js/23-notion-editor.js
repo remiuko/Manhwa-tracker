@@ -224,8 +224,8 @@
 
 
   const NX_KEY='shelf.customizer.v1';
-  const NX_DEFAULT={width:1180,card:160,gap:14,cover:'257/362',columns:'auto',radius:8,font:100,accent:'',density:'comfortable',hidden:[],order:['sc','head','folders','filters','sort','list','demo']};
-  const nxRead=()=>{try{const v=JSON.parse(localStorage.getItem(NX_KEY)||'{}'),old=(localStorage.getItem('shelf.ui.order')||'').split(',');const order=Array.isArray(v.order)?v.order:old;return {...NX_DEFAULT,...v,hidden:(Array.isArray(v.hidden)?v.hidden:[]).filter(k=>['sc','stats','folders','filters','sort','search','demo'].includes(k)),order:[...order.filter(k=>NX_DEFAULT.order.includes(k)),...NX_DEFAULT.order.filter(k=>!order.includes(k))]}}catch(_){return {...NX_DEFAULT,hidden:[],order:[...NX_DEFAULT.order]}}};
+  const NX_DEFAULT={width:1180,card:160,gap:14,cover:'257/362',columns:'auto',radius:8,font:100,accent:'',density:'comfortable',buttonShape:'rounded',buttonSize:'comfortable',buttonStyle:'balanced',insightColumns:'auto',insightDensity:'comfortable',hidden:[],order:['sc','head','folders','filters','sort','list','demo']};
+  const nxRead=()=>{try{const v=JSON.parse(localStorage.getItem(NX_KEY)||'{}'),old=(localStorage.getItem('shelf.ui.order')||'').split(',');const order=Array.isArray(v.order)?v.order:old;return {...NX_DEFAULT,...v,buttonShape:['square','rounded','pill'].includes(v.buttonShape)?v.buttonShape:NX_DEFAULT.buttonShape,buttonSize:['compact','comfortable','large'].includes(v.buttonSize)?v.buttonSize:NX_DEFAULT.buttonSize,buttonStyle:['subtle','balanced','solid'].includes(v.buttonStyle)?v.buttonStyle:NX_DEFAULT.buttonStyle,insightColumns:['auto','1','2','3'].includes(String(v.insightColumns))?String(v.insightColumns):NX_DEFAULT.insightColumns,insightDensity:['compact','comfortable'].includes(v.insightDensity)?v.insightDensity:NX_DEFAULT.insightDensity,hidden:(Array.isArray(v.hidden)?v.hidden:[]).filter(k=>['sc','stats','folders','filters','sort','search','demo'].includes(k)),order:[...order.filter(k=>NX_DEFAULT.order.includes(k)),...NX_DEFAULT.order.filter(k=>!order.includes(k))]}}catch(_){return {...NX_DEFAULT,hidden:[],order:[...NX_DEFAULT.order]}}};
   let nxCfg=nxRead(),nxTab='layout',nxReturnFocus=null,nxPreviousOverflow='';
   const nxLabels={sc:'Showcase',head:'Title header',folders:'Folders',filters:'Advanced filters',sort:'Sort and view',list:'Library grid',demo:'Import and export'};
   const nxNodes={sc:['#sc'],head:['#stats','.head','#ins'],folders:['#tabs'],filters:['.find'],sort:['#lib .bar'],list:['#note','#bk','#list'],demo:['#io']};
@@ -233,7 +233,7 @@
   function nxApply(){
     const r=document.documentElement,b=document.body,c=nxCfg;
     [['--nx-content-width',c.width+'px'],['--nx-card-min',c.card+'px'],['--nx-card-gap',c.gap+'px'],['--nx-cover-ratio',c.cover||NX_DEFAULT.cover],['--nx-grid-template',c.columns&&c.columns!=='auto'?'repeat('+Math.max(2,Math.min(6,Number(c.columns)))+',minmax(0,1fr))':'repeat(auto-fill,minmax(var(--nx-card-min),1fr))'],['--nx-radius',c.radius+'px'],['--nx-font-scale',c.font/100],['--nx-accent',c.accent||'var(--acc)']].forEach(([k,v])=>r.style.setProperty(k,v));if(c.accent)r.style.setProperty('--acc',c.accent,'important');else r.style.removeProperty('--acc');
-    r.dataset.nxDensity=c.density;
+    r.dataset.nxDensity=c.density;r.dataset.nxButtonShape=c.buttonShape;r.dataset.nxButtonSize=c.buttonSize;r.dataset.nxButtonStyle=c.buttonStyle;r.dataset.nxInsightDensity=c.insightDensity;r.style.setProperty('--nx-insight-columns',c.insightColumns==='auto'?'repeat(auto-fit,minmax(min(100%,300px),1fr))':'repeat('+Math.max(1,Math.min(3,Number(c.insightColumns)))+',minmax(0,1fr))');
     ['sc','stats','folders','filters','sort','search','demo'].forEach(k=>b.classList.toggle('nx-hide-'+k,c.hidden.includes(k)));
     const lib=$('#lib');if(lib)c.order.forEach(k=>(nxNodes[k]||[]).forEach(sel=> $$(sel,lib).forEach(el=>{if(el.parentElement===lib)lib.append(el)})));
   }
@@ -256,6 +256,17 @@
       '<label class="nx-c-control"><span>Typography scale</span><output>'+c.font+'%</output><input type="range" data-nx-value="font" min="90" max="115" value="'+c.font+'"></label>'+
       '<label class="nx-c-color"><span>Accent colour</span><input type="color" data-nx-value="accent" value="'+(c.accent||getComputedStyle(document.documentElement).getPropertyValue('--acc').trim()||'#66e3f5')+'"></label>'+
       '<div class="nx-c-preview"><small>LIVE PREVIEW</small><div class="nx-c-sample"><i></i><span><b>Sample title page</b><small>Reading · Chapter 24</small><button>Preview button</button></span></div></div>';
+    }else if(nxTab==='buttons'){
+      h='<h3>Buttons &amp; controls</h3><p>Restyle interactive controls across the app while keeping their actions and labels intact.</p>'+
+      '<div class="nx-c-field"><span>Button shape</span>'+[['square','Square'],['rounded','Rounded'],['pill','Pill']].map(([v,l])=>'<button data-nx-button-shape="'+v+'" aria-pressed="'+(c.buttonShape===v)+'">'+l+'</button>').join('')+'</div>'+
+      '<div class="nx-c-field"><span>Control size</span>'+[['compact','Compact'],['comfortable','Comfortable'],['large','Large']].map(([v,l])=>'<button data-nx-button-size="'+v+'" aria-pressed="'+(c.buttonSize===v)+'">'+l+'</button>').join('')+'</div>'+
+      '<div class="nx-c-field"><span>Button treatment</span>'+[['subtle','Subtle'],['balanced','Balanced'],['solid','Solid']].map(([v,l])=>'<button data-nx-button-style="'+v+'" aria-pressed="'+(c.buttonStyle===v)+'">'+l+'</button>').join('')+'</div>'+
+      '<div class="nx-c-preview"><small>LIVE PREVIEW</small><div class="nx-c-sample"><i></i><span><b>Control preview</b><small>Primary and secondary actions</small><button class="nx-c-demo-primary">Save changes</button> <button class="nx-c-demo-secondary">Cancel</button></span></div></div>';
+    }else if(nxTab==='insights'){
+      h='<h3>Data insights</h3><p>Change how charts and insight cards are arranged. These settings affect presentation only, not your statistics or reading history.</p>'+
+      '<div class="nx-c-field"><span>Insight card columns</span>'+[['auto','Automatic'],['1','1'],['2','2'],['3','3']].map(([v,l])=>'<button data-nx-insight-columns="'+v+'" aria-pressed="'+(String(c.insightColumns)===v)+'">'+l+'</button>').join('')+'</div>'+
+      '<div class="nx-c-field"><span>Chart density</span>'+[['comfortable','Comfortable'],['compact','Compact']].map(([v,l])=>'<button data-nx-insight-density="'+v+'" aria-pressed="'+(c.insightDensity===v)+'">'+l+'</button>').join('')+'</div>'+
+      '<div class="nx-c-preview"><small>LAYOUT PREVIEW</small><div class="nx-c-insight-preview"><i></i><i></i><i></i></div></div>';
     }else{
       const items=[['sc','Showcase'],['stats','Overview metrics'],['folders','Folders'],['filters','Advanced filters'],['sort','Sort and view'],['search','Top search'],['demo','Import and export']];
       h='<h3>Visibility</h3><p>Choose which Library interface elements stay on screen.</p><div class="nx-c-toggles">'+items.map(([k,l])=>'<label><span>'+l+'</span><input type="checkbox" data-nx-visible="'+k+'" '+(c.hidden.includes(k)?'':'checked')+'></label>').join('')+'</div>'+'<div class="nx-c-preview"><small>LIVE PREVIEW</small><div class="nx-c-sample"><i></i><span><b>Visible library card</b><small>Preview of your interface</small></span></div></div>';
@@ -266,12 +277,17 @@
     let p=$('#nx_customizer');
     if(!p){
       p=document.createElement('section');p.id='nx_customizer';p.hidden=true;
-      p.innerHTML='<div class="nx-c-backdrop" data-nx-close></div><div class="nx-c-window" role="dialog" aria-modal="true" aria-labelledby="nx_c_title"><header class="nx-c-head"><div><small>WORKSPACE</small><h2 id="nx_c_title">Customise your space</h2><p>One editor for the whole website</p></div><button data-nx-close aria-label="Close">×</button></header><div class="nx-c-body"><nav class="nx-c-nav" aria-label="Customisation categories"><button class="nx-c-tab" data-nx-tab="layout">Layout</button><button class="nx-c-tab" data-nx-tab="appearance">Appearance</button><button class="nx-c-tab" data-nx-tab="visibility">Visibility</button></nav><div id="nx_c_content" class="nx-c-content"></div></div><footer class="nx-c-foot"><span>Changes save automatically on this device.</span><button data-nx-reset>Reset customisation</button></footer></div>';
+      p.innerHTML='<div class="nx-c-backdrop" data-nx-close></div><div class="nx-c-window" role="dialog" aria-modal="true" aria-labelledby="nx_c_title"><header class="nx-c-head"><div><small>WORKSPACE</small><h2 id="nx_c_title">Customise your space</h2><p>One editor for the whole website</p></div><button data-nx-close aria-label="Close">×</button></header><div class="nx-c-body"><nav class="nx-c-nav" aria-label="Customisation categories"><button class="nx-c-tab" data-nx-tab="layout">Layout</button><button class="nx-c-tab" data-nx-tab="appearance">Appearance</button><button class="nx-c-tab" data-nx-tab="buttons">Buttons</button><button class="nx-c-tab" data-nx-tab="insights">Insights</button><button class="nx-c-tab" data-nx-tab="visibility">Visibility</button></nav><div id="nx_c_content" class="nx-c-content"></div></div><footer class="nx-c-foot"><span>Changes save automatically on this device.</span><button data-nx-reset>Reset customisation</button></footer></div>';
       document.body.append(p);
       p.addEventListener('click',e=>{
         const b=e.target.closest('button');if(e.target.closest('[data-nx-close]')){nxClose();return}if(!b)return;
         if(b.dataset.nxTab){nxTab=b.dataset.nxTab;nxDraw()}
         if(b.dataset.nxDensity){nxCfg.density=b.dataset.nxDensity;nxSave();nxDraw()}
+        if(b.dataset.nxButtonShape){nxCfg.buttonShape=b.dataset.nxButtonShape;nxSave();nxApply();nxDraw()}
+        if(b.dataset.nxButtonSize){nxCfg.buttonSize=b.dataset.nxButtonSize;nxSave();nxApply();nxDraw()}
+        if(b.dataset.nxButtonStyle){nxCfg.buttonStyle=b.dataset.nxButtonStyle;nxSave();nxApply();nxDraw()}
+        if(b.dataset.nxInsightColumns){nxCfg.insightColumns=b.dataset.nxInsightColumns;nxSave();nxApply();nxDraw()}
+        if(b.dataset.nxInsightDensity){nxCfg.insightDensity=b.dataset.nxInsightDensity;nxSave();nxApply();nxDraw()}
         if(b.dataset.nxColumns){nxCfg.columns=b.dataset.nxColumns;nxSave();nxApply();nxDraw()}
         if(b.dataset.nxCover){nxCfg.cover=b.dataset.nxCover;nxSave();nxApply();nxDraw()}
         if(b.dataset.nxOrder){const [k,d]=b.dataset.nxOrder.split(':'),i=nxCfg.order.indexOf(k),j=i+Number(d);if(j>=0&&j<nxCfg.order.length){nxCfg.order.splice(i,1);nxCfg.order.splice(j,0,k);nxSave();nxDraw()}}
