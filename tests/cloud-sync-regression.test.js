@@ -676,3 +676,56 @@ test('two simultaneous devices share one tombstone and only one conditional libr
   assert.equal(JSON.parse(retry.local.get(META)).at, backend.remote.updated_at);
   assert.deepEqual(JSON.parse(retry.local.get(META)).keys, ['Manga|kept title']);
 });
+
+
+test('versioned title-state validation accepts valid deleted and restored records', async () => {
+  const result = await runSync({ baselineItems: [], localItems: [], remoteItems: [] });
+  const api = result.testApi.api;
+  const key = 'Manga|versioned title';
+  const path = 'state/' + Buffer.from(key).toString('hex');
+  const deleted = api.validateTitleState({ path, data: { key, version: 1, state: 'deleted' } });
+  assert.equal(deleted.version, 1);
+  assert.equal(deleted.state, 'deleted');
+  const item = { kind: 'Manga', title: 'Versioned title', updated: 50 };
+  const restored = api.validateTitleState({ path, data: { key, version: 2, state: 'restored', item } });
+  assert.equal(restored.version, 2);
+  assert.equal(restored.item.title, item.title);
+});
+
+test('versioned title-state validation rejects malformed identity, version and payload', async () => {
+  const result = await runSync({ baselineItems: [], localItems: [], remoteItems: [] });
+  const validate = result.testApi.api.validateTitleState;
+  const key = 'Manga|expected title';
+  const path = 'state/' + Buffer.from(key).toString('hex');
+  const valid = data => ({ path, data });
+  assert.throws(() => validate({ path: 'state/abc', data: { key, version: 1, state: 'deleted' } }));
+  assert.throws(() => validate(valid({ key: 'Manga|other title', version: 1, state: 'deleted' })));
+  assert.throws(() => validate(valid({ key, version: 0, state: 'deleted' })));
+  assert.throws(() => validate(valid({ key, version: 1.5, state: 'deleted' })));
+  assert.throws(() => validate(valid({ key, version: 1, state: 'unknown' })));
+  assert.throws(() => validate(valid({ key, version: 2, state: 'restored', item: { kind: 'Manga', title: 'Different title' } })));
+  assert.throws(() => validate(valid({ key, version: 3, state: 'deleted', item: { kind: 'Manga', title: 'Expected title' } })));
+});
+
+test('a versioned restored state overrides a legacy deletion marker and stale library copy', async () => {
+  const result = await runSync({ baselineItems: [], localItems: [], remoteItems: [] });
+  const key = 'Manga|restored title';
+  const path = 'state/' + Buffer.from(key).toString('hex');
+  const item = { kind: 'Manga', title: 'Restored title', updated: 10 };
+  const resolved = result.testApi.api.resolveTitleStates(
+    [{ kind: 'Manga', title: 'Restored title', updated: 1 }],
+    [{ path, data: { key, version: 4, state: 'restored', item } }],
+    [{ key }]
+  );
+  assert.deepEqual(JSON.parse(JSON.stringify(resolved)), [item]);
+});
+
+test('a versioned deleted state overrides stale library copies and duplicate state rows fail closed', async () => {
+  const result = await runSync({ baselineItems: [], localItems: [], remoteItems: [] });
+  const key = 'Manga|deleted title';
+  const path = 'state/' + Buffer.from(key).toString('hex');
+  const row = { path, data: { key, version: 7, state: 'deleted' } };
+  const stale = { kind: 'Manga', title: 'Deleted title', updated: 999 };
+  assert.deepEqual(JSON.parse(JSON.stringify(result.testApi.api.resolveTitleStates([stale], [row], []))), []);
+  assert.throws(() => result.testApi.api.resolveTitleStates([stale], [row, row], []), /duplicate identity/);
+});
