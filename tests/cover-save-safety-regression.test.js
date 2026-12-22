@@ -37,3 +37,21 @@ test('showcase requires all image variants to persist before publishing the item
 test('showcase releases decoded image memory after each import attempt', () => {
   assert.match(showcase, /finally \{\s*if\(im&&typeof im\.close==='function'\) im\.close\(\)\s*\}/);
 });
+
+const storage = fs.readFileSync(path.join(root, 'js', '02-storage-sync.js'), 'utf8');
+
+test('batch cover writes serialize the local cover store once', () => {
+  const match = storage.match(/async function putCovers\(entries\) \{([\s\S]*?)\n\}\nasync function putCover/);
+  assert.ok(match, 'putCovers helper exists');
+  assert.equal((match[1].match(/JSON\.stringify\(covers\)/g)||[]).length, 1);
+  assert.match(match[1], /entries\.forEach\(\(\[k\]\) => invalidateThumbnails\(k\)\)/);
+  assert.match(match[1], /entries\.forEach\(\(\[k\]\) => \{/);
+});
+
+test('single-cover writes retain the existing public helper', () => {
+  assert.match(storage, /async function putCover\(k,d\) \{\s*return putCovers\(\[\[k,d\]\]\)\s*\}/);
+});
+
+test('Showcase saves thumbnail, preview and original in one batch', () => {
+  assert.match(showcase, /putCovers\(\[\[id\+'t',thumbOf\(im\)\],\[id\+'m',midOf\(im\)\],\[id,full\]\]\)/);
+});
