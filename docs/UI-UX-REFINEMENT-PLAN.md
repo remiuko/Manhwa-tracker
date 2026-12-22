@@ -181,3 +181,12 @@ The preparatory work for the visual phase is now in place:
 - The development and clean review branches both pass the complete regression suite; their 38-file snapshots are byte-for-byte aligned.
 
 This checkpoint authorises beginning the next visual work as a preview-only branch exercise. It does **not** authorise a production redesign, merge or deployment. The next visual session should begin with the navigation/library overview, then compare screenshots across the documented viewport matrix and preserve the runtime theme variants. Real iPad Safari, desktop-browser and VoiceOver checks remain release gates.
+
+
+## Library overview: first preview implementation (v1.16)
+
+Added `docs/library-overview-preview.html` as a second standalone preview. It follows the real navigation/library structure more closely: brand and search, section links, compact reading summary, Showcase banner, folder tabs, advanced filters, sort and grid/list controls, plus a responsive sample title grid.
+
+The prototype includes working local-only interactions for search, folder/status/genre/score filters, sorting, grid/list switching and a light/dark theme toggle. Its sample titles and artwork are illustrative only; no account, Supabase or library data is connected. It includes safe-area padding, a 701px navigation breakpoint, touch-sized controls, visible focus, reduced-motion and increased-contrast rules.
+
+The preview is deliberately separate from `index.html` and all production CSS. It is an initial design direction, not an adopted production layout. Compare it against the real app at every viewport in the matrix and review its information density before changing production markup or styles.
