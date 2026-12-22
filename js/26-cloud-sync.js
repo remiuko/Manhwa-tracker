@@ -357,7 +357,7 @@
   }
   async function fingerprintCover(value){
     validateDownloadedCover(value,'fingerprint');
-    if(!globalThis.crypto?.subtle||typeof TextEncoder!=='function')
+    if(!globalThis.crypto?.subtle||typeof pack!=='function')
       throw new Error('Secure image fingerprinting is unavailable in this browser.');
     /* Hash the exact bytes produced by the Storage upload packer, not the
        data-URL text or a resized thumbnail. This keeps metadata fingerprints
