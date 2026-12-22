@@ -375,6 +375,7 @@
     const b=baseline?validateCoverRevision(baseline):null;
     /* A trusted pointer must never move backwards. A changed fingerprint at
        the same revision indicates corruption or a writer that bypassed CAS. */
+    if(b&&!r)return {action:'conflict'};
     if(b&&r&&(r.revision<b.revision
       ||(r.revision===b.revision&&r.fingerprint!==b.fingerprint)))
       return {action:'conflict'};
