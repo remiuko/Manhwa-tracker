@@ -161,3 +161,12 @@ test('local reconciliation planner rejects malformed local fingerprints and unsa
   const max=meta(Number.MAX_SAFE_INTEGER,'a');
   assert.throws(()=>api.planLocalCoverReconciliation('sha256:'+'b'.repeat(64),max,max),/safe integer range/);
 });
+
+
+test('reconciliation accepts the normalized pointer shape returned by complete cloud-state reads',()=>{
+  const remote={key:'Manga|remote',revision:7,fingerprint:'sha256:'+'d'.repeat(64),
+    objectPath:accountId+'/'+Buffer.from('Manga|remote').toString('hex')+'/7-'+'d'.repeat(64)+'.bin'};
+  const plan=api.planLocalCoverReconciliation(remote.fingerprint,remote,null);
+  assert.equal(plan.action,'same');
+  assert.equal(plan.remote.revision,7);
+});
