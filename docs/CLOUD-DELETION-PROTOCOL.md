@@ -1459,3 +1459,29 @@ https://github.com/remiuko/Manhwa-tracker/actions/runs/51114909132.
 
 This check does not replace browser runtime testing or the pending iPad Safari
 and authenticated multi-device checks.
+
+
+## 55. Live Supabase re-check (22 December 2026)
+
+Read-only inspection of the connected `shelf` project found:
+- Project remains ACTIVE_HEALTHY; `public.shelf_docs` has RLS enabled.
+- The table still has the composite primary key `(user_id,path)`, with
+  `user_id` defaulting to `auth.uid()` and a foreign key to `auth.users`.
+- The `own rows` policy applies to authenticated users and checks
+  `auth.uid() = user_id` in both USING and WITH CHECK.
+- Current counts: one Auth user, 228 shelf_docs rows, one library row, no
+  tombstones and no versioned title-state rows. The new protocol has not been
+  exercised against live user data.
+- Supabase Security Advisor continues to report leaked-password protection
+  disabled. Enable it in Auth security settings when ready; this is a project
+  configuration change and has not been made here.
+- The authenticated role also has TRUNCATE, TRIGGER and REFERENCES table
+  privileges in addition to the CRUD permissions used by the app. RLS does
+  not govern TRUNCATE. The normal PostgREST client path does not expose
+  arbitrary SQL execution, so this is not evidence of a demonstrated
+  application exploit, but it is unnecessary privilege worth reviewing.
+  No grants or policies were changed.
+
+A real second-account isolation test is still impossible with only one Auth
+user. No user credentials or access tokens were requested or exposed, and no
+production schema, grants, policies or data were modified.
