@@ -11,6 +11,11 @@ on:
     branches:
       - main
 
+# Keep only the newest validation run for each branch while iterative fixes land.
+concurrency:
+  group: cloud-sync-regression-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
