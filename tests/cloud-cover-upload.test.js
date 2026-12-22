@@ -16,7 +16,7 @@ const accountId='123e4567-e89b-12d3-a456-426614174000';
 const key='Manga|Immutable';
 const encode=value=>Buffer.from(value,'utf8').toString('hex');
 
-function harness({seed=[],failUpload=false,corruptAfterUpload=false,pointerConflict=false,initialPointers=[]}={}){
+function harness({seed=[],failUpload=false,failAfterUpload=false,corruptAfterUpload=false,pointerConflict=false,initialPointers=[]}={}){
   const objects=new Map(seed);
   const uploads=[],reads=[],pointerRows=initialPointers.map(row=>structuredClone(row));
   const context={
@@ -55,6 +55,7 @@ function harness({seed=[],failUpload=false,corruptAfterUpload=false,pointerConfl
         if(failUpload)throw new Error('simulated upload network failure');
         if(objects.has(path))throw new Error('409 Asset Already Exists');
         objects.set(path,corruptAfterUpload?new Blob(['tampered'],{type:'image/png'}):options.body);
+        if(failAfterUpload)throw new Error('simulated response lost after Storage committed the object');
         return {ok:true};
       }
       reads.push(path);
@@ -88,6 +89,21 @@ test('retry after an earlier successful upload reuses the immutable object only 
   assert.equal(retry.fingerprint,first.fingerprint);
   assert.equal(retry.alreadyPresent,true);
   assert.equal(h.objects.size,1);
+});
+
+test('retry recovers when Storage commits an immutable object but the upload response is lost',async()=>{
+  const h=harness({failAfterUpload:true});
+  const value={d:'data:image/png;base64,QUJD'};
+  const first=await h.api.uploadImmutableCover(key,value,0,accountId,'token');
+  assert.equal(first.alreadyPresent,true);
+  assert.equal(h.objects.size,1);
+  assert.equal(h.reads.length,1,'the uncertain upload is recovered by reading and hashing the committed object');
+  const retryHarness=harness({seed:[...h.objects.entries()]});
+  const retry=await retryHarness.api.uploadImmutableCover(key,value,0,accountId,'token');
+  assert.equal(retry.objectPath,first.objectPath);
+  assert.equal(retry.fingerprint,first.fingerprint);
+  assert.equal(retry.alreadyPresent,true);
+  assert.equal(retryHarness.objects.size,1);
 });
 
 test('different offline edits produce different immutable paths even at the same proposed revision',async()=>{
