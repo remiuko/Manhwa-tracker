@@ -769,7 +769,7 @@ test('versioned title-state pagination validates and follows ordered keyset page
   const first = make('Alpha', 1), second = make('Beta', 2);
   const pages = [
     { rows: [first], contentRange: '0-0/2' },
-    { rows: [second], contentRange: '1-1/2' }
+    { rows: [second], contentRange: '0-0/1' }
   ];
   const cursors = [];
   const rows = await api.paginateTitleStates(async cursor => {
@@ -783,7 +783,7 @@ test('versioned title-state pagination validates and follows ordered keyset page
 test('versioned title-state pagination accepts exact empty results and fails closed on incomplete pages', async () => {
   const result = await runSync({ baselineItems: [], localItems: [], remoteItems: [] });
   const paginate = result.testApi.api.paginateTitleStates;
-  assert.deepEqual(await paginate(async () => ({ rows: [], contentRange: '*/0' })), []);
+  assert.deepEqual(JSON.parse(JSON.stringify(await paginate(async () => ({ rows: [], contentRange: '*/0' })))), []);
   await assert.rejects(
     paginate(async () => ({ rows: [{ path: 'state/4d616e67617c61', data: { key: 'Manga|a', version: 1, state: 'deleted' } }], contentRange: null })),
     /Content-Range/
