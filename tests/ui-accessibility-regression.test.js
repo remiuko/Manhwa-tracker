@@ -11,7 +11,7 @@ test('dialog close controls retain visible keyboard focus indicators',()=>{
   const rule=css.match(/html:root dialog button\[aria-label="Close"\]:focus:not\(:focus-visible\)[^{]*\{[^}]*\}/);
   assert.ok(rule,'mouse-only focus suppression is retained for close controls');
   assert.match(rule[0],/:focus:not\(:focus-visible\)/);
-  assert.doesNotMatch(rule[0],/:focus-visible/);
+  assert.doesNotMatch(rule[0],/:focus-visible(?:\\s*,|\\s*\\{)/);
   const globalFocus=fs.readFileSync(path.join(__dirname,'..','css/02-design-system.css'),'utf8');
   assert.match(globalFocus,/:focus-visible\s*\{[^}]*outline:2px solid/s);
   assert.doesNotMatch(css,/html:root dialog[^{}]*:focus-visible[^{}]*\{[^}]*outline:\s*none/s);
