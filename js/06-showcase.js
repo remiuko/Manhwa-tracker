@@ -257,7 +257,10 @@ function ensureMid(x) {
   if(!/^data:image\//.test(d||'')) return;
   scMidPend.add(x.id);
   const im=new Image();
-  im.onload=() => putCover(x.id+'m',midOf(im));
+  im.onload=async() => {
+    try { await putCover(x.id+'m',midOf(im)) }
+    finally { scMidPend.delete(x.id) }
+  };
   im.onerror=() => scMidPend.delete(x.id);
   im.src=d
 }
