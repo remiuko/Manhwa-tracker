@@ -449,7 +449,8 @@ test('malformed library JSON is rejected without discarding its original raw tex
 
 test('raw recovery control exports the preserved source string without parsing or rewriting it', () => {
   assert.match(htmlSource,/id="xr" hidden>Export raw recovery/);
-  assert.match(importSource,/const raw=window\.getCorruptLibraryRaw\?\.\(\)/);
+  assert.match(importSource,/const library=window\.getCorruptLibraryRaw\?\.\(\),images=window\.getCorruptCoversRaw\?\.\(\)/);
+  assert.match(importSource,/manhwa-covers-raw-recovery\.json/);
   assert.match(importSource,/manhwa-library-raw-recovery\.json/);
   assert.match(importSource,/new Blob\(\[raw\],\{type:'application\/json'\}\)/);
 });
