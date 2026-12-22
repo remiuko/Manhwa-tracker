@@ -60,7 +60,7 @@ CREATE TABLE storage_sim.objects (
   owner_id text
 );
 ALTER TABLE storage_sim.objects OWNER TO supabase_storage_admin;
-GRANT USAGE ON SCHEMA storage_sim TO service_role;
+GRANT USAGE ON SCHEMA storage_sim TO service_role, authenticated;
 GRANT INSERT,UPDATE,DELETE ON storage_sim.objects TO service_role;
 GRANT INSERT ON storage_sim.objects TO authenticated;
 ALTER TABLE storage_sim.objects ENABLE ROW LEVEL SECURITY;
@@ -145,7 +145,7 @@ BEGIN
   RETURN NEW;
 END;
 $$;
-GRANT EXECUTE ON FUNCTION public.cover_role_test_guard_storage() TO service_role;
+GRANT EXECUTE ON FUNCTION public.cover_role_test_guard_storage() TO service_role, authenticated;
 CREATE TRIGGER cover_role_test_storage_role_guard
 BEFORE INSERT OR UPDATE OR DELETE ON storage_sim.objects
 FOR EACH ROW EXECUTE FUNCTION public.cover_role_test_guard_storage();
