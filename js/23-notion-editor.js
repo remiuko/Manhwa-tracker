@@ -235,11 +235,11 @@
     [['--nx-content-width',c.width+'px'],['--nx-card-min',c.card+'px'],['--nx-card-gap',c.gap+'px'],['--nx-radius',c.radius+'px'],['--nx-font-scale',c.font/100],['--nx-accent',c.accent]].forEach(([k,v])=>r.style.setProperty(k,v));r.style.setProperty('--acc',c.accent,'important');
     r.dataset.nxDensity=c.density;
     ['sc','stats','folders','filters','sort','search','demo'].forEach(k=>b.classList.toggle('nx-hide-'+k,c.hidden.includes(k)));
-    const lib=$('#lib');if(lib)c.order.forEach(k=>(nxNodes[k]||[]).forEach(sel=>$ (sel,lib).forEach(el=>{if(el.parentElement===lib)lib.append(el)})));
+    const lib=$('#lib');if(lib)c.order.forEach(k=>(nxNodes[k]||[]).forEach(sel=> $$(sel,lib).forEach(el=>{if(el.parentElement===lib)lib.append(el)})));
   }
   function nxDraw(){
     const c=nxCfg,host=$('#nx_c_content');if(!host)return;
-    $('.nx-c-tab').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.nxTab===nxTab)));
+    $$('.nx-c-tab').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.nxTab===nxTab)));
     let h='';
     if(nxTab==='layout'){
       h='<h3>Layout</h3><p>Change the shape and rhythm of the whole website. Preview updates immediately.</p>'+
