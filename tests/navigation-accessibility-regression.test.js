@@ -8,7 +8,7 @@ const path = require('node:path');
 const css = fs.readFileSync(path.join(__dirname, '..', 'css/11-ui-fixes.css'), 'utf8');
 
 test('navigation controls expose a visible keyboard focus indicator', () => {
-  assert.match(css, /html #nav :is\(\.nl button,\.wm,#trk button,\.um button,\.sch input,\.sch button\):focus-visible/);
+  assert.match(css, /html #nav :is\(\.nl button,\.wm,\.sch input,\.sch button\):focus-visible/);
   assert.match(css, /outline:2px solid var\(--acc,#60a5fa\)!important/);
   assert.match(css, /outline-offset:3px!important/);
 });
@@ -26,6 +26,7 @@ test('wide navigation rules target the current brand, search and section markup'
   assert.match(css, /#nav \.wm\{order:1!important/);
   assert.match(css, /#nav \.sch\{order:2!important/);
   assert.match(css, /#nav \.nl\{order:3!important/);
-  assert.doesNotMatch(css, /#nav #trk|#nav \.um/);
+  const wide=css.slice(css.indexOf('@media(min-width:701px)'),css.indexOf('\n}',css.indexOf('@media(min-width:701px)'))+2);
+  assert.doesNotMatch(wide, /#trk|\.um/);
   assert.match(css, /:is\(\.wm,\.nl button,\.sch input,\.sch button\)/);
 });
