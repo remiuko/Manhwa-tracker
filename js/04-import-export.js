@@ -16,10 +16,12 @@ async function dl(name,text) {
 }
 
 function titleBackupRecord(m) {
+  const gallery=[...new Set(extra(m))].filter(k => k!==m.cover);
+  const review=[...new Set([...(m.reviews||[]).flatMap(r => r.attachments||[]),...(m.reviewDraft?.attachments||[])])].filter(k => k!==m.cover&&!gallery.includes(k));
   return { ...m,
     coverData: covers[m.cover]||'',
-    galleryData: extra(m).map(k => [k,covers[k]||'']),
-    reviewImageData: [...new Set([...(m.reviews||[]).flatMap(r => r.attachments||[]),...(m.reviewDraft?.attachments||[])])].map(k => [k,covers[k]||''])
+    galleryData: gallery.map(k => [k,covers[k]||'']),
+    reviewImageData: review.map(k => [k,covers[k]||''])
   }
 }
 /* A backup can repeat one image key across title/gallery/review fields.
