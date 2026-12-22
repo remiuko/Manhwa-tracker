@@ -54,6 +54,7 @@ This status combines the December 2026 audit findings with the v1.16 fixes and t
 - Floating windows use visual-viewport offsets and reflow on resize/scroll, preserve preferred geometry during temporary viewport constraints, and share a recency-ordered stacking system.
 - Resize grip target is reduced to 18px to reduce overlap with footer actions.
 - Regression tests cover pinch exclusions, drag suppression, viewport reflow and stacking; executable geometry tests exercise visual-viewport offsets, clamping and very small viewport constraints.
+- Popup event-coordination tests cover backdrop-only dismissal, touch keyboard suppression, visual-viewport variables, Settings Escape propagation and novel-search event ownership.
 
 ### Offline application shell
 - Essential shell assets must cache successfully before a new service worker calls `skipWaiting()`; optional images and CDN libraries use best-effort caching.
@@ -74,7 +75,7 @@ This status combines the December 2026 audit findings with the v1.16 fixes and t
 
 ## Evidence and release gate
 
-The latest source/test milestone has **232 automated tests passing with zero failures** on the development branch at commit `22fae8e8a8245ad664f4997f08a3e361350dd733`. See [development run 51148174575](https://github.com/remiuko/Manhwa-tracker/actions/runs/51148174575). The clean review branch also passes **232/232** at commit `318b5d286f61c9eb41657ba5a3c146f963284559` in [review run 51148199799](https://github.com/remiuko/Manhwa-tracker/actions/runs/51148199799). Both branches contain identical source, tests and documentation across the 38-file snapshot.
+The latest source/test milestone has **237 automated tests passing with zero failures** on the development branch at commit `662fa34e67fc4e4681d1090832264e75780e021c`. See [development run 51149214990](https://github.com/remiuko/Manhwa-tracker/actions/runs/51149214990). The clean review branch currently contains the prior 232-test snapshot and will be refreshed after this foundation batch.
 
 Use `RELEASE-CHECKLIST.md` before any release. A passing CI run does not authorise merging, deployment, production database changes or Supabase policy changes. Those actions require explicit user approval.
 
