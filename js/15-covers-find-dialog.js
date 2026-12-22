@@ -120,7 +120,7 @@
       let cv=false;
       try {
         const d=await shrink(await fetchCover([x.coverImage.large,x.coverImage.medium])),k='c'+now.toString(36)+Math.random().toString(36).slice(2,6);
-        await putCover(k,d); m.cover=k; cv=true
+        if(await putCover(k,d)) { m.cover=k; cv=true }
       } catch(_) { }
       list.push(m); save();
       $2('#note').textContent='Added '+t+(cv? '.':' without a cover (it couldn’t be downloaded).');
