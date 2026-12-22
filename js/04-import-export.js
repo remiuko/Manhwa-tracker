@@ -399,7 +399,7 @@ $('#file').onchange=async e => {
       if(!n.length) throw 0;
       imp={ items: n,pics,restoreItems };
       $('#im').textContent=`Replace list with ${n.length} titles`;
-      $('#ir').hidden=!restoreItems.length
+      $('#ir').hidden=!/\\.json$/i.test(file.name)||!restoreItems.length
     }
   }
   catch(x) {
