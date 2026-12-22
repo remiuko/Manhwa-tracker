@@ -42,7 +42,7 @@ test('batch cover writes serialize the local cover store once', () => {
   const match = storage.match(/async function putCovers\(entries\) \{([\s\S]*?)\n\}\nasync function putCover/);
   assert.ok(match, 'putCovers helper exists');
   assert.equal((match[1].match(/JSON\.stringify\(covers\)/g)||[]).length, 1);
-  assert.match(match[1], /entries\.forEach\(\(\[k\]\) => invalidateThumbnails\(k,false\)\)/);
+  assert.match(match[1], /entries\.forEach\(\(\[k\]\) => \{\s*thVersions\.set\(k,\(thVersions\.get\(k\)\|\|0\)\+1\);\s*delete covers\[k\+'_th600'\];\s*delete covers\[k\+'_th900'\]/);
   assert.match(match[1], /entries\.forEach\(\(\[k\]\) => \{/);
 });
 
@@ -57,7 +57,7 @@ test('Showcase saves thumbnail, preview and original in one batch', () => {
 test('batched local cover writes invalidate derived thumbnails before one durable serialization', () => {
   const match = storage.match(/async function putCovers\(entries\) \{([\s\S]*?)\n\}\nasync function putCover/);
   assert.ok(match);
-  assert.match(match[1], /entries\.forEach\(\(\[k\]\) => invalidateThumbnails\(k,false\)\)/);
+  assert.match(match[1], /delete covers\[k\+'_th600'\]/);
   assert.ok(match[1].indexOf('invalidateThumbnails(k,false)') < match[1].indexOf("localStorage.setItem(KEY+'.c',JSON.stringify(covers))"));
   assert.equal((match[1].match(/JSON\.stringify\(covers\)/g)||[]).length, 1);
 });
