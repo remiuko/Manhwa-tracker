@@ -41,6 +41,6 @@ test('design-system inventory records palette tokens and runtime theme contract'
   for(const preset of ['Main','Comick','MangaDex','Bato.to','Tappytoon','Ink / Paper Sepia','GitHub','Notion','Letterboxd','Spotify','Twitter / X'])
     assert.ok(theme.includes(preset),`runtime theme preset ${preset} exists`);
   assert.ok(theme.includes('um_theme'));
-  assert.match(inventory,/runtime layer rather than relying only on stylesheet declarations/);
+  assert.match(inventory,/runtime theme overrides rather than relying only on stylesheet declarations/);
   assert.match(inventory,/prefers-contrast: more/);
 });
