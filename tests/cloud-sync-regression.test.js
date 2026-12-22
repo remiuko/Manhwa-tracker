@@ -496,6 +496,7 @@ test('a conditional library-write conflict leaves the deletion marker and prior 
 test('a deletion committed by another device between scans is applied before this device writes the library', async () => {
   const kept = { kind: 'Manga', title: 'Kept title', updated: 100 };
   const removed = { kind: 'Manga', title: 'Deleted on device B', updated: 90 };
+  const localEdit = { kind: 'Manga', title: 'Kept title', updated: 120 };
   const remoteAddition = { kind: 'Manga', title: 'Remote addition', updated: 110 };
   const marker = {
     path: 'deleted/' + Buffer.from('Manga|deleted on device b').toString('hex'),
@@ -504,7 +505,7 @@ test('a deletion committed by another device between scans is applied before thi
   const result = await runSync({
     baselineItems: [kept, removed],
     baselineKeys: ['Manga|kept title', 'Manga|deleted on device b'],
-    localItems: [kept, removed],
+    localItems: [localEdit, removed],
     remoteItems: [kept, removed, remoteAddition],
     syncTombstoneOnRead: { read: 2, row: marker }
   });
