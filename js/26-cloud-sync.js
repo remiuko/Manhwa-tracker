@@ -434,6 +434,23 @@
     if(!alreadyPresent)await verify();
     return {version:1,key,revision,fingerprint,objectPath,alreadyPresent}
   }
+  async function downloadImmutableCover(state,userId,t){
+    if(!state||typeof state.key!=='string'||!state.key.length)
+      throw new Error('Immutable cover download rejected: pointer identity is invalid.');
+    const meta=validateCoverRevision({version:1,revision:state.revision,fingerprint:state.fingerprint});
+    const expectedPath=coverObjectPath(userId,state.key,meta.revision,meta.fingerprint);
+    if(state.objectPath!==expectedPath)
+      throw new Error('Immutable cover download rejected: pointer path does not match its revision metadata.');
+    const response=await file('authenticated/covers/'+expectedPath,t);
+    const blob=await response.blob(),actual=await fingerprintBlob(blob);
+    if(actual!==meta.fingerprint){
+      const error=new Error('Immutable cover integrity check failed: downloaded bytes do not match the published fingerprint.');
+      error.code='COVER_INTEGRITY';
+      throw error;
+    }
+    const value=validateDownloadedCover(await unpack(blob),state.key);
+    return {value,revision:meta.revision,fingerprint:meta.fingerprint,objectPath:expectedPath}
+  }
   function validateCoverState(row,expectedKey,userId){
     if(!row||typeof row.path!=='string'||!/^cover-state\/(?:[0-9a-f]{2})+$/.test(row.path))
       throw new Error('Cover state is invalid: its path is malformed.');
@@ -808,7 +825,7 @@
   window.restoreCloudTitle=restoreCloudTitle;
   window.cloudPanel=el=>{host=document.createElement('section');host.id='cl_box';el.appendChild(host);draw_()};
 
-  if(window.__SHELF_TEST__)window.__SHELF_TEST__.status=()=>status;window.__SHELF_TEST__.api={assertSameCover,validateDownloadedCover,validateCoverRevision,fingerprintBlob,fingerprintCover,planCoverRevision,coverObjectPath,uploadImmutableCover,validateCoverState,validateCoverBaseline,readCoverBaseline,createCoverBaseline,createCoverStateTransition,paginateCoverStates,readCoverStates,writeCoverState,validateStorageListPage,parseContentRange,paginateTombstones,readTombstones,writeTombstone,filterTombstones,validateTitleState,resolveTitleStates,createTitleStateTransition,validateStateVersionBaseline,createStateVersionBaseline,planTitleStateTransitions,planTitleRestore,writeTitleState,paginateTitleStates,readTitleStates};
+  if(window.__SHELF_TEST__)window.__SHELF_TEST__.status=()=>status;window.__SHELF_TEST__.api={assertSameCover,validateDownloadedCover,validateCoverRevision,fingerprintBlob,fingerprintCover,planCoverRevision,coverObjectPath,uploadImmutableCover,downloadImmutableCover,validateCoverState,validateCoverBaseline,readCoverBaseline,createCoverBaseline,createCoverStateTransition,paginateCoverStates,readCoverStates,writeCoverState,validateStorageListPage,parseContentRange,paginateTombstones,readTombstones,writeTombstone,filterTombstones,validateTitleState,resolveTitleStates,createTitleStateTransition,validateStateVersionBaseline,createStateVersionBaseline,planTitleStateTransitions,planTitleRestore,writeTitleState,paginateTitleStates,readTitleStates};
 
   addEventListener('load',sync);
   addEventListener('online',sync);
