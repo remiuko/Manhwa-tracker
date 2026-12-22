@@ -1666,3 +1666,10 @@ GitHub Actions run 190 passed 87 tests (87 passed, 0 failed, 0 skipped, 0 TODO):
 https://github.com/remiuko/Manhwa-tracker/actions/runs/51120571850.
 This remains source-level regression coverage; no real-device timing benchmark
 has been run.
+
+Score-cache test harness correction (22 Dec 2026): the first test for the cache
+used an incorrect `this` binding in its isolated test context; production code was
+unaffected. The test fixture was corrected to close over the category list.
+GitHub Actions run 191 then passed the complete suite: 88 tests, 88 passed,
+0 failed, 0 skipped, 0 TODO:
+https://github.com/remiuko/Manhwa-tracker/actions/runs/51120723700.
