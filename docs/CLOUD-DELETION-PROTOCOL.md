@@ -939,3 +939,30 @@ restore action until the restore-state protocol has its own regression cases
 for two devices, interrupted restore, missing assets, conditional-write
 conflict and retry. This is a newly identified Milestone 5 design gate; no
 restore runtime code or UI has been changed.
+## 38. REGRESSION TODO RECONCILIATION AND MULTIPLE DELETIONS — 2026-12-22
+
+The regression file previously retained eleven TODO placeholders even after
+later executable tests had covered most of those scenarios. This made the
+test summary look as though account adoption, bootstrap, ordinary deletion,
+remote tombstone filtering, malformed marker handling, pagination, and
+account-mismatch ordering were still untested. The redundant placeholders
+have now been removed; their executable tests remain in place.
+
+A new test covers two different baseline identities deleted in the same sync.
+It requires both deterministic tombstone rows to be persisted before the
+single conditional library update, and verifies that neither title remains
+in the resulting cloud library. This closes the distinct-deletion batch case
+that was not explicitly asserted by the previous single-title deletion test.
+
+Three intentional TODO gates remain:
+- Versioned, multi-device restore intent and retry behaviour. This remains
+  blocked by the restore ordering hazard in section 37; no unsafe restore
+  implementation is being substituted.
+- Compatibility with an old client that only updates the shared library row
+  and does not understand separate tombstone rows. This needs an explicit
+  compatibility strategy or a supported-client upgrade boundary.
+- Any further test work must be counted only after a successful Actions run.
+
+The new regression change is on the development branch only. Its workflow
+result is pending; do not update verified test totals until CI completes.
+No production Supabase data/schema, main branch, or live deployment changed.
