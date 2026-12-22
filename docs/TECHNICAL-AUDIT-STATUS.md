@@ -54,6 +54,7 @@ This status combines the December 2026 audit findings with the v1.16 fixes and t
 - Floating windows use visual-viewport offsets and reflow on resize/scroll, preserve preferred geometry during temporary viewport constraints, and share a recency-ordered stacking system.
 - Resize grip target is reduced to 18px to reduce overlap with footer actions.
 - Regression tests cover pinch exclusions, drag suppression, viewport reflow and stacking; executable geometry tests exercise visual-viewport offsets, clamping and very small viewport constraints.
+- Popup event-coordination tests cover backdrop-only dismissal, touch keyboard suppression, visual-viewport variables, Settings Escape propagation and novel-search event ownership.
 
 ### Offline application shell
 - Essential shell assets must cache successfully before a new service worker calls `skipWaiting()`; optional images and CDN libraries use best-effort caching.
@@ -74,11 +75,11 @@ This status combines the December 2026 audit findings with the v1.16 fixes and t
 
 ## Evidence and release gate
 
-The latest source/test milestone has **232 automated tests passing with zero failures** on the development branch at commit `16b1b46b530648d5ee55a8cf41f6bfe0f3ea2d92`. See [development run 51147817632](https://github.com/remiuko/Manhwa-tracker/actions/runs/51147817632). The clean review branch is being refreshed to the same snapshot; its latest source/test run is pending.
+The latest source/test milestone has **237 automated tests passing with zero failures** on the development branch at commit `662fa34e67fc4e4681d1090832264e75780e021c`. See [development run 51149214990](https://github.com/remiuko/Manhwa-tracker/actions/runs/51149214990). The clean review branch currently contains the prior 232-test snapshot and will be refreshed after this foundation batch.
 
 Use `RELEASE-CHECKLIST.md` before any release. A passing CI run does not authorise merging, deployment, production database changes or Supabase policy changes. Those actions require explicit user approval.
 
 
 ## Review-branch history hygiene
 
-The development branch has **524 commits ahead of `main`**, with a net diff of **38 changed files**. The clean review branch, `feature/v1-16-clean-review-2026-12-22`, was created directly from the current `main` head and refreshed with the same 38-file source/test/documentation snapshot. It has a short, review-friendly history (**66 commits ahead of `main`**) rather than inheriting the development branch's long history. Complete recursive Git-tree comparison confirms all 38 changed files match the development branch byte-for-byte. The branch is for review and CI only; it is not a merge or deployment. The older `feature/v1-16-clean-review-base` remains an earlier snapshot. `main` and the live site remain untouched.
+The development branch has **526 commits ahead of `main`**, with a net diff of **38 changed files**. The clean review branch, `feature/v1-16-clean-review-2026-12-22`, was created directly from the current `main` head and refreshed with the same 38-file source/test/documentation snapshot. It has a short, review-friendly history (**68 commits ahead of `main`**) rather than inheriting the development branch's long history. Complete recursive Git-tree comparison confirms all 38 changed files match the development branch byte-for-byte. The branch is for review and CI only; it is not a merge or deployment. The older `feature/v1-16-clean-review-base` remains an earlier snapshot. `main` and the live site remain untouched.
