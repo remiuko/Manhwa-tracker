@@ -116,7 +116,7 @@
 
 /* Website-wide customisation workspace */
 :root{--nx-content-width:1180px;--nx-card-min:160px;--nx-card-gap:14px;--nx-radius:8px;--nx-font-scale:1;--nx-accent:var(--acc)}
-main{max-width:var(--nx-content-width)!important}
+main{max-width:var(--nx-content-width)!important}body{font-size:calc(14px * var(--nx-font-scale))!important}button,input,select,textarea{border-radius:var(--nx-radius)}
 #list{grid-template-columns:repeat(auto-fill,minmax(var(--nx-card-min),1fr))!important;gap:var(--nx-card-gap)!important}
 #list .cv,#list article,.nx-c-sample{border-radius:var(--nx-radius)}
 #nav .nl button.on{box-shadow:inset 0 -2px var(--nx-accent)}
