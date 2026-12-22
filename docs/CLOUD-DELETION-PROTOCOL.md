@@ -1198,3 +1198,6 @@ Regression coverage verifies ordering, duplicate rejection, invalid versions, ob
 **Important boundary:** these helpers are not yet read from or written to device metadata, and `sync()` still uses the established legacy tombstone flow. They do not authorize restore or change live sync behaviour. The next integration must preserve the distinction between a genuinely observed version and a version guessed during migration. In particular, a device with legacy metadata and no version baseline must not use a newly read server version to manufacture permission to delete a title. The legacy tombstone remains the compatibility mechanism until the all-devices-updated restore strategy is explicit.
 
 No production Supabase data, schema, or live website has been changed.
+
+
+Regression checkpoint for this addition: GitHub Actions run 51108841396 completed successfully with 53 tests, 50 passed, 0 failed, and 3 TODO. The three TODOs remain explicit protocol/integration work, not passing tests. Run: https://github.com/remiuko/Manhwa-tracker/actions/runs/51108841396
