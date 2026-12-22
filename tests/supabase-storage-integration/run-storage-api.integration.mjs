@@ -194,9 +194,14 @@ async function testTusSessionAfterReservation(user, key, bytes) {
         'Tus-Resumable': '1.0.0',
       },
     });
+    await ensureOk(aborted, 'Could not terminate reserved in-flight TUS session');
+    assert.equal(
+      afterAbort.status,
+      404,
+      `TUS session remained accessible after termination (Upload-Expires=${expires ?? 'not supplied'})`
+    );
     console.log(
-      `TUS in-flight session after reservation: Upload-Expires=${expires ?? 'not supplied'}, ` +
-      `DELETE=${aborted.status}, HEAD-after-DELETE=${afterAbort.status}`
+      `TUS in-flight session terminated after reservation: DELETE=${aborted.status}, HEAD=${afterAbort.status}`
     );
   } else {
     console.log(`TUS in-flight session was already removed after rejected PATCH (HEAD ${head.status}).`);
