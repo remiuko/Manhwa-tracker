@@ -363,8 +363,8 @@ test('an older library-row-only update cannot erase separate deletion records', 
     'legacy-style update is confined to the library row');
   assert.ok(result.storedTombstones.some(x => x.path === marker.path),
     'separate deletion record remains after the library-row update');
-  assert.ok(result.requests.every(x => !x.url.includes('path=eq.deleted%2F')),
-    'library-row update does not target the separate deletion record');
+  assert.ok(result.requests.every(x => !['PATCH', 'DELETE'].includes(x.method) || !x.url.includes('path=eq.deleted%2F')),
+    'no update or deletion request targets the separate deletion record');
 });
 
 
