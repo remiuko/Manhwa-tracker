@@ -1656,3 +1656,13 @@ objects can be garbage-collected. GitHub Actions run 188 passed 87 tests
 https://github.com/remiuko/Manhwa-tracker/actions/runs/51120219067.
 This is source-level regression coverage; no browser frame-time benchmark has
 been run yet.
+
+Score calculation cache follow-up (22 Dec 2026): title and review averages are
+cached per object in a WeakMap. The cache signature covers the four score fields,
+so editing any score invalidates the cached result without requiring explicit
+cache-clearing calls. Library row construction, monthly review aggregates,
+Insights top-title selection, and title detail rendering now reuse this helper.
+GitHub Actions run 190 passed 87 tests (87 passed, 0 failed, 0 skipped, 0 TODO):
+https://github.com/remiuko/Manhwa-tracker/actions/runs/51120571850.
+This remains source-level regression coverage; no real-device timing benchmark
+has been run.
