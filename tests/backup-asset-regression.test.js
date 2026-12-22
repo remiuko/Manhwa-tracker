@@ -33,7 +33,9 @@ function loadPutCover({ initial = {}, storageWrite, cloudWrite } = {}) {
   };
   const match = storageSource.match(/async function putCover\(k,d\)\s*\{[\s\S]*?\n\}/);
   assert.ok(match, 'putCover implementation is present');
-  const failureHelper = storageSource.match(/function storageFailureMessage\\(e,action='save'\\) \\[\\s\\S\\]*?\\n\\}/);\n  assert.ok(failureHelper, 'storage failure message helper is present');\n  vm.runInNewContext(failureHelper[0] + '\\n' + match[0] + '\\nglobalThis.testPutCover=putCover;', context);
+  const failureHelper = storageSource.match(/function storageFailureMessage\(e,action='save'\) \{[\s\S]*?\n\}/);
+  assert.ok(failureHelper, 'storage failure message helper is present');
+  vm.runInNewContext(failureHelper[0] + '\n' + match[0] + '\nglobalThis.testPutCover=putCover;', context);
   return { putCover: context.testPutCover, covers, saved, warnings, get draws() { return draws; } };
 }
 
