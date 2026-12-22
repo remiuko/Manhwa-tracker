@@ -286,6 +286,7 @@ await assertNotListed(user1.id, insertKey);
 const pointerOnlyKey = 'blocked-by-pointer';
 await reserve(user1, pointerOnlyKey);
 await publishPointer(user1.id, pointerOnlyKey);
+await assertPointerPublished(user1.id, pointerOnlyKey);
 await expectBlocked('Storage API INSERT after pointer publication', await upload(user1, pointerOnlyKey, blockedBytes));
 await assertNotListed(user1.id, pointerOnlyKey);
 
@@ -296,6 +297,7 @@ await reserve(user1, updateKey);
 await expectBlocked('Storage API UPDATE/upsert', await upload(user1, updateKey, replacement, true));
 await assertBytes(user1.id, updateKey, original);
 await publishPointer(user1.id, updateKey);
+await assertPointerPublished(user1.id, updateKey);
 await expectBlocked('Storage API UPDATE/upsert after pointer publication', await upload(user1, updateKey, replacement, true));
 await assertBytes(user1.id, updateKey, original);
 
@@ -309,6 +311,7 @@ await expectBlocked('Storage API DELETE', await fetch(objectUrl(user1.id, delete
 }));
 await assertBytes(user1.id, deleteKey, original);
 await publishPointer(user1.id, deleteKey);
+await assertPointerPublished(user1.id, deleteKey);
 await expectBlocked('Storage API DELETE after pointer publication', await fetch(objectUrl(user1.id, deleteKey), {
   method: 'DELETE',
   headers: jsonHeaders(anonKey, user1.token),
@@ -326,6 +329,7 @@ await assertShelfDoc(user1.id, docUpdateKey, docOriginal);
 await expectBlocked('shelf_docs DELETE', await deleteShelfDoc(user1, docUpdateKey));
 await assertShelfDoc(user1.id, docUpdateKey, docOriginal);
 await publishPointer(user1.id, docUpdateKey);
+await assertPointerPublished(user1.id, docUpdateKey);
 await expectBlocked('shelf_docs UPDATE/upsert after pointer publication', await upsertShelfDoc(user1, docUpdateKey, docReplacement));
 await assertShelfDoc(user1.id, docUpdateKey, docOriginal);
 await expectBlocked('shelf_docs DELETE after pointer publication', await deleteShelfDoc(user1, docUpdateKey));
