@@ -21,3 +21,11 @@ test('navigation reduced-motion preference removes animated transitions', () => 
   assert.match(block, /transition-duration:0s!important/);
   assert.match(block, /animation-duration:0\.01ms!important/);
 });
+
+test('wide navigation rules target the current brand, search and section markup',()=>{
+  assert.match(css, /#nav \.wm\{order:1!important/);
+  assert.match(css, /#nav \.sch\{order:2!important/);
+  assert.match(css, /#nav \.nl\{order:3!important/);
+  assert.doesNotMatch(css, /#nav #trk|#nav \.um/);
+  assert.match(css, /:is\(\.wm,\.nl button,\.sch input,\.sch button\)/);
+});
