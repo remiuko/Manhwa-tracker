@@ -515,6 +515,36 @@
     const next=validateCoverRevision({version:1,revision,fingerprint});
     return {...baseline,[key]:next};
   }
+  async function reconcileVersionedCover(key,localValue,remoteState,baseline,userId,t){
+    if(typeof key!=='string'||!key.length)
+      throw new Error('Cover reconciliation stopped: image identity is invalid.');
+    if(localValue!==null&&localValue!==undefined)validateDownloadedCover(localValue,key);
+    const localFingerprint=localValue?await fingerprintCover(localValue):null;
+    const plan=planLocalCoverReconciliation(localFingerprint,remoteState,baseline);
+    if(plan.action==='conflict')
+      throw new Error('Image sync conflict for "'+key+'": both this device and cloud changed the image since the last acknowledged revision. Neither copy was overwritten.');
+    if(plan.action==='same')
+      return {action:'same',value:localValue,baseline:remoteState||baseline||null};
+    if(plan.action==='missing')
+      return {action:'missing',value:null,baseline:null};
+    if(plan.action==='verify-bytes'){
+      const downloaded=await downloadImmutableCover(remoteState,userId,t);
+      assertSameCover(localValue,downloaded.value,key);
+      return {action:'same',value:localValue,baseline:remoteState};
+    }
+    if(plan.action==='download'){
+      const downloaded=await downloadImmutableCover(remoteState,userId,t);
+      return {action:'download',value:downloaded.value,baseline:remoteState};
+    }
+    if(plan.action==='upload'){
+      if(!localValue)throw new Error('Cover reconciliation stopped: a local image is required for upload.');
+      const expectedRevision=remoteState?.revision||0;
+      const uploaded=await uploadImmutableCover(key,localValue,expectedRevision,userId,t);
+      const saved=await writeCoverState(key,expectedRevision,uploaded.fingerprint,userId,t);
+      return {action:'upload',value:localValue,baseline:saved};
+    }
+    throw new Error('Cover reconciliation stopped: the planned action is unsupported.');
+  }
   async function paginateCoverStates(fetchPage,userId,pageSize=500){
     if(typeof fetchPage!=='function'||!Number.isSafeInteger(pageSize)||pageSize<1||pageSize>1000)
       throw new Error('Invalid cover-state pagination configuration.');
@@ -842,7 +872,7 @@
   window.restoreCloudTitle=restoreCloudTitle;
   window.cloudPanel=el=>{host=document.createElement('section');host.id='cl_box';el.appendChild(host);draw_()};
 
-  if(window.__SHELF_TEST__)window.__SHELF_TEST__.status=()=>status;window.__SHELF_TEST__.api={assertSameCover,validateDownloadedCover,validateCoverRevision,fingerprintBlob,fingerprintCover,planCoverRevision,planLocalCoverReconciliation,coverObjectPath,uploadImmutableCover,downloadImmutableCover,validateCoverState,validateCoverBaseline,readCoverBaseline,createCoverBaseline,createCoverStateTransition,paginateCoverStates,readCoverStates,writeCoverState,validateStorageListPage,parseContentRange,paginateTombstones,readTombstones,writeTombstone,filterTombstones,validateTitleState,resolveTitleStates,createTitleStateTransition,validateStateVersionBaseline,createStateVersionBaseline,planTitleStateTransitions,planTitleRestore,writeTitleState,paginateTitleStates,readTitleStates};
+  if(window.__SHELF_TEST__)window.__SHELF_TEST__.status=()=>status;window.__SHELF_TEST__.api={assertSameCover,validateDownloadedCover,validateCoverRevision,fingerprintBlob,fingerprintCover,planCoverRevision,planLocalCoverReconciliation,coverObjectPath,uploadImmutableCover,downloadImmutableCover,reconcileVersionedCover,validateCoverState,validateCoverBaseline,readCoverBaseline,createCoverBaseline,createCoverStateTransition,paginateCoverStates,readCoverStates,writeCoverState,validateStorageListPage,parseContentRange,paginateTombstones,readTombstones,writeTombstone,filterTombstones,validateTitleState,resolveTitleStates,createTitleStateTransition,validateStateVersionBaseline,createStateVersionBaseline,planTitleStateTransitions,planTitleRestore,writeTitleState,paginateTitleStates,readTitleStates};
 
   addEventListener('load',sync);
   addEventListener('online',sync);
