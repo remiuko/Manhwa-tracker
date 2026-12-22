@@ -42,7 +42,7 @@ js/    loaded in numeric order - they share globals, so keep the order
 - 18-webgl-sky.js
 - 19-glass-header.js
 - 20-fx-controls.js
-- 21-ui-pass-2.js
+- 21-ui-pass.js
 - 22-window-manager.js
 - 23-notion-editor.js
 - 24-scroll-flag.js

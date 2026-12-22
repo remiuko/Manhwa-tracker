@@ -2,7 +2,7 @@
    Bump VER whenever you change SHELL or LIBS, or ANY file other than index.html
    (that now includes everything in css/ and js/). Add every new css/js file to SHELL. */
 
-const VER='shelf-v23';
+const VER='shelf-v31';
 
 const SHELL=[
   './','./index.html','./manifest.json','./IMG_0708.png','./IMG_0709.png','./IMG_0710.png',
@@ -39,7 +39,7 @@ const SHELL=[
   './js/18-webgl-sky.js',
   './js/19-glass-header.js',
   './js/20-fx-controls.js',
-  './js/21-ui-pass-2.js',
+  './js/21-ui-pass.js',
   './js/22-window-manager.js',
   './js/23-notion-editor.js',
   './js/24-scroll-flag.js',
