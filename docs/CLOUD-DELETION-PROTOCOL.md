@@ -304,3 +304,25 @@ the prior account's local data merely because the marker is missing.
 
 This is a separate guard from tombstones and must have its own regression
 tests. No runtime code was changed as part of this finding.
+
+
+## 14. REGRESSION HARNESS EXPANSION — 2026-12-22
+
+The Node harness now also exercises three behaviours already present in the
+current client, independently of the future tombstone implementation:
+
+- An account-ID mismatch stops before the IndexedDB library read and before
+the cloud library row is requested; the previous account marker remains.
+- A dirty local library uses a conditional PATCH filtered by the exact
+updated_at value read earlier and requests a returned representation.
+- If that conditional PATCH returns an empty representation (the row changed
+between read and write), the sync pass exits without advancing the stored
+metadata timestamp or hash. The next sync can retry from the previous
+confirmed baseline.
+
+The original stale-title resurrection reproduction remains in place. These
+checks are mock-based tests against the actual current cloud-sync script, not
+proof of real Supabase network behaviour. The deletion protocol TODOs remain
+unimplemented and are not counted as passing tests. The expanded suite must
+be run with Node.js in a checkout of this branch before the next code milestone;
+no test execution is claimed from the GitHub file-write operation itself.
