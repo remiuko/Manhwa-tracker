@@ -452,7 +452,8 @@ test('raw recovery control exports the preserved source string without parsing o
   assert.match(importSource,/const library=window\.getCorruptLibraryRaw\?\.\(\),images=window\.getCorruptCoversRaw\?\.\(\)/);
   assert.match(importSource,/manhwa-covers-raw-recovery\.json/);
   assert.match(importSource,/manhwa-library-raw-recovery\.json/);
-  assert.match(importSource,/new Blob\(\[raw\],\{type:'application\/json'\}\)/);
+  assert.match(importSource,/new Blob\(\[library\],\{type:'application\/json'\}\)/);
+  assert.match(importSource,/new Blob\(\[images\],\{type:'application\/json'\}\)/);
 });
 
 
