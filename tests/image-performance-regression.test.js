@@ -78,7 +78,7 @@ test('thumbnail invalidation clears both sizes and removes derived cloud records
     KEY: 'shelf',
     localStorage: { setItem() { throw new Error('cloud cache should not write local storage'); } }
   };
-  vm.runInNewContext(match[0] + '\\nglobalThis.testInvalidate=invalidateThumbnails;', context);
+  vm.runInNewContext(match[0] + '\nglobalThis.testInvalidate=invalidateThumbnails;', context);
   context.testInvalidate('cover-a');
   await Promise.resolve();
   assert.equal(covers['cover-a_th600'], undefined);
@@ -99,7 +99,7 @@ test('local thumbnail invalidation persists removal of cached variants', () => {
     KEY: 'shelf',
     localStorage: { setItem(key, value) { saved = [key, value]; } }
   };
-  vm.runInNewContext(match[0] + '\\nglobalThis.testInvalidate=invalidateThumbnails;', context);
+  vm.runInNewContext(match[0] + '\nglobalThis.testInvalidate=invalidateThumbnails;', context);
   context.testInvalidate('cover-a');
   assert.equal(saved[0], 'shelf.c');
   assert.equal(JSON.parse(saved[1])['cover-a_th600'], undefined);
