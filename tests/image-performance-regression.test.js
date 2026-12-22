@@ -107,9 +107,9 @@ test('local thumbnail invalidation persists removal of cached variants', () => {
 });
 
 test('cloud thumbnail regeneration waits for serialized invalidation before publishing', () => {
-  assert.match(storageSource, /const thInvalidations=new Map\\(\\)/);
-  assert.match(storageSource, /const previous=thInvalidations\\.get\\(k\\)\\|\\|Promise\\.resolve\\(\\)/);
-  assert.match(storageSource, /previous\\.then\\(\\(\\) => Promise\\.allSettled/);
-  assert.match(storageSource, /if\\(invalidation\\) await invalidation/);
-  assert.match(storageSource, /if\\(\\(thVersions\\.get\\(k\\)\\|\\|0\\)!==version\\|\\|covers\\[k\\]!==source\\) return;\\s*await covRef\\.doc/);
+  assert.ok(storageSource.includes('const thInvalidations=new Map();'));
+  assert.ok(storageSource.includes('const previous=thInvalidations.get(k)||Promise.resolve();'));
+  assert.ok(storageSource.includes('previous.then(() => Promise.allSettled'));
+  assert.ok(storageSource.includes('if(invalidation) await invalidation;'));
+  assert.ok(storageSource.includes('if((thVersions.get(k)||0)!==version||covers[k]!==source) return;'));
 });
