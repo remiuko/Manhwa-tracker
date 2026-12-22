@@ -346,6 +346,48 @@
       throw new Error('Image sync conflict for "'+key+'": this device and cloud contain different image data under the same key. Neither copy was overwritten. Keep this device open and export a backup before resolving the conflict.');
     return true
   }
+  /* Content fingerprints are a transfer optimisation, not a conflict-resolution authority.
+     Revision metadata is trusted only after its image bytes have been verified. */
+  function validateCoverRevision(value){
+    if(!value||typeof value!=='object'||Array.isArray(value)
+      ||value.version!==1||!Number.isSafeInteger(value.revision)||value.revision<1
+      ||typeof value.fingerprint!=='string'||!/^sha256:[0-9a-f]{64}$/.test(value.fingerprint))
+      throw new Error('Cover revision metadata is invalid.');
+    return {version:1,revision:value.revision,fingerprint:value.fingerprint}
+  }
+  async function fingerprintCover(value){
+    validateDownloadedCover(value,'fingerprint');
+    if(!globalThis.crypto?.subtle||typeof TextEncoder!=='function')
+      throw new Error('Secure image fingerprinting is unavailable in this browser.');
+    const bytes=new TextEncoder().encode(value.d);
+    const digest=await globalThis.crypto.subtle.digest('SHA-256',bytes);
+    return 'sha256:'+Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('')
+  }
+  function planCoverRevision(local,remote,baseline){
+    const l=local?validateCoverRevision(local):null;
+    const r=remote?validateCoverRevision(remote):null;
+    const b=baseline?validateCoverRevision(baseline):null;
+    if(!l&&!r)return {action:'missing'};
+    if(l&&!r)return {action:'upload',revision:l.revision};
+    if(!l&&r)return {action:'download',revision:r.revision};
+    if(!b)return l.fingerprint===r.fingerprint
+      ?{action:'same',revision:Math.max(l.revision,r.revision)}
+      :{action:'verify-bytes'};
+    const localChanged=l.fingerprint!==b.fingerprint;
+    const remoteChanged=r.fingerprint!==b.fingerprint;
+    if(localChanged&&remoteChanged)
+      return l.fingerprint===r.fingerprint
+        ?{action:'same',revision:Math.max(l.revision,r.revision)}
+        :{action:'conflict'};
+    if(localChanged)return l.fingerprint===r.fingerprint
+      ?{action:'same',revision:Math.max(l.revision,r.revision)}
+      :{action:'upload',revision:l.revision};
+    if(remoteChanged)return l.fingerprint===r.fingerprint
+      ?{action:'same',revision:Math.max(l.revision,r.revision)}
+      :{action:'download',revision:r.revision};
+    if(l.fingerprint===r.fingerprint)return {action:'same',revision:Math.max(l.revision,r.revision)};
+    return {action:'conflict'};
+  }
   function validateStorageListPage(page,seen=new Set()){
     if(!Array.isArray(page)||page.length>1000)
       throw new Error('Cloud cover listing stopped: the server returned an invalid page.');
@@ -580,7 +622,7 @@
   window.restoreCloudTitle=restoreCloudTitle;
   window.cloudPanel=el=>{host=document.createElement('section');host.id='cl_box';el.appendChild(host);draw_()};
 
-  if(window.__SHELF_TEST__)window.__SHELF_TEST__.status=()=>status;window.__SHELF_TEST__.api={assertSameCover,validateDownloadedCover,validateStorageListPage,parseContentRange,paginateTombstones,readTombstones,writeTombstone,filterTombstones,validateTitleState,resolveTitleStates,createTitleStateTransition,validateStateVersionBaseline,createStateVersionBaseline,planTitleStateTransitions,planTitleRestore,writeTitleState,paginateTitleStates,readTitleStates};
+  if(window.__SHELF_TEST__)window.__SHELF_TEST__.status=()=>status;window.__SHELF_TEST__.api={assertSameCover,validateDownloadedCover,validateCoverRevision,fingerprintCover,planCoverRevision,validateStorageListPage,parseContentRange,paginateTombstones,readTombstones,writeTombstone,filterTombstones,validateTitleState,resolveTitleStates,createTitleStateTransition,validateStateVersionBaseline,createStateVersionBaseline,planTitleStateTransitions,planTitleRestore,writeTitleState,paginateTitleStates,readTitleStates};
 
   addEventListener('load',sync);
   addEventListener('online',sync);
