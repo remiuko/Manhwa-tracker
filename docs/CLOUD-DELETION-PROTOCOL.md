@@ -1854,3 +1854,9 @@ backup contains; no fixed percentage or elapsed-time improvement is claimed.
 The existing backup format and single-title asset association are unchanged.
 Run 212 passed 108 tests (108 passed, 0 failed, 0 skipped, 0 TODO):
 https://github.com/remiuko/Manhwa-tracker/actions/runs/51125138087.
+
+The IndexedDB adapter stores cover values as separate keyed records. This
+avoids rewriting one large localStorage image object on each cover change.
+The localStorage implementation remains the fallback for environments where
+the database adapter is unavailable. The app's persistent-storage request is
+best-effort; browser refusal does not mean that the app failed to save data.
