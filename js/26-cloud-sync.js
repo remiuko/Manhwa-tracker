@@ -457,6 +457,48 @@
     const revision=actual+1,objectPath=coverObjectPath(userId,key,revision,fingerprint);
     return {path:'cover-state/'+enc(key),data:{version:1,key,revision,fingerprint,objectPath}};
   }
+  async function paginateCoverStates(fetchPage,userId,pageSize=500){
+    if(typeof fetchPage!=='function'||!Number.isSafeInteger(pageSize)||pageSize<1||pageSize>1000)
+      throw new Error('Invalid cover-state pagination configuration.');
+    const all=[],seen=new Set();let cursor=null;
+    for(;;){
+      const page=await fetchPage(cursor,pageSize);
+      if(!page||!Array.isArray(page.rows))
+        throw new Error('Cover-state pagination stopped: invalid page data.');
+      const range=parseContentRange(page.contentRange);
+      if(page.rows.length===0){
+        if(range.total!==0)throw new Error('Cover-state pagination stopped: an incomplete empty page was returned.');
+        break;
+      }
+      if(page.rows.length!==range.end-range.start+1||page.rows.length>range.total)
+        throw new Error('Cover-state pagination stopped: page length does not match Content-Range.');
+      let last=cursor;
+      for(const raw of page.rows){
+        const item=validateCoverState(raw,undefined,userId);
+        if(last!==null&&item.path<=last)
+          throw new Error('Cover-state pagination stopped: the cursor did not advance.');
+        if(seen.has(item.path))
+          throw new Error('Cover-state pagination stopped: a duplicate pointer was returned.');
+        seen.add(item.path);all.push(item);last=item.path;
+      }
+      if(page.rows.length===range.total)break;
+      if(!last||last===cursor)
+        throw new Error('Cover-state pagination stopped: the cursor did not advance.');
+      cursor=last;
+    }
+    return all;
+  }
+  async function readCoverStates(t,userId){
+    return paginateCoverStates(async(cursor,limit)=>{
+      const filter=cursor
+        ?'and=('+encodeURIComponent('path.like.cover-state/*')+','+encodeURIComponent('path.gt.'+cursor)+')'
+        :'path=like.cover-state/*';
+      const meta={};
+      const rows=await call('/rest/v1/shelf_docs?select=path,data,updated_at&'+filter+'&order=path.asc&limit='+limit,
+        {token:t,prefer:'count=exact',responseMeta:meta});
+      return {rows,contentRange:meta.contentRange};
+    },userId);
+  }
   async function writeCoverState(key,expectedRevision,fingerprint,userId,t){
     if(typeof key!=='string'||!key.length||!Number.isSafeInteger(expectedRevision)||expectedRevision<0)
       throw new Error('Cover state write rejected: identity or expected revision is invalid.');
@@ -730,7 +772,7 @@
   window.restoreCloudTitle=restoreCloudTitle;
   window.cloudPanel=el=>{host=document.createElement('section');host.id='cl_box';el.appendChild(host);draw_()};
 
-  if(window.__SHELF_TEST__)window.__SHELF_TEST__.status=()=>status;window.__SHELF_TEST__.api={assertSameCover,validateDownloadedCover,validateCoverRevision,fingerprintBlob,fingerprintCover,planCoverRevision,coverObjectPath,uploadImmutableCover,validateCoverState,createCoverStateTransition,writeCoverState,validateStorageListPage,parseContentRange,paginateTombstones,readTombstones,writeTombstone,filterTombstones,validateTitleState,resolveTitleStates,createTitleStateTransition,validateStateVersionBaseline,createStateVersionBaseline,planTitleStateTransitions,planTitleRestore,writeTitleState,paginateTitleStates,readTitleStates};
+  if(window.__SHELF_TEST__)window.__SHELF_TEST__.status=()=>status;window.__SHELF_TEST__.api={assertSameCover,validateDownloadedCover,validateCoverRevision,fingerprintBlob,fingerprintCover,planCoverRevision,coverObjectPath,uploadImmutableCover,validateCoverState,createCoverStateTransition,paginateCoverStates,readCoverStates,writeCoverState,validateStorageListPage,parseContentRange,paginateTombstones,readTombstones,writeTombstone,filterTombstones,validateTitleState,resolveTitleStates,createTitleStateTransition,validateStateVersionBaseline,createStateVersionBaseline,planTitleStateTransitions,planTitleRestore,writeTitleState,paginateTitleStates,readTitleStates};
 
   addEventListener('load',sync);
   addEventListener('online',sync);
