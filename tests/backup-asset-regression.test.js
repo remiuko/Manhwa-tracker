@@ -424,7 +424,7 @@ test('CSV backup Blob parts preserve the existing BOM, quoting, fields and line 
   ];
   const actual=Array.from(context.parts(items)).join('');
   const cell=v=>'"'+String(v).replace(/"/g,'""')+'"';
-  const expected='\\ufeff'+fields.map(cell).join(',')+'\\r\\n'+items.map(m=>fields.map(k=>cell(['reviews','reviewDraft'].includes(k)?JSON.stringify(m[k]??(k==='reviews'? []:null)):m[k])).join(',')+'\\r\\n').join('');
+  const expected='\ufeff'+fields.map(cell).join(',')+'\r\n'+items.map(m=>fields.map(k=>cell(['reviews','reviewDraft'].includes(k)?JSON.stringify(m[k]??(k==='reviews'? []:null)):m[k])).join(',')+'\r\n').join('');
   assert.equal(actual,expected);
   assert.match(importSource,/new Blob\(csvBackupParts\(\),\{type:'text\/csv;charset=utf-8'\}\)/);
 });
