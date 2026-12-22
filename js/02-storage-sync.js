@@ -300,7 +300,18 @@ async function putCovers(entries) {
   return true
 }
 async function putCover(k,d) {
-  return putCovers([[k,d]])
+  const previous=covers[k];
+  covers[k]=d;
+  try {
+    if(covRef) await covRef.doc(k).set({ d }); else localStorage.setItem(KEY+'.c',JSON.stringify(covers))
+  } catch(e) {
+    if(previous===undefined) delete covers[k]; else covers[k]=previous;
+    warn('That cover couldn’t be saved.');
+    return false
+  }
+  invalidateThumbnails(k);
+  queueDraw();
+  return true
 }
 
 const extra=m => String(m.gallery||'').split(',').filter(k => /^[\w-]+$/.test(k));
