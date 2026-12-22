@@ -269,7 +269,11 @@ function ensureSoft(x) {
   if(covers[x.id+'s']||scPend.has(x.id)) return;
   scPend.add(x.id);
   const im=new Image();
-  im.onload=() => putCover(x.id+'s',softOf(im));
+  im.onload=async() => {
+    try { await putCover(x.id+'s',softOf(im)) }
+    finally { scPend.delete(x.id) }
+  };
+  im.onerror=() => scPend.delete(x.id);
   im.src=covers[x.id+'t']
 }
 
