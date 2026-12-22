@@ -152,13 +152,11 @@ async function start() {
  * Writes the list to the database, repeating if it changed mid-write.
  */
 async function writeLibrarySnapshot(snapshot,attempts=3) {
-  let error;
   for(let attempt=0;attempt<attempts;attempt++) {
     try {
       await ref.set({ items: snapshot });
       return true
     } catch(e) {
-      error=e;
       if(attempt+1<attempts)
         await new Promise(resolve => setTimeout(resolve,250*Math.pow(2,attempt)))
     }
