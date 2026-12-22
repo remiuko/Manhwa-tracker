@@ -72,3 +72,10 @@ test('title and review averages are cached and invalidate when scores change', (
   assert.match(source, /a: cachedAverage\(m\)/);
   assert.match(source, /v: cachedAverage\(x\)/);
 });
+
+test('presentation-only redraws skip the unchanged image showcase refresh', () => {
+  assert.match(source, /page\(refreshInsights\);/);
+  assert.match(source, /function page\(refreshShowcase=true\)/);
+  assert.match(source, /if\(refreshShowcase\) window\.renderShowcase&&renderShowcase\(\)/);
+  assert.match(source, /function draw\(refreshInsights=true\)/);
+});
