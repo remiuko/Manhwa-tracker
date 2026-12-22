@@ -1143,3 +1143,20 @@ clock skew between devices does not decide whether a restore or deletion wins.
 Decision: use versioned per-title state as the design direction for Milestone
 5. It is more work than simply deleting a tombstone, but it avoids depending
 on client clocks and gives interrupted restores a durable recovery point.
+
+
+## 43. Versioned title-state primitives and regression checkpoint (22 December 2026)
+
+The runtime now contains three pure helpers exposed to the regression harness:
+
+- `validateTitleState(row)` validates a `state/<hex-key>` record, exact key round-trip, positive safe-integer version, allowed state, and restored payload identity. Deleted records may not carry a title payload.
+- `resolveTitleStates(items, states, tombstones)` applies one authoritative state per identity. A versioned restored state takes precedence over stale library copies and legacy tombstones; a versioned deletion removes stale copies. Duplicate state identities fail closed.
+- `createTitleStateTransition(current, expectedVersion, nextState, item, identityKey)` creates the next version only when the caller's expected version matches the current state. A first deletion can supply its identity key without carrying the entire title record. Stale transitions fail with a conflict.
+
+Regression coverage now includes valid and malformed state records, restored-over-tombstone precedence, deleted-state filtering, duplicate state rejection, monotonic version increments, and stale-device conflict rejection.
+
+CI run 71 exposed a test-fixture/API mismatch: the first deletion transition had no existing state or title payload from which to derive its identity. The helper was corrected to accept the identity explicitly, and run 73 completed successfully with 0 failures. Run 72 ran the corrected helper against the older test commit and reproduced the expected mismatch; it is not a remaining failure in the current branch head.
+
+**Boundary:** these helpers are not yet connected to live sync. They do not yet read or write `state/*` rows, coordinate library writes, upload/verify assets, or persist per-device state-version baselines. Do not describe restore as implemented until those integration steps and their interruption/concurrency tests pass.
+
+The Actions workflow also emits a Node.js 20 deprecation warning for `actions/checkout@v4` and `actions/setup-node@v4`. This is CI maintenance, not a test failure; review action upgrades separately after the restore protocol is integrated.
