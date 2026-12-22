@@ -1218,3 +1218,6 @@ It rejects an unavailable local library, malformed baselines, invalid/duplicate 
 Two regression tests cover stale restored-state conflict, version-zero first deletion, already-deleted idempotence, duplicate states, and missing-local-data fail-closed behaviour.
 
 **Integration boundary:** this planner is not called by `sync()`. Legacy tombstones remain the active deletion mechanism. This keeps the change isolated until migration of devices without `stateVersions`, tombstone ordering, and explicit restore compatibility are tested as one protocol.
+
+
+Regression checkpoint for section 47: GitHub Actions run 51109298675 completed successfully with 55 tests, 52 passed, 0 failed, and 3 TODO. The three TODOs remain explicit protocol/integration work. Run: https://github.com/remiuko/Manhwa-tracker/actions/runs/51109298675
