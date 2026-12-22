@@ -1564,3 +1564,28 @@ https://github.com/remiuko/Manhwa-tracker/actions/runs/51117015277.
 This removes repeated array construction and Fuse-index key construction;
 the substring/fuzzy matching work itself still scales with library size.
 No browser speed percentage is claimed without profiling.
+
+
+## 59. Floating-window interaction regression coverage (22 December 2026)
+
+A focused audit of `js/22-window-manager.js` found that the current
+implementation already contains safeguards for the previously identified
+interaction risks: the resize grip has a reduced 18px hit area; pinch excludes
+interactive controls and genuinely scrollable content; native gestures are
+prevented only after a valid pinch crosses its dead zone; and viewport reflow
+uses saved/preferred geometry without calling `remember()`. Drag click
+suppression is limited to the moved window and a short 120ms window.
+
+Rather than changing gesture behaviour without a real iPad Safari reproduction,
+added `tests/window-manager-regression.test.js` to protect these contracts.
+The checks also verify touch-action declarations for the grip and resize
+control.
+
+GitHub Actions run 170 passed: 77 tests, 77 passed, 0 failed, 0 skipped,
+0 TODO.
+https://github.com/remiuko/Manhwa-tracker/actions/runs/51117460131.
+
+These are source-level regression checks, not a substitute for physical-device
+testing. iPad Safari validation of dragging, short taps, two-finger scrolling,
+pinch resizing, footer hit targets, keyboard appearance and rotation remains
+open.
