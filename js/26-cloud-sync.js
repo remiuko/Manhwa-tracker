@@ -93,6 +93,26 @@
     for(const key of legacy)result.delete(key);
     return [...result.values()];
   }
+  function createTitleStateTransition(current,expectedVersion,nextState,item){
+    if(!Number.isSafeInteger(expectedVersion)||expectedVersion<0)
+      throw new Error('Title state transition rejected: expected version is invalid.');
+    if(!['deleted','restored'].includes(nextState))
+      throw new Error('Title state transition rejected: requested state is invalid.');
+    const prior=current?validateTitleState(current):null;
+    const actual=prior?.version||0;
+    if(actual!==expectedVersion)
+      throw new Error('Title state conflict: the title changed on another device.');
+    const key=prior?.key||(item&&typeof item==='object'?keyOf(item):null);
+    if(typeof key!=='string'||!key.length)
+      throw new Error('Title state transition rejected: title identity is missing.');
+    if(nextState==='restored'&&(!item||typeof item!=='object'||Array.isArray(item)||keyOf(item)!==key))
+      throw new Error('Title state transition rejected: restored title identity does not match.');
+    if(nextState==='deleted'&&item!==undefined)
+      throw new Error('Title state transition rejected: deleted state cannot carry a title.');
+    const data={key,version:actual+1,state:nextState};
+    if(nextState==='restored')data.item=item;
+    return {path:'state/'+enc(key),data};
+  }
   async function paginateTombstones(fetchPage,pageSize=500){
     if(!Number.isSafeInteger(pageSize)||pageSize<1||pageSize>1000)throw new Error('Invalid tombstone page size.');
     const all=[],seen=new Set();let cursor=null;
@@ -302,7 +322,7 @@
   }
   window.cloudPanel=el=>{host=document.createElement('section');host.id='cl_box';el.appendChild(host);draw_()};
 
-  if(window.__SHELF_TEST__)window.__SHELF_TEST__.api={parseContentRange,paginateTombstones,readTombstones,writeTombstone,filterTombstones,validateTitleState,resolveTitleStates};
+  if(window.__SHELF_TEST__)window.__SHELF_TEST__.api={parseContentRange,paginateTombstones,readTombstones,writeTombstone,filterTombstones,validateTitleState,resolveTitleStates,createTitleStateTransition};
 
   addEventListener('load',sync);
   addEventListener('online',sync);
