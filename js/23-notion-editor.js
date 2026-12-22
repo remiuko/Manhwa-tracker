@@ -169,7 +169,7 @@
     const el = document.createElement('div'); el.className = 'nx-menu'; el.setAttribute('role', 'menu');
     const it = (ic, t, a, extra = '', cls = '') => `<button type="button" role="menuitem" data-a="${a}" class="${cls}"><i>${ic}</i>${t}${extra ? `<span>${extra}</span>` : ''}</button>`;
     el.innerHTML = it('↗', 'Open page', 'open') + it('✎', 'Edit…', 'edit', 'E') + '<hr>' +
-      it('+', 'Add a chapter', 'p1', 'Ch. ' + (num(m.read) + 1)) + it('-', 'Remove a chapter', 'm1') +
+      it('-', 'Remove a chapter', 'm1') +
       it('⏭️', 'Mark caught up', 'up') + '<hr><h6>Status</h6>' +
       TABS.map(s => it(s === m.status ? '●' : '○', esc_(s), 's:' + s)).join('') + '<hr>' +
       it('⧉', 'Duplicate', 'dup') + (m.link ? it('🔗', 'Open reading link', 'link') : '');
@@ -189,7 +189,7 @@
       if (a === 'edit') { open_(i); return }
       if (a === 'link') { window.open(m.link, '_blank', 'noopener'); return }
       if (a === 'dup') { const c = clean({ ...JSON.parse(JSON.stringify(m)), title: m.title + ' (copy)', added: Date.now(), updated: Date.now() }); list.splice(i + 1, 0, c); save(); toast('Duplicated'); return }
-      if (a === 'p1') act.plus(m, 1); else if (a === 'm1') act.plus(m, -1); else if (a === 'up') act.up(m);
+      if (a === 'm1') act.plus(m, -1); else if (a === 'up') act.up(m);
       else if (a.startsWith('s:')) act.status(m, a.slice(2));
       save(); toast('Updated');
     };
