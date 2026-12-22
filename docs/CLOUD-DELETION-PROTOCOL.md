@@ -1249,5 +1249,5 @@ helpers. This is a defensive correctness fix to the restore-safety foundation;
 it does not change the active sync routine, legacy tombstone behaviour, or
 production data.
 
-The change is awaiting its GitHub Actions regression run. No production
+GitHub Actions run 51109917410 completed successfully: 55 tests, 53 passed, 0 failed, and 2 TODO. The change is covered by the full regression suite. Run: https://github.com/remiuko/Manhwa-tracker/actions/runs/51109917410. No production
 Supabase schema/data or live website was changed.
