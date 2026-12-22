@@ -294,9 +294,16 @@ async function tusHead(user, location) {
 
 async function assertTusSessionRemoved(user, location, label) {
   const response = await tusHead(user, location);
-  assert.equal(response.status, 404, `${label}: expected TUS session cleanup, got HEAD ${response.status}`);
+  assert.ok(
+    response.status === 404 || response.status === 410,
+    `${label}: expected removed TUS session (404 or 410), got HEAD ${response.status}`,
+  );
+  assert.equal(
+    response.headers.has('upload-offset'),
+    false,
+    `${label}: a removed TUS session must not expose an upload offset`,
+  );
 }
-
 async function testTusCreatedAfterReservation(user, key, bytes) {
   await reserve(user, key);
   const location = await createTusSession(user, key, bytes);
