@@ -31,6 +31,8 @@ Source-level regression tests do not replace these checks.
 - [ ] Test with two distinct authenticated accounts to confirm row isolation.
 - [ ] Test two devices with offline edits, reconnects, concurrent title changes and delete/restore.
 - [ ] Verify same-key image conflicts stop without replacing either copy.
+- [ ] If the immutable cover protocol is proposed for activation, test upload/read-back, pointer CAS races, missing/regressed pointers, orphan recovery and baseline persistence across two real devices.
+- [ ] Keep the immutable cover fast path disabled until every device is on a compatible client; do not garbage-collect orphan objects without a complete reference audit.
 - [ ] Verify recovery exports can be opened and preserved on iPad.
 - [ ] Confirm legacy clients and migration compatibility before relying on new state records.
 - [ ] Review Supabase RLS and API grants; apply no production schema or policy change without approval.
