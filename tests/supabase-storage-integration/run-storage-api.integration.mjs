@@ -147,29 +147,8 @@ async function patchTusSession(user, location, bytes) {
   });
 }
 
-async function testTusBlockedBeforeSession(user, key, bytes) {
-  await reserve(user, key);
-  const started = await startTusSession(user, key, bytes);
-  await expectBlocked('TUS POST permission probe for already-reserved key', started);
-  await assertNotListed(user.id, key);
-}
-
-async function testTusSessionAfterReservation(user, key, bytes) {
-  // A session opened before migration may still exist when its key is reserved.
-  const started = await startTusSession(user, key, bytes);
-  await ensureOk(started, 'Could not start pre-existing TUS session');
-  const location = started.headers.get('location');
-  assert(location, 'TUS session did not return a Location header');
-  const expires = started.headers.get('upload-expires');
-
-  await reserve(user, key);
-  const completed = await patchTusSession(user, location, bytes);
-  await expectBlocked('TUS PATCH permission probe after reservation', completed);
-  await assertNotListed(user.id, key);
-
-  // HEAD is permitted without upload authorization. Check whether the rejected
-  // session is still present, then attempt the TUS termination extension.
-  const head = await fetch(new URL(location, url), {
+async function tusHead(user, location) {
+  return fetch(new URL(location, url), {
     method: 'HEAD',
     headers: {
       apikey: anonKey,
@@ -177,35 +156,57 @@ async function testTusSessionAfterReservation(user, key, bytes) {
       'Tus-Resumable': '1.0.0',
     },
   });
-  if (head.ok) {
-    const aborted = await fetch(new URL(location, url), {
-      method: 'DELETE',
-      headers: {
-        apikey: anonKey,
-        authorization: `Bearer ${user.token}`,
-        'Tus-Resumable': '1.0.0',
-      },
-    });
-    const afterAbort = await fetch(new URL(location, url), {
-      method: 'HEAD',
-      headers: {
-        apikey: anonKey,
-        authorization: `Bearer ${user.token}`,
-        'Tus-Resumable': '1.0.0',
-      },
-    });
-    await ensureOk(aborted, 'Could not terminate reserved in-flight TUS session');
-    assert.equal(
-      afterAbort.status,
-      404,
-      `TUS session remained accessible after termination (Upload-Expires=${expires ?? 'not supplied'})`
-    );
-    console.log(
-      `TUS in-flight session terminated after reservation: DELETE=${aborted.status}, HEAD=${afterAbort.status}`
-    );
-  } else {
-    console.log(`TUS in-flight session was already removed after rejected PATCH (HEAD ${head.status}).`);
-  }
+}
+
+async function tusDelete(user, location) {
+  return fetch(new URL(location, url), {
+    method: 'DELETE',
+    headers: {
+      apikey: anonKey,
+      authorization: `Bearer ${user.token}`,
+      'Tus-Resumable': '1.0.0',
+    },
+  });
+}
+
+async function createTusSession(user, key, bytes) {
+  const started = await startTusSession(user, key, bytes);
+  await ensureOk(started, 'Could not create TUS session');
+  const location = started.headers.get('location');
+  assert(location, 'TUS session did not return a Location header');
+  return location;
+}
+
+async function assertTusSessionRemoved(user, location, label) {
+  const head = await tusHead(user, location);
+  assert.equal(head.status, 404, `${label}: expected TUS session cleanup, got HEAD ${head.status}`);
+}
+
+async function testTusCreatedAfterReservation(user, key, bytes) {
+  await reserve(user, key);
+  const location = await createTusSession(user, key, bytes);
+  const completed = await patchTusSession(user, location, bytes);
+  await expectBlocked('TUS completion for a session created after reservation', completed);
+  await assertNotListed(user.id, key);
+  await assertTusSessionRemoved(user, location, 'TUS completion failure');
+}
+
+async function testTusSessionOpenedBeforeReservation(user, key, bytes) {
+  const location = await createTusSession(user, key, bytes);
+  await reserve(user, key);
+  const completed = await patchTusSession(user, location, bytes);
+  await expectBlocked('TUS completion for a pre-reservation session', completed);
+  await assertNotListed(user.id, key);
+  await assertTusSessionRemoved(user, location, 'Pre-reservation TUS completion failure');
+}
+
+async function testTusTerminationWhileReserved(user, key, bytes) {
+  const location = await createTusSession(user, key, bytes);
+  await reserve(user, key);
+  const terminated = await tusDelete(user, location);
+  await ensureOk(terminated, 'TUS termination should remain available for an unfinished upload');
+  await assertTusSessionRemoved(user, location, 'TUS termination');
+  await assertNotListed(user.id, key);
 }
 
 await createBucket();
@@ -242,13 +243,12 @@ const deleted = await fetch(objectUrl(user1.id, deleteKey), {
 await expectBlocked('Storage API DELETE', deleted);
 await assertBytes(user1.id, deleteKey, original);
 
-// TUS: the resumable session may accept chunks, but final metadata publication
-// must fail closed and leave no visible object.
-const tusKey = 'blocked-tus';
-await testTusBlockedBeforeSession(user1, tusKey, blockedBytes);
-
-const inFlightTusKey = 'blocked-tus-in-flight';
-await testTusSessionAfterReservation(user1, inFlightTusKey, blockedBytes);
+// TUS permission probes must roll back without tripping the deferred guard.
+// Real metadata publication must fail closed, clean up its completed session,
+// and allow an unfinished session to be terminated while the key is reserved.
+await testTusCreatedAfterReservation(user1, 'blocked-tus-after-reservation', blockedBytes);
+await testTusSessionOpenedBeforeReservation(user1, 'blocked-tus-in-flight', blockedBytes);
+await testTusTerminationWhileReserved(user1, 'blocked-tus-termination', blockedBytes);
 
 // Account isolation: the same logical key under another user's folder remains valid.
 const sharedKey = 'same-key-different-owner';
@@ -257,4 +257,4 @@ const otherUserUpload = await upload(user2, sharedKey, original);
 await ensureOk(otherUserUpload, 'Another account was incorrectly blocked');
 await assertBytes(user2.id, sharedKey, original);
 
-console.log('Local Supabase Storage API integration tests passed (INSERT, UPDATE/upsert, DELETE, TUS cleanup, account isolation).');
+console.log('Local Supabase Storage API integration tests passed (INSERT, UPDATE/upsert, DELETE, TUS finalization/cleanup/termination, account isolation).');
