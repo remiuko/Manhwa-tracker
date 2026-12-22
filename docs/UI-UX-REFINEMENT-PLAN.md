@@ -190,3 +190,8 @@ Added `docs/library-overview-preview.html` as a second standalone preview. It fo
 The prototype includes working local-only interactions for search, folder/status/genre/score filters, sorting, grid/list switching and a light/dark theme toggle. Its sample titles and artwork are illustrative only; no account, Supabase or library data is connected. It includes safe-area padding, a 701px navigation breakpoint, touch-sized controls, visible focus, reduced-motion and increased-contrast rules.
 
 The preview is deliberately separate from `index.html` and all production CSS. It is an initial design direction, not an adopted production layout. Compare it against the real app at every viewport in the matrix and review its information density before changing production markup or styles.
+
+
+### Preview review fixes
+
+The library preview's first review pass tightened the mobile information density (compact horizontally scrollable summary metrics and a single-row library heading), raised primary touch controls to 44px, and fixed two interaction edge cases: filtered cards remain hidden in list mode, and the grid/list event handler is scoped to the view controls rather than every element carrying `data-view`. Regression checks now parse the inline script and verify all in-page anchor targets.
