@@ -333,8 +333,14 @@
     if(!blob.type.startsWith('image/'))return JSON.parse(await blob.text());
     return new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok({d:f.result});f.onerror=()=>no(f.error);f.readAsDataURL(blob)});
   }
+  function validateDownloadedCover(value,key){
+    if(!value||typeof value!=='object'||Array.isArray(value)
+      ||typeof value.d!=='string'||!value.d.startsWith('data:image/'))
+      throw new Error('Cloud cover "'+key+'" is missing or invalid. Local cover data was not updated.');
+    return value
+  }
   async function covers(t,id){
-    const range=IDBKeyRange.bound(COV,COV+'\uffff');
+    const range=IDBKeyRange.bound(COV,COV+'\\uffff');
     const local=(await run('readonly',o=>o.getAllKeys(range))).map(k=>k.slice(COV.length)).filter(k=>!k.includes('_th'));
     const stored=[];
     for(let offset=0;;offset+=1000){
@@ -349,20 +355,30 @@
       old.push(...page.map(r=>r.path.slice(6)));
       if(page.length<1000)break;
     }
-    let got=0;
     for(const k of local.filter(k=>!stored.includes(k))){
       say('Uploading covers…');
-      const body=await pack(await run('readonly',o=>o.get(COV+k)));
+      const value=await run('readonly',o=>o.get(COV+k));
+      const body=await pack(value);
       await file(`covers/${id}/${enc(k)}`,t,{method:'POST',headers:{'Content-Type':body.type,'x-upsert':'true'},body});
     }
+    /* Stage and validate every download before touching IndexedDB. A failed
+       transfer must not leave a half-refreshed local image collection. */
+    const downloads=[];
     for(const k of new Set([...stored,...old].filter(k=>!local.includes(k)))){
       say('Downloading covers…');
-      let v;
-      if(stored.includes(k))v=await unpack(await(await file(`authenticated/covers/${id}/${enc(k)}`,t)).blob());
-      else v=(await call('/rest/v1/shelf_docs?select=data&path=eq.'+encodeURIComponent('cover/'+k),{token:t}))[0]?.data;
-      if(v){await run('readwrite',o=>o.put(v,COV+k));got++}
+      let value;
+      if(stored.includes(k))value=await unpack(await(await file(`authenticated/covers/${id}/${enc(k)}`,t)).blob());
+      else value=(await call('/rest/v1/shelf_docs?select=data&path=eq.'+encodeURIComponent('cover/'+k),{token:t}))[0]?.data;
+      downloads.push([k,validateDownloadedCover(value,k)])
     }
-    return got;
+    if(downloads.length){
+      await run('readwrite',o=>{
+        let last;
+        downloads.forEach(([key,value])=>{last=o.put(value,COV+key)});
+        return last
+      })
+    }
+    return downloads.length;
   }
 
   async function sync(manual){
