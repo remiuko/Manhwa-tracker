@@ -441,6 +441,8 @@ test('malformed library JSON is rejected without discarding its original raw tex
     assert.throws(()=>context.parse(raw),undefined,raw);
   const local=storageSource.slice(storageSource.indexOf('function local()'),storageSource.indexOf('/**\n * Loads the saved library'));
   assert.match(local,/corruptLibraryRaw=s/);
+  assert.match(local,/const rawCovers=localStorage\.getItem\(KEY\+'\.c'\)/);
+  assert.match(local,/covers=loadLocalCovers\(rawCovers\)/);
   assert.match(local,/canSave=false/);
   assert.match(local,/rawButton\.hidden=false/);
   assert.match(local,/['"]xj['"],['"]xc['"]/);
