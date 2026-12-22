@@ -68,3 +68,10 @@ test('Showcase deletion keeps image records when the updated manifest cannot be 
   assert.match(removal, /if\(!await scSave\(man\)\) \{[\s\S]*?removed\.forEach\(\(v,k\) => \{ if\(v!==undefined\) covers\[k\]=v \}\)/);
   assert.ok(removal.indexOf('if(!await scSave(man))') < removal.indexOf('if(covRef) for(const k of gone)'));
 });
+
+test('AniList bulk updates persist all downloaded covers as one batch before linking titles', () => {
+  const apply = anilist.slice(anilist.indexOf('async function apply()'), anilist.indexOf("body.addEventListener('change'"));
+  assert.match(apply, /coverEntries\.push\(\[k,got\.get\(m\)\]\)/);
+  assert.match(apply, /if\(await putCovers\(coverEntries\)\) \{[\s\S]*?coverTargets\.forEach\(\(\{ m,k \}\) => \{ m\.cover=k/);
+  assert.ok(apply.indexOf('if(await putCovers(coverEntries))') < apply.indexOf('m.cover=k'));
+});
