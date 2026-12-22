@@ -789,3 +789,43 @@ Do not describe this as fully verified multi-device deletion safety.
 
 No production Supabase rows/schema, main branch, or live deployment have
 been modified.
+## 32. MILESTONE 3 CHECKPOINT AND REMAINING RELEASE GATES — 2026-12-22
+
+Current verified state on the development branch:
+- Deletion candidates are derived from the last confirmed `meta.keys` array
+  and current local identities. A legacy device without a keys baseline
+  does not infer deletions on its first upgraded sync.
+- Tombstones are written idempotently and validated/read back before the
+  cloud library is accessed.
+- Full tombstone retrieval uses strict keyset pagination and exact response
+  metadata. Any incomplete/malformed result aborts the pass.
+- Tombstones filter both local and remote copies. A second full scan is made
+  immediately before a required library write.
+- The library update remains conditional on the previously read updated_at.
+  An empty representation leaves the previous baseline unchanged.
+- Local application and baseline advancement are guarded against concurrent
+  local edits. A missing local library is not treated as an empty list.
+
+GitHub Actions run 44: 38 tests, 27 passed, 0 failed, 11 TODO. The test suite
+covers deletion marker ordering, stale-copy removal, malformed pagination,
+missing local storage, unconfirmed marker failure, and conditional-write
+recovery. Run URL:
+https://github.com/remiuko/Manhwa-tracker/actions/runs/51099344634
+
+Milestone 3 is implemented and mock-tested, but not release-complete. The
+remaining major gates are:
+1. Validate actual PostgREST `like`/`and` filter behaviour, Content-Range
+   headers, and conflict-ignore read-back against the connected project.
+2. Test two devices concurrently, including a marker committed between the
+   final scan and conditional library write. This protocol is not a
+   cross-table transaction; eventual convergence must be demonstrated.
+3. Test a second real Auth account for RLS isolation. The connected project
+   currently has only one Auth user; do not create another without approval.
+4. Implement the explicit single-title restore path, including backup assets
+   and tombstone removal only after the title write succeeds.
+5. Complete backup/restore, iPad Safari and full regression testing before
+   packaging and requesting approval to merge/deploy.
+
+Production Supabase data/schema and `main` remain untouched. The new
+runtime sequence is present only on this feature branch; do not deploy it
+until the above gates have been completed.
