@@ -8,6 +8,7 @@ const vm = require('node:vm');
 
 const root = path.join(__dirname, '..');
 const storageSource = fs.readFileSync(path.join(root, 'js/02-storage-sync.js'), 'utf8');
+const renderSource = fs.readFileSync(path.join(root, 'js/03-library-render.js'), 'utf8');
 
 function loadCanvasEncoder() {
   const match = storageSource.match(/async function canvasDataURL\(canvas,quality=\.86\)\s*\{[\s\S]*?\n\}/);
@@ -113,4 +114,13 @@ test('cloud thumbnail regeneration waits for serialized invalidation before publ
   assert.ok(storageSource.includes('previous.then(() => Promise.allSettled'));
   assert.ok(storageSource.includes('if(invalidation) await invalidation;'));
   assert.ok(storageSource.includes('if((thVersions.get(k)||0)!==version||covers[k]!==source) return;'));
+});
+
+test('uploaded image compression uses asynchronous canvas encoding', () => {
+  const match = renderSource.match(/async function shrink\(file,o=\{\}\)\s*\{[\s\S]*?\n\}/);
+  assert.ok(match, 'image compression helper is present');
+  assert.ok(match[0].includes('out=await canvasDataURL(c,q);'));
+  assert.ok(!match[0].includes('c.toDataURL('));
+  assert.ok(match[0].includes('if(im&&typeof im.close===\'function\') im.close();'));
+  assert.ok(match[0].includes('if(c) { c.width=0; c.height=0 }'));
 });
