@@ -427,6 +427,45 @@
     const revision=actual+1,objectPath=coverObjectPath(userId,key,revision,fingerprint);
     return {path:'cover-state/'+enc(key),data:{version:1,key,revision,fingerprint,objectPath}};
   }
+  async function writeCoverState(key,expectedRevision,fingerprint,userId,t){
+    if(typeof key!=='string'||!key.length||!Number.isSafeInteger(expectedRevision)||expectedRevision<0)
+      throw new Error('Cover state write rejected: identity or expected revision is invalid.');
+    const path='cover-state/'+enc(key),query='/rest/v1/shelf_docs?select=path,data,updated_at&path=eq.'+encodeURIComponent(path);
+    const rows=await call(query,{token:t});
+    if(!Array.isArray(rows)||rows.length>1)
+      throw new Error('Cover state write stopped: the current pointer is ambiguous.');
+    const current=rows.length?rows[0]:null;
+    const actual=current?validateCoverState(current,key,userId).revision:0;
+    if(actual!==expectedRevision)
+      throw new Error('Cover state conflict: this device has an outdated image revision. Sync again before retrying.');
+    const candidate=createCoverStateTransition(current,expectedRevision,key,userId,fingerprint);
+    let saved;
+    if(current){
+      saved=await call('/rest/v1/shelf_docs?path=eq.'+encodeURIComponent(path)
+        +'&updated_at=eq.'+encodeURIComponent(rows[0].updated_at)
+        +'&'+encodeURIComponent('data->>revision')+'=eq.'+expectedRevision,{
+          method:'PATCH',token:t,prefer:'return=representation',body:{data:candidate.data}
+        });
+    }else{
+      saved=await call('/rest/v1/shelf_docs?on_conflict=user_id,path',{
+        method:'POST',token:t,prefer:'resolution=ignore-duplicates,return=representation',body:candidate
+      });
+    }
+    if(!Array.isArray(saved)||saved.length!==1){
+      /* A zero-row CAS or a concurrent first insert is a conflict, never an
+         invitation to retry blindly. Re-read only to establish the new state. */
+      const latest=await call(query,{token:t});
+      if(!Array.isArray(latest)||latest.length>1)
+        throw new Error('Cover state conflict: the latest pointer could not be read safely.');
+      if(latest.length)validateCoverState(latest[0],key,userId);
+      throw new Error('Cover state conflict: another device published a newer image. Sync again before retrying.');
+    }
+    const confirmed=validateCoverState(saved[0],key,userId);
+    if(confirmed.key!==key||confirmed.revision!==expectedRevision+1
+      ||confirmed.fingerprint!==fingerprint||confirmed.objectPath!==candidate.data.objectPath)
+      throw new Error('Cover state write stopped: the saved pointer did not match the requested transition.');
+    return confirmed;
+  }
   function validateStorageListPage(page,seen=new Set()){
     if(!Array.isArray(page)||page.length>1000)
       throw new Error('Cloud cover listing stopped: the server returned an invalid page.');
@@ -661,7 +700,7 @@
   window.restoreCloudTitle=restoreCloudTitle;
   window.cloudPanel=el=>{host=document.createElement('section');host.id='cl_box';el.appendChild(host);draw_()};
 
-  if(window.__SHELF_TEST__)window.__SHELF_TEST__.status=()=>status;window.__SHELF_TEST__.api={assertSameCover,validateDownloadedCover,validateCoverRevision,fingerprintCover,planCoverRevision,coverObjectPath,validateCoverState,createCoverStateTransition,validateStorageListPage,parseContentRange,paginateTombstones,readTombstones,writeTombstone,filterTombstones,validateTitleState,resolveTitleStates,createTitleStateTransition,validateStateVersionBaseline,createStateVersionBaseline,planTitleStateTransitions,planTitleRestore,writeTitleState,paginateTitleStates,readTitleStates};
+  if(window.__SHELF_TEST__)window.__SHELF_TEST__.status=()=>status;window.__SHELF_TEST__.api={assertSameCover,validateDownloadedCover,validateCoverRevision,fingerprintCover,planCoverRevision,coverObjectPath,validateCoverState,createCoverStateTransition,writeCoverState,validateStorageListPage,parseContentRange,paginateTombstones,readTombstones,writeTombstone,filterTombstones,validateTitleState,resolveTitleStates,createTitleStateTransition,validateStateVersionBaseline,createStateVersionBaseline,planTitleStateTransitions,planTitleRestore,writeTitleState,paginateTitleStates,readTitleStates};
 
   addEventListener('load',sync);
   addEventListener('online',sync);
