@@ -309,7 +309,7 @@ Supabase's current Upload FAQ explicitly documents triggers on storage.objects a
 
 **Gate assessment:** the documented trigger mechanism and live table privilege make the bridge technically plausible; the local Supabase HTTP integration validates the relevant request paths. The exact hosted Storage image tag is now matched and exercised locally. Still outstanding are proof that hosted configuration and managed-schema lifecycle preserve the custom trigger, plus production-grade worker resume/idempotency, immutable-object cleanup, and a controlled old-client retirement plan. Do not install the trigger or change active sync based on this preflight. The active cover sync remains legacy, and the hosted project remains unchanged.
 
-The latest development-branch validation is [GitHub Actions run 51179231952](https://github.com/remiuko/Manhwa-tracker/actions/runs/51179231952): all three jobs passed, including 268/268 JavaScript tests, PostgreSQL concurrency/role-context checks, and the local Supabase Storage/PostgREST/TUS HTTP integration against the exact hosted Storage image tag v1.112.1-node-26.15.1. The run includes the corrected hex-encoded Storage-key to logical-key lock mapping and the TUS-standard 410 Gone cleanup response.
+The latest development-branch validation is [GitHub Actions run 51180099260](https://github.com/remiuko/Manhwa-tracker/actions/runs/51180099260): all three jobs passed, including 270/270 JavaScript tests, PostgreSQL concurrency/role-context checks, and the local Supabase Storage/PostgREST/TUS HTTP integration against the exact hosted Storage image tag v1.112.1-node-26.15.1. The run includes the corrected hex-encoded Storage-key to logical-key lock mapping and the TUS-standard 410 Gone cleanup response.
 
 
 ## Exact hosted Storage build replay (22 Dec 2026)
@@ -319,3 +319,15 @@ Read-only inspection of the hosted project's storage_logs found appVersion 1.112
 The exact-version run exposed a TUS response difference: after a failed guarded completion, Storage 1.112.1 reports HEAD 410 Gone rather than 404 Not Found for the invalidated upload URL. This is permitted by the TUS protocol: a removed resource may return 404 or 410, and the termination extension specifies either response for subsequent requests. The test now accepts only 404 or 410 and additionally asserts that the response has no Upload-Offset header; it separately confirms no Storage object was published. See [TUS protocol HEAD](https://tus.io/protocols/resumable-upload/1-0-x) and [TUS termination](https://github.com/tus/tus-resumable-upload-protocol/blob/main/protocol.md).
 
 **Updated gate:** exact Storage image-tag parity is now demonstrated. Still open: hosted environment/configuration equivalence, confirmation that Supabase's hosted managed-schema lifecycle preserves user-added triggers, production worker lease renewal and interrupted-upload resume/idempotency, immutable orphan cleanup, and a safe stale-client retirement/rollout. No hosted trigger or function has been installed, no production data or bucket was changed, and active cover sync remains on the legacy path.
+
+
+## Additional interrupted-transfer safeguards (22 Dec 2026)
+
+The active legacy cover-listing path now validates the complete local IndexedDB key snapshot before any Storage listing or transfer. It rejects malformed prefixes, empty or duplicate logical identities, invalid UTF-8 round-trips and overlong keys, while filtering only the generated _th600/_th900 thumbnail suffixes. This prevents malformed local keys from being used to construct cloud object paths.
+
+Two recovery tests were added:
+
+- If Storage commits an immutable upload but the response is lost, the uploader reads the object back, fingerprints it, and treats the matching object as already present. A retry reuses the same immutable path and fingerprint rather than creating a duplicate.
+- If a multi-cover download is interrupted part-way through, the whole batch remains staged and no IndexedDB read-write transaction starts. Existing local covers remain untouched.
+
+These safeguards and the exact hosted Storage image integration passed together in run 51180099260: 270/270 JavaScript tests, PostgreSQL concurrency/role-context tests, and the local Storage/PostgREST/TUS API suite against v1.112.1-node-26.15.1. They do not activate the versioned pointer path; active cover sync remains legacy byte-comparison sync.
