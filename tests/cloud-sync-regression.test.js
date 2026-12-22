@@ -23,7 +23,7 @@ function hash(s) {
   return h + ':' + s.length;
 }
 
-async function runSync({ localItems, baselineItems, remoteItems, tombstonePages = [], titleStatePages = [], initialStateRows = [], syncTombstones = [], syncTombstoneRange, syncTombstoneOnRead, syncTombstoneOnPatch, sharedBackend = null, tombstoneInsertMode = 'insert', existingTombstone = null, failPatch = false, remoteAt = '2026-12-22T12:00:00.000Z', metaAccountId = 'account-a', metaAt = '2026-12-22T11:00:00.000Z', metaRaw, adoptionAccountId, baselineKeys, emptyPatch = false }) {
+async function runSync({ localItems, baselineItems, remoteItems, tombstonePages = [], titleStatePages = [], initialStateRows = [], syncTombstones = [], syncTombstoneRange, syncTombstoneOnRead, syncTombstoneOnPatch, sharedBackend = null, tombstoneInsertMode = 'insert', existingTombstone = null, failPatch = false, remoteAt = '2026-12-22T12:00:00.000Z', metaAccountId = 'account-a', metaAt = '2026-12-22T11:00:00.000Z', metaRaw, adoptionAccountId, baselineKeys, emptyPatch = false, statePatchConflict = false }) {
   const store = new Map([[LIB, { items: structuredClone(localItems) }]]);
   const local = new Map([
     [SES, JSON.stringify({ access: 'test-access-token', refresh: 'test-refresh-token', exp: Date.now() + 3600000, email: 'test@example.invalid', id: 'account-a' })],
@@ -110,7 +110,7 @@ async function runSync({ localItems, baselineItems, remoteItems, tombstonePages 
       const target = decodeURIComponent(String(url).split('path=eq.')[1].split('&')[0]);
       const expected = decodeURIComponent((String(url).match(/updated_at=eq.([^&]+)/)||[])[1]||'');
       const current = storedStates.find(x => x.path === target);
-      if (!current || current.updated_at !== expected) return response([]);
+      if (statePatchConflict || !current || current.updated_at !== expected) return response([]);
       current.data = JSON.parse(options.body).data;
       current.updated_at = '2026-12-22T12:03:00.000Z';
       return response([current]);
@@ -882,8 +882,7 @@ test('versioned title-state write fails closed when another device wins the comp
   const key = 'Manga|concurrent state';
   const path = 'state/' + Buffer.from(key).toString('hex');
   const initial = { path, data: { key, version: 2, state: 'deleted' }, updated_at: '2026-12-22T12:00:00.000Z' };
-  const result = await runSync({ baselineItems: [], localItems: [], remoteItems: [], initialStateRows: [initial] });
-  result.storedStates[0].updated_at = '2026-12-22T12:01:00.000Z';
+  const result = await runSync({ baselineItems: [], localItems: [], remoteItems: [], initialStateRows: [initial], statePatchConflict: true });
   await assert.rejects(
     result.testApi.api.writeTitleState(key, 'restored', { kind: 'Manga', title: 'Concurrent State' }, 'test-access-token'),
     /state conflict/
