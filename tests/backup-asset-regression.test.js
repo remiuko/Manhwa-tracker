@@ -143,3 +143,7 @@ test('backup import persists each unique image key once', () => {
   assert.equal(context.addBackupPicture(entries, seen, 'bad/key', 'data:image/png;base64,AA=='), false);
   assert.equal(context.addBackupPicture(entries, seen, 'cover-2', 'not-an-image'), false);
 });
+
+test('persistent-storage permission denial is handled as a normal browser outcome', () => {
+  assert.match(htmlSource, /Promise\.resolve\(navigator\.storage\?\.persist\?\.\(\)\)\.catch\(\(\) => \{\}\)/);
+});
