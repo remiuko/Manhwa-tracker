@@ -182,7 +182,7 @@ test('cloud sync excludes only generated thumbnail suffixes, not legitimate cove
   assert.equal(context.isThumbnail('Manga|Beneath_the_Tower'),false);
   assert.equal(context.isThumbnail('Manga|Beneath_the_Tower_thought'),false);
   assert.equal(context.isThumbnail('Manga|Beneath_the_Tower_th'),false);
-  assert.match(source,/validateLocalCoverKeys\\(await run/,'the active sync path must validate local keys before reconciliation');
+  assert.ok(source.includes('validateLocalCoverKeys(await run'),'the active sync path must validate local keys before reconciliation');
 });
 
 test('local cloud-cover key snapshots reject malformed identities before reconciliation',()=>{
@@ -207,7 +207,7 @@ test('local cloud-cover key snapshots reject malformed identities before reconci
     ['cover:'+('x'.repeat(2049))],
     ['cover:'+String.fromCharCode(0xd800)]
   ]) assert.throws(()=>context.validate(keys),/Local cover listing stopped/);
-  const fn=source.slice(end,source.indexOf('\\n  async function sync(manual)',end));
+  const fn=source.slice(end,source.indexOf(String.fromCharCode(10)+'  async function sync(manual)',end));
   assert.ok(fn.indexOf('validateLocalCoverKeys(await run')<fn.indexOf("/storage/v1/object/list/covers"),
     'local keys must be validated before any cloud listing or transfer');
 });
