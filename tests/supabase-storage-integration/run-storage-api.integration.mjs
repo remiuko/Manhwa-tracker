@@ -386,6 +386,14 @@ await expectBlocked(
 );
 assert.deepEqual((await readShelfDoc(user1, legacyDocPath)).data, legacyDocOriginal);
 
+const legacyInsertKey = 'c'.repeat(32);
+await reserve(user1, legacyInsertKey);
+await expectBlocked(
+  'legacy shelf_docs INSERT while reserved',
+  await createShelfDoc(user1, `cover/${legacyInsertKey}`, { cover: 'must-not-appear' })
+);
+assert.equal(await readShelfDoc(user1, `cover/${legacyInsertKey}`), null);
+
 // The same logical key remains independent across accounts for shelf_docs too.
 const isolatedDocKey = 'b'.repeat(32);
 await reserve(user1, isolatedDocKey);
