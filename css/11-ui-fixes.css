@@ -25,7 +25,7 @@ html body .pop{z-index:2147483200!important}
 dialog.wmx-on,#sc .scsb,#more{touch-action:pan-x pan-y}
 /* no highlight ring around the × close buttons (they were auto-focused when a window opened) */
 html:root dialog button[aria-label="Close"],html:root dialog header>button,html:root dialog [data-x],html:root dialog [data-alx],html:root dialog [data-aux],html:root dialog [data-dpx],html:root dialog .nx-x{-webkit-tap-highlight-color:transparent}
-html:root dialog button[aria-label="Close"]:focus,html:root dialog button[aria-label="Close"]:focus-visible,html:root dialog header>button:focus,html:root dialog header>button:focus-visible,html:root dialog [data-x]:focus,html:root dialog [data-x]:focus-visible,html:root dialog [data-alx]:focus-visible,html:root dialog [data-aux]:focus-visible,html:root dialog [data-dpx]:focus-visible,html:root dialog .nx-x:focus,html:root dialog .nx-x:focus-visible{outline:none!important;box-shadow:none!important}
+html:root dialog button[aria-label="Close"]:focus:not(:focus-visible),html:root dialog header>button:focus:not(:focus-visible),html:root dialog [data-x]:focus:not(:focus-visible),html:root dialog [data-alx]:focus:not(:focus-visible),html:root dialog [data-aux]:focus:not(:focus-visible),html:root dialog [data-dpx]:focus:not(:focus-visible),html:root dialog .nx-x:focus:not(:focus-visible){outline:none!important;box-shadow:none!important}
 /* taps register on the first touch: no double-tap-zoom delay on buttons */
 button,summary,[role="button"],label,#sc_add{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 /* 6. "2 of 11" moves to the top corner, clear of the picture, and is fainter */
