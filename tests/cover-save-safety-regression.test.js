@@ -15,8 +15,9 @@ test('AniList add flow links a cover only after storage confirms success', () =>
   assert.match(anilist, /if\(await putCover\(k,d\)\) \{ m\.cover=k; cv=true \}/);
 });
 
-test('AniList batch update does not attach a cover when persistence fails', () => {
-  assert.match(anilist, /if\(await putCover\(k,got\.get\(m\)\)\) \{[\s\S]*?\} else bad\+\+/);
+test('AniList batch update does not attach covers when batch persistence fails', () => {
+  const apply = anilist.slice(anilist.indexOf('async function apply()'), anilist.indexOf("body.addEventListener('change'"));
+  assert.match(apply, /if\(await putCovers\(coverEntries\)\) \{[\s\S]*?coverTargets\.forEach\(\(\{ m,k \}\) => \{ m\.cover=k/);
 });
 
 test('novel search does not attach an unsaved cover', () => {
