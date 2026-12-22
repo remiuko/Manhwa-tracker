@@ -48,6 +48,16 @@ test('local cover persistence reports success only after storage completes', asy
   assert.equal(state.warnings.length, 0);
 });
 
+test('quota and storage permission failures receive actionable warnings', () => {
+  const helper=storageSource.match(/function storageFailureMessage\(e,action='save'\) \{[\s\S]*?\n\}/);
+  assert.ok(helper);
+  const context={};
+  vm.runInNewContext(helper[0],context);
+  assert.match(context.storageFailureMessage({name:'QuotaExceededError'}),/storage is full/i);
+  assert.match(context.storageFailureMessage({name:'SecurityError'}),/permissions/i);
+  assert.match(context.storageFailureMessage(new Error(),'import'),/library was not replaced/i);
+});
+
 test('failed local cover persistence restores the previous in-memory image and reports failure', async () => {
   const state = loadPutCover({
     initial: { 'cover-a': 'old-image' },
@@ -101,10 +111,11 @@ test('JSON backup parser retains per-title images for single-title recovery', ()
   assert.match(htmlSource, /Restore one title/);
 });
 
-test('backup import waits for every image before replacing the library', () => {
+test('backup import batches image writes and leaves the library untouched on failure', () => {
   assert.match(importSource, /\$\('#im'\)\.onclick=async\(\) => \{/);
-  assert.match(importSource, /for\(const \[k,d\] of imp\.pics\)\{\s*if\(!await putCover\(k,d\)\)/);
-  assert.ok(importSource.indexOf('if(!await putCover(k,d))') < importSource.indexOf('list=imp.items'));
+  assert.match(importSource, /if\(imp\.pics\.length&&!await putCovers\(imp\.pics\)\)/);
+  assert.ok(importSource.indexOf('if(imp.pics.length&&!await putCovers(imp.pics))') < importSource.indexOf('list=imp.items'));
+  assert.match(importSource, /Your library was not replaced/);
 });
 
 test('application JavaScript files parse before regression tests run', () => {
