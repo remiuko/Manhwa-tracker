@@ -93,7 +93,7 @@
     for(const key of legacy)result.delete(key);
     return [...result.values()];
   }
-  function createTitleStateTransition(current,expectedVersion,nextState,item){
+  function createTitleStateTransition(current,expectedVersion,nextState,item,identityKey){
     if(!Number.isSafeInteger(expectedVersion)||expectedVersion<0)
       throw new Error('Title state transition rejected: expected version is invalid.');
     if(!['deleted','restored'].includes(nextState))
@@ -102,7 +102,7 @@
     const actual=prior?.version||0;
     if(actual!==expectedVersion)
       throw new Error('Title state conflict: the title changed on another device.');
-    const key=prior?.key||(item&&typeof item==='object'?keyOf(item):null);
+    const key=prior?.key||(typeof identityKey==='string'?identityKey:(item&&typeof item==='object'?keyOf(item):null));
     if(typeof key!=='string'||!key.length)
       throw new Error('Title state transition rejected: title identity is missing.');
     if(nextState==='restored'&&(!item||typeof item!=='object'||Array.isArray(item)||keyOf(item)!==key))
