@@ -23,7 +23,7 @@ function hash(s) {
   return h + ':' + s.length;
 }
 
-async function runSync({ localItems, baselineItems, remoteItems, tombstonePages = [], tombstoneInsertMode = 'insert', existingTombstone = null, remoteAt = '2026-12-22T12:00:00.000Z', metaAccountId = 'account-a', metaAt = '2026-12-22T11:00:00.000Z', metaRaw, adoptionAccountId, baselineKeys, emptyPatch = false }) {
+async function runSync({ localItems, baselineItems, remoteItems, tombstonePages = [], syncTombstones = [], syncTombstoneRange, tombstoneInsertMode = 'insert', existingTombstone = null, remoteAt = '2026-12-22T12:00:00.000Z', metaAccountId = 'account-a', metaAt = '2026-12-22T11:00:00.000Z', metaRaw, adoptionAccountId, baselineKeys, emptyPatch = false }) {
   const store = new Map([[LIB, { items: structuredClone(localItems) }]]);
   const local = new Map([
     [SES, JSON.stringify({ access: 'test-access-token', refresh: 'test-refresh-token', exp: Date.now() + 3600000, email: 'test@example.invalid', id: 'account-a' })],
@@ -31,6 +31,8 @@ async function runSync({ localItems, baselineItems, remoteItems, tombstonePages 
     ...(adoptionAccountId ? [[ADOPT, JSON.stringify(adoptionAccountId)]] : [])
   ]);
   const requests = [];
+  const storedTombstones = structuredClone(syncTombstones);
+  let syncing = true;
   let localReads = 0;
   let remote = { data: { items: structuredClone(remoteItems) }, updated_at: remoteAt };
   const listeners = {};
@@ -55,13 +57,30 @@ async function runSync({ localItems, baselineItems, remoteItems, tombstonePages 
     requests.push({ url: String(url), method: options.method || 'GET', headers: options.headers || {}, body: options.body ? JSON.parse(options.body) : undefined });
     if (String(url).includes('/storage/v1/object/list/covers')) return response([]);
     if ((options.method || 'GET') === 'POST' && String(url).includes('/rest/v1/shelf_docs?on_conflict=user_id,path')) {
-      return response(tombstoneInsertMode === 'insert' ? [JSON.parse(options.body)] : []);
+      const candidate = JSON.parse(options.body);
+      if (tombstoneInsertMode === 'insert') {
+        if (!storedTombstones.some(x => x.path === candidate.path)) storedTombstones.push(candidate);
+        return response([candidate]);
+      }
+      return response([]);
     }
-    if (String(url).includes('/rest/v1/shelf_docs?select=path,data&path=eq.deleted%2F')) return response(existingTombstone ? [existingTombstone] : []);
+    if (String(url).includes('/rest/v1/shelf_docs?select=path,data&path=eq.deleted%2F')) {
+      const target = decodeURIComponent(String(url).split('path=eq.')[1] || '');
+      const found = storedTombstones.find(x => x.path === target) || existingTombstone;
+      return response(found ? [found] : []);
+    }
     if (String(url).includes('/rest/v1/shelf_docs?select=path,data&')) {
-      const page = tombstonePages.shift();
-      if (!page) throw new Error('Unexpected tombstone page request: ' + url);
-      return response(page.rows, { 'content-range': page.contentRange });
+      if (!syncing) {
+        const page = tombstonePages.shift();
+        if (!page) throw new Error('Unexpected tombstone page request: ' + url);
+        return response(page.rows, { 'content-range': page.contentRange });
+      }
+      const cursorMatch = /path\\.gt\\.([^,)]+)/.exec(decodeURIComponent(String(url)));
+      const cursor = cursorMatch ? decodeURIComponent(cursorMatch[1]) : null;
+      const remaining = storedTombstones.filter(x => !cursor || x.path > cursor).sort((a,b) => a.path.localeCompare(b.path));
+      const rows = remaining.slice(0, 500);
+      const range = syncTombstoneRange || (rows.length ? '0-' + (rows.length - 1) + '/' + remaining.length : '*/0');
+      return response(rows, { 'content-range': range });
     }
     if (String(url).includes('/rest/v1/shelf_docs?select=path')) return response([]);
     if (String(url).includes('/rest/v1/shelf_docs?select=data,updated_at&path=eq.library')) return response(remote ? [remote] : []);
@@ -95,22 +114,26 @@ async function runSync({ localItems, baselineItems, remoteItems, tombstonePages 
   vm.runInNewContext(SOURCE, sandbox, { filename: 'js/26-cloud-sync.js' });
   assert.equal(typeof listeners.load, 'function', 'cloud sync registers its load handler');
   await listeners.load();
-  return { store, local, requests, remote, localReads, testApi };
+  syncing = false;
+  return { store, local, requests, remote, localReads, testApi, storedTombstones };
 }
 
-test('baseline reproduction: a stale remote title is currently merged back after local removal', async () => {
+test('a locally deleted baseline title is tombstoned before the cloud library is patched', async () => {
   const kept = { kind: 'Manga', title: 'Kept title', updated: 100 };
   const removed = { kind: 'Manga', title: 'Removed title', updated: 90 };
   const result = await runSync({
     baselineItems: [kept, removed],
+    baselineKeys: ['Manga|kept title', 'Manga|removed title'],
     localItems: [kept],
     remoteItems: [kept, removed]
   });
   const saved = result.store.get(LIB).items;
-  assert.ok(saved.some(x => x.title === 'Removed title'),
-    'documents the current resurrection defect; invert this assertion when tombstone sync is implemented');
-  assert.equal(result.requests.some(x => x.method === 'PATCH'), false,
-    'the stale remote copy can be restored locally without a cloud write');
+  assert.deepEqual(JSON.parse(JSON.stringify(saved.map(x => x.title))), ['Kept title']);
+  assert.ok(result.storedTombstones.some(x => x.data.key === 'Manga|removed title'));
+  const markerWrite = result.requests.findIndex(x => x.method === 'POST' && x.url.includes('on_conflict=user_id,path'));
+  const libraryPatch = result.requests.findIndex(x => x.method === 'PATCH' && x.url.includes('path=eq.library'));
+  assert.ok(markerWrite >= 0 && libraryPatch > markerWrite, 'deletion marker must be confirmed before library write');
+  assert.deepEqual(JSON.parse(JSON.stringify(result.remote.data.items.map(x => x.title))), ['Kept title']);
 });
 
 
