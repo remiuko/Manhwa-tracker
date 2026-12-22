@@ -78,6 +78,7 @@ async function publishPointer(userId, key) {
   });
   await ensureOk(response, `Could not publish pointer for ${key}`);
   assert.equal(await response.json(), true, `Pointer publication failed for ${key}`);
+  await assertPointerPublished(userId, key);
 }
 
 function objectUrl(userId, key) {
@@ -148,11 +149,31 @@ async function deleteShelfDoc(user, key) {
   });
 }
 
-async function readShelfDoc(userId, key) {
-  const response = await fetch(shelfDocEndpoint(userId, key), { headers: jsonHeaders(serviceKey) });
-  await ensureOk(response, `Could not read shelf_docs row for ${key}`);
+async function readShelfDocPath(userId, path) {
+  const query = new URLSearchParams({
+    select: 'data',
+    user_id: `eq.${userId}`,
+    path: `eq.${path}`,
+  });
+  const response = await fetch(`${url}/rest/v1/shelf_docs?${query}`, { headers: jsonHeaders(serviceKey) });
+  await ensureOk(response, `Could not read shelf_docs path ${path}`);
   const rows = await response.json();
   return rows[0] ?? null;
+}
+
+async function readShelfDoc(userId, key) {
+  return readShelfDocPath(userId, `cover/${key}`);
+}
+
+async function assertPointerPublished(userId, key) {
+  const hexKey = Buffer.from(key, 'utf8').toString('hex');
+  const row = await readShelfDocPath(userId, `cover-state/${hexKey}`);
+  assert(row, `Published cover-state pointer is missing for ${key}`);
+  assert.equal(row.data.version, 1);
+  assert.equal(row.data.key, key);
+  assert.equal(row.data.revision, 1);
+  assert.match(row.data.fingerprint, /^sha256:[0-9a-f]{64}$/);
+  assert.equal(row.data.objectPath, `${userId}/${hexKey}/1-${row.data.fingerprint.slice(7)}.bin`);
 }
 
 async function assertShelfDoc(userId, key, expectedData) {
