@@ -869,3 +869,26 @@ Milestone 3's tombstone sequence is now mock-tested for normal deletion,
 stale-copy filtering, pre-write concurrent markers, marker-write failure,
 conditional-write conflict, and network retry. Live PostgREST and real
 two-device validation remain outstanding.
+## 35. TWO-DEVICE CONDITIONAL-WRITE SIMULATION — 2026-12-22
+
+The test harness now runs two isolated cloud-sync clients concurrently against
+one shared mock backend. Both clients start from the same library version and
+both delete the same baseline title. The shared unique `(user_id,path)` key
+allows only one tombstone row; the second client's ignore-duplicate insert
+must read back the existing marker. Both clients then attempt a conditional
+library update using the same prior `updated_at` value. Exactly one update
+wins; the other receives an empty representation and retains its old sync
+baseline. A retry by the losing client observes the durable marker and
+advances safely without reintroducing the deleted title.
+
+GitHub Actions run 55 completed successfully against commit
+6cf97100420a2afb691512510efef5b24cd8c172: 42 tests, 31 passed, 0 failed,
+11 TODO. This is a deterministic two-client simulation, not a real Supabase
+test with two authenticated browser sessions. It verifies the intended
+conflict/retry algorithm against the mocked PostgREST contract only.
+Run URL:
+https://github.com/remiuko/Manhwa-tracker/actions/runs/51100433730
+
+Milestone 4 has advanced from design into executable concurrent-client
+regression coverage. Real two-device, real-account and live REST tests remain
+release gates.
