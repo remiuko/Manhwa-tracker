@@ -1,0 +1,331 @@
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+
+const url = process.env.SUPABASE_URL;
+const anonKey = process.env.SUPABASE_ANON_KEY;
+const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+assert(url && anonKey && serviceKey, 'Missing local Supabase environment variables');
+
+const jsonHeaders = (key, token = key) => ({
+  apikey: key,
+  authorization: `Bearer ${token}`,
+  'content-type': 'application/json',
+});
+
+async function readError(response) {
+  return `${response.status} ${await response.text()}`;
+}
+
+async function ensureOk(response, label) {
+  if (!response.ok) throw new Error(`${label}: ${await readError(response)}`);
+}
+
+async function expectBlocked(label, response) {
+  const error = await readError(response);
+  assert(!response.ok, `${label} unexpectedly succeeded`);
+  console.log(`Blocked as expected: ${label} (${response.status})`);
+  return error;
+}
+
+async function createUser(label) {
+  const email = `manhwa-storage-${label}-${randomUUID()}@example.com`;
+  const password = `Local-Test-${randomUUID()}!A1`;
+  const created = await fetch(`${url}/auth/v1/admin/users`, {
+    method: 'POST',
+    headers: jsonHeaders(serviceKey),
+    body: JSON.stringify({ email, password, email_confirm: true }),
+  });
+  await ensureOk(created, 'Could not create local test user');
+  const user = await created.json();
+
+  const signedIn = await fetch(`${url}/auth/v1/token?grant_type=password`, {
+    method: 'POST',
+    headers: jsonHeaders(anonKey),
+    body: JSON.stringify({ email, password }),
+  });
+  await ensureOk(signedIn, 'Could not sign in local test user');
+  const session = await signedIn.json();
+  return { id: user.id, token: session.access_token };
+}
+
+async function createBucket() {
+  const response = await fetch(`${url}/storage/v1/bucket`, {
+    method: 'POST',
+    headers: jsonHeaders(serviceKey),
+    body: JSON.stringify({ id: 'covers', name: 'covers', public: false }),
+  });
+  if (!response.ok) {
+    const error = await response.text();
+    assert(response.status === 409 || /already exists/i.test(error), `Could not create test bucket: ${response.status} ${error}`);
+  }
+}
+
+async function reserve(user, key) {
+  const response = await fetch(`${url}/rest/v1/rpc/reserve_cover_migration`, {
+    method: 'POST',
+    headers: jsonHeaders(anonKey, user.token),
+    body: JSON.stringify({ p_cover_key: key }),
+  });
+  await ensureOk(response, `Could not reserve ${key}`);
+  assert.equal(await response.json(), true, `Reservation unexpectedly already existed for ${key}`);
+}
+
+async function publishPointer(userId, key) {
+  const response = await fetch(`${url}/rest/v1/rpc/publish_cover_pointer`, {
+    method: 'POST',
+    headers: jsonHeaders(serviceKey),
+    body: JSON.stringify({ p_owner: userId, p_cover_key: key }),
+  });
+  await ensureOk(response, `Could not publish pointer for ${key}`);
+  assert.equal(await response.json(), true, `Pointer publication failed for ${key}`);
+}
+
+function objectUrl(userId, key) {
+  return `${url}/storage/v1/object/covers/${userId}/${key}`;
+}
+
+async function upload(user, key, bytes, upsert = false) {
+  return fetch(objectUrl(user.id, key), {
+    method: 'POST',
+    headers: {
+      apikey: anonKey,
+      authorization: `Bearer ${user.token}`,
+      'content-type': 'image/jpeg',
+      ...(upsert ? { 'x-upsert': 'true' } : {}),
+    },
+    body: bytes,
+  });
+}
+
+async function download(userId, key) {
+  return fetch(objectUrl(userId, key), { headers: jsonHeaders(serviceKey) });
+}
+
+async function assertNotListed(userId, key) {
+  const response = await fetch(`${url}/storage/v1/object/list/covers`, {
+    method: 'POST',
+    headers: jsonHeaders(serviceKey),
+    body: JSON.stringify({ prefix: `${userId}/`, limit: 100, offset: 0 }),
+  });
+  await ensureOk(response, 'Could not list test bucket');
+  const items = await response.json();
+  assert(!items.some(item => item.name === key), `Blocked object unexpectedly exists: ${userId}/${key}`);
+}
+
+async function assertBytes(userId, key, expected) {
+  const response = await download(userId, key);
+  await ensureOk(response, `Expected existing object to remain available for ${key}`);
+  assert.deepEqual(Buffer.from(await response.arrayBuffer()), expected, `Existing object bytes changed for ${key}`);
+}
+
+function shelfDocEndpoint(userId, key) {
+  const query = new URLSearchParams({
+    select: 'data',
+    user_id: `eq.${userId}`,
+    path: `eq.cover/${key}`,
+  });
+  return `${url}/rest/v1/shelf_docs?${query}`;
+}
+
+async function upsertShelfDoc(user, key, data) {
+  return fetch(`${url}/rest/v1/shelf_docs?on_conflict=user_id,path`, {
+    method: 'POST',
+    headers: {
+      ...jsonHeaders(anonKey, user.token),
+      Prefer: 'resolution=merge-duplicates,return=representation',
+    },
+    body: JSON.stringify({ user_id: user.id, path: `cover/${key}`, data }),
+  });
+}
+
+async function deleteShelfDoc(user, key) {
+  const endpoint = new URL(`${url}/rest/v1/shelf_docs`);
+  endpoint.searchParams.set('user_id', `eq.${user.id}`);
+  endpoint.searchParams.set('path', `eq.cover/${key}`);
+  return fetch(endpoint, {
+    method: 'DELETE',
+    headers: { ...jsonHeaders(anonKey, user.token), Prefer: 'return=representation' },
+  });
+}
+
+async function readShelfDoc(userId, key) {
+  const response = await fetch(shelfDocEndpoint(userId, key), { headers: jsonHeaders(serviceKey) });
+  await ensureOk(response, `Could not read shelf_docs row for ${key}`);
+  const rows = await response.json();
+  return rows[0] ?? null;
+}
+
+async function assertShelfDoc(userId, key, expectedData) {
+  const row = await readShelfDoc(userId, key);
+  assert(row, `Expected legacy shelf_docs row for ${key}`);
+  assert.deepEqual(row.data, expectedData, `Legacy shelf_docs data changed for ${key}`);
+}
+
+async function assertShelfDocAbsent(userId, key) {
+  assert.equal(await readShelfDoc(userId, key), null, `Blocked shelf_docs row unexpectedly exists for ${key}`);
+}
+
+async function startTusSession(user, key, bytes) {
+  const metadata = [
+    `bucketName ${Buffer.from('covers').toString('base64')}`,
+    `objectName ${Buffer.from(`${user.id}/${key}`).toString('base64')}`,
+    `contentType ${Buffer.from('image/jpeg').toString('base64')}`,
+  ].join(',');
+
+  return fetch(`${url}/storage/v1/upload/resumable`, {
+    method: 'POST',
+    headers: {
+      apikey: anonKey,
+      authorization: `Bearer ${user.token}`,
+      'Tus-Resumable': '1.0.0',
+      'Upload-Length': String(bytes.length),
+      'Upload-Metadata': metadata,
+    },
+  });
+}
+
+async function createTusSession(user, key, bytes) {
+  const response = await startTusSession(user, key, bytes);
+  await ensureOk(response, 'Could not create TUS session');
+  const location = response.headers.get('location');
+  assert(location, 'TUS session did not return a Location header');
+  return location;
+}
+
+async function patchTusSession(user, location, bytes) {
+  return fetch(new URL(location, url), {
+    method: 'PATCH',
+    headers: {
+      apikey: anonKey,
+      authorization: `Bearer ${user.token}`,
+      'Tus-Resumable': '1.0.0',
+      'Upload-Offset': '0',
+      'Content-Type': 'application/offset+octet-stream',
+    },
+    body: bytes,
+  });
+}
+
+async function tusHead(user, location) {
+  return fetch(new URL(location, url), {
+    method: 'HEAD',
+    headers: { apikey: anonKey, authorization: `Bearer ${user.token}`, 'Tus-Resumable': '1.0.0' },
+  });
+}
+
+async function assertTusSessionRemoved(user, location, label) {
+  const response = await tusHead(user, location);
+  assert.equal(response.status, 404, `${label}: expected TUS session cleanup, got HEAD ${response.status}`);
+}
+
+async function testTusCreatedAfterReservation(user, key, bytes) {
+  await reserve(user, key);
+  const location = await createTusSession(user, key, bytes);
+  await expectBlocked('TUS completion for a session created after reservation', await patchTusSession(user, location, bytes));
+  await assertNotListed(user.id, key);
+  await assertTusSessionRemoved(user, location, 'TUS completion failure');
+}
+
+async function testTusSessionOpenedBeforeReservation(user, key, bytes) {
+  const location = await createTusSession(user, key, bytes);
+  await reserve(user, key);
+  await publishPointer(user.id, key);
+  await expectBlocked('TUS completion for a pre-reservation session after pointer publication', await patchTusSession(user, location, bytes));
+  await assertNotListed(user.id, key);
+  await assertTusSessionRemoved(user, location, 'Pre-reservation TUS completion failure');
+}
+
+async function testTusTerminationWhileReserved(user, key, bytes) {
+  const location = await createTusSession(user, key, bytes);
+  await reserve(user, key);
+  const terminated = await fetch(new URL(location, url), {
+    method: 'DELETE',
+    headers: { apikey: anonKey, authorization: `Bearer ${user.token}`, 'Tus-Resumable': '1.0.0' },
+  });
+  await ensureOk(terminated, 'TUS termination should remain available for an unfinished upload');
+  await assertTusSessionRemoved(user, location, 'TUS termination');
+  await assertNotListed(user.id, key);
+}
+
+await createBucket();
+const user1 = await createUser('one');
+const user2 = await createUser('two');
+const original = Buffer.from('original-cover-bytes');
+const replacement = Buffer.from('replacement-cover-bytes');
+const blockedBytes = Buffer.from('should-not-be-stored');
+
+// Storage INSERT is rejected at metadata commit, after the permission probe.
+const insertKey = 'blocked-insert';
+await reserve(user1, insertKey);
+await expectBlocked('Storage API INSERT', await upload(user1, insertKey, blockedBytes));
+await assertNotListed(user1.id, insertKey);
+
+// A published pointer continues to block legacy Storage writes after marker release.
+const pointerOnlyKey = 'blocked-by-pointer';
+await reserve(user1, pointerOnlyKey);
+await publishPointer(user1.id, pointerOnlyKey);
+await expectBlocked('Storage API INSERT after pointer publication', await upload(user1, pointerOnlyKey, blockedBytes));
+await assertNotListed(user1.id, pointerOnlyKey);
+
+// UPDATE/upsert must preserve the original object under both reservation and pointer.
+const updateKey = 'blocked-update';
+await ensureOk(await upload(user1, updateKey, original), 'Could not seed Storage update fixture');
+await reserve(user1, updateKey);
+await expectBlocked('Storage API UPDATE/upsert', await upload(user1, updateKey, replacement, true));
+await assertBytes(user1.id, updateKey, original);
+await publishPointer(user1.id, updateKey);
+await expectBlocked('Storage API UPDATE/upsert after pointer publication', await upload(user1, updateKey, replacement, true));
+await assertBytes(user1.id, updateKey, original);
+
+// DELETE must preserve the legacy bytes under both reservation and pointer.
+const deleteKey = 'blocked-delete';
+await ensureOk(await upload(user1, deleteKey, original), 'Could not seed Storage delete fixture');
+await reserve(user1, deleteKey);
+await expectBlocked('Storage API DELETE', await fetch(objectUrl(user1.id, deleteKey), {
+  method: 'DELETE',
+  headers: jsonHeaders(anonKey, user1.token),
+}));
+await assertBytes(user1.id, deleteKey, original);
+await publishPointer(user1.id, deleteKey);
+await expectBlocked('Storage API DELETE after pointer publication', await fetch(objectUrl(user1.id, deleteKey), {
+  method: 'DELETE',
+  headers: jsonHeaders(anonKey, user1.token),
+}));
+await assertBytes(user1.id, deleteKey, original);
+
+// Older clients write cover/<key> rows directly through PostgREST.
+const docOriginal = { cover: 'original-cover-reference' };
+const docReplacement = { cover: 'stale-cover-reference' };
+const docUpdateKey = 'a'.repeat(32);
+await ensureOk(await upsertShelfDoc(user1, docUpdateKey, docOriginal), 'Could not seed shelf_docs update fixture');
+await reserve(user1, docUpdateKey);
+await expectBlocked('shelf_docs UPDATE/upsert', await upsertShelfDoc(user1, docUpdateKey, docReplacement));
+await assertShelfDoc(user1.id, docUpdateKey, docOriginal);
+await expectBlocked('shelf_docs DELETE', await deleteShelfDoc(user1, docUpdateKey));
+await assertShelfDoc(user1.id, docUpdateKey, docOriginal);
+await publishPointer(user1.id, docUpdateKey);
+await expectBlocked('shelf_docs UPDATE/upsert after pointer publication', await upsertShelfDoc(user1, docUpdateKey, docReplacement));
+await assertShelfDoc(user1.id, docUpdateKey, docOriginal);
+await expectBlocked('shelf_docs DELETE after pointer publication', await deleteShelfDoc(user1, docUpdateKey));
+await assertShelfDoc(user1.id, docUpdateKey, docOriginal);
+
+const docInsertKey = 'b'.repeat(32);
+await reserve(user1, docInsertKey);
+await expectBlocked('shelf_docs INSERT', await upsertShelfDoc(user1, docInsertKey, { cover: 'must-not-appear' }));
+await assertShelfDocAbsent(user1.id, docInsertKey);
+
+// Another account can still use the same logical key in its own namespace.
+const sharedKey = 'same-key-different-owner';
+await reserve(user1, sharedKey);
+await ensureOk(await upsertShelfDoc(user2, sharedKey, { cover: 'other-account' }), 'Other account shelf_docs write was incorrectly blocked');
+await assertShelfDoc(user2.id, sharedKey, { cover: 'other-account' });
+await ensureOk(await upload(user2, sharedKey, original), 'Other account Storage upload was incorrectly blocked');
+await assertBytes(user2.id, sharedKey, original);
+
+// TUS permission probes roll back without firing the deferred trigger. Actual
+// completion remains guarded; failed completion is cleaned up; termination works.
+await testTusCreatedAfterReservation(user1, 'blocked-tus-after-reservation', blockedBytes);
+await testTusSessionOpenedBeforeReservation(user1, 'blocked-tus-in-flight', blockedBytes);
+await testTusTerminationWhileReserved(user1, 'blocked-tus-termination', blockedBytes);
+
+console.log('Local Supabase Storage API integration tests passed (Storage and shelf_docs INSERT/UPDATE/DELETE, reservation and pointer guards, TUS finalization/cleanup/termination, account isolation).');

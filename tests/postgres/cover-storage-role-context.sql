@@ -60,8 +60,16 @@ CREATE TABLE storage_sim.objects (
   owner_id text
 );
 ALTER TABLE storage_sim.objects OWNER TO supabase_storage_admin;
-GRANT USAGE ON SCHEMA storage_sim TO service_role;
+GRANT USAGE ON SCHEMA storage_sim TO service_role, authenticated;
 GRANT INSERT,UPDATE,DELETE ON storage_sim.objects TO service_role;
+GRANT INSERT ON storage_sim.objects TO authenticated;
+ALTER TABLE storage_sim.objects ENABLE ROW LEVEL SECURITY;
+CREATE POLICY cover_role_test_storage_objects_own_insert ON storage_sim.objects
+  FOR INSERT TO authenticated
+  WITH CHECK (
+    bucket_id='covers'
+    AND split_part(name,'/',1)=current_setting('request.jwt.claim.sub',true)
+  );
 GRANT TRIGGER ON storage_sim.objects TO postgres;
 
 CREATE FUNCTION public.cover_role_test_guard_storage()
@@ -80,8 +88,8 @@ DECLARE
 BEGIN
   -- Storage's metadata finalization is performed using its configured
   -- superuser/service role, not the caller's JWT identity.
-  IF current_user <> 'service_role' THEN
-    RAISE EXCEPTION 'expected service_role Storage metadata context, got %',current_user;
+  IF current_user NOT IN ('service_role','authenticated') THEN
+    RAISE EXCEPTION 'unexpected Storage permission/metadata context: %',current_user;
   END IF;
 
   IF TG_OP IN ('UPDATE','DELETE') AND OLD.bucket_id='covers' THEN
@@ -137,7 +145,7 @@ BEGIN
   RETURN NEW;
 END;
 $$;
-GRANT EXECUTE ON FUNCTION public.cover_role_test_guard_storage() TO service_role;
+GRANT EXECUTE ON FUNCTION public.cover_role_test_guard_storage() TO service_role, authenticated;
 CREATE TRIGGER cover_role_test_storage_role_guard
 BEFORE INSERT OR UPDATE OR DELETE ON storage_sim.objects
 FOR EACH ROW EXECUTE FUNCTION public.cover_role_test_guard_storage();
