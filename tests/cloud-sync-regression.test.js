@@ -875,6 +875,7 @@ test('versioned title-state write advances an existing state using its updated_a
   const patch = result.requests.find(x => x.method === 'PATCH' && x.url.includes('path=eq.state%2F'));
   assert.ok(patch);
   assert.match(patch.url, /updated_at=eq.2026-12-22T12%3A00%3A00.000Z/);
+  assert.match(decodeURIComponent(patch.url), /data->>version=eq.1/);
   assert.equal(result.storedStates[0].data.item.title, 'Restore State');
 });
 
