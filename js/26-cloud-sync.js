@@ -203,13 +203,13 @@
       const changed=!!row&&row.updated_at!==meta.at;
       let next=local,pulled=false,at=row?.updated_at;
       if(changed){next=dirty?merge(row.data.items,local):row.data.items;pulled=true}
-      next=filterTombstones(next,tombstones);
+      if(Array.isArray(next))next=filterTombstones(next,tombstones);
       /* Re-read immediately before a possible library write. This catches
          markers committed by another device during the merge window. */
       const remoteItems=Array.isArray(row?.data?.items)?row.data.items:[];
-      if((row&&JSON.stringify(next)!==JSON.stringify(remoteItems))||(!row&&Array.isArray(next)&&next.length)){
+      if(Array.isArray(next)&&((row&&JSON.stringify(next)!==JSON.stringify(remoteItems))||(!row&&next.length))){
         tombstones=await readTombstones(t);
-        next=filterTombstones(next,tombstones);
+        if(Array.isArray(next))next=filterTombstones(next,tombstones);
         const res=row
           ?await call('/rest/v1/shelf_docs?path=eq.library&updated_at=eq.'+encodeURIComponent(row.updated_at),{method:'PATCH',token:t,prefer:'return=representation',body:{data:{items:next}}})
           :await call('/rest/v1/shelf_docs',{method:'POST',token:t,prefer:'return=representation',body:{path:'library',data:{items:next}}});
