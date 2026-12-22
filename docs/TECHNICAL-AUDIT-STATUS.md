@@ -26,6 +26,11 @@ This status combines the December 2026 audit findings with the v1.16 fixes and t
 - IndexedDB key/value snapshots use one readonly transaction.
 - Failed cloud library writes retry the same deep snapshot up to three times; this is not a durable offline queue.
 
+### Image revision/fingerprint groundwork
+- Added pure SHA-256 fingerprint generation, strict revision-metadata validation and a conservative reconciliation planner.
+- The planner distinguishes local-only changes, cloud-only changes, converged identical edits, divergent concurrent edits and legacy records that still require byte verification.
+- This is preparatory groundwork only: live cover sync still uses the existing byte-comparison guard. Revision metadata is not yet persisted or used to skip downloads. A follow-up must implement immutable/versioned object writes and conditional metadata compare-and-swap before enabling the fast path.
+
 ### Cloud deletion and restore
 - Account ownership/adoption guards, tombstones, versioned title states, conditional writes and single-title restore safeguards are implemented on the v1.15/v1.16 development branches.
 - Complete paginated reads and malformed baselines fail closed.
