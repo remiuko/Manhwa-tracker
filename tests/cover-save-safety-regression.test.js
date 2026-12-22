@@ -58,6 +58,6 @@ test('batched local cover writes invalidate derived thumbnails before one durabl
   const match = storage.match(/async function putCovers\(entries\) \{([\s\S]*?)\n\}\nasync function putCover/);
   assert.ok(match);
   assert.match(match[1], /delete covers\[k\+'_th600'\]/);
-  assert.ok(match[1].indexOf('invalidateThumbnails(k,false)') < match[1].indexOf("localStorage.setItem(KEY+'.c',JSON.stringify(covers))"));
+  assert.ok(match[1].indexOf("delete covers[k+'_th600']") < match[1].indexOf("localStorage.setItem(KEY+'.c',JSON.stringify(covers))"));
   assert.equal((match[1].match(/JSON\.stringify\(covers\)/g)||[]).length, 1);
 });
