@@ -170,7 +170,7 @@ test('library cloud write retry stops after the configured attempt limit', async
 });
 
 test('library write queue snapshots the current list before awaiting remote persistence', () => {
-  assert.match(storage, /const snapshot=list\.map\(item => \(\{ \.\.\.item \}\)\);\s*if\(await writeLibrarySnapshot\(snapshot\)\)/);
+  assert.match(storage, /const snapshot=JSON\.parse\(JSON\.stringify\(list\)\);\s*if\(await writeLibrarySnapshot\(snapshot\)\)/);
   assert.match(storage, /Your latest changes remain in this session; export a backup before reloading/);
 });
 
