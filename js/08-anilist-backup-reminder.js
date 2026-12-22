@@ -52,7 +52,7 @@ res.onclick=async e => {
   let cv=false;
   try {
     const bl=await (await fetch(x.coverImage.large)).blob(),d=await new Promise((ok,no) => { const f=new FileReader(); f.onload=() => ok(f.result); f.onerror=no; f.readAsDataURL(bl) }),k='c'+now.toString(36)+Math.random().toString(36).slice(2,6);
-    await putCover(k,d); m.cover=k; cv=true
+    if(await putCover(k,d)) { m.cover=k; cv=true }
   } catch(_) { }
   list.push(m);
   save();
@@ -355,8 +355,9 @@ async function apply() {
     }
     if(d.cover&&got.has(m)) {
       const k='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-      await putCover(k,got.get(m));
-      if(!m.cover) { m.cover=k; keys.push(k); c.cover++; ti.add(m) }
+      if(await putCover(k,got.get(m))) {
+        if(!m.cover) { m.cover=k; keys.push(k); c.cover++; ti.add(m) }
+      } else bad++
     }
   }
   if(!ti.size) { intro('Nothing needed changing.'); return }
