@@ -43,8 +43,12 @@ function harness({seed=[],failUpload=false,corruptAfterUpload=false,pointerConfl
     validateDownloadedCover(value){if(!value||typeof value.d!=='string'||!value.d.startsWith('data:image/'))throw new Error('Cloud cover is missing or invalid');return value;},
     assertSameCover(local,remote,key){if(!local||!remote||local.d!==remote.d)throw new Error('Image sync conflict for '+key+': Neither copy was overwritten.');return true;},
     assertSameCover(local,remote,coverKey){if(local.d!==remote.d)throw new Error('Image sync conflict for '+coverKey);return true;},
-    pack:async value=>new Blob([value.d],{type:'image/png'}),
-    unpack:async blob=>({d:'data:image/png;base64,'+Buffer.from(await blob.text()).toString('base64')}),
+    pack:async value=>Object.keys(value).length===1
+      ?new Blob([value.d],{type:'image/png'})
+      :new Blob([JSON.stringify(value)],{type:'application/json'}),
+    unpack:async blob=>blob.type.startsWith('image/')
+      ?{d:'data:image/png;base64,'+Buffer.from(await blob.text()).toString('base64')}
+      :JSON.parse(await blob.text()),
     file:async(path,token,options={})=>{
       if(options.method==='POST'){
         uploads.push({path,body:options.body});
