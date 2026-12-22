@@ -406,3 +406,19 @@ Review limitation before release: this is a user-confirmed association of the
 current local library with the currently signed-in account. It does not
 authenticate the historical provenance of every local record. The user-facing
 copy and workflow should be reviewed on iPad Safari before deployment.
+
+
+## 19. ACCOUNT-ADOPTION TEST EXPANSION
+
+The regression suite now includes seven executable scenarios. In addition to
+the earlier cases, it checks that absent account metadata and malformed JSON
+metadata both pause before the remote library request, and that an explicit
+pending adoption for the currently signed-in account permits the initial
+sync. The adoption marker is expected to be cleared only after sync metadata
+has been saved successfully.
+
+GitHub Actions run 7 was queued for the test-file update at commit
+`c23f8e2bfd3baf92d99722dad9a7aa48618b0d84`. Its final result must be checked
+before treating this expanded suite as verified. The runtime source received
+a subsequent small panel-refresh correction; the next push will run the
+workflow against the complete source state.
