@@ -19,25 +19,25 @@ expect_rejected "Storage write for reserved owner/key" \
 
 # Storage role bypasses marker-table RLS, so it can see the reservation even
 # though the trigger has no authenticated user's JWT subject.
-psql -X -v ON_ERROR_STOP=1 -Atq -c "SET ROLE service_role; SELECT count(*) FROM public.cover_test_reservations WHERE owner_id='00000000-0000-0000-0000-000000000001' AND cover_key='reserved-key';" | grep -qx '1'
+psql -X -v ON_ERROR_STOP=1 -Atq -c "SET ROLE service_role; SELECT count(*) FROM public.cover_role_test_reservations WHERE owner_id='00000000-0000-0000-0000-000000000001' AND cover_key='reserved-key';" | grep -qx '1'
 
 # authenticated sees only its own marker; same logical key for another user is not blocked.
 psql -X -v ON_ERROR_STOP=1 -c "BEGIN; SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',true);
-INSERT INTO public.cover_test_shelf_docs(user_id,path,data)
+INSERT INTO public.cover_role_test_shelf_docs(user_id,path,data)
 VALUES('00000000-0000-0000-0000-000000000002','cover/reserved-key','{}');
 COMMIT;" >/dev/null
 
 expect_rejected "shelf_docs write for own reserved owner/key" \
   "BEGIN; SET LOCAL ROLE authenticated;
    SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',true);
-   INSERT INTO public.cover_test_shelf_docs(user_id,path,data)
+   INSERT INTO public.cover_role_test_shelf_docs(user_id,path,data)
    VALUES('00000000-0000-0000-0000-000000000001','cover/reserved-key','{}');
    COMMIT;"
 
 # Verify shelf_docs trigger executes as authenticated and retains the JWT sub.
 psql -X -v ON_ERROR_STOP=1 -c "DO \$\$ BEGIN
- IF NOT EXISTS(SELECT 1 FROM public.cover_test_trigger_context
+ IF NOT EXISTS(SELECT 1 FROM public.cover_role_test_trigger_context
    WHERE channel='shelf_docs' AND executed_as='authenticated'
      AND jwt_sub='00000000-0000-0000-0000-000000000002') THEN
    RAISE EXCEPTION 'shelf_docs trigger context did not preserve authenticated subject';
