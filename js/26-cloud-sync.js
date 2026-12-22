@@ -113,6 +113,44 @@
     if(nextState==='restored')data.item=item;
     return {path:'state/'+enc(key),data};
   }
+  async function paginateTitleStates(fetchPage,pageSize=500){
+    if(!Number.isSafeInteger(pageSize)||pageSize<1||pageSize>1000)throw new Error('Invalid title-state page size.');
+    const all=[],seen=new Set();let cursor=null;
+    for(;;){
+      const page=await fetchPage(cursor,pageSize);
+      if(!page||!Array.isArray(page.rows))throw new Error('Title-state pagination stopped: invalid page data.');
+      const range=parseContentRange(page.contentRange);
+      if(page.rows.length===0){
+        if(range.total!==0)throw new Error('Title-state pagination stopped: an incomplete empty page was returned.');
+        break;
+      }
+      if(page.rows.length!==range.end-range.start+1||page.rows.length>range.total)
+        throw new Error('Title-state pagination stopped: page length does not match Content-Range.');
+      let last=cursor;
+      for(const raw of page.rows){
+        const item=validateTitleState(raw);
+        if(last!==null&&item.path<=last)throw new Error('Title-state pagination stopped: the cursor did not advance.');
+        if(seen.has(item.path))throw new Error('Title-state pagination stopped: a duplicate state record was returned.');
+        seen.add(item.path);all.push(item);last=item.path;
+      }
+      if(page.rows.length===range.total)break;
+      if(!last||last===cursor)throw new Error('Title-state pagination stopped: the cursor did not advance.');
+      cursor=last;
+    }
+    return all;
+  }
+  async function readTitleStates(t){
+    return paginateTitleStates(async(cursor,limit)=>{
+      const filter=cursor
+        ?'and=('+encodeURIComponent('path.like.state/*')+','+encodeURIComponent('path.gt.'+cursor)+')'
+        :'path=like.state/*';
+      const meta={};
+      const rows=await call('/rest/v1/shelf_docs?select=path,data,updated_at&'+filter+'&order=path.asc&limit='+limit,
+        {token:t,prefer:'count=exact',responseMeta:meta});
+      return {rows,contentRange:meta.contentRange};
+    });
+  }
+
   async function paginateTombstones(fetchPage,pageSize=500){
     if(!Number.isSafeInteger(pageSize)||pageSize<1||pageSize>1000)throw new Error('Invalid tombstone page size.');
     const all=[],seen=new Set();let cursor=null;
@@ -322,7 +360,7 @@
   }
   window.cloudPanel=el=>{host=document.createElement('section');host.id='cl_box';el.appendChild(host);draw_()};
 
-  if(window.__SHELF_TEST__)window.__SHELF_TEST__.api={parseContentRange,paginateTombstones,readTombstones,writeTombstone,filterTombstones,validateTitleState,resolveTitleStates,createTitleStateTransition};
+  if(window.__SHELF_TEST__)window.__SHELF_TEST__.api={parseContentRange,paginateTombstones,readTombstones,writeTombstone,filterTombstones,validateTitleState,resolveTitleStates,createTitleStateTransition,paginateTitleStates,readTitleStates};
 
   addEventListener('load',sync);
   addEventListener('online',sync);
