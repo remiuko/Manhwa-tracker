@@ -559,7 +559,7 @@ test('a deletion committed by another device between scans is applied before thi
   };
   const result = await runSync({
     baselineItems: [kept, removed],
-    baselineKeys: ['Manga|kept title', 'Manga|deleted on device b'],
+    baselineKeys: ['Manga|deleted on device b', 'Manga|kept title'],
     localItems: [localEdit, removed],
     remoteItems: [kept, removed, remoteAddition],
     syncTombstoneOnRead: { read: 2, row: marker }
@@ -606,7 +606,7 @@ test('a marker arriving after the final scan is enforced on the next full sync',
   };
   const first = await runSync({
     baselineItems: [kept, removed],
-    baselineKeys: ['Manga|kept title', 'Manga|deleted on device b'],
+    baselineKeys: ['Manga|deleted on device b', 'Manga|kept title'],
     localItems: [localEdit, removed],
     remoteItems: [kept, removed, remoteAddition],
     syncTombstoneOnPatch: marker
@@ -646,7 +646,7 @@ test('two simultaneous devices share one tombstone and only one conditional libr
   };
   const options = {
     baselineItems: [kept, removed],
-    baselineKeys: ['Manga|kept title', 'Manga|deleted on both devices'],
+    baselineKeys: ['Manga|deleted on both devices', 'Manga|kept title'],
     localItems: [kept],
     remoteItems: [kept, removed],
     remoteAt: '2026-12-22T12:00:00.000Z',
