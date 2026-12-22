@@ -318,16 +318,26 @@ async function putCovers(entries) {
   return true
 }
 async function putCover(k,d) {
-  const previous=covers[k];
+  const affected=[k,k+'_th600',k+'_th900'];
+  const previous=new Map(affected.map(key => [key,covers[key]]));
   covers[k]=d;
   try {
-    if(covRef) await covRef.doc(k).set({ d }); else localStorage.setItem(KEY+'.c',JSON.stringify(covers))
+    if(covRef) await covRef.doc(k).set({ d });
+    else {
+      thVersions.set(k,(thVersions.get(k)||0)+1);
+      delete covers[k+'_th600'];
+      delete covers[k+'_th900'];
+      localStorage.setItem(KEY+'.c',JSON.stringify(covers))
+    }
   } catch(e) {
-    if(previous===undefined) delete covers[k]; else covers[k]=previous;
+    affected.forEach(key => {
+      const old=previous.get(key);
+      if(old===undefined) delete covers[key]; else covers[key]=old
+    });
     warn(storageFailureMessage(e));
     return false
   }
-  invalidateThumbnails(k);
+  if(covRef) invalidateThumbnails(k);
   queueDraw();
   return true
 }
