@@ -171,6 +171,37 @@ test('JSON backup parser retains per-title images for single-title recovery', ()
   assert.match(htmlSource, /Restore one title/);
 });
 
+test('Showcase images and metadata are included in complete backups', () => {
+  const helper=importSource.match(/function showcaseBackupRecord\(\) \{[\s\S]*?\n\}/);
+  assert.ok(helper, 'Showcase backup helper is present');
+  const context={covers:{
+    showcase:JSON.stringify([{id:'s-one',w:1200,h:800,k:'manga'}]),
+    's-one':'data:image/jpeg;base64,full',
+    's-onet':'data:image/jpeg;base64,thumb'
+  }};
+  vm.runInNewContext(helper[0]+'\nglobalThis.makeShowcaseBackup=showcaseBackupRecord;',context);
+  const record=context.makeShowcaseBackup();
+  assert.equal(record._shelfBackup,'showcase-v1');
+  assert.equal(record.showcaseData[0].item.id,'s-one');
+  assert.match(record.showcaseData[0].full,/base64,full/);
+  assert.match(record.showcaseData[0].thumb,/base64,thumb/);
+});
+
+test('Showcase backup export refuses incomplete image records', () => {
+  const helper=importSource.match(/function showcaseBackupRecord\(\) \{[\s\S]*?\n\}/);
+  const context={covers:{showcase:JSON.stringify([{id:'missing',w:400,h:300}])}};
+  vm.runInNewContext(helper[0]+'\nglobalThis.makeShowcaseBackup=showcaseBackupRecord;',context);
+  assert.throws(()=>context.makeShowcaseBackup(),/Showcase image is missing/);
+});
+
+test('backup import recognises Showcase metadata and restores image keys in the same batch', () => {
+  assert.match(importSource,/o&&o\\._shelfBackup==='showcase-v1'/);
+  assert.match(importSource,/addBackupPicture\\(pics,seenPics,x\\.id,record\\.full\\)/);
+  assert.match(importSource,/addBackupPicture\\(pics,seenPics,x\\.id\\+'t',record\\.thumb\\)/);
+  assert.match(importSource,/imageWrites\\.push\\(\\['showcase',JSON\\.stringify\\(imp\\.showcase\\)\\]\\)/);
+  assert.match(importSource,/const n=raw\\.filter\\(o => !\\(o&&o\\._shelfBackup==='showcase-v1'\\)\\)\\.map/);
+});
+
 test('backup import batches image writes and leaves the library untouched on failure', () => {
   assert.match(importSource, /\$\('#im'\)\.onclick=async\(\) => \{/);
   assert.match(importSource, /if\(imp\.pics\.length&&!await putCovers\(imp\.pics\)\)/);
