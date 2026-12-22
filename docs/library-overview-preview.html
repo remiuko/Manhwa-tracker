@@ -169,7 +169,7 @@ h1{font-size:clamp(26px,3.5vw,38px);line-height:1.1;letter-spacing:-.035em;margi
 <main id="overview">
  <section class="intro" aria-labelledby="page-title">
   <div><div class="eyebrow">Your reading space</div><h1 id="page-title">Your library</h1><p class="lede">A clearer overview of what you're reading, saving and finishing.</p></div>
-  <div class="intro-actions"><button class="icon-btn" type="button" id="sync">↻ Sync status</button><button class="icon-btn" type="button" id="save">▣ Saved views</button></div>
+  <div class="intro-actions"><button class="icon-btn" type="button" id="sync">↻ Sync status</button><button class="icon-btn" type="button" id="save" aria-expanded="false" aria-controls="saved-views">▣ Saved views</button></div>
  </section>
  <section class="stats" id="insights" aria-label="Library summary">
   <div class="stat"><span>Total titles</span><strong>148</strong><small>Across all folders</small></div>
@@ -283,7 +283,7 @@ h1{font-size:clamp(26px,3.5vw,38px);line-height:1.1;letter-spacing:-.035em;margi
  });
  document.getElementById('add').addEventListener('click',()=>feedback.textContent='Preview only — adding a title is not connected to your library.');
  document.getElementById('sync').addEventListener('click',()=>feedback.textContent='Preview only — sync status is not connected to your account.');
- document.getElementById('save').addEventListener('click',()=>{
+ document.getElementById('save').addEventListener('click',e=>{
   savedPanel.hidden=!savedPanel.hidden;e.currentTarget.setAttribute('aria-expanded',String(!savedPanel.hidden));
   if(!savedPanel.hidden)viewName.focus();
  });
