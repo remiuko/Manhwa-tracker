@@ -15,6 +15,7 @@ const SOURCE = fs.readFileSync(path.join(__dirname, '..', 'js', '26-cloud-sync.j
 const LIB = 'data/users/me/shelf';
 const SES = 'shelf.cloud.session';
 const META = 'shelf.cloud.meta';
+const ADOPT = 'shelf.cloud.adopt.pending';
 
 function hash(s) {
   let h = 5381;
@@ -22,11 +23,12 @@ function hash(s) {
   return h + ':' + s.length;
 }
 
-async function runSync({ localItems, baselineItems, remoteItems, remoteAt = '2026-12-22T12:00:00.000Z', metaAccountId = 'account-a', metaAt = '2026-12-22T11:00:00.000Z', metaRaw, emptyPatch = false }) {
+async function runSync({ localItems, baselineItems, remoteItems, remoteAt = '2026-12-22T12:00:00.000Z', metaAccountId = 'account-a', metaAt = '2026-12-22T11:00:00.000Z', metaRaw, adoptionAccountId, emptyPatch = false }) {
   const store = new Map([[LIB, { items: structuredClone(localItems) }]]);
   const local = new Map([
     [SES, JSON.stringify({ access: 'test-access-token', refresh: 'test-refresh-token', exp: Date.now() + 3600000, email: 'test@example.invalid', id: 'account-a' })],
-    [META, metaRaw === undefined ? JSON.stringify({ id: metaAccountId, at: metaAt, hash: hash(JSON.stringify(baselineItems)) }) : metaRaw]
+    [META, metaRaw === undefined ? JSON.stringify({ id: metaAccountId, at: metaAt, hash: hash(JSON.stringify(baselineItems)) }) : metaRaw],
+    ...(adoptionAccountId ? [[ADOPT, JSON.stringify(adoptionAccountId)]] : [])
   ]);
   const requests = [];
   let localReads = 0;
@@ -115,15 +117,14 @@ test('account mismatch pauses before reading the local library or cloud library 
 });
 
 
-test('known gap: a missing account marker silently proceeds with a non-empty local library', async () => {
+test('missing account marker pauses before reading or merging remote data when local titles exist', async () => {
   const localTitle = { kind: 'Manga', title: 'Unbound local title', updated: 100 };
   const result = await runSync({
     baselineItems: [], localItems: [localTitle], remoteItems: [], metaAccountId: null
   });
-  assert.ok(result.localReads > 0,
-    'documents that current code reads local data despite having no prior account owner marker');
-  assert.ok(result.requests.some(x => x.url.includes('path=eq.library')),
-    'documents that current code proceeds to the signed-in account library');
+  assert.ok(result.localReads > 0, 'the local library must be inspected to determine whether adoption is needed');
+  assert.equal(result.requests.some(x => x.url.includes('path=eq.library')), false,
+    'remote library is not read until the user explicitly adopts this account');
 });
 
 test('a dirty local library uses a conditional PATCH with representation requested', async () => {
@@ -154,15 +155,27 @@ test('an empty conditional PATCH response does not advance sync metadata', async
     'the previous successful baseline is retained');
 });
 
-test('known gap: malformed account metadata is treated as absent and sync proceeds', async () => {
+test('malformed account metadata pauses before remote access when local titles exist', async () => {
   const localTitle = { kind: 'Manga', title: 'Unbound after metadata corruption', updated: 100 };
   const result = await runSync({
     baselineItems: [], localItems: [localTitle], remoteItems: [], metaRaw: '{broken-json'
   });
-  assert.ok(result.localReads > 0,
-    'malformed metadata currently bypasses the account guard and permits a local library read');
+  assert.ok(result.localReads > 0, 'the local library is inspected without modifying it');
+  assert.equal(result.requests.some(x => x.url.includes('path=eq.library')), false,
+    'corrupted metadata cannot silently authorise a merge into the signed-in account');
+});
+
+test('explicit account adoption allows an unbound local library to proceed', async () => {
+  const localTitle = { kind: 'Manga', title: 'User-approved local title', updated: 100 };
+  const result = await runSync({
+    baselineItems: [], localItems: [localTitle], remoteItems: [],
+    metaAccountId: null, adoptionAccountId: 'account-a'
+  });
   assert.ok(result.requests.some(x => x.url.includes('path=eq.library')),
-    'malformed metadata currently permits a cloud library request');
+    'the explicit adoption decision permits the first cloud read');
+  assert.equal(result.local.get(ADOPT), undefined,
+    'the pending adoption marker is cleared only after successful sync metadata is saved');
+  assert.equal(JSON.parse(result.local.get(META)).id, 'account-a');
 });
 
 test.todo('missing or malformed account metadata requires explicit adoption before remote merge');
