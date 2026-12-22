@@ -22,13 +22,14 @@ function hash(s) {
   return h + ':' + s.length;
 }
 
-async function runSync({ localItems, baselineItems, remoteItems, remoteAt = '2026-12-22T12:00:00.000Z' }) {
+async function runSync({ localItems, baselineItems, remoteItems, remoteAt = '2026-12-22T12:00:00.000Z', metaAccountId = 'account-a', metaAt = '2026-12-22T11:00:00.000Z', emptyPatch = false }) {
   const store = new Map([[LIB, { items: structuredClone(localItems) }]]);
   const local = new Map([
     [SES, JSON.stringify({ access: 'test-access-token', refresh: 'test-refresh-token', exp: Date.now() + 3600000, email: 'test@example.invalid', id: 'account-a' })],
-    [META, JSON.stringify({ id: 'account-a', at: '2026-12-22T11:00:00.000Z', hash: hash(JSON.stringify(baselineItems)) })]
+    [META, JSON.stringify({ id: metaAccountId, at: metaAt, hash: hash(JSON.stringify(baselineItems)) })]
   ]);
   const requests = [];
+  let localReads = 0;
   let remote = { data: { items: structuredClone(remoteItems) }, updated_at: remoteAt };
   const listeners = {};
 
@@ -40,7 +41,7 @@ async function runSync({ localItems, baselineItems, remoteItems, remoteAt = '202
 
   async function run(_mode, operation) {
     const objectStore = {
-      get(k) { return { result: store.get(k) }; },
+      get(k) { if (k === LIB) localReads++; return { result: store.get(k) }; },
       put(v, k) { store.set(k, structuredClone(v)); return { result: k }; },
       getAllKeys() { return { result: [] }; }
     };
@@ -54,6 +55,7 @@ async function runSync({ localItems, baselineItems, remoteItems, remoteAt = '202
     if (String(url).includes('/rest/v1/shelf_docs?select=path')) return response([]);
     if (String(url).includes('/rest/v1/shelf_docs?select=data,updated_at&path=eq.library')) return response(remote ? [remote] : []);
     if ((options.method || 'GET') === 'PATCH' && String(url).includes('/rest/v1/shelf_docs?path=eq.library')) {
+      if (emptyPatch) return response([]);
       remote = { data: options.body ? JSON.parse(options.body).data : remote.data, updated_at: '2026-12-22T12:01:00.000Z' };
       return response([remote]);
     }
@@ -81,7 +83,7 @@ async function runSync({ localItems, baselineItems, remoteItems, remoteAt = '202
   vm.runInNewContext(SOURCE, sandbox, { filename: 'js/26-cloud-sync.js' });
   assert.equal(typeof listeners.load, 'function', 'cloud sync registers its load handler');
   await listeners.load();
-  return { store, local, requests, remote };
+  return { store, local, requests, remote, localReads };
 }
 
 test('baseline reproduction: a stale remote title is currently merged back after local removal', async () => {
@@ -97,6 +99,47 @@ test('baseline reproduction: a stale remote title is currently merged back after
     'documents the current resurrection defect; invert this assertion when tombstone sync is implemented');
   assert.equal(result.requests.some(x => x.method === 'PATCH'), false,
     'the stale remote copy can be restored locally without a cloud write');
+});
+
+
+test('account mismatch pauses before reading the local library or cloud library row', async () => {
+  const result = await runSync({
+    baselineItems: [], localItems: [{ kind: 'Manga', title: 'Private title' }],
+    remoteItems: [], metaAccountId: 'account-b'
+  });
+  assert.equal(result.localReads, 0, 'local library is not opened for the wrong account');
+  assert.equal(result.requests.some(x => x.url.includes('path=eq.library')), false,
+    'cloud library is not read for the wrong account');
+  assert.equal(result.local.get(META) && JSON.parse(result.local.get(META)).id, 'account-b',
+    'the prior account marker is preserved');
+});
+
+test('a dirty local library uses a conditional PATCH with representation requested', async () => {
+  const kept = { kind: 'Manga', title: 'Kept title', updated: 100 };
+  const changed = { kind: 'Manga', title: 'Locally edited', updated: 200 };
+  const result = await runSync({
+    baselineItems: [kept], localItems: [changed], remoteItems: [kept],
+    remoteAt: '2026-12-22T11:00:00.000Z'
+  });
+  const patch = result.requests.find(x => x.method === 'PATCH');
+  assert.ok(patch, 'dirty local data is written');
+  assert.match(patch.url, /updated_at=eq\./, 'PATCH is guarded by the version read earlier');
+  assert.equal(result.local.get(META) && JSON.parse(result.local.get(META)).at,
+    '2026-12-22T12:01:00.000Z', 'metadata advances to the confirmed returned row version');
+});
+
+test('an empty conditional PATCH response does not advance sync metadata', async () => {
+  const kept = { kind: 'Manga', title: 'Kept title', updated: 100 };
+  const changed = { kind: 'Manga', title: 'Locally edited', updated: 200 };
+  const result = await runSync({
+    baselineItems: [kept], localItems: [changed], remoteItems: [kept],
+    remoteAt: '2026-12-22T11:00:00.000Z', emptyPatch: true
+  });
+  const meta = JSON.parse(result.local.get(META));
+  assert.equal(meta.at, '2026-12-22T11:00:00.000Z',
+    'a lost conditional-write race remains retryable');
+  assert.equal(meta.hash, hash(JSON.stringify([kept])),
+    'the previous successful baseline is retained');
 });
 
 test.todo('new-client bootstrap unions existing local and remote titles without inferring historic deletions');
