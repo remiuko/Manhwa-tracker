@@ -1578,9 +1578,7 @@ draggable: 'figure',animation: 150,delay: 150,delayOnTouchOnly: true,forceFallba
               r.readAsDataURL(f)
             })
             : await shrink(f,{ lim: 800000,maxd: Math.min(mx,Math.max(2200,1100*mx/mn)) });
-        if(!await putCover(id+'t',thumbOf(im))) throw new Error('thumbnail save failed');
-        if(!await putCover(id+'m',midOf(im))) throw new Error('preview save failed');
-        if(!await putCover(id,full)) throw new Error('original save failed');
+        if(!await putCovers([[id+'t',thumbOf(im)],[id+'m',midOf(im)],[id,full]])) throw new Error('image save failed');
         man.push({ id,w: im.width,h: im.height })
       } catch(x) {
         warn('One image couldn’t be added. GIFs must be under 15 MB.')
