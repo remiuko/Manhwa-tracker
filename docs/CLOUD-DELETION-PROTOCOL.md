@@ -155,6 +155,13 @@ unreferenced image documents, but the library is not replaced unless the whole
 batch reports success. These orphan documents are safer than publishing title
 references to missing images; automatic orphan deletion remains deferred.
 
+If the local cover-store JSON is malformed or has an invalid top-level
+shape, startup no longer silently treats it as an empty image collection.
+The app reports that image saving is paused and blocks local cover writes, so
+a later image save cannot overwrite the unreadable original store. This is a
+fail-closed recovery state: export any still-readable library data before
+attempting manual recovery. It does not reconstruct damaged image bytes.
+
 Storage failures distinguish browser quota exhaustion and blocked storage
 permissions where the browser exposes those error names. Persistent-storage
 permission is best-effort and does not guarantee future writes will succeed.
