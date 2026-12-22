@@ -8,6 +8,7 @@ const path = require('node:path');
 const root = path.join(__dirname, '..');
 const read = name => fs.readFileSync(path.join(root, 'js', name), 'utf8');
 const anilist = read('08-anilist-backup-reminder.js');
+const reviews = read('05-reviews-insights.js');
 const novelCovers = read('15-covers-find-dialog.js');
 const showcase = read('06-showcase.js');
 
@@ -75,4 +76,14 @@ test('AniList bulk updates persist all downloaded covers as one batch before lin
   assert.match(apply, /coverEntries\.push\(\[k,got\.get\(m\)\]\)/);
   assert.match(apply, /if\(await putCovers\(coverEntries\)\) \{[\s\S]*?coverTargets\.forEach\(\(\{ m,k \}\) => \{ m\.cover=k/);
   assert.ok(apply.indexOf('if(await putCovers(coverEntries))') < apply.indexOf('m.cover=k'));
+});
+
+test('review attachments are linked only after their image is persisted', () => {
+  assert.match(reviews, /if\(!await putCover\(key,data\)\) throw new Error\('attachment save failed'\);\s*draft\.attachments\.push\(key\)/);
+});
+
+test('Showcase derivative generation clears pending locks after save attempts', () => {
+  assert.match(showcase, /im\.onload=async\(\) => \{\s*try \{ await putCover\(x\.id\+'m',midOf\(im\)\) \}\s*finally \{ scMidPend\.delete\(x\.id\) \}/);
+  assert.match(showcase, /im\.onload=async\(\) => \{\s*try \{ await putCover\(x\.id\+'s',softOf\(im\)\) \}\s*finally \{ scPend\.delete\(x\.id\) \}/);
+  assert.match(showcase, /im\.onerror=\(\) => scPend\.delete\(x\.id\)/);
 });
