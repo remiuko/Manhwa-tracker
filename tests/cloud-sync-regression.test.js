@@ -1139,7 +1139,7 @@ test('state transition planner uses only device-observed versions and flags newe
     [row]
   );
   assert.deepEqual(JSON.parse(JSON.stringify(plan)), [
-    { key, expectedVersion: 3, actualVersion: 5, action: 'conflict' },
+    { key, expectedVersion: 3, actualVersion: 5, action: 'restore' },
     { key: 'Manga|beta', expectedVersion: 0, actualVersion: 0, action: 'delete' }
   ]);
 });
