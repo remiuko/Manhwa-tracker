@@ -318,16 +318,45 @@ $('#im').onclick=async() => {
   list=imp.items;
   imp=null;
   $('#gb').hidden=true;
+  $('#ir').hidden=true;
   $('#im').textContent=IM;
   $('#note').textContent='';
   save();
   if(window.shelfUndo&&before!==JSON.stringify(list)) window.shelfUndo(0,'Library updated. Undo restores your previous list.',before)
 };
 
+$('#ir').onclick=async()=>{
+  if(!ready||!imp?.restoreItems?.length)return;
+  const title=prompt('Enter the exact title to restore from this backup:');
+  if(!title)return;
+  let matches=imp.restoreItems.filter(x=>x.item.title.trim().toLowerCase()===title.trim().toLowerCase());
+  if(matches.length>1){
+    const kind=prompt('More than one title has that name. Enter its exact type (for example Manga or Manhwa):');
+    if(!kind)return;
+    matches=matches.filter(x=>String(x.item.kind||'').toLowerCase()===kind.trim().toLowerCase());
+  }
+  if(matches.length!==1)return warn(matches.length?'That title is still ambiguous. Include its exact type.':'That title was not found in the selected backup.');
+  const selected=matches[0],item=selected.item;
+  if(list.some(m=>(m.kind||'')+'|'+String(m.title||'').trim().toLowerCase()===(item.kind||'')+'|'+String(item.title||'').trim().toLowerCase()))
+    return warn('That title is already in your library. The existing entry has not been changed.');
+  if(typeof window.restoreCloudTitle!=='function')
+    return warn('Cloud restore is unavailable. Sign in to cloud sync and reload this page before restoring.');
+  if(!confirm('Restore “'+item.title+'” and publish its restored state to your signed-in cloud account? Its images will be saved first.'))return;
+  warn('Saving title images…');
+  for(const [k,d] of selected.pics){
+    if(!await putCover(k,d))return warn('An image could not be saved. The title was not restored. Retry after checking your storage connection.');
+  }
+  try{
+    await window.restoreCloudTitle(item);
+    warn('Restore recorded. The title will appear after cloud sync completes. If sync reports a conflict, sync this device and retry.');
+  }catch(e){warn('Restore stopped: '+e.message)}
+};
+
 $('#file').onchange=async e => {
   const file=e.target.files[0];
   if(!file) return;
   $('#gb').hidden=true;
+  $('#ir').hidden=true;
   try {
     const x=/\.xlsx$/i.test(file.name),s=x? await file.arrayBuffer():await file.text();
     if(!ready) throw 0;
@@ -351,9 +380,9 @@ $('#file').onchange=async e => {
       if(r.gone.length) askRemove(r)
     }
     else {
-      const raw=rawj,pics=[];
+      const raw=rawj,pics=[],restoreItems=[];
       const n=raw.map(o => {
-        const item={ ...o };
+        const item={ ...o },titlePics=[];
         if(/\.csv$/i.test(file.name)) {
           for(const k of ['reviews','reviewDraft']) if(typeof item[k]==='string') {
             try { item[k]=JSON.parse(item[k]) } catch(_) { if(k==='reviewDraft') item[k]=null }
@@ -367,8 +396,9 @@ $('#file').onchange=async e => {
       }).filter(m => m.title);
 
       if(!n.length) throw 0;
-      imp={ items: n,pics };
-      $('#im').textContent=`Replace list with ${n.length} titles`
+      imp={ items: n,pics,restoreItems };
+      $('#im').textContent=`Replace list with ${n.length} titles`;
+      $('#ir').hidden=!restoreItems.length
     }
   }
   catch(x) {
