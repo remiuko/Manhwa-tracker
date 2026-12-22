@@ -829,3 +829,19 @@ remaining major gates are:
 Production Supabase data/schema and `main` remain untouched. The new
 runtime sequence is present only on this feature branch; do not deploy it
 until the above gates have been completed.
+## 33. INTER-SCAN CONCURRENCY REGRESSION — 2026-12-22
+
+The regression harness now simulates another device committing a deletion
+marker after the first tombstone scan but before this device's conditional
+library write. The test requires the second full scan to discover the marker
+and verifies that both the cloud library and local library exclude the
+deleted title while preserving an unrelated remote addition and a local
+edit.
+
+GitHub Actions run 48 completed successfully for commit
+e66f5e71accacb13a2b1904985d0832b14128000: 39 tests, 28 passed, 0 failed,
+11 TODO. This is a deterministic mock race test, not a live two-device
+Supabase test. It covers a marker arriving between scans; it does not remove
+the documented race window after the final scan and before the conditional
+write. That window relies on the other device's conditional-write retry or a
+subsequent full sync for convergence.
