@@ -226,7 +226,7 @@
   const NX_KEY='shelf.customizer.v1';
   const NX_DEFAULT={width:1180,card:160,gap:14,cover:'257/362',radius:8,font:100,accent:'',density:'comfortable',hidden:[],order:['sc','head','folders','filters','sort','list','demo']};
   const nxRead=()=>{try{const v=JSON.parse(localStorage.getItem(NX_KEY)||'{}'),old=(localStorage.getItem('shelf.ui.order')||'').split(',');const order=Array.isArray(v.order)?v.order:old;return {...NX_DEFAULT,...v,hidden:(Array.isArray(v.hidden)?v.hidden:[]).filter(k=>['sc','stats','folders','filters','sort','search','demo'].includes(k)),order:[...order.filter(k=>NX_DEFAULT.order.includes(k)),...NX_DEFAULT.order.filter(k=>!order.includes(k))]}}catch(_){return {...NX_DEFAULT,hidden:[],order:[...NX_DEFAULT.order]}}};
-  let nxCfg=nxRead(),nxTab='layout';
+  let nxCfg=nxRead(),nxTab='layout',nxReturnFocus=null,nxPreviousOverflow='';
   const nxLabels={sc:'Showcase',head:'Title header',folders:'Folders',filters:'Advanced filters',sort:'Sort and view',list:'Library grid',demo:'Import and export'};
   const nxNodes={sc:['#sc'],head:['#stats','.head','#ins'],folders:['#tabs'],filters:['.find'],sort:['#lib .bar'],list:['#note','#bk','#list'],demo:['#io']};
   const nxSave=()=>{try{localStorage.setItem(NX_KEY,JSON.stringify(nxCfg));localStorage.setItem('shelf.ui.order',nxCfg.order.join(','))}catch(_){}};
@@ -279,11 +279,19 @@
         const i=e.target;if(i.dataset.nxValue){const k=i.dataset.nxValue;nxCfg[k]=k==='accent'?i.value:Number(i.value);const o=i.parentElement.querySelector('output');if(o)o.textContent=i.value+(k==='accent'?'':k==='font'?'%':' px');nxSave();nxApply()}
         if(i.dataset.nxVisible){const k=i.dataset.nxVisible;nxCfg.hidden=i.checked?nxCfg.hidden.filter(x=>x!==k):[...new Set([...nxCfg.hidden,k])];nxSave();nxApply()}
       });
-      p.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();nxClose()}});
+      p.addEventListener('keydown',e=>{
+        if(e.key==='Escape'){e.preventDefault();nxClose();return}
+        if(e.key!=='Tab')return;
+        const focusable=$('.nx-c-window button:not(:disabled),.nx-c-window input:not(:disabled),.nx-c-window select:not(:disabled),.nx-c-window textarea:not(:disabled),.nx-c-window [href],[tabindex]:not([tabindex="-1"])',p).filter(el=>!el.hidden&&el.getClientRects().length);
+        if(!focusable.length){e.preventDefault();return}
+        const first=focusable[0],last=focusable[focusable.length-1];
+        if(e.shiftKey&&(document.activeElement===first||!p.contains(document.activeElement))){e.preventDefault();last.focus()}
+        else if(!e.shiftKey&&(document.activeElement===last||!p.contains(document.activeElement))){e.preventDefault();first.focus()}
+      });
     }
-    p.hidden=false;nxDraw();$('button[data-nx-close]',p).focus();
+    nxReturnFocus=document.activeElement;nxPreviousOverflow=document.body.style.overflow;document.body.style.overflow='hidden';p.hidden=false;nxDraw();$('button[data-nx-close]',p).focus();
   }
-  function nxClose(){const p=$('#nx_customizer');if(p)p.hidden=true;$('#nx_customize')?.focus({preventScroll:true})}
+  function nxClose(){const p=$('#nx_customizer');if(p)p.hidden=true;document.body.style.overflow=nxPreviousOverflow;if(nxReturnFocus&&nxReturnFocus.isConnected)nxReturnFocus.focus({preventScroll:true});else $('#nx_customize')?.focus({preventScroll:true});nxReturnFocus=null}
   const nxButton=document.createElement('button');nxButton.id='nx_customize';nxButton.type='button';nxButton.innerHTML='<span aria-hidden="true">✎</span><span>Customise</span>';nxButton.setAttribute('aria-label','Customise website layout and appearance');nxButton.title='Customise website (Ctrl/⌘ + Shift + E)';nxButton.onclick=nxOpen;document.body.append(nxButton);
   nxApply();addEventListener('hashchange',nxApply);
   addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.shiftKey&&e.key.toLowerCase()==='e'&&!e.target.closest('input,textarea,select,[contenteditable]')){e.preventDefault();nxOpen()}});
