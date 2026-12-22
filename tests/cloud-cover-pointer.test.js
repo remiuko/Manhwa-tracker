@@ -161,3 +161,30 @@ test('pointer CAS refuses to mutate a row without a valid updated_at concurrency
   await assert.rejects(h.api.writeCoverState(key,1,otherFingerprint,accountId,'token'),/no valid concurrency timestamp/);
   assert.equal(h.requests.some(x=>x.method==='PATCH'),false);
 });
+
+
+test('retrying an already-published identical revision is idempotent and avoids another write',async()=>{
+  const h=harness({initial:[initialState()]});
+  const result=await h.api.writeCoverState(key,0,fingerprint,accountId,'token');
+  assert.equal(result.revision,1);
+  assert.equal(result.fingerprint,fingerprint);
+  assert.equal(h.requests.some(x=>x.method==='PATCH'||x.method==='POST'),false);
+});
+
+test('a lost pointer CAS converges when the winning device published identical content',async()=>{
+  const h=harness({initial:[initialState()],patchConflict:true,conflictFingerprint:otherFingerprint});
+  const result=await h.api.writeCoverState(key,1,otherFingerprint,accountId,'token');
+  assert.equal(result.revision,2);
+  assert.equal(result.fingerprint,otherFingerprint);
+  assert.equal(h.requests.filter(x=>x.method==='GET').length,2);
+  assert.equal(h.rows()[0].data.fingerprint,otherFingerprint);
+});
+
+test('a concurrent first-pointer insert converges when both devices publish identical content',async()=>{
+  const h=harness({insertConflict:true,conflictFingerprint:fingerprint});
+  const result=await h.api.writeCoverState(key,0,fingerprint,accountId,'token');
+  assert.equal(result.revision,1);
+  assert.equal(result.fingerprint,fingerprint);
+  assert.equal(h.requests.filter(x=>x.method==='POST').length,1);
+  assert.equal(h.requests.filter(x=>x.method==='GET').length,2);
+});
