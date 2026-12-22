@@ -126,3 +126,10 @@ This means a future change must preserve the separate theme paths and test the 7
 | 1366 × 900 | Desktop single-row alignment and library content width |
 
 No CSS has been changed for this preview slice yet. The next implementation should be isolated from the deployed app, compare screenshots at these sizes, and retain the current 11-file CSS structure when eventually integrated.
+
+
+## First accessibility implementation (v1.16 preview branch)
+
+The navigation shell now has an explicit `:focus-visible` treatment for tracker buttons, account buttons, and search controls. The indicator uses the active accent variable, a visible offset, and a contrasting halo so keyboard focus is not dependent on hover styling. A reduced-motion rule suppresses navigation-control transitions and animations when the operating-system preference requests reduced motion.
+
+This is a narrow accessibility improvement, not a layout redesign. It preserves the existing navigation order, 701px breakpoint, sticky positioning, and theme-specific layout rules. Automated source-level regression tests cover the focus selector, outline and reduced-motion rule. Visual contrast and keyboard traversal still require browser and VoiceOver testing.
