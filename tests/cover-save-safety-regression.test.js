@@ -138,3 +138,38 @@ test('title editor persists newly selected covers through one batch write', () =
   assert.match(libraryRender, /keys\.push\(\.\.\.entries\.map\(\(\[key\]\)=>key\)\)/);
   assert.doesNotMatch(libraryRender, /for\(let n=0;n<pic\.length;n\+\+\)\{[\s\S]{0,300}?await putCover\(k,pic\[n\]\)/);
 });
+
+
+test('library cloud writes retry transient failures with bounded exponential backoff', async () => {
+  const match=storage.match(/async function writeLibrarySnapshot\(snapshot,attempts=3\) \{[\s\S]*?\n\}/);
+  assert.ok(match,'retry helper exists');
+  const delays=[];
+  let calls=0;
+  const context={
+    ref:{set:async payload=>{calls++;assert.deepEqual(JSON.parse(JSON.stringify(payload.items)),[{title:'A'}]);if(calls===1)throw new Error('temporary network failure')}},
+    Promise,setTimeout:(fn,ms)=>{delays.push(ms);fn()}
+  };
+  vm.runInNewContext(match[0]+'\nglobalThis.write=writeLibrarySnapshot;',context);
+  assert.equal(await context.write([{title:'A'}]),true);
+  assert.equal(calls,2);
+  assert.deepEqual(delays,[250]);
+});
+
+test('library cloud write retry stops after the configured attempt limit', async () => {
+  const match=storage.match(/async function writeLibrarySnapshot\(snapshot,attempts=3\) \{[\s\S]*?\n\}/);
+  const delays=[];
+  let calls=0;
+  const context={
+    ref:{set:async()=>{calls++;throw new Error('offline')}},
+    Promise,setTimeout:(fn,ms)=>{delays.push(ms);fn()}
+  };
+  vm.runInNewContext(match[0]+'\nglobalThis.write=writeLibrarySnapshot;',context);
+  assert.equal(await context.write([{title:'A'}]),false);
+  assert.equal(calls,3);
+  assert.deepEqual(delays,[250,500]);
+});
+
+test('library write queue snapshots the current list before awaiting remote persistence', () => {
+  assert.match(storage, /const snapshot=list\.map\(item => \(\{ \.\.\.item \}\)\);\s*if\(await writeLibrarySnapshot\(snapshot\)\)/);
+  assert.match(storage, /Your latest changes remain in this session; export a backup before reloading/);
+});
