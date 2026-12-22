@@ -278,8 +278,8 @@ function dash(m) {
 /**
  * Shows the page that matches the address: a title, trends, profile or library.
  */
-function page() {
-  window.renderShowcase&&renderShowcase();
+function page(refreshShowcase=true) {
+  if(refreshShowcase) window.renderShowcase&&renderShowcase();
   const rt=/^#(trends|profile)$/.exec(location.hash);
   $('#trends').hidden=!rt||rt[1]!=='trends';
   $('#profile').hidden=!rt||rt[1]!=='profile';
