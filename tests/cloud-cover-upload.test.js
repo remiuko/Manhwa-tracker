@@ -255,7 +255,7 @@ test('metadata-less divergent cover data is byte-verified and never silently rep
 
 test('legacy-only cover migration verifies and republishes the legacy bytes without deleting the old object',async()=>{
   const h=harness(),legacy={d:'data:image/png;base64,QUJD'};
-  const result=await h.api.migrateLegacyCover(key,null,legacy,accountId,'token');
+  const result=await h.api.migrateLegacyCover(key,null,legacy,null,accountId,'token');
   assert.equal(result.action,'migrate');
   assert.equal(result.legacyVerified,true);
   assert.deepEqual(JSON.parse(JSON.stringify(result.value)),legacy);
@@ -266,7 +266,7 @@ test('legacy-only cover migration verifies and republishes the legacy bytes with
 
 test('local and legacy covers migrate only when their bytes match',async()=>{
   const h=harness(),value={d:'data:image/png;base64,QUJD'};
-  const result=await h.api.migrateLegacyCover(key,value,{d:value.d},accountId,'token');
+  const result=await h.api.migrateLegacyCover(key,value,{d:value.d},null,accountId,'token');
   assert.equal(result.action,'migrate');
   assert.equal(result.legacyVerified,true);
   assert.equal(result.baseline.revision,1);
@@ -276,7 +276,7 @@ test('local and legacy covers migrate only when their bytes match',async()=>{
 test('divergent local and legacy images stop migration before any immutable upload or pointer write',async()=>{
   const h=harness();
   await assert.rejects(
-    h.api.migrateLegacyCover(key,{d:'data:image/png;base64,QUJD'},{d:'data:image/png;base64,REVG'},accountId,'token'),
+    h.api.migrateLegacyCover(key,{d:'data:image/png;base64,QUJD'},{d:'data:image/png;base64,REVG'},null,accountId,'token'),
     /Image sync conflict/
   );
   assert.equal(h.uploads.length,0);
@@ -286,8 +286,19 @@ test('divergent local and legacy images stop migration before any immutable uplo
 
 test('legacy migration leaves an absent image absent',async()=>{
   const h=harness();
-  const result=await h.api.migrateLegacyCover(key,null,null,accountId,'token');
+  const result=await h.api.migrateLegacyCover(key,null,null,null,accountId,'token');
   assert.equal(result.action,'missing');
   assert.equal(result.baseline,null);
   assert.equal(h.uploads.length,0);
+});
+
+
+test('legacy migration refuses to run when a versioned pointer already exists',async()=>{
+  const h=harness();
+  await assert.rejects(
+    h.api.migrateLegacyCover(key,{d:'data:image/png;base64,QUJD'},null,{version:1,revision:1,fingerprint,objectPath:accountId+'/'+encode(key)+'/1-'+'a'.repeat(64)+'.bin'},accountId,'token'),
+    /versioned pointer already exists/
+  );
+  assert.equal(h.uploads.length,0);
+  assert.equal(h.objects.size,0);
 });
