@@ -190,3 +190,10 @@ test('cloud write snapshot protects nested title data from later edits', async (
   assert.equal(await pending,true);
   assert.deepEqual(JSON.parse(JSON.stringify(sent)),[{title:'A',details:{status:'reading'}}]);
 });
+
+
+test('local storage failure guidance distinguishes CSV title recovery from image backup', () => {
+  assert.match(storage, /Saved images could not be read[\s\S]*?Export the CSV backup for title details; it does not include images/);
+  assert.match(storage, /Saving is paused because browser storage is unavailable\. Export the CSV backup for title details; it does not include images/);
+  assert.match(storage, /export the CSV backup for title details if the image backup cannot be created/);
+});
