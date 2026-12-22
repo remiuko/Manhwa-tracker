@@ -224,7 +224,7 @@
 
 
   const NX_KEY='shelf.customizer.v1';
-  const NX_DEFAULT={width:1180,card:160,gap:14,radius:8,font:100,accent:'#66e3f5',density:'comfortable',hidden:[],order:['sc','head','folders','filters','sort','list','demo']};
+  const NX_DEFAULT={width:1180,card:160,gap:14,radius:8,font:100,accent:'',density:'comfortable',hidden:[],order:['sc','head','folders','filters','sort','list','demo']};
   const nxRead=()=>{try{const v=JSON.parse(localStorage.getItem(NX_KEY)||'{}'),old=(localStorage.getItem('shelf.ui.order')||'').split(',');const order=Array.isArray(v.order)?v.order:old;return {...NX_DEFAULT,...v,hidden:(Array.isArray(v.hidden)?v.hidden:[]).filter(k=>['sc','stats','folders','filters','sort','search','demo'].includes(k)),order:[...order.filter(k=>NX_DEFAULT.order.includes(k)),...NX_DEFAULT.order.filter(k=>!order.includes(k))]}}catch(_){return {...NX_DEFAULT,hidden:[],order:[...NX_DEFAULT.order]}}};
   let nxCfg=nxRead(),nxTab='layout';
   const nxLabels={sc:'Showcase',head:'Title header',folders:'Folders',filters:'Advanced filters',sort:'Sort and view',list:'Library grid',demo:'Import and export'};
@@ -232,7 +232,7 @@
   const nxSave=()=>{try{localStorage.setItem(NX_KEY,JSON.stringify(nxCfg));localStorage.setItem('shelf.ui.order',nxCfg.order.join(','))}catch(_){}};
   function nxApply(){
     const r=document.documentElement,b=document.body,c=nxCfg;
-    [['--nx-content-width',c.width+'px'],['--nx-card-min',c.card+'px'],['--nx-card-gap',c.gap+'px'],['--nx-radius',c.radius+'px'],['--nx-font-scale',c.font/100],['--nx-accent',c.accent]].forEach(([k,v])=>r.style.setProperty(k,v));r.style.setProperty('--acc',c.accent,'important');
+    [['--nx-content-width',c.width+'px'],['--nx-card-min',c.card+'px'],['--nx-card-gap',c.gap+'px'],['--nx-radius',c.radius+'px'],['--nx-font-scale',c.font/100],['--nx-accent',c.accent||'var(--acc)']].forEach(([k,v])=>r.style.setProperty(k,v));if(c.accent)r.style.setProperty('--acc',c.accent,'important');else r.style.removeProperty('--acc');
     r.dataset.nxDensity=c.density;
     ['sc','stats','folders','filters','sort','search','demo'].forEach(k=>b.classList.toggle('nx-hide-'+k,c.hidden.includes(k)));
     const lib=$('#lib');if(lib)c.order.forEach(k=>(nxNodes[k]||[]).forEach(sel=> $$(sel,lib).forEach(el=>{if(el.parentElement===lib)lib.append(el)})));
@@ -252,7 +252,7 @@
       h='<h3>Appearance</h3><p>Fine-tune the visual language without changing your reading data.</p>'+
       '<label class="nx-c-control"><span>Corner rounding</span><output>'+c.radius+' px</output><input type="range" data-nx-value="radius" min="4" max="20" value="'+c.radius+'"></label>'+
       '<label class="nx-c-control"><span>Typography scale</span><output>'+c.font+'%</output><input type="range" data-nx-value="font" min="90" max="115" value="'+c.font+'"></label>'+
-      '<label class="nx-c-color"><span>Accent colour</span><input type="color" data-nx-value="accent" value="'+c.accent+'"></label>'+
+      '<label class="nx-c-color"><span>Accent colour</span><input type="color" data-nx-value="accent" value="'+(c.accent||getComputedStyle(document.documentElement).getPropertyValue('--acc').trim()||'#66e3f5')+'"></label>'+
       '<div class="nx-c-preview"><small>LIVE PREVIEW</small><div class="nx-c-sample"><i></i><span><b>Sample title page</b><small>Reading · Chapter 24</small><button>Preview button</button></span></div></div>';
     }else{
       const items=[['sc','Showcase'],['stats','Overview metrics'],['folders','Folders'],['filters','Advanced filters'],['sort','Sort and view'],['search','Top search'],['demo','Import and export']];
