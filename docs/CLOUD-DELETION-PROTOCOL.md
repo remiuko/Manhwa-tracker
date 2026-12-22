@@ -1363,3 +1363,31 @@ integration:
 
 These are test-only additions; no production data or live website changes.
 GitHub Actions run 121 completed successfully: 61 tests, 61 passed, 0 failed, and 0 TODO. Run: https://github.com/remiuko/Manhwa-tracker/actions/runs/51111794154.
+
+
+## 52. Backup/editor image persistence ordering (22 December 2026)
+
+A targeted audit of the title editor and JSON backup importer found that both
+started asynchronous cover writes without waiting for them before saving the
+title or replacing the library. When the cover store was cloud-backed, a fast
+navigation or interrupted write could leave a title saved without its
+selected image data.
+
+The cover writer now returns an explicit success/failure result and restores
+the previous in-memory image if persistence fails. The title editor waits for
+each selected image before committing the title. The backup importer waits
+for every included image before replacing the library; if any image cannot
+be saved, the library replacement is cancelled and the user is told they can
+retry. This prevents a partially restored title list from being committed
+while its image writes are still pending.
+
+A new dedicated test file covers local and cloud persistence success, delayed
+cloud writes, write failures and rollback, and the editor/import ordering.
+CI now runs all regression test files rather than only the cloud-sync suite.
+
+GitHub Actions run 128 completed successfully: 67 tests, 67 passed, 0 failed,
+0 TODO. Run: https://github.com/remiuko/Manhwa-tracker/actions/runs/51112234488.
+
+This is a focused data-integrity improvement to the existing backup/import
+path. It does not add single-title restore UI or publish any changes to the
+live website or production Supabase project.
