@@ -110,7 +110,9 @@ async function runSync({ localItems, baselineItems, remoteItems, tombstonePages 
       const target = decodeURIComponent(String(url).split('path=eq.')[1].split('&')[0]);
       const expected = decodeURIComponent((String(url).match(/updated_at=eq.([^&]+)/)||[])[1]||'');
       const current = storedStates.find(x => x.path === target);
-      if (statePatchConflict || !current || current.updated_at !== expected) return response([]);
+      const versionMatch = /data-%3E%3Eversion=eq\.(\d+)/.exec(String(url));
+      if (statePatchConflict || !current || current.updated_at !== expected
+        || !versionMatch || Number(versionMatch[1]) !== current.data.version) return response([]);
       current.data = JSON.parse(options.body).data;
       current.updated_at = '2026-12-22T12:03:00.000Z';
       return response([current]);
