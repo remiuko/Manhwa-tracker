@@ -181,3 +181,16 @@ html[data-nx-density=spacious] #list{row-gap:30px!important}
  .nx-c-foot{padding-bottom:max(12px,env(safe-area-inset-bottom))}
 }
 @media(prefers-reduced-motion:reduce){#nx_customize{transition:none}}
+
+/* Cover proportions are a workspace preference and update the Library grid live. */
+#list .cv{aspect-ratio:var(--nx-cover-ratio,257/362)!important}
+.nx-c-sample>i{aspect-ratio:var(--nx-cover-ratio,257/362)}
+.nx-c-field button{min-width:64px}
+.nx-c-field button:focus-visible,
+.nx-c-order button:focus-visible,
+.nx-c-tab:focus-visible,
+.nx-c-head>button:focus-visible,
+.nx-c-foot button:focus-visible{
+  outline:2px solid var(--nx-accent);
+  outline-offset:2px;
+}
