@@ -126,3 +126,20 @@ test('download adapter reuses Blob payloads and releases object URLs', () => {
   assert.match(htmlSource, /data instanceof Blob\?data:new Blob\(\[data\]\)/);
   assert.match(htmlSource, /URL\.revokeObjectURL\(url\)/);
 });
+
+test('backup import persists each unique image key once', () => {
+  assert.match(importSource, /const raw=rawj,pics=\[\],restoreItems=\[\],seenPics=new Map\(\)/);
+  assert.match(importSource, /addBackupPicture\(pics,seenPics,k,d\)/);
+  assert.match(importSource, /addBackupPicture\(titlePics,titleSeen,k,d\)/);
+  const helper = importSource.match(/function addBackupPicture\(entries,seen,k,d\) \{[\s\S]*?\n\}/);
+  assert.ok(helper);
+  const context = {};
+  vm.runInNewContext(helper[0] + '\nglobalThis.addBackupPicture=addBackupPicture;', context);
+  const entries = [], seen = new Map();
+  assert.equal(context.addBackupPicture(entries, seen, 'cover-1', 'data:image/png;base64,AA=='), true);
+  assert.equal(context.addBackupPicture(entries, seen, 'cover-1', 'data:image/png;base64,AA=='), false);
+  assert.equal(entries.length, 1);
+  assert.throws(() => context.addBackupPicture(entries, seen, 'cover-1', 'data:image/png;base64,BB=='), /conflicting image data/);
+  assert.equal(context.addBackupPicture(entries, seen, 'bad/key', 'data:image/png;base64,AA=='), false);
+  assert.equal(context.addBackupPicture(entries, seen, 'cover-2', 'not-an-image'), false);
+});
