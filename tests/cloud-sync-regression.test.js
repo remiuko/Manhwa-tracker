@@ -335,7 +335,6 @@ test('identity baseline is unique, sorted, and uses the existing kind/title iden
   assert.deepEqual(meta.keys, ['Manga|alpha', 'Novel|beta']);
 });
 
-test.todo('two simultaneous distinct deletions are both retained');
 test.todo('versioned restore intent safely coordinates restored titles and tombstones across devices');
 test.todo('an old client library-row update cannot erase separate deletion rows');
 
@@ -707,6 +706,33 @@ test('two simultaneous devices share one tombstone and only one conditional libr
   assert.deepEqual(JSON.parse(retry.local.get(META)).keys, ['Manga|kept title']);
 });
 
+
+test('two devices deleting different titles concurrently retain both deletion markers', async () => {
+  const kept = { kind: 'Manga', title: 'Kept title', updated: 100 };
+  const first = { kind: 'Manga', title: 'First concurrent deletion', updated: 90 };
+  const second = { kind: 'Novel', title: 'Second concurrent deletion', updated: 80 };
+  const backend = {
+    remote: { data: { items: [kept, first, second] }, updated_at: '2026-12-22T12:00:00.000Z' },
+    tombstones: [], successfulPatches: 0
+  };
+  const common = {
+    baselineItems: [kept, first, second],
+    baselineKeys: ['Manga|first concurrent deletion', 'Manga|kept title', 'Novel|second concurrent deletion'],
+    remoteItems: [kept, first, second],
+    remoteAt: '2026-12-22T12:00:00.000Z',
+    metaAt: '2026-12-22T11:00:00.000Z',
+    sharedBackend: backend
+  };
+  const [deviceA, deviceB] = await Promise.all([
+    runSync({ ...common, localItems: [kept, second] }),
+    runSync({ ...common, localItems: [kept, first] })
+  ]);
+  const keys = backend.tombstones.map(row => row.data.key).sort();
+  assert.deepEqual(keys, ['Manga|first concurrent deletion', 'Novel|second concurrent deletion']);
+  assert.deepEqual(JSON.parse(JSON.stringify(backend.remote.data.items.map(item => item.title))), ['Kept title']);
+  assert.ok([deviceA, deviceB].some(device => JSON.parse(device.local.get(META)).at === '2026-12-22T11:00:00.000Z'),
+    'a device that loses the shared library compare-and-swap retains its prior baseline for retry');
+});
 
 test('versioned title-state validation accepts valid deleted and restored records', async () => {
   const result = await runSync({ baselineItems: [], localItems: [], remoteItems: [] });
