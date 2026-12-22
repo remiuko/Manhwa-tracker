@@ -95,7 +95,7 @@ test('zero-row pointer CAS re-reads the winner and refuses to overwrite it',asyn
   await assert.rejects(h.api.writeCoverState(key,1,fingerprint,accountId,'token'),/another device published a newer image/);
   assert.equal(h.requests.filter(x=>x.method==='GET').length,2);
   assert.equal(h.rows()[0].data.revision,2);
-  assert.equal(h.rows()[0].data.fingerprint,fingerprint);
+  assert.equal(h.rows()[0].data.fingerprint,otherFingerprint);
 });
 
 test('zero-row pointer CAS converges when another device already published identical bytes',async()=>{
