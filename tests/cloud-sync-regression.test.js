@@ -616,7 +616,7 @@ test('two simultaneous devices share one tombstone and only one conditional libr
   assert.deepEqual(JSON.parse(JSON.stringify(backend.remote.data.items.map(x => x.title))), ['Kept title']);
 
   const results = [deviceA, deviceB];
-  const losingIndex = results.findIndex(x => JSON.parse(x.local.get(META)).at === '2026-12-22T12:00:00.000Z');
+  const losingIndex = results.findIndex(x => JSON.parse(x.local.get(META)).at === '2026-12-22T11:00:00.000Z');
   assert.notEqual(losingIndex, -1, 'the losing device must retain its old baseline for retry');
   const loser = results[losingIndex];
   const oldMeta = JSON.parse(loser.local.get(META));
