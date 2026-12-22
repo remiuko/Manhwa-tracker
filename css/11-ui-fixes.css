@@ -228,8 +228,8 @@ dialog.stu[open],
   color:var(--guard-text)!important;
   border-color:var(--guard-border)!important;
 }
-.pop:not(.on):not(.open):not([open]),
-#more:not(.on):not([open]){
+.pop[hidden],
+#more[hidden]:not(.on):not([open]){
   display:none!important;
 }
 dialog :is(p,small,.mut,label,.ar_c small),
