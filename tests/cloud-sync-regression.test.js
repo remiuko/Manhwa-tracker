@@ -855,7 +855,7 @@ test('REST title-state reader requests exact-count ordered keyset pages', async 
 test('versioned title-state write inserts the first state and confirms the returned version', async () => {
   const result = await runSync({ baselineItems: [], localItems: [], remoteItems: [] });
   const key = 'Manga|first state';
-  const saved = await result.testApi.api.writeTitleState(key, 'deleted', undefined, 'test-access-token');
+  const saved = await result.testApi.api.writeTitleState(key, 0, 'deleted', undefined, 'test-access-token');
   assert.equal(saved.version, 1);
   assert.equal(saved.state, 'deleted');
   assert.equal(result.storedStates.length, 1);
@@ -869,7 +869,7 @@ test('versioned title-state write advances an existing state using its updated_a
   const initial = { path, data: { key, version: 1, state: 'deleted' }, updated_at: '2026-12-22T12:00:00.000Z' };
   const result = await runSync({ baselineItems: [], localItems: [], remoteItems: [], initialStateRows: [initial] });
   const item = { kind: 'Manga', title: 'Restore State', updated: 99 };
-  const saved = await result.testApi.api.writeTitleState(key, 'restored', item, 'test-access-token');
+  const saved = await result.testApi.api.writeTitleState(key, 1, 'restored', item, 'test-access-token');
   assert.equal(saved.version, 2);
   assert.equal(saved.state, 'restored');
   const patch = result.requests.find(x => x.method === 'PATCH' && x.url.includes('path=eq.state%2F'));
@@ -885,8 +885,23 @@ test('versioned title-state write fails closed when another device wins the comp
   const initial = { path, data: { key, version: 2, state: 'deleted' }, updated_at: '2026-12-22T12:00:00.000Z' };
   const result = await runSync({ baselineItems: [], localItems: [], remoteItems: [], initialStateRows: [initial], statePatchConflict: true });
   await assert.rejects(
-    result.testApi.api.writeTitleState(key, 'restored', { kind: 'Manga', title: 'Concurrent State' }, 'test-access-token'),
+    result.testApi.api.writeTitleState(key, 2, 'restored', { kind: 'Manga', title: 'Concurrent State' }, 'test-access-token'),
     /state conflict/
   );
   assert.equal(result.storedStates[0].data.version, 2);
+});
+
+
+test('a stale device cannot publish deletion after a newer title-state version', async () => {
+  const key = 'Manga|restored elsewhere';
+  const path = 'state/' + Buffer.from(key).toString('hex');
+  const current = { path, data: { key, version: 5, state: 'restored', item: { kind: 'Manga', title: 'Restored Elsewhere' } }, updated_at: '2026-12-22T12:01:00.000Z' };
+  const result = await runSync({ baselineItems: [], localItems: [], remoteItems: [], initialStateRows: [current] });
+  await assert.rejects(
+    result.testApi.api.writeTitleState(key, 3, 'deleted', undefined, 'test-access-token'),
+    /outdated title-state version/
+  );
+  assert.equal(result.storedStates[0].data.version, 5);
+  assert.equal(result.storedStates[0].data.state, 'restored');
+  assert.equal(result.requests.some(x => x.method === 'PATCH' && x.url.includes('path=eq.state%2F')), false);
 });
