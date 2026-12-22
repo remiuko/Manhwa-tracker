@@ -1503,10 +1503,14 @@ view and selection-only redraws skip the unchanged Insights calculation.
 This avoids reprocessing the review history and insight summaries on each
 search keystroke while preserving the normal data-update path.
 
-A focused regression test covers the split between presentation-only redraws
-and data-changing redraws. GitHub Actions run 156 passed: 72 tests, 72 passed,
-0 failed, 0 skipped, 0 TODO. Run:
-https://github.com/remiuko/Manhwa-tracker/actions/runs/51115634636.
+The renderer also parses each title's genre list once per render and reuses
+that array for both the genre dropdown and active genre filter, rather than
+splitting the same comma-separated value twice.
+
+Focused regression tests cover the split between presentation-only redraws
+and data-changing redraws, plus reuse of the parsed genre lists. GitHub
+Actions run 159 passed: 72 tests, 72 passed, 0 failed, 0 skipped, 0 TODO.
+Run: https://github.com/remiuko/Manhwa-tracker/actions/runs/51115894310.
 
 No percentage improvement is claimed yet: a browser benchmark against
 representative library sizes is still needed before quantifying the benefit.
