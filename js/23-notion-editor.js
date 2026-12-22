@@ -222,10 +222,74 @@
     decorate();
   }
 
+
+  const NX_KEY='shelf.customizer.v1';
+  const NX_DEFAULT={width:1180,card:160,gap:14,radius:8,font:100,accent:'#66e3f5',density:'comfortable',hidden:[],order:['sc','head','folders','filters','sort','list','demo']};
+  const nxRead=()=>{try{const v=JSON.parse(localStorage.getItem(NX_KEY)||'{}');return {...NX_DEFAULT,...v,hidden:Array.isArray(v.hidden)?v.hidden:[],order:Array.isArray(v.order)?v.order:[...NX_DEFAULT.order]}}catch(_){return {...NX_DEFAULT,hidden:[],order:[...NX_DEFAULT.order]}}};
+  let nxCfg=nxRead(),nxTab='layout';
+  const nxLabels={sc:'Showcase',head:'Title header',folders:'Folders',filters:'Advanced filters',sort:'Sort and view',list:'Library grid',demo:'Import and export'};
+  const nxNodes={sc:['#sc'],head:['#stats','.head','#ins'],folders:['#tabs'],filters:['.find'],sort:['#lib .bar'],list:['#note','#bk','#list'],demo:['#io']};
+  const nxSave=()=>{try{localStorage.setItem(NX_KEY,JSON.stringify(nxCfg))}catch(_){}};
+  function nxApply(){
+    const r=document.documentElement,b=document.body,c=nxCfg;
+    [['--nx-content-width',c.width+'px'],['--nx-card-min',c.card+'px'],['--nx-card-gap',c.gap+'px'],['--nx-radius',c.radius+'px'],['--nx-font-scale',c.font/100],['--nx-accent',c.accent]].forEach(([k,v])=>r.style.setProperty(k,v));
+    r.dataset.nxDensity=c.density;
+    ['sc','stats','folders','filters','sort','search'].forEach(k=>b.classList.toggle('nx-hide-'+k,c.hidden.includes(k)));
+    const lib=$('#lib');if(lib)c.order.forEach(k=>(nxNodes[k]||[]).forEach(sel=>$ (sel,lib).forEach(el=>{if(el.parentElement===lib)lib.append(el)})));
+  }
+  function nxDraw(){
+    const c=nxCfg,host=$('#nx_c_content');if(!host)return;
+    $('.nx-c-tab').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.nxTab===nxTab)));
+    let h='';
+    if(nxTab==='layout'){
+      h='<h3>Layout</h3><p>Change the shape and rhythm of the whole website. Preview updates immediately.</p>'+
+      '<label class="nx-c-control"><span>Content width</span><output>'+c.width+' px</output><input type="range" data-nx-value="width" min="900" max="1600" step="20" value="'+c.width+'"></label>'+
+      '<label class="nx-c-control"><span>Minimum cover width</span><output>'+c.card+' px</output><input type="range" data-nx-value="card" min="120" max="240" value="'+c.card+'"></label>'+
+      '<label class="nx-c-control"><span>Grid spacing</span><output>'+c.gap+' px</output><input type="range" data-nx-value="gap" min="8" max="30" value="'+c.gap+'"></label>'+
+      '<div class="nx-c-field"><span>Density</span>'+[['compact','Compact'],['comfortable','Comfortable'],['spacious','Spacious']].map(([v,l])=>'<button data-nx-density="'+v+'" aria-pressed="'+(c.density===v)+'">'+l+'</button>').join('')+'</div>'+
+      '<h4>Library section order</h4><div class="nx-c-order">'+c.order.filter(k=>nxLabels[k]).map((k,i)=>'<div><span>'+nxLabels[k]+'</span><button data-nx-order="'+k+':-1" '+(i===0?'disabled':'')+'>↑</button><button data-nx-order="'+k+':1" '+(i===c.order.length-1?'disabled':'')+'>↓</button></div>').join('')+'</div>';
+    }else if(nxTab==='appearance'){
+      h='<h3>Appearance</h3><p>Fine-tune the visual language without changing your reading data.</p>'+
+      '<label class="nx-c-control"><span>Corner rounding</span><output>'+c.radius+' px</output><input type="range" data-nx-value="radius" min="4" max="20" value="'+c.radius+'"></label>'+
+      '<label class="nx-c-control"><span>Typography scale</span><output>'+c.font+'%</output><input type="range" data-nx-value="font" min="90" max="115" value="'+c.font+'"></label>'+
+      '<label class="nx-c-color"><span>Accent colour</span><input type="color" data-nx-value="accent" value="'+c.accent+'"></label>'+
+      '<div class="nx-c-preview"><small>LIVE PREVIEW</small><div class="nx-c-sample"><i></i><span><b>Sample title page</b><small>Reading · Chapter 24</small><button>Preview button</button></span></div></div>';
+    }else{
+      const items=[['sc','Showcase'],['stats','Overview metrics'],['folders','Folders'],['filters','Advanced filters'],['sort','Sort and view'],['search','Top search']];
+      h='<h3>Visibility</h3><p>Choose which Library interface elements stay on screen.</p><div class="nx-c-toggles">'+items.map(([k,l])=>'<label><span>'+l+'</span><input type="checkbox" data-nx-visible="'+k+'" '+(c.hidden.includes(k)?'':'checked')+'></label>').join('')+'</div>';
+    }
+    host.innerHTML=h;nxApply();
+  }
+  function nxOpen(){
+    let p=$('#nx_customizer');
+    if(!p){
+      p=document.createElement('section');p.id='nx_customizer';p.hidden=true;
+      p.innerHTML='<div class="nx-c-backdrop" data-nx-close></div><div class="nx-c-window" role="dialog" aria-modal="true" aria-labelledby="nx_c_title"><header class="nx-c-head"><div><small>WORKSPACE</small><h2 id="nx_c_title">Customise your space</h2><p>One editor for the whole website</p></div><button data-nx-close aria-label="Close">×</button></header><div class="nx-c-body"><nav class="nx-c-nav" aria-label="Customisation categories"><button class="nx-c-tab" data-nx-tab="layout">Layout</button><button class="nx-c-tab" data-nx-tab="appearance">Appearance</button><button class="nx-c-tab" data-nx-tab="visibility">Visibility</button></nav><div id="nx_c_content" class="nx-c-content"></div></div><footer class="nx-c-foot"><span>Changes save automatically on this device.</span><button data-nx-reset>Reset customisation</button></footer></div>';
+      document.body.append(p);
+      p.addEventListener('click',e=>{
+        const b=e.target.closest('button');if(e.target.closest('[data-nx-close]')){nxClose();return}if(!b)return;
+        if(b.dataset.nxTab){nxTab=b.dataset.nxTab;nxDraw()}
+        if(b.dataset.nxDensity){nxCfg.density=b.dataset.nxDensity;nxSave();nxDraw()}
+        if(b.dataset.nxOrder){const [k,d]=b.dataset.nxOrder.split(':'),i=nxCfg.order.indexOf(k),j=i+Number(d);if(j>=0&&j<nxCfg.order.length){nxCfg.order.splice(i,1);nxCfg.order.splice(j,0,k);nxSave();nxDraw()}}
+        if(b.hasAttribute('data-nx-reset')){nxCfg={...NX_DEFAULT,hidden:[],order:[...NX_DEFAULT.order]};nxSave();nxApply();nxDraw();toast('Customisation reset')}
+      });
+      p.addEventListener('input',e=>{
+        const i=e.target;if(i.dataset.nxValue){const k=i.dataset.nxValue;nxCfg[k]=k==='accent'?i.value:Number(i.value);const o=i.parentElement.querySelector('output');if(o)o.textContent=i.value+(k==='accent'?'':k==='font'?'%':' px');nxSave();nxApply()}
+        if(i.dataset.nxVisible){const k=i.dataset.nxVisible;nxCfg.hidden=i.checked?nxCfg.hidden.filter(x=>x!==k):[...new Set([...nxCfg.hidden,k])];nxSave();nxApply()}
+      });
+      p.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();nxClose()}});
+    }
+    p.hidden=false;nxDraw();$('button[data-nx-close]',p).focus();
+  }
+  function nxClose(){const p=$('#nx_customizer');if(p)p.hidden=true;$('#nx_customize')?.focus({preventScroll:true})}
+  const nxButton=document.createElement('button');nxButton.id='nx_customize';nxButton.type='button';nxButton.innerHTML='<span aria-hidden="true">✎</span><span>Customise</span>';nxButton.setAttribute('aria-label','Customise website layout and appearance');nxButton.title='Customise website (Ctrl/⌘ + Shift + E)';nxButton.onclick=nxOpen;document.body.append(nxButton);
+  nxApply();addEventListener('hashchange',nxApply);
+  addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.shiftKey&&e.key.toLowerCase()==='e'&&!e.target.closest('input,textarea,select,[contenteditable]')){e.preventDefault();nxOpen()}});
   /* ---------------- 4. Command palette: Ctrl/⌘ + K ---------------- */
+
   let K = null, ki = 0, items = [];
   const actions = [
-    ['+', 'Add a title', '#add'], ['⚙', 'Settings', '#um_set'], ['☑', 'Select titles', '#sel_b'], ['⟳', 'Sync now', '#sync_b'],
+    ['+', 'Add a title', '#add'], ['✎', 'Customise workspace', '#nx_customize'], ['⚙', 'Settings', '#um_set'], ['☑', 'Select titles', '#sel_b'], ['⟳', 'Sync now', '#sync_b'],
     ['⌂', 'Go to Library', '[data-nav=lib]'], ['▥', 'Go to Analytics', '[data-nav=an]'], ['↗', 'Go to Trends', '[data-nav=trends]'], ['☺', 'Go to Profile', '[data-nav=profile]']
   ];
   function paintK() {
