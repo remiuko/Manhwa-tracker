@@ -703,3 +703,24 @@ in commit b921bfcd508d80e8fd18abe54d19e07593eeffcf. The next successful
 Actions run is required before counting the new pagination and write-helper
 tests as verified. No live Supabase writes, schema changes, or main-branch
 changes have been made.
+## 29. PAGINATION AND WRITE-PRIMITIVE TESTS VERIFIED — 2026-12-22
+
+GitHub Actions run 31 completed successfully against commit
+b921bfcd508d80e8fd18abe54d19e07593eeffcf. The suite reported 31 tests:
+20 passed, 0 failed, and 11 TODO protocol scenarios.
+
+The passing set includes the pagination header/parser, multi-page traversal,
+short server pages, empty results, cursor insertion behaviour, malformed and
+incomplete responses, REST request headers, conflict-safe tombstone insert,
+concurrent duplicate read-back, and failure when an insert cannot be
+confirmed. The earlier four pagination-test failures were corrected and
+re-run successfully.
+
+GitHub Actions run 32 also completed successfully against the following
+documentation-only commit 0cbc8c587b2c908666306c389c8110bd5fd14f0d.
+
+This verifies the mock primitives, not live Supabase pagination/writes,
+multi-device concurrency, second-account isolation, or end-to-end sync. The
+11 TODO cases remain release blockers. The tombstone writer and reader are
+still not called by normal sync; no deletion protection has been enabled in
+the live site.
