@@ -85,6 +85,11 @@
   }
   function prepare(d) {
     if (SKIP.has(d.id)) return;
+    /* Restore the panel's intended top-layer position when Settings opens beside it. */
+    const sc = document.getElementById('sc'), more = document.getElementById('more');
+    const studio = document.getElementById('sc_studio');
+    if (studio && studio.open && sc) sc.style.setProperty('z-index', '2147483101', 'important');
+    if (more && !more.hidden) more.style.setProperty('z-index', '2147483102', 'important');
     if (!d.classList.contains('wmx-on')) { d.classList.add('wmx-on'); watch(d) }
     const s = S(d), g = d.id && saved[d.id];
     if (g && s.props.size === 0) {
@@ -97,6 +102,17 @@
     .observe(document.documentElement, { attributes: true, attributeFilter: ['open'], subtree: true });
   const initPanels = () => document.querySelectorAll(PANELS).forEach(watch);
   initPanels();
+  const studio = document.getElementById('sc_studio'), scPanel = document.getElementById('sc');
+  if (studio && scPanel) studio.addEventListener('toggle', () => {
+    if (studio.open) scPanel.style.setProperty('z-index', '2147483101', 'important');
+    else scPanel.style.removeProperty('z-index');
+  });
+  const morePanel = document.getElementById('more');
+  if (morePanel) {
+    const raiseMore = () => { if (!morePanel.hidden) morePanel.style.setProperty('z-index', '2147483102', 'important') };
+    new MutationObserver(raiseMore).observe(morePanel, { attributes: true, attributeFilter: ['hidden'] });
+    raiseMore();
+  }
   document.querySelectorAll('dialog[open]').forEach(prepare);
 
   /* ---- which window and which gesture is under the pointer ---- */
@@ -105,11 +121,17 @@
     let el = t.closest('dialog[open]'), out = 0;
     if (el) { if (SKIP.has(el.id)) return null; if (t === el) out = 7 }
     else {
-      if (document.querySelector('dialog[open]')) return null;
+      /* Non-modal dialogs are ordinary windows: other floating panels must remain usable beside them.
+         A modal dialog already makes the rest of the document inert at browser level. */
       el = t.closest(PANELS); if (!el || !visible(el)) return null;
     }
     const r = el.getBoundingClientRect(), x = e.clientX, y = e.clientY;
+    /* The explicit resize grip wins, but ordinary controls must never be mistaken for edge handles.
+       This check deliberately precedes the perimeter hit-test (especially important on touch). */
     if (t.closest('.wmx-rz')) return { el, mode: 'rz', E: true, S: true };
+    if (t.closest(IA)) return null;
+    /* The floating-panel grip is a deliberate drag target, not its top resize edge. */
+    if (!isDlg(el) && t.closest('.wmx-bar')) return { el, mode: 'mv' };
     const m = coarse() ? 12 : 7, c = coarse() ? 26 : 18;
     if (x >= r.left - out && x <= r.right + out && y >= r.top - out && y <= r.bottom + out) {
       const nearB = r.bottom - y < c, nearSide = (x - r.left < c) || (r.right - x < c);
@@ -122,15 +144,14 @@
       if (Wd || Ed || N || Sd) return { el, mode: 'rz', W: Wd, E: Ed, N, S: Sd };
     }
     if (isDlg(el)) {
-      if (t.closest(IA)) return null;
       const h = el.querySelector(':scope>header'), lim = h ? h.getBoundingClientRect().bottom : r.top + 46;
       if (y >= r.top && y <= lim) return { el, mode: 'mv' };
-    } else if (t.closest('.wmx-bar')) return { el, mode: 'mv' };
+    }
     return null;
   }
 
   /* ---- drag and resize ---- */
-  let A = null, swallow = 0;
+  let A = null, swallow = null;
   addEventListener('pointerdown', e => {
     if (A || !e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
     const p = pick(e); if (!p) return;
@@ -168,11 +189,18 @@
     if (!A || e.pointerId !== A.id) return;
     const a = A; A = null;
     document.documentElement.classList.remove('wmx-busy');
-    if (a.moved) { swallow = Date.now() + 120; remember(a.el) }
+    if (a.moved) { swallow = { el: a.el, until: Date.now() + 120 }; remember(a.el) }
   };
   addEventListener('pointerup', end, true);
   addEventListener('pointercancel', end, true);
-  addEventListener('click', e => { if (swallow > Date.now()) { e.stopImmediatePropagation(); e.preventDefault() } }, true);
+  addEventListener('click', e => {
+    if (!swallow) return;
+    const block = swallow; swallow = null;
+    if (block.until >= Date.now() && e.target instanceof Element &&
+        (e.target === block.el || block.el.contains(e.target))) {
+      e.stopImmediatePropagation(); e.preventDefault();
+    }
+  }, true);
 
   /* mouse cursor hints */
   let hov = null;
@@ -196,8 +224,10 @@
   const front = e => {
     const p = e.target instanceof Element && e.target.closest(PANELS); if (!p || !visible(p)) return;
     const sc = document.getElementById('sc'), more = document.getElementById('more');
-    if (p === more) { more.style.setProperty('z-index', '48', 'important'); sc && sc.style.setProperty('z-index', '30', 'important') }
-    else { sc && sc.style.setProperty('z-index', '47', 'important'); more && more.style.setProperty('z-index', '46', 'important') }
+    /* Keep floating panels in the same practical stacking range as non-modal dialogs.
+       The old 30/47/48 values left them underneath Settings (z-index 2147483100). */
+    if (p === more) { more.style.setProperty('z-index', '2147483102', 'important'); sc && sc.style.setProperty('z-index', '2147483101', 'important') }
+    else { sc && sc.style.setProperty('z-index', '2147483102', 'important'); more && more.style.setProperty('z-index', '2147483101', 'important') }
   };
   addEventListener('pointerdown', front, true);
 
@@ -267,7 +297,7 @@
     if (!P || !P.ids.includes(e.pointerId)) return;
     const q = P; P = null;
     document.documentElement.classList.remove('wmx-busy');
-    if (q.on) { swallow = Date.now() + 250; remember(q.el) }
+    if (q.on) { swallow = { el: q.el, until: Date.now() + 250 }; remember(q.el) }
   };
   addEventListener('pointerup', pend, true);
   addEventListener('pointercancel', pend, true);
