@@ -41,6 +41,7 @@ function harness({seed=[],failUpload=false,corruptAfterUpload=false,pointerConfl
     },
     enc:value=>encode(value),dec:value=>Buffer.from(value,'hex').toString('utf8'),
     validateDownloadedCover(value){if(!value||typeof value.d!=='string'||!value.d.startsWith('data:image/'))throw new Error('Cloud cover is missing or invalid');return value;},
+    assertSameCover(local,remote,coverKey){if(local.d!==remote.d)throw new Error('Image sync conflict for '+coverKey);return true;},
     pack:async value=>new Blob([value.d],{type:'image/png'}),
     unpack:async blob=>({d:'data:image/png;base64,'+Buffer.from(await blob.text()).toString('base64')}),
     file:async(path,token,options={})=>{
