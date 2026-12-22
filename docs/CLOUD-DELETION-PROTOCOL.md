@@ -113,6 +113,15 @@ must be an intentional user action that:
 
 A deleted title's full content should not be copied into a tombstone row. The
 current sync document may no longer contain its last version after deletion.
+Complete JSON backups now include a backward-compatible Showcase sentinel
+record. It contains each Showcase item's metadata, original image and display
+thumbnail; generated medium/soft derivatives are rebuilt as needed. Import
+recognises the sentinel, saves the image keys and Showcase manifest in the same
+cover batch, and excludes the sentinel from the title list. Older title-array
+backups without this record remain importable and leave the existing Showcase
+manifest unchanged. A new backup fails rather than silently omitting a Showcase
+image whose required source or thumbnail is missing.
+
 Backup import stages the complete image set before replacing the library.
 The importer uses the batch cover writer; local persistence is committed as one
 cover-store write and rolls back in-memory changes if that write fails. Cloud
