@@ -1178,3 +1178,18 @@ test('cloud Storage listing pages reject malformed, duplicate and non-canonical 
   assert.throws(() => validate({ name: 'aa' }), /invalid page/);
   assert.throws(() => validate(Array(1001).fill({ name: 'aa' })), /invalid page/);
 });
+
+
+test('cover reconciliation uses set membership for large local and remote key collections', () => {
+  const start=SOURCE.indexOf('  async function covers(t,id){');
+  const end=SOURCE.indexOf('\n  async function sync',start);
+  assert.ok(start>=0&&end>start,'cover reconciliation helper exists');
+  const body=SOURCE.slice(start,end);
+  assert.match(body,/const localKeys=new Set\(local\)/);
+  assert.match(body,/const storedSet=new Set\(stored\)/);
+  assert.match(body,/const oldKeys=new Set\(\)/);
+  assert.match(body,/if\(oldKeys\.has\(key\)\)/);
+  assert.match(body,/if\(storedSet\.has\(k\)\)continue/);
+  assert.match(body,/if\(localKeys\.has\(k\)\)continue/);
+  assert.doesNotMatch(body,/\.includes\(k\)|old\.includes\(key\)/);
+});
