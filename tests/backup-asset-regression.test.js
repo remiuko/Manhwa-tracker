@@ -90,6 +90,15 @@ test('title editor waits for all selected images before saving the title', () =>
   assert.ok(editorSource.indexOf('if(!await putCover(k,pic[n]))') < editorSource.indexOf('editing===null? list.push(m):list[editing]=m'));
 });
 
+test('JSON backup parser retains per-title images for single-title recovery', () => {
+  assert.match(importSource, /restoreItems=\[\]/);
+  assert.match(importSource, /restoreItems\.push\(\{item:m,pics:titlePics\}\)/);
+  assert.match(importSource, /\$\('#ir'\)\.onclick=async\(\) => \{/);
+  assert.match(importSource, /window\.restoreCloudTitle\(item\)/);
+  assert.match(importSource, /for\(const \[k,d\] of selected\.pics\)/);
+  assert.match(importSource, /Restore one title/);
+});
+
 test('backup import waits for every image before replacing the library', () => {
   assert.match(importSource, /\$\('#im'\)\.onclick=async\(\) => \{/);
   assert.match(importSource, /for\(const \[k,d\] of imp\.pics\)\{\s*if\(!await putCover\(k,d\)\)/);
