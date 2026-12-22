@@ -757,3 +757,50 @@ test('a stale device cannot overwrite a newer restore with an inferred deletion'
   assert.equal(laterDelete.data.version, 6);
   assert.equal(laterDelete.data.state, 'deleted');
 });
+
+
+test('versioned title-state pagination validates and follows ordered keyset pages', async () => {
+  const result = await runSync({ baselineItems: [], localItems: [], remoteItems: [] });
+  const api = result.testApi.api;
+  const make = (title, version) => {
+    const key = 'Manga|' + title.toLowerCase();
+    return { path: 'state/' + Buffer.from(key).toString('hex'), data: { key, version, state: 'deleted' } };
+  };
+  const first = make('Alpha', 1), second = make('Beta', 2);
+  const pages = [
+    { rows: [first], contentRange: '0-0/2' },
+    { rows: [second], contentRange: '1-1/2' }
+  ];
+  const cursors = [];
+  const rows = await api.paginateTitleStates(async cursor => {
+    cursors.push(cursor);
+    return pages.shift();
+  }, 1);
+  assert.deepEqual(rows.map(x => x.key), [first.data.key, second.data.key]);
+  assert.deepEqual(cursors, [null, first.path]);
+});
+
+test('versioned title-state pagination accepts exact empty results and fails closed on incomplete pages', async () => {
+  const result = await runSync({ baselineItems: [], localItems: [], remoteItems: [] });
+  const paginate = result.testApi.api.paginateTitleStates;
+  assert.deepEqual(await paginate(async () => ({ rows: [], contentRange: '*/0' })), []);
+  await assert.rejects(
+    paginate(async () => ({ rows: [{ path: 'state/4d616e67617c61', data: { key: 'Manga|a', version: 1, state: 'deleted' } }], contentRange: null })),
+    /Content-Range/
+  );
+  await assert.rejects(
+    paginate(async () => ({ rows: [], contentRange: '0-0/1' })),
+    /incomplete empty page/
+  );
+});
+
+test('versioned title-state pagination rejects duplicate or non-advancing records', async () => {
+  const result = await runSync({ baselineItems: [], localItems: [], remoteItems: [] });
+  const paginate = result.testApi.api.paginateTitleStates;
+  const key = 'Manga|duplicate';
+  const row = { path: 'state/' + Buffer.from(key).toString('hex'), data: { key, version: 1, state: 'deleted' } };
+  await assert.rejects(
+    paginate(async () => ({ rows: [row, row], contentRange: '0-1/2' })),
+    /cursor did not advance/
+  );
+});
