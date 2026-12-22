@@ -1187,7 +1187,7 @@ test('cover reconciliation uses set membership for large local and remote key co
   const body=SOURCE.slice(start,end);
   assert.match(body,/const localKeys=new Set\(local\)/);
   assert.match(body,/const storedSet=new Set\(stored\)/);
-  assert.match(body,/const oldKeys=new Set\(\)/);
+  assert.match(body,/const old=\[\],oldKeys=new Set\(\)/);
   assert.match(body,/if\(oldKeys\.has\(key\)\)/);
   assert.match(body,/if\(storedSet\.has\(k\)\)continue/);
   assert.match(body,/if\(localKeys\.has\(k\)\)continue/);
