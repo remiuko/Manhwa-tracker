@@ -739,3 +739,53 @@ retention, input immutability and malformed helper inputs. These tests have
 been committed, but a fresh Actions run for the latest filter-helper commit
 is still required before marking them verified. The helper is not yet wired
 into sync.
+## 31. TOMBSTONE FLOW INTEGRATED INTO SYNC — 2026-12-22
+
+js/26-cloud-sync.js now calls the tombstone primitives during normal sync on
+the development branch. The sequence is:
+
+1. Confirm the signed-in account ownership/adoption guard.
+2. Read the local library and compare it with the last confirmed identity
+   baseline (`meta.keys`).
+3. For each baseline identity absent from the current local array, write and
+   validate its deterministic tombstone before reading/merging the cloud
+   library.
+4. Read and validate the complete tombstone set using exact-count keyset
+   pagination. Any malformed or incomplete page aborts the sync before the
+   cloud library row is read or written.
+5. Merge local and remote copies using the existing timestamp rule, then
+   filter every matching tombstoned identity.
+6. Immediately before a required library write, re-read the tombstones and
+   filter again. Update the library with the existing conditional
+   `updated_at` predicate; an empty representation is treated as a conflict
+   and leaves the prior baseline unchanged.
+7. Apply a pulled/filtered result locally only if the local library has not
+   changed during the pass. Advance the identity baseline only after the
+   final local-state check.
+
+A legacy metadata record without `keys` does not infer deletions during its
+first upgraded sync. This avoids converting pre-upgrade differences into
+mass deletion markers. A missing/unavailable local library is also not
+interpreted as an empty list: deletion comparison is skipped and a null
+local state cannot be written back as an empty cloud library. This safeguard
+was added after reviewing the new orchestration path.
+
+GitHub Actions run 43 completed successfully against commit
+36564338e2179e606f7dedfbdeeff55114984d93: 36 tests, 25 passed, 0 failed,
+11 TODO. This verifies the integrated mock sequence, including local
+deletion -> marker write -> remote filtering, existing-marker cleanup,
+fail-closed malformed pagination, and unavailable-local protection.
+
+Additional tests for an unconfirmed tombstone insert and a conditional
+library-write conflict were committed afterward in
+d3f7708e69a8ea1128671f70c50288e8e204093c. Their Actions result is pending.
+
+Important remaining limitation: this is not a transactional snapshot across
+the tombstone table and library row. A marker can be inserted by another
+device after this device's final read. The conditional library write and
+next full tombstone scan provide retry/eventual convergence, but simultaneous
+device behaviour still requires real integration testing before release.
+Do not describe this as fully verified multi-device deletion safety.
+
+No production Supabase rows/schema, main branch, or live deployment have
+been modified.
