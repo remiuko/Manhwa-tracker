@@ -22,7 +22,7 @@ function harness({initial=[],patchConflict=false,insertConflict=false,invalidSav
   let rows=initial.map(row=>structuredClone(row));
   const requests=[];
   const context={
-    parseContentRange:value=>{if(value==='*/0')return {start:0,end:-1,total:0,empty:true};const m=/^(\\d+)-(\\d+)\\/(\\d+)$/.exec(value||'');if(!m)throw new Error('Content-Range is invalid');return {start:+m[1],end:+m[2],total:+m[3]};},
+    parseContentRange:value=>{if(value==='*/0')return {start:0,end:-1,total:0,empty:true};const m=/^(\d+)-(\d+)\/(\d+)$/.exec(value||'');if(!m)throw new Error('Content-Range is invalid');return {start:+m[1],end:+m[2],total:+m[3]};},
     enc:encode,dec:decode,Array,Number,String,Object,Error,Math,Map,Set,Promise,
     call:async(url,options={})=>{
       const method=options.method||'GET';
