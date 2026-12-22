@@ -938,3 +938,35 @@ test('state-version baseline builder records observed server versions and defaul
   assert.throws(() => api.createStateVersionBaseline([betaKey, betaKey], [beta]), /duplicate identities/);
   assert.throws(() => api.createStateVersionBaseline([betaKey], [beta, beta]), /duplicate server states/);
 });
+
+
+test('state transition planner uses only device-observed versions and flags newer server state as conflict', async () => {
+  const result = await runSync({ localItems: [], baselineItems: [], remoteItems: [] });
+  const api = result.testApi.api;
+  const key = 'Manga|alpha';
+  const row = {
+    path: 'state/' + Buffer.from(key).toString('hex'),
+    data: { key, version: 5, state: 'restored', item: { kind: 'Manga', title: 'Alpha' } }
+  };
+  const plan = api.planTitleStateTransitions(
+    [{ key, version: 3 }, { key: 'Manga|beta', version: 0 }],
+    [],
+    [row]
+  );
+  assert.deepEqual(JSON.parse(JSON.stringify(plan)), [
+    { key, expectedVersion: 3, actualVersion: 5, action: 'conflict' },
+    { key: 'Manga|beta', expectedVersion: 0, actualVersion: 0, action: 'delete' }
+  ]);
+});
+
+test('state transition planner recognises already-deleted records and never treats a missing local library as empty', async () => {
+  const result = await runSync({ localItems: [], baselineItems: [], remoteItems: [] });
+  const api = result.testApi.api;
+  const key = 'Novel|gone';
+  const row = { path: 'state/' + Buffer.from(key).toString('hex'), data: { key, version: 2, state: 'deleted' } };
+  assert.deepEqual(JSON.parse(JSON.stringify(api.planTitleStateTransitions(
+    [{ key, version: 2 }], [], [row]
+  ))), [{ key, expectedVersion: 2, actualVersion: 2, action: 'already-deleted' }]);
+  assert.throws(() => api.planTitleStateTransitions([{ key, version: 2 }], null, [row]), /local library is unavailable/);
+  assert.throws(() => api.planTitleStateTransitions([{ key, version: 2 }], [], [row, row]), /duplicate server state records/);
+});
