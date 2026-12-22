@@ -52,11 +52,12 @@ test('title and review averages are cached and invalidate when scores change', (
   const match = source.match(/const averageCache=new WeakMap\(\);\s*function cachedAverage\(m\)\s*\{[\s\S]*?\n\}/);
   assert.ok(match, 'average cache helper is present');
   let calculations = 0;
+  const categories = ['characters','art','story','world'];
   const context = {
-    CATS: ['characters','art','story','world'],
+    CATS: categories,
     avg(m) {
       calculations++;
-      const values = this.CATS.map(k => m[k]).filter(v => v!==''&&v!=null).map(Number).filter(Number.isFinite);
+      const values = categories.map(k => m[k]).filter(v => v!==''&&v!=null).map(Number).filter(Number.isFinite);
       return values.length ? values.reduce((a,b) => a+b,0)/values.length : null;
     }
   };
