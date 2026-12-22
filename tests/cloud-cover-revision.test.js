@@ -10,12 +10,12 @@ const source=fs.readFileSync(path.join(__dirname,'..','js/26-cloud-sync.js'),'ut
 const start=source.indexOf('  function validateCoverRevision(value){');
 const end=source.indexOf('  function validateStorageListPage(',start);
 assert.ok(start>=0&&end>start,'cover revision helpers exist');
-const context={validateDownloadedCover(value){if(!value||typeof value.d!=='string'||!value.d.startsWith('data:image/'))throw new Error('Cloud cover is missing or invalid');return value;},pack:async()=>({arrayBuffer:async()=>Uint8Array.from([9,8,7]).buffer}),crypto:{subtle:{digest:async(algorithm,bytes)=>{
+const context={enc:value=>Buffer.from(value,'utf8').toString('hex'),dec:value=>Buffer.from(value,'hex').toString('utf8'),validateDownloadedCover(value){if(!value||typeof value.d!=='string'||!value.d.startsWith('data:image/'))throw new Error('Cloud cover is missing or invalid');return value;},pack:async()=>({arrayBuffer:async()=>Uint8Array.from([9,8,7]).buffer}),crypto:{subtle:{digest:async(algorithm,bytes)=>{
   assert.equal(algorithm,'SHA-256');
   assert.deepEqual(Array.from(new Uint8Array(bytes)),[9,8,7],'fingerprint must hash the exact packed Storage bytes');
   return Uint8Array.from({length:32},(_,i)=>i).buffer;
 }}},TextEncoder,Uint8Array,Array,Number,String,Object,Error,Math};
-vm.runInNewContext(source.slice(start,end)+';globalThis.api={validateCoverRevision,fingerprintCover,planCoverRevision};',context);
+vm.runInNewContext(source.slice(start,end)+';globalThis.api={validateCoverRevision,fingerprintCover,planCoverRevision,coverObjectPath,validateCoverState,createCoverStateTransition};',context);
 const api=context.api;
 const meta=(revision,fingerprint)=>({version:1,revision,fingerprint:'sha256:'+fingerprint.repeat(64).slice(0,64)});
 
@@ -66,4 +66,39 @@ test('revision numbers alone never choose a winner for concurrent edits',()=>{
 
 test('revision planner fails closed when the recorded baseline is malformed',()=>{
   assert.throws(()=>api.planCoverRevision(meta(2,'b'),meta(1,'a'),{version:1,revision:0,fingerprint:'sha256:'+'a'.repeat(64)}),/metadata is invalid/);
+});
+
+const accountId='123e4567-e89b-12d3-a456-426614174000';
+const coverKey='Manga|Example';
+const fingerprint='sha256:'+'a'.repeat(64);
+
+test('immutable cover object paths are canonical and bind account, key, revision and fingerprint',()=>{
+  const path=api.coverObjectPath(accountId,coverKey,3,fingerprint);
+  assert.equal(path,accountId+'/'+Buffer.from(coverKey).toString('hex')+'/3-'+'a'.repeat(64)+'.bin');
+  assert.throws(()=>api.coverObjectPath('../other',coverKey,3,fingerprint),/account identity/);
+  assert.throws(()=>api.coverObjectPath(accountId,'',3,fingerprint),/identity or revision/);
+  assert.throws(()=>api.coverObjectPath(accountId,coverKey,0,fingerprint),/identity or revision/);
+  assert.throws(()=>api.coverObjectPath(accountId,coverKey,3,'sha256:bad'),/metadata is invalid/);
+});
+
+test('cover-state pointers validate exact identity and immutable object references',()=>{
+  const row={path:'cover-state/'+Buffer.from(coverKey).toString('hex'),data:{
+    version:1,key:coverKey,revision:2,fingerprint,
+    objectPath:api.coverObjectPath(accountId,coverKey,2,fingerprint)
+  }};
+  assert.equal(api.validateCoverState(row,coverKey,accountId).revision,2);
+  assert.throws(()=>api.validateCoverState(row,'Novel|Other',accountId),/identity, revision or fingerprint/);
+  assert.throws(()=>api.validateCoverState(row,coverKey,'123e4567-e89b-12d3-a456-426614174001'),/object path/);
+  assert.throws(()=>api.validateCoverState({...row,path:'cover-state/2e2e2f2f'},coverKey,accountId),/identity, revision or fingerprint/);
+  assert.throws(()=>api.validateCoverState({...row,data:{...row.data,objectPath:'../mutable'}},coverKey,accountId),/immutable object path/);
+});
+
+test('cover-state transitions increment only the expected revision and reject stale writers',()=>{
+  const first=api.createCoverStateTransition(null,0,coverKey,accountId,fingerprint);
+  assert.equal(first.data.revision,1);
+  assert.equal(api.validateCoverState(first,coverKey,accountId).revision,1);
+  const second=api.createCoverStateTransition(first,1,coverKey,accountId,'sha256:'+'b'.repeat(64));
+  assert.equal(second.data.revision,2);
+  assert.throws(()=>api.createCoverStateTransition(first,0,coverKey,accountId,fingerprint),/state conflict/);
+  assert.throws(()=>api.createCoverStateTransition(null,0,coverKey,accountId,'invalid'),/metadata is invalid/);
 });
