@@ -358,7 +358,9 @@ $('#im').onclick=async() => {
   if(!ready) return;
   const before=JSON.stringify(list),has=m => avg(m)!==null||(m.reviews||[]).length>0,lost=list.filter(has).length,kept=imp.items.filter(has).length;
   if(lost>kept&&!confirm('This replaces your library, and '+(lost-kept)+' rated or reviewed title'+(lost-kept>1? 's':'')+' would lose their ratings or reviews. Replace anyway?')) return;
-  if(imp.pics.length&&!await putCovers(imp.pics)){
+  const imageWrites=[...imp.pics];
+  if(Array.isArray(imp.showcase)) imageWrites.push(['showcase',JSON.stringify(imp.showcase)]);
+  if(imageWrites.length&&!await putCovers(imageWrites)){
     warn('The backup images could not all be saved. Your library was not replaced. Check available storage, then tap Apply to retry.');
     return
   }
@@ -428,7 +430,22 @@ $('#file').onchange=async e => {
     }
     else {
       const raw=rawj,pics=[],restoreItems=[],seenPics=new Map();
-      const n=raw.map(o => {
+      if(!Array.isArray(raw)) throw new Error('Backup must contain a title array.');
+      const showcaseRecord=raw.find(o => o&&o._shelfBackup==='showcase-v1');
+      let showcase=null;
+      if(showcaseRecord) {
+        if(!Array.isArray(showcaseRecord.showcaseData)) throw new Error('Showcase backup data is invalid.');
+        showcase=[];
+        for(const record of showcaseRecord.showcaseData) {
+          const x=record?.item;
+          if(!x||!/^[\w-]+$/.test(x.id)||!Number.isFinite(+x.w)||+x.w<=0||!Number.isFinite(+x.h)||+x.h<=0)
+            throw new Error('A Showcase backup entry is invalid.');
+          addBackupPicture(pics,seenPics,x.id,record.full);
+          addBackupPicture(pics,seenPics,x.id+'t',record.thumb);
+          showcase.push({id:x.id,w:+x.w,h:+x.h,k:typeof x.k==='string'?x.k:''});
+        }
+      }
+      const n=raw.filter(o => !(o&&o._shelfBackup==='showcase-v1')).map(o => {
         const item={ ...o },titlePics=[],titleSeen=new Map();
         if(/\.csv$/i.test(file.name)) {
           for(const k of ['reviews','reviewDraft']) if(typeof item[k]==='string') {
@@ -450,7 +467,7 @@ $('#file').onchange=async e => {
       }).filter(m => m.title);
 
       if(!n.length) throw 0;
-      imp={ items: n,pics,restoreItems };
+      imp={ items: n,pics,restoreItems,showcase };
       $('#im').textContent=`Replace list with ${n.length} titles`;
       $('#ir').hidden=!/\.json$/i.test(file.name)||!restoreItems.length
     }
