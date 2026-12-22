@@ -1627,3 +1627,15 @@ https://github.com/remiuko/Manhwa-tracker/actions/runs/51119034181.
 This validates the isolated invalidation helper and source-level stale-job
 contract; cloud snapshot behaviour and visual refresh still need browser and
 real-backend verification.
+
+Thumbnail cache invalidation follow-up (22 Dec 2026): cloud thumbnail deletions are
+sequenced per cover key. A regeneration waits for the outstanding invalidation and
+rechecks both the cover version and source before publishing, preventing an older
+queued delete or encode from replacing a newer thumbnail. Local invalidation
+persists removal of both 600px and 900px variants. GitHub Actions run 182 passed
+85 tests (85 passed, 0 failed, 0 skipped, 0 TODO):
+https://github.com/remiuko/Manhwa-tracker/actions/runs/51119516626.
+Cloud thumbnail deletion remains best-effort cache maintenance; it is not a
+transaction with the cover write. Orphaned original/gallery image cleanup is
+deferred because safe reclamation must account for references in other titles,
+backups and other devices. No broad cloud deletion is performed.
