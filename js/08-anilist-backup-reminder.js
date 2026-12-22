@@ -422,6 +422,19 @@ save=function() {
   }
   return sv2.apply(this,arguments)
 };
+/** Counts titles added in a year and finds the highest-rated eligible title in one pass. */
+function annualTitleMetrics(items,year) {
+  let added=0,top=null;
+  for(const m of items) {
+    const timestamp=+m.added;
+    if(!timestamp||new Date(timestamp).getFullYear()!==year) continue;
+    added++;
+    const score=avg(m);
+    if(score!==null&&(!top||score>top.score)) top={ m,score };
+  }
+  return { added,top };
+}
+
 const ins0=insights;
 insights=function() {
   ins0.apply(this,arguments);
@@ -433,12 +446,11 @@ insights=function() {
   while(L[day(Date.now()-i*864e5)]) { st++; i++ }
   let best=0,run=0;
   Object.keys(L).sort().forEach((k,j,a) => { if(!L[k]) return; const pv=a[j-1]; run=pv&&L[pv]&&Math.round((new Date(k)-new Date(pv))/864e5)===1? run+1:1; best=Math.max(best,run) });
-  const yr=now.getFullYear(),yl=Object.entries(L).filter(([k]) => k.startsWith(yr+'-')).reduce((t,[,v]) => t+v,0),added=list.filter(m => new Date(+m.added||0).getFullYear()===yr).length,
-    top=list.filter(m => +m.added&&new Date(+m.added).getFullYear()===yr&&avg(m)!==null).sort((a,b) => avg(b)-avg(a))[0],since=+localStorage.getItem(lk+'.since')||0;
+  const yr=now.getFullYear(),yl=Object.entries(L).filter(([k]) => k.startsWith(yr+'-')).reduce((t,[,v]) => t+v,0),annual=annualTitleMetrics(list,yr),added=annual.added,top=annual.top,since=+localStorage.getItem(lk+'.since')||0;
   const c=document.createElement('div');
   c.setAttribute('data-g','a'); c.innerHTML=`<h3>Reading pace</h3><div class="hist">${wk.map((n,j) => `<div><i style="height:${n/wm*70}px"></i>${j===7? 'now':(7-j)+'w'}</div>`).join('')}</div><p class="cap">${sum(0,7)} chapters in the last 7 days · ${sum(0,30)} in 30 days</p><p class="cap">Streak ${st} day${st===1? '':'s'} · best ${best}${since? ' · tracking since '+new Date(since).toLocaleDateString():''}</p>`;
   const y=document.createElement('div');
-  y.setAttribute('data-g','i'); y.innerHTML=`<h3>${yr} so far</h3><p class="cap">${yl} chapter${yl===1? '':'s'} logged · ${added} title${added===1? '':'s'} added</p>${top? `<p class="cap">Top-rated new title: ${esc(top.title)} (${avg(top).toFixed(2)})</p>`:''}<p class="cap">Chapter history starts the day this was added, so older reading isn’t counted.</p>`;
+  y.setAttribute('data-g','i'); y.innerHTML=`<h3>${yr} so far</h3><p class="cap">${yl} chapter${yl===1? '':'s'} logged · ${added} title${added===1? '':'s'} added</p>${top? `<p class="cap">Top-rated new title: ${esc(top.m.title)} (${top.score.toFixed(2)})</p>`:''}<p class="cap">Chapter history starts the day this was added, so older reading isn’t counted.</p>`;
   el.append(c,y)
 };
 /* ---- new-chapter check: runs the AniList refresh on open, at most every 12 hours ---- */

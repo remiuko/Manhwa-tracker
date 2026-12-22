@@ -210,11 +210,13 @@ function nextThumb() {
   thBusy=true;
   const k=thQueue.values().next().value,size=thSize();
   setTimeout(async () => {
+    let im=null,c=null;
     try {
-      const im=new Image();
+      im=new Image();
       im.src=covers[k];
       await im.decode();
-      const s=Math.min(1,size/im.width),c=document.createElement('canvas');
+      const s=Math.min(1,size/im.width);
+      c=document.createElement('canvas');
       c.width=Math.round(im.width*s);
       c.height=Math.round(im.height*s);
       const x=c.getContext('2d');
@@ -224,12 +226,17 @@ function nextThumb() {
       x.drawImage(im,0,0,c.width,c.height);
       const out=c.toDataURL('image/jpeg',.86);
       covers[k+'_th'+size]=out;
-      document.querySelectorAll(`img[data-th="${k}"]`).forEach(e => e.src=out);
+      // Compare the data attribute directly: cover keys need not be CSS-escaped.
+      document.querySelectorAll('img[data-th]').forEach(e => { if(e.dataset.th===k) e.src=out });
       if(covRef) await covRef.doc(k+'_th'+size).set({ d: out })
     } catch(e) { }
-    thQueue.delete(k);
-    thBusy=false;
-    nextThumb()
+    finally {
+      if(im) im.src='';
+      if(c) { c.width=0; c.height=0 }
+      thQueue.delete(k);
+      thBusy=false;
+      nextThumb()
+    }
   },60)
 }
 

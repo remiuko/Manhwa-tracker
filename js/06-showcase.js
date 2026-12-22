@@ -13,11 +13,13 @@
     } else if(e.key==='Escape'&&document.activeElement===q) q.blur()
   });
 
+  // Search also needs to refresh the library when no title/page hash is active.
+  // Debouncing keeps rapid typing from rebuilding the full library DOM on every key.
+  let searchTimer=0;
   q.addEventListener('input',() => {
-    if(location.hash) {
-      clean();
-      draw()
-    }
+    if(location.hash) clean();
+    if(searchTimer) clearTimeout(searchTimer);
+    searchTimer=setTimeout(() => { searchTimer=0; draw() },120)
   });
 
   $('#nav').addEventListener('click',e => {

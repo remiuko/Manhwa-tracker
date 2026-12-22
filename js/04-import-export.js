@@ -17,7 +17,7 @@ async function dl(name,text) {
 
 $('#xj').onclick=() => dl('manhwa-backup.json',JSON.stringify(list.map(m => ({ ...m,coverData: covers[m.cover]||'',galleryData: extra(m).map(k => [k,covers[k]||'']),reviewImageData: [...new Set([...(m.reviews||[]).flatMap(r => r.attachments||[]),...(m.reviewDraft?.attachments||[])])].map(k => [k,covers[k]||'']) })),null,2),'application/json');
 
-$('#xc').onclick=() => dl('manhwa-backup.csv','\ufeff'+[FIELDS,...list.map(m => FIELDS.map(k => k==='reviews'? JSON.stringify(m[k]||[]):m[k]))].map(r => r.map(v => '"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n'),'text/csv');
+$('#xc').onclick=() => dl('manhwa-backup.csv','\ufeff'+[FIELDS,...list.map(m => FIELDS.map(k => ['reviews','reviewDraft'].includes(k)? JSON.stringify(m[k]??(k==='reviews'? []:null)):m[k]))].map(r => r.map(v => '"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n'),'text/csv');
 
 
 /**
@@ -30,33 +30,77 @@ $('#xc').onclick=() => dl('manhwa-backup.csv','\ufeff'+[FIELDS,...list.map(m => 
  *   Array: Title records.
  */
 function parseCSV(s) {
-  const rows=[[]];
-  let c='',q=false;
+  if(typeof s!=='string') throw new TypeError('CSV content must be text');
   s=s.replace(/^\ufeff/,'');
-  for(let i=0;i<s.length;i++) {
-    const x=s[i];
 
-    if(q) {
-      if(x==='"') {
-        if(s[i+1]==='"') {
-          c+='"';
+  const rows=[];
+  let row=[],field='',quoted=false,closed=false,atFieldStart=true;
+  const pushField=() => {
+    row.push(field);
+    field='';
+    closed=false;
+    atFieldStart=true
+  };
+  const pushRow=() => {
+    pushField();
+    if(row.some(v => v!=='')) rows.push(row);
+    row=[]
+  };
+
+  for(let i=0;i<s.length;i++) {
+    const ch=s[i];
+    if(quoted) {
+      if(ch==='\"') {
+        if(s[i+1]==='\"') {
+          field+='\"';
           i++
-        } else q=false
-      } else c+=x
-    } else if(x==='"') q=true; else if(x===',') {
-      rows.at(-1).push(c);
-      c=''
-    } else if(x==='\n') {
-      rows.at(-1).push(c);
-      c='';
-      rows.push([])
-    } else if(x!=='\r') c+=x
+        } else {
+          quoted=false;
+          closed=true
+        }
+      } else field+=ch;
+      continue
+    }
+
+    if(closed) {
+      if(ch===',') pushField();
+      else if(ch==='\n'||ch==='\r') {
+        if(ch==='\r'&&s[i+1]==='\n') i++;
+        pushRow()
+      } else throw new Error('Unexpected character after a quoted CSV field');
+      continue
+    }
+
+    if(ch==='\"') {
+      if(!atFieldStart) throw new Error('Unexpected quote inside an unquoted CSV field');
+      quoted=true;
+      atFieldStart=false
+    } else if(ch===',') pushField();
+    else if(ch==='\n'||ch==='\r') {
+      if(ch==='\r'&&s[i+1]==='\n') i++;
+      pushRow()
+    } else {
+      field+=ch;
+      atFieldStart=false
+    }
   }
 
-  rows.at(-1).push(c);
-  const h=rows.shift().map(k => k.trim().toLowerCase());
-  if(!h.includes('title')) throw 0;
-  return rows.map(r => Object.fromEntries(h.map((k,i) => [k,r[i]??''])))
+  if(quoted) throw new Error('Unclosed quoted CSV field');
+  if(field!==''||row.length||closed) pushRow();
+  if(!rows.length) throw new Error('CSV is empty');
+
+  const canonical=new Map(FIELDS.map(k => [k.toLowerCase(),k]));
+  const h=rows.shift().map(k => {
+    const key=k.trim().toLowerCase();
+    return canonical.get(key)||key
+  });
+  const folded=h.map(k => k.toLowerCase());
+  if(folded.some(k => !k)||new Set(folded).size!==folded.length) throw new Error('CSV headers must be unique and non-empty');
+  if(!folded.includes('title')) throw new Error('CSV is missing the title column');
+  return rows.map(r => {
+    if(r.length>h.length&&r.slice(h.length).some(v => v!=='')) throw new Error('CSV row has more values than its header');
+    return Object.fromEntries(h.map((k,i) => [k,r[i]??'']))
+  })
 }
 
 const norm=t => String(t).toLowerCase().replace(/(\.\.\.|…)$/,'').replace(/[^\p{L}\p{N}]/gu,'');
@@ -249,7 +293,13 @@ $('#file').onchange=async e => {
     else {
       const raw=rawj,pics=[];
       const n=raw.map(o => {
-        const m=clean(o);
+        const item={ ...o };
+        if(/\.csv$/i.test(file.name)) {
+          for(const k of ['reviews','reviewDraft']) if(typeof item[k]==='string') {
+            try { item[k]=JSON.parse(item[k]) } catch(_) { if(k==='reviewDraft') item[k]=null }
+          }
+        }
+        const m=clean(item);
         if(!/^[\w-]*$/.test(m.cover)) m.cover='';
         if(m.cover&&/^data:image\//.test(o.coverData)) pics.push([m.cover,o.coverData]);
         for(const [k,d] of [...(Array.isArray(o.galleryData)? o.galleryData:[]),...(Array.isArray(o.reviewImageData)? o.reviewImageData:[])]) if(/^[\w-]+$/.test(k)&&/^data:image\//.test(d)) pics.push([k,d]);

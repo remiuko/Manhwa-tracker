@@ -10,35 +10,46 @@
  *   Promise<string>: Image data URL.
  */
 async function shrink(file,o={}) {
-  const hi=cq()==='high',im=await createImageBitmap(file),LIM=o.lim||(hi? 800000:400000),MAXD=o.maxd||(hi? 1800:1400),side=Math.max(im.width,im.height);
+  const hi=cq()==='high',LIM=o.lim||(hi? 800000:400000),MAXD=o.maxd||(hi? 1800:1400);
+  let im=null,c=null;
+  try {
+    im=await createImageBitmap(file);
+    const side=Math.max(im.width,im.height);
 
-  if(/^image\/(jpeg|png|webp)$/.test(file.type)&&file.size*1.37<LIM&&side<=MAXD) {
-    const d=await new Promise((ok,no) => {
-      const r=new FileReader();
-      r.onload=() => ok(r.result);
-      r.onerror=no;
-      r.readAsDataURL(file)
-    });
-    if(/^data:image\//.test(d)) return d
+    if(/^image\/(jpeg|png|webp)$/.test(file.type)&&file.size*1.37<LIM&&side<=MAXD) {
+      const d=await new Promise((ok,no) => {
+        const r=new FileReader();
+        r.onload=() => ok(r.result);
+        r.onerror=no;
+        r.readAsDataURL(file)
+      });
+      if(/^data:image\//.test(d)) return d
+    }
+
+    c=document.createElement('canvas');
+    const x=c.getContext('2d');
+    let max=MAXD,q=.92,out;
+
+    for(let n=0;n<16;n++) {
+      const k=Math.min(1,max/side);
+      c.width=Math.round(im.width*k);
+      c.height=Math.round(im.height*k);
+      x.fillStyle='#fff';
+      x.fillRect(0,0,c.width,c.height);
+      x.imageSmoothingQuality='high';
+      x.drawImage(im,0,0,c.width,c.height);
+      out=c.toDataURL('image/jpeg',q);
+      if(out.length<=LIM||max<500) break;
+      if(q>.81) q-=.04; else max*=.9
+    }
+
+    return out
+  } finally {
+    // ImageBitmap owns decoded pixel memory; release it even on the no-compression path.
+    if(im&&typeof im.close==='function') im.close();
+    // Drop the canvas backing store promptly instead of waiting for garbage collection.
+    if(c) { c.width=0; c.height=0 }
   }
-
-  const c=document.createElement('canvas'),x=c.getContext('2d');
-  let max=MAXD,q=.92,out;
-
-  for(let n=0;n<16;n++) {
-    const k=Math.min(1,max/side);
-    c.width=Math.round(im.width*k);
-    c.height=Math.round(im.height*k);
-    x.fillStyle='#fff';
-    x.fillRect(0,0,c.width,c.height);
-    x.imageSmoothingQuality='high';
-    x.drawImage(im,0,0,c.width,c.height);
-    out=c.toDataURL('image/jpeg',q);
-    if(out.length<=LIM||max<500) break;
-    if(q>.81) q-=.04; else max*=.9
-  }
-
-  return out
 }
 
 const src=m => {
@@ -78,11 +89,17 @@ const behind=m => +m.latest>(+m.read||0)&&m.status!=='Completed';
 
 function scopedList() { return window.TRK? list.filter(TRK.ok):list }
 
+// Keep each title's average score with its original library index for one render pass.
+// The same values feed filtering, sorting and the summary stats below.
+function libraryRows(source,include=() => true) {
+  return source.map((m,i) => ({ m,i,a: avg(m) })).filter(x => include(x.m))
+}
+
 function draw() {
-  const FL=scopedList();
+  const FL=libraryRows(list,m => !window.TRK||TRK.ok(m));
   const q=$('#q').value.toLowerCase(),min=$('#min').value,nc=$('#nc').checked;
 
-  const genres=[...new Set(FL.flatMap(GS))].sort(),g=genres.includes($('#fg').value)? $('#fg').value:'';
+  const genres=[...new Set(FL.flatMap(x => GS(x.m)))].sort(),g=genres.includes($('#fg').value)? $('#fg').value:'';
 
   $('#fg').innerHTML='<option value="">Any</option>'+genres.map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join('');
   $('#fg').value=g;
@@ -91,7 +108,7 @@ function draw() {
   $('#fs').value=tab;
 
   const hits=fuzzy(q,() => list.map(m => m.title));
-  let v=list.map((m,i) => ({ m,i,a: avg(m) })).filter(x => (!tab||x.m.status===tab)&&(!window.TRK||TRK.ok(x.m))&&(!onlyNew||behind(x.m))&&(!rated||x.a!==null)&&(!hits||hits.has(x.i))&&(!g||GS(x.m).includes(g))&&(!(selOn&&onlySel)||sel.has(x.i))&&(!nc||!src(x.m))&&(!min||(min==='none'? x.a===null:x.a!==null&&x.a>=+min)));
+  let v=FL.filter(x => (!tab||x.m.status===tab)&&(!onlyNew||behind(x.m))&&(!rated||x.a!==null)&&(!hits||hits.has(x.i))&&(!g||GS(x.m).includes(g))&&(!(selOn&&onlySel)||sel.has(x.i))&&(!nc||!src(x.m))&&(!min||(min==='none'? x.a===null:x.a!==null&&x.a>=+min)));
 
   const od=so,rem=m => {
     const t=+m.latest>0? +m.latest:+m.total;
@@ -101,15 +118,15 @@ function draw() {
 
   if(hits&&od!=='manual') v.sort((x,y) => hits.get(x.i)-hits.get(y.i));
 
-  const all=FL.map(avg).filter(a => a!==null),count=s => FL.filter(m => m.status===s).length;
+  const all=FL.map(x => x.a).filter(a => a!==null),count=s => FL.filter(x => x.m.status===s).length;
 
-  const rr=FL.flatMap(m => m.reviews.map(x => ({ t: +x.t,v: avg(x) }))).filter(r => r.v!==null),av12=MS(rr,'avg'),avC=av12.length>1&&av12[av12.length-1]<av12[0]? 'var(--rd)':'var(--g)';
+  const rr=FL.flatMap(({m}) => m.reviews.map(x => ({ t: +x.t,v: avg(x) }))).filter(r => r.v!==null),av12=MS(rr,'avg'),avC=av12.length>1&&av12[av12.length-1]<av12[0]? 'var(--rd)':'var(--g)';
 
   const num=(n,l,sp='') => `<div><b>${n}</b><span>${l}</span>${sp}</div>`;
 
-  $('#stats').innerHTML=`<div class="nums">${num(FL.length,'Titles',spark(MS(FL.map(m => ({ t: +m.added })),'cum'),{ c: 'var(--t2)',label: 'Titles added over the last 12 months' }))}${num(Math.round(FL.reduce((t,m) => t+(+m.read||0),0)).toLocaleString(),'Chapters read')}${num(all.length? (all.reduce((a,b) => a+b,0)/all.length).toFixed(2):'–','Average score',spark(av12,{ c: avC,label: 'Average review score by month' }))}${num(all.length+' / '+FL.length,'Rated',spark(MS(rr,'count'),{ c: 'var(--g)',label: 'Reviews logged per month' }))}</div>`;
+  $('#stats').innerHTML=`<div class="nums">${num(FL.length,'Titles',spark(MS(FL.map(({m}) => ({ t: +m.added })),'cum'),{ c: 'var(--t2)',label: 'Titles added over the last 12 months' }))}${num(Math.round(FL.reduce((t,{m}) => t+(+m.read||0),0)).toLocaleString(),'Chapters read')}${num(all.length? (all.reduce((a,b) => a+b,0)/all.length).toFixed(2):'–','Average score',spark(av12,{ c: avC,label: 'Average review score by month' }))}${num(all.length+' / '+FL.length,'Rated',spark(MS(rr,'count'),{ c: 'var(--g)',label: 'Reviews logged per month' }))}</div>`;
 
-  $('#tabs').innerHTML=btn('t','',!tab,'All')+TABS.map(s => btn('t',s,tab===s,L(s))).join('')+`<button data-r="1" class="rt" aria-pressed="${rated}">★ Rated</button><button data-n="1" class="rt" aria-pressed="${onlyNew}" title="Titles with chapters you haven’t read">● New chapters${FL.some(behind)? ' ('+FL.filter(behind).length+')':''}</button>`;
+  $('#tabs').innerHTML=btn('t','',!tab,'All')+TABS.map(s => btn('t',s,tab===s,L(s))).join('')+`<button data-r="1" class="rt" aria-pressed="${rated}">★ Rated</button><button data-n="1" class="rt" aria-pressed="${onlyNew}" title="Titles with chapters you haven’t read">● New chapters${FL.some(x => behind(x.m))? ' ('+FL.filter(x => behind(x.m)).length+')':''}</button>`;
 
   $('#shown').textContent=(v.length===FL.length? FL.length+' titles':v.length+' of '+FL.length+' titles')+(sortOn()&&window.Sortable? ' · drag to reorder (long-press on touch)':'');
 

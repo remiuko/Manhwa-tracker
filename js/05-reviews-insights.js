@@ -8,6 +8,26 @@
  * Returns:
  *   string: HTML.
  */
+/**
+ * Prepares one sorted review timeline and reuses each calculated score.
+ * Keeps the source review array untouched while avoiding repeated avg() work
+ * during the same title-page render.
+ */
+function reviewTimeline(m) {
+  const all=[...m.reviews].sort((a,b) => a.t-b.t||(+a.ch||0)-(+b.ch||0)),scores=new Map(),deltas=new Map();
+  let previous=null;
+
+  all.forEach(x => {
+    const score=avg(x);
+    scores.set(x,score);
+    deltas.set(x.id,score!==null&&previous!==null? score-previous:null);
+    if(score!==null) previous=score;
+  });
+
+  const rated=all.filter(x => scores.get(x)!==null);
+  return { all,scores,deltas,rated };
+}
+
 function reviewsUI(m) {
 
   const i=cur();
@@ -33,22 +53,14 @@ function reviewsUI(m) {
 
   const pinI='<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.8a2 2 0 0 1-1.1 1.8l-1.8.9A2 2 0 0 0 5 15.2V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.8a2 2 0 0 0-1.1-1.8l-1.8-.9a2 2 0 0 1-1.1-1.8V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>';
 
-  const all=[...m.reviews].sort((a,b) => a.t-b.t||(+a.ch||0)-(+b.ch||0)),n=all.length,dl=new Map();
-  let pv=null;
+  const { all,scores,deltas: dl,rated }=reviewTimeline(m),n=all.length;
+  const pin=all.find(x => x.pinned),rest=all.filter(x => x!==pin);
 
-  all.forEach(x => {
-    const a=avg(x);
-    dl.set(x.id,a!==null&&pv!==null? a-pv:null);
-    if(a!==null) pv=a
-  });
-
-  const pin=all.find(x => x.pinned),rest=all.filter(x => x!==pin),rated=all.filter(x => avg(x)!==null);
-
-  const sum=!rated.length? '':rated.length>1? f1(avg(rated[0]))+' → '+f1(avg(rated[rated.length-1])):'★ '+f1(avg(rated[0]));
+  const sum=!rated.length? '':rated.length>1? f1(scores.get(rated[0]))+' → '+f1(scores.get(rated[rated.length-1])):'★ '+f1(scores.get(rated[0]));
 
   const row=(x,k,hr) => {
 
-    const a=avg(x),c=a===null? '#6b7681':scol(a),dv=dl.get(x.id),at=x.attachments||[],ctx=x.context||'',chap=x.ch!==''&&x.ch!=null? 'Ch. '+x.ch:'',chip=ctx||chap,tx=[x.mode,ctx? chap:'',when(x.t)].filter(Boolean).map(esc).join(' · ');
+    const a=scores.get(x),c=a===null? '#6b7681':scol(a),dv=dl.get(x.id),at=x.attachments||[],ctx=x.context||'',chap=x.ch!==''&&x.ch!=null? 'Ch. '+x.ch:'',chip=ctx||chap,tx=[x.mode,ctx? chap:'',when(x.t)].filter(Boolean).map(esc).join(' · ');
 
     const dd=dv==null? '':Math.abs(dv)<.05? '<span class="dl eq">±0</span>':`<span class="dl ${dv>0? 'up':'dn'}">${dv>0? '+':'−'}${f1(Math.abs(dv))}</span>`,sg=CATS.filter(q => x[q]!=='');
 
