@@ -300,7 +300,7 @@
       p.addEventListener('keydown',e=>{
         if(e.key==='Escape'){e.preventDefault();nxClose();return}
         if(e.key!=='Tab')return;
-        const focusable=$('.nx-c-window button:not(:disabled),.nx-c-window input:not(:disabled),.nx-c-window select:not(:disabled),.nx-c-window textarea:not(:disabled),.nx-c-window [href],[tabindex]:not([tabindex="-1"])',p).filter(el=>!el.hidden&&el.getClientRects().length);
+        const focusable=$$('.nx-c-window button:not(:disabled),.nx-c-window input:not(:disabled),.nx-c-window select:not(:disabled),.nx-c-window textarea:not(:disabled),.nx-c-window [href],[tabindex]:not([tabindex="-1"])',p).filter(el=>!el.hidden&&el.getClientRects().length);
         if(!focusable.length){e.preventDefault();return}
         const first=focusable[0],last=focusable[focusable.length-1];
         if(e.shiftKey&&(document.activeElement===first||!p.contains(document.activeElement))){e.preventDefault();last.focus()}
