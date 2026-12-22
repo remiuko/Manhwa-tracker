@@ -333,7 +333,7 @@ await reserve(user1, docUpdateKey);
 await expectBlocked('shelf_docs UPDATE/upsert', await upsertShelfDoc(user1, docUpdateKey, docReplacement));
 await assertShelfDoc(user1.id, docUpdateKey, docBeforeReservation);
 await expectBlocked('shelf_docs DELETE', await deleteShelfDoc(user1, docUpdateKey));
-await assertShelfDoc(user1.id, docUpdateKey, docOriginal);
+await assertShelfDoc(user1.id, docUpdateKey, docBeforeReservation);
 await publishPointer(user1.id, docUpdateKey);
 await assertPointerPublished(user1.id, docUpdateKey);
 await expectBlocked('shelf_docs UPDATE/upsert after pointer publication', await upsertShelfDoc(user1, docUpdateKey, docReplacement));
