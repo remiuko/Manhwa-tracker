@@ -1764,3 +1764,16 @@ https://github.com/remiuko/Manhwa-tracker/actions/runs/51122994864.
 No global orphan-image garbage collector was added. The app has no complete
 cross-device/backup reference registry, so deleting an apparently unused
 cover could destroy data still referenced by an older backup or device.
+
+AniList bulk-update now also collects downloaded cover assets and persists them
+through one `putCovers()` call before linking those covers to their title
+records. In local-only mode this replaces two full cover-object serializations
+per downloaded cover with one serialization for the whole batch. If the batch
+fails, no title is linked to a cover from that batch; successful non-cover
+metadata changes can still be saved. Partial cloud document writes can leave
+unreferenced image objects, but no title references are published for a failed
+batch.
+
+The expanded suite includes the AniList batch-ordering regression. Run 205
+passed 102 tests (102 passed, 0 failed, 0 skipped, 0 TODO):
+https://github.com/remiuko/Manhwa-tracker/actions/runs/51123351224.
