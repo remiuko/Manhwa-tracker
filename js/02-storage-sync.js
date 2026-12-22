@@ -34,7 +34,8 @@ function clean(o) {
   return r
 }
 
-let ready=false,ref=null,dl_=null,pending=false,writing=false;
+let ready=false,ref=null,dl_=null,pending=false,writing=false,corruptLibraryRaw=null;
+window.getCorruptLibraryRaw=()=>corruptLibraryRaw;
 /* sync status: p = saving to the cloud, pe = a save/load failed, al = checking AniList, ae = AniList failed */
 const SYNC={ p: 0,pe: false,al: 0,ae: false };
 function syncUI() {
@@ -79,7 +80,25 @@ function local() {
   let coverLoadFailed=false;
   try {
     const s=localStorage.getItem(KEY);
-    if(s) list=JSON.parse(s).map(clean);
+    if(s) {
+      try {
+        const parsed=JSON.parse(s);
+        if(!Array.isArray(parsed)) throw new Error('The saved library is not an array.');
+        list=parsed.map(clean)
+      } catch(e) {
+        corruptLibraryRaw=s;
+        canSave=false;
+        ready=true;
+        SYNC.pe=true;
+        const rawButton=document.getElementById('xr');
+        if(rawButton) rawButton.hidden=false;
+        ['xj','xc'].forEach(id=>{const b=document.getElementById(id);if(b)b.disabled=true});
+        warn('Your saved library could not be read. The original data is preserved and normal saving is paused. Export the raw recovery file before attempting repairs; do not clear site data.');
+        syncUI();
+        draw();
+        return
+      }
+    }
     try {
       covers=loadLocalCovers(localStorage.getItem(KEY+'.c'))
     } catch(e) {
