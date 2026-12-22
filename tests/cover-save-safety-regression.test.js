@@ -61,3 +61,10 @@ test('batched local cover writes invalidate derived thumbnails before one durabl
   assert.ok(match[1].indexOf("delete covers[k+'_th600']") < match[1].indexOf("localStorage.setItem(KEY+'.c',JSON.stringify(covers))"));
   assert.equal((match[1].match(/JSON\.stringify\(covers\)/g)||[]).length, 1);
 });
+
+test('Showcase deletion keeps image records when the updated manifest cannot be saved', () => {
+  const removal = showcase.slice(showcase.indexOf("$('#sc_mt').onclick"), showcase.indexOf("const v=$('#sc_view')"));
+  assert.match(removal, /removed\.set\(k,covers\[k\]\); delete covers\[k\]/);
+  assert.match(removal, /if\(!await scSave\(man\)\) \{[\s\S]*?removed\.forEach\(\(v,k\) => \{ if\(v!==undefined\) covers\[k\]=v \}\)/);
+  assert.ok(removal.indexOf('if(!await scSave(man))') < removal.indexOf('if(covRef) for(const k of gone)'));
+});
