@@ -26,17 +26,34 @@ This status combines the December 2026 audit findings with the v1.16 fixes and t
 - IndexedDB key/value snapshots use one readonly transaction.
 - Failed cloud library writes retry the same deep snapshot up to three times; this is not a durable offline queue.
 
+### Image revision/fingerprint groundwork
+- Added SHA-256 fingerprint generation over the exact packed Storage Blob, strict revision metadata validation and a conservative reconciliation planner.
+- Added canonical per-account immutable object paths, strict cover-state pointer validation and expected-revision transition planning.
+- Added a conditional PostgREST pointer writer using observed `updated_at` and expected revision filters; zero-row CAS and concurrent first-insert cases re-read the winner and fail closed.
+- Added immutable Storage upload/read-back verification. A retry can reuse an existing object only after its bytes match the fingerprint; divergent or corrupted objects are rejected.
+- Added complete paginated pointer reads and a per-cover orchestration helper: upload immutable bytes before pointer publication; download only after fingerprint verification; leave failed-CAS uploads as recoverable orphans rather than deleting or overwriting a winner.
+- Pointer CAS checks the observed revision, fingerprint and `updated_at`; stale writers, concurrent first inserts, same-revision tampering and regressed pointers fail closed.
+- Identical concurrent edits and retries now converge idempotently when the re-read pointer proves the exact same fingerprint at a newer revision; divergent winners still fail closed.
+- Local `coverVersions` metadata is validated fail-closed and preserved through ordinary library sync updates. It is not yet advanced by active cover reconciliation.
+- Legacy cover uploads no longer use Storage upsert, so a stale listing cannot overwrite a same-key object uploaded concurrently. Staged downloads re-check IndexedDB inside the write transaction and only fill keys that remain absent.
+- Regression tests cover pointer pagination, stale writers, CAS races, immutable upload/download verification, interrupted retries, orphan safety and divergent concurrent edits.
+- The new protocol helpers remain isolated from active cover sync. The live path still uses legacy object paths and byte-comparison guards; migration, live baseline advancement, stale-client compatibility and real two-device verification remain open.
+
 ### Cloud deletion and restore
 - Account ownership/adoption guards, tombstones, versioned title states, conditional writes and single-title restore safeguards are implemented on the v1.15/v1.16 development branches.
 - Complete paginated reads and malformed baselines fail closed.
 - Legacy and new title-state records are reconciled conservatively.
 
 ### UI and accessibility
+- Added `docs/UI-DESIGN-SYSTEM-INVENTORY.md`, mapping all 11 stylesheet layers, cascade order, palette tokens, 11 named light/dark theme presets plus Custom, runtime theme overrides, contrast tokens, responsive breakpoints and viewport variables. It records a safe workflow for future visual changes.
+- The navigation prototype, viewport matrix and accessibility baselines are documented in `docs/UI-UX-REFINEMENT-PLAN.md`; no full visual redesign or CSS consolidation has started.
 - Current navigation markup selectors are used for wide layout, focus and reduced-motion rules.
 - A standalone navigation preview exists; it is not connected to production markup.
+- A static design-system inventory now maps the 11-layer stylesheet order, runtime theme tokens, 11 light/dark presets plus Custom, contrast variants, responsive breakpoints and viewport variables; it is documentation only and does not alter the UI.
+- Settings now moves focus into its modeless dialog, closes on Escape and restores focus to its opener when still present; source-level tests cover these keyboard behaviours.
 - Floating windows use visual-viewport offsets and reflow on resize/scroll, preserve preferred geometry during temporary viewport constraints, and share a recency-ordered stacking system.
 - Resize grip target is reduced to 18px to reduce overlap with footer actions.
-- Source-level regression tests cover pinch exclusions, drag suppression, viewport reflow and stacking.
+- Regression tests cover pinch exclusions, drag suppression, viewport reflow and stacking; executable geometry tests exercise visual-viewport offsets, clamping and very small viewport constraints.
 
 ### Offline application shell
 - Essential shell assets must cache successfully before a new service worker calls `skipWaiting()`; optional images and CDN libraries use best-effort caching.
@@ -47,7 +64,7 @@ This status combines the December 2026 audit findings with the v1.16 fixes and t
 
 1. **Real-device UI validation:** iPad Safari checks remain outstanding for keyboard interaction, rotation, drag/tap, pinch, two-finger scrolling, resize/footer hit targets, navigation overflow, VoiceOver and reduced motion.
 2. **Real cloud isolation and concurrency:** a second authenticated account and a second device are needed to validate account isolation, offline edits, concurrent title changes, delete/restore and reconnect behaviour. Current automated tests use isolated fixtures, not production accounts.
-3. **Image conflict resolution:** the current same-key guard pauses safely but does not offer an in-app resolver. It downloads overlapping cloud images for comparison on each sync, which can be expensive for large libraries. A trustworthy revision/fingerprint protocol is still needed before optimising this safely.
+3. **Image conflict resolution:** the active `covers()` path still uses legacy object keys and byte-compares overlapping images on each sync; it does not yet call the new versioned reconciliation helper or persist an acknowledged pointer baseline. The isolated immutable-object + per-user pointer protocol now has unit-tested upload, download, pagination, CAS, conflict and orphan-recovery helpers. Migration, active-path integration, old-client compatibility and real two-device verification remain release blockers. No fast path is enabled.
 4. **Cross-table atomicity:** tombstone/title-state writes and the library row are not one database transaction. A narrow race can require a later sync pass to converge.
 5. **Partial cloud image writes:** a failed multi-image upload can leave successfully uploaded but unreferenced objects. Automatic deletion remains unsafe without a complete reference audit across titles, backups and devices.
 6. **Offline durability:** after all bounded cloud write retries fail, unsynced in-memory changes are not held in a durable offline queue. Export before reload when warned.
@@ -57,11 +74,11 @@ This status combines the December 2026 audit findings with the v1.16 fixes and t
 
 ## Evidence and release gate
 
-The latest source/test milestone has **160 automated tests passing with zero failures** on both the development and clean review branches. See [development run 51139856820](https://github.com/remiuko/Manhwa-tracker/actions/runs/51139856820) and [clean review run 51139868687](https://github.com/remiuko/Manhwa-tracker/actions/runs/51139868687).
+The latest source/test milestone has **232 automated tests passing with zero failures** on the development branch at commit `16b1b46b530648d5ee55a8cf41f6bfe0f3ea2d92`. See [development run 51147817632](https://github.com/remiuko/Manhwa-tracker/actions/runs/51147817632). The clean review branch is being refreshed to the same snapshot; its latest source/test run is pending.
 
 Use `RELEASE-CHECKLIST.md` before any release. A passing CI run does not authorise merging, deployment, production database changes or Supabase policy changes. Those actions require explicit user approval.
 
 
 ## Review-branch history hygiene
 
-The original development branch accumulated 412 commits ahead of `main`, although its net change against `main` is limited to 30 files. To make later review easier, the same 30 changed file contents were copied onto `feature/v1-16-clean-review-base`, created directly from the current `main` head. Git blob hashes were checked for all 30 files and matched exactly. The clean review branch is 32 commits ahead of `main` (30 file snapshot commits, the CI trigger update and one status-document update); it has its own passing CI run. This is a review-friendly snapshot, not a merge or deployment. Continue to keep `main` untouched until explicit approval.
+The development branch has **524 commits ahead of `main`**, with a net diff of **38 changed files**. The clean review branch, `feature/v1-16-clean-review-2026-12-22`, was created directly from the current `main` head and refreshed with the same 38-file source/test/documentation snapshot. It has a short, review-friendly history (**66 commits ahead of `main`**) rather than inheriting the development branch's long history. Complete recursive Git-tree comparison confirms all 38 changed files match the development branch byte-for-byte. The branch is for review and CI only; it is not a merge or deployment. The older `feature/v1-16-clean-review-base` remains an earlier snapshot. `main` and the live site remain untouched.
