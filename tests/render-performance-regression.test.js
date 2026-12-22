@@ -85,3 +85,25 @@ test('Insights and review journeys reuse cached averages', () => {
   assert.match(source, /const o=P\.map\(cachedAverage\)/);
   assert.match(source, /best=list\.map\(\(m,i\) => \(\{ m,a: cachedAverage\(m\) \}\)\)/);
 });
+
+
+test('match-showcase sky remains pinned and is not paused by page scrolling', () => {
+  const css = fs.readFileSync(path.join(root, 'css/11-ui-fixes.css'), 'utf8');
+  assert.match(css, /html\.pgm #pgbg\{[\s\S]*?inset:0!important/);
+  assert.match(css, /html\.pgm #pgbg\[data-gl\]\[data-t="5"\]\{[\s\S]*?animation:none!important[\s\S]*?background-position:50% 50%!important/);
+  assert.match(css, /html\.is-scrolling #pgbg:not\(\[data-t="5"\]\)/);
+  assert.doesNotMatch(css, /html\.is-scrolling #pgbg,html\.is-scrolling \.sctb/);
+});
+
+test('library cover quick actions no longer show a +1 chapter button', () => {
+  const editor = fs.readFileSync(path.join(root, 'js/23-notion-editor.js'), 'utf8');
+  assert.match(editor, /q\.innerHTML = '<button type="button" data-k="more"/);
+  assert.doesNotMatch(editor, /data-k="plus"/);
+  assert.doesNotMatch(editor, /Add a chapter/);
+});
+
+test('Profile and Data left navigation rails render without enclosing tiles', () => {
+  const css = fs.readFileSync(path.join(root, 'css/11-ui-fixes.css'), 'utf8');
+  assert.match(css, /#me aside\.snav,[\s\S]*?#dp_nav\.snav\{[\s\S]*?background:transparent!important[\s\S]*?border:0!important[\s\S]*?box-shadow:none!important/);
+  assert.match(css, /#me aside\.snav button\.mi,[\s\S]*?#dp_nav\.snav button\.mi\{[\s\S]*?background:transparent!important[\s\S]*?border:0!important/);
+});
