@@ -277,19 +277,30 @@ function nextThumb() {
   },60)
 }
 
-async function putCover(k,d) {
-  const previous=covers[k];
-  covers[k]=d;
-  try {
-    if(covRef) await covRef.doc(k).set({ d }); else localStorage.setItem(KEY+'.c',JSON.stringify(covers))
-  } catch(e) {
-    if(previous===undefined) delete covers[k]; else covers[k]=previous;
-    warn('That cover couldn’t be saved.');
+async function putCovers(entries) {
+  if(!Array.isArray(entries)||!entries.length||entries.some(x => !Array.isArray(x)||x.length!==2||typeof x[0]!=='string'||!x[0]||typeof x[1]!=='string')||new Set(entries.map(x => x[0])).size!==entries.length) {
+    warn('Those covers couldn’t be saved.');
     return false
   }
-  invalidateThumbnails(k);
+  const previous=new Map(entries.map(([k]) => [k,covers[k]]));
+  entries.forEach(([k,d]) => covers[k]=d);
+  try {
+    if(covRef) await Promise.all(entries.map(([k,d]) => covRef.doc(k).set({ d })));
+    else localStorage.setItem(KEY+'.c',JSON.stringify(covers))
+  } catch(e) {
+    entries.forEach(([k]) => {
+      const old=previous.get(k);
+      if(old===undefined) delete covers[k]; else covers[k]=old
+    });
+    warn('One or more covers couldn’t be saved.');
+    return false
+  }
+  entries.forEach(([k]) => invalidateThumbnails(k));
   queueDraw();
   return true
+}
+async function putCover(k,d) {
+  return putCovers([[k,d]])
 }
 
 const extra=m => String(m.gallery||'').split(',').filter(k => /^[\w-]+$/.test(k));
