@@ -113,6 +113,12 @@ must be an intentional user action that:
 
 A deleted title's full content should not be copied into a tombstone row. The
 current sync document may no longer contain its last version after deletion.
+The browser IndexedDB adapter now reads a collection's keys and values
+inside one readonly transaction. Previously, separate transactions could
+observe different database states if a write happened between them, pairing a
+key from one snapshot with a value from another. The single-transaction read
+keeps each returned document identity aligned with its stored value.
+
 Single-cover replacement in local storage now removes both derived
 thumbnail variants before the same durable cover-store write. If that write
 fails, the previous original and both thumbnails are restored in memory; no
