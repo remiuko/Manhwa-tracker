@@ -335,8 +335,38 @@ test('identity baseline is unique, sorted, and uses the existing kind/title iden
   assert.deepEqual(meta.keys, ['Manga|alpha', 'Novel|beta']);
 });
 
-test.todo('versioned restore intent safely coordinates restored titles and tombstones across devices');
-test.todo('an old client library-row update cannot erase separate deletion rows');
+test('versioned restore state overrides its legacy tombstone while deletion state removes stale copies', async () => {
+  const result = await runSync({ localItems: [], baselineItems: [], remoteItems: [] });
+  const api = result.testApi.api;
+  const item = { kind: 'Manga', title: 'Restored title', updated: 200 };
+  const key = 'Manga|restored title';
+  const marker = tombstone(key);
+  const restored = { path: 'state/' + Buffer.from(key).toString('hex'), data: { key, version: 2, state: 'restored', item } };
+  const deleted = { path: 'state/' + Buffer.from(key).toString('hex'), data: { key, version: 3, state: 'deleted' } };
+  assert.deepEqual(JSON.parse(JSON.stringify(api.resolveTitleStates([], [restored], [marker]))), [item]);
+  assert.deepEqual(JSON.parse(JSON.stringify(api.resolveTitleStates([item], [deleted], []))), []);
+  assert.throws(() => api.resolveTitleStates([], null, [marker]), /complete server-state read/);
+  assert.throws(() => api.resolveTitleStates([], [restored], null), /complete legacy deletion read/);
+});
+
+test('an older library-row-only update cannot erase separate deletion records', async () => {
+  const removed = { kind: 'Manga', title: 'Legacy deleted title', updated: 90 };
+  const marker = tombstone('Manga|legacy deleted title');
+  const result = await runSync({
+    baselineItems: [removed],
+    baselineKeys: ['Manga|legacy deleted title'],
+    localItems: [],
+    remoteItems: [removed],
+    syncTombstones: [marker]
+  });
+  assert.ok(result.requests.some(x => x.method === 'PATCH' && x.url.includes('path=eq.library')),
+    'legacy-style update is confined to the library row');
+  assert.ok(result.storedTombstones.some(x => x.path === marker.path),
+    'separate deletion record remains after the library-row update');
+  assert.ok(result.requests.every(x => !x.url.includes('path=eq.deleted%2F')),
+    'library-row update does not target the separate deletion record');
+});
+
 
 function tombstone(key, deletedAt = 1766400000000) {
   const hex = Buffer.from(key, 'utf8').toString('hex');
