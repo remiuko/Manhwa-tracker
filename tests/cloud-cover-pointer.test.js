@@ -22,11 +22,12 @@ function harness({initial=[],patchConflict=false,insertConflict=false,invalidSav
   let rows=initial.map(row=>structuredClone(row));
   const requests=[];
   const context={
+    parseContentRange:value=>{if(value==='*/0')return {start:0,end:-1,total:0,empty:true};const m=/^(\\d+)-(\\d+)\\/(\\d+)$/.exec(value||'');if(!m)throw new Error('Content-Range is invalid');return {start:+m[1],end:+m[2],total:+m[3]};},
     enc:encode,dec:decode,Array,Number,String,Object,Error,Math,Map,Set,Promise,
     call:async(url,options={})=>{
       const method=options.method||'GET';
       requests.push({url,method,body:options.body,prefer:options.prefer});
-      if(method==='GET')return rows.map(row=>structuredClone(row));
+      if(method==='GET'){if(options.responseMeta)options.responseMeta.contentRange=rows.length?'0-'+(rows.length-1)+'/'+rows.length:'*/0';return rows.map(row=>structuredClone(row));}
       if(method==='PATCH'){
         if(patchConflict){
           rows=[{path:rows[0].path,data:{...options.body.data,revision:2,fingerprint:otherFingerprint,objectPath:accountId+'/'+encode(key)+'/2-'+'b'.repeat(64)+'.bin'},updated_at:'2026-12-22T19:00:00.000Z'}];
@@ -48,7 +49,7 @@ function harness({initial=[],patchConflict=false,insertConflict=false,invalidSav
       throw new Error('Unexpected mock request: '+method+' '+url);
     }
   };
-  vm.runInNewContext(source.slice(start,end)+';globalThis.api={coverObjectPath,validateCoverState,createCoverStateTransition,writeCoverState};',context);
+  vm.runInNewContext(source.slice(start,end)+';globalThis.api={coverObjectPath,validateCoverState,createCoverStateTransition,paginateCoverStates,readCoverStates,writeCoverState};',context);
   return {api:context.api,requests,rows:()=>rows};
 }
 
@@ -105,4 +106,47 @@ test('concurrent first-pointer insert is re-read and treated as a conflict',asyn
 test('pointer writes reject a server response that does not match the requested revision',async()=>{
   const h=harness({invalidSaved:true});
   await assert.rejects(h.api.writeCoverState(key,0,fingerprint,accountId,'token'),/immutable object path|saved pointer did not match/);
+});
+
+function stateRow(name,revision=1){
+  const stateKey='Manga|'+name,fp='sha256:'+(name==='alpha'?'a':'b').repeat(64);
+  return {path:'cover-state/'+encode(stateKey),data:{
+    version:1,key:stateKey,revision,fingerprint:fp,
+    objectPath:accountId+'/'+encode(stateKey)+'/'+revision+'-'+fp.slice(7)+'.bin'
+  }};
+}
+
+test('cover pointer pagination validates ordered pages and follows a keyset cursor',async()=>{
+  const h=harness();
+  const first=stateRow('alpha'),second=stateRow('beta');
+  const cursors=[];
+  const result=await h.api.paginateCoverStates(async cursor=>{
+    cursors.push(cursor);
+    return cursor===null
+      ?{rows:[first],contentRange:'0-0/2'}
+      :{rows:[second],contentRange:'0-0/1'};
+  },accountId);
+  assert.deepEqual(JSON.parse(JSON.stringify(result.map(x=>x.key))),['Manga|alpha','Manga|beta']);
+  assert.deepEqual(cursors,[null,first.path]);
+});
+
+test('cover pointer pagination accepts exact empty results and rejects incomplete or duplicate pages',async()=>{
+  const h=harness();
+  assert.deepEqual(JSON.parse(JSON.stringify(await h.api.paginateCoverStates(async()=>({rows:[],contentRange:'*/0'}),accountId))),[]);
+  await assert.rejects(h.api.paginateCoverStates(async()=>({rows:[],contentRange:'0-0/1'}),accountId),/incomplete empty page/);
+  const row=stateRow('alpha');
+  await assert.rejects(h.api.paginateCoverStates(async()=>({rows:[row,row],contentRange:'0-1/2'}),accountId),/cursor did not advance/);
+});
+
+test('REST cover pointer reader requests complete ordered keyset pages',async()=>{
+  const row=stateRow('alpha');
+  const h=harness({initial:[row]});
+  const states=await h.api.readCoverStates('token',accountId);
+  assert.equal(states.length,1);
+  assert.equal(states[0].key,'Manga|alpha');
+  const request=h.requests.find(x=>x.url.includes('path=like.cover-state'));
+  assert.ok(request);
+  assert.match(request.url,/order=path\.asc/);
+  assert.match(request.url,/limit=500/);
+  assert.equal(request.prefer,'count=exact');
 });
