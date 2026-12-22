@@ -166,6 +166,22 @@ async function runSync({ localItems, baselineItems, remoteItems, tombstonePages 
   return { store, local, requests, remote, localReads, testApi, status: testApi.status(), storedTombstones, storedStates, sharedBackend };
 }
 
+test('cloud sync initialises when optional test hooks are absent', () => {
+  const listeners = {};
+  const window = {};
+  const document = { addEventListener() {} };
+  const sandbox = {
+    window, document,
+    navigator: { onLine: true },
+    addEventListener(name, fn) { listeners[name] = fn; },
+    setInterval() {}
+  };
+  assert.doesNotThrow(() => vm.runInNewContext(SOURCE, sandbox, { filename: 'js/26-cloud-sync.js' }));
+  assert.equal(typeof window.cloudPanel, 'function');
+  assert.equal(typeof window.restoreCloudTitle, 'function');
+  assert.equal(typeof listeners.load, 'function');
+});
+
 test('single-title restore requires a previously observed state version', async () => {
   const plan = runSync;
   const result = await plan({ localItems: [], baselineItems: [], remoteItems: [] });
