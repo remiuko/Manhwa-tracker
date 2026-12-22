@@ -1602,16 +1602,20 @@ draggable: 'figure',animation: 150,delay: 150,delayOnTouchOnly: true,forceFallba
     const a=e.target.closest('[data-sm]')?.dataset.sm;
     if(!a||!SC.n) return;
     const man=scMan(),j=SC.i%SC.n;
-    let gone=[];
+    let gone=[],removed=new Map();
 
     if(a==='del') {
       if(!confirm('Remove this image from the showcase?')) return;
       const [r]=man.splice(j,1);
       gone=[r.id,r.id+'t',r.id+'s',r.id+'m'];
-      for(const k of gone) delete covers[k]
+      for(const k of gone) { removed.set(k,covers[k]); delete covers[k] }
     }
 
-    await scSave(man);
+    if(!await scSave(man)) {
+      removed.forEach((v,k) => { if(v!==undefined) covers[k]=v });
+      warn('The Showcase could not be updated; the image has not been removed.');
+      return
+    }
 
     if(covRef) for(const k of gone) {
       try {
