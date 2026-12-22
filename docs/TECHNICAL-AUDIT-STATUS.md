@@ -1,0 +1,80 @@
+# Manhwa Shelf technical audit status
+
+**Branch:** `feature/performance-architecture-v1-16`  
+**Release status:** Development-only; not approved for merge or deployment.
+
+This status combines the December 2026 audit findings with the v1.16 fixes and their remaining validation requirements. Source-level tests are evidence of guarded code paths, not proof of live browser or multi-device behaviour.
+
+## Addressed or guarded on the v1.16 branch
+
+### Performance and rendering
+- Presentation-only library redraws skip Insights/statistics aggregation and Showcase refresh work.
+- Fuse search index, parsed genres and title averages are cached with invalidation based on the underlying data.
+- Thumbnail encoding uses asynchronous `canvas.toBlob()` where available, retaining a fallback.
+- Cover reconciliation uses Set membership for large local/cloud key collections.
+- CSV export builds Blob parts instead of an additional joined export string.
+- Title-editor image imports use one batch persistence operation.
+
+### Image and storage integrity
+- Cover replacement invalidates derived thumbnails and guards against stale asynchronous thumbnail writes.
+- Local cover batches roll back in-memory state when durable persistence fails.
+- Cloud image batches wait for all started uploads to settle before reporting failure; successful partial uploads can still leave orphaned objects.
+- Local image-store parsing rejects malformed top-level structures and non-string records.
+- Corrupt local library and image-store strings are preserved for raw recovery export; local writes are paused rather than overwriting the original data.
+- Cloud same-key image reconciliation compares local and cloud contents and stops on divergence before image uploads or local IndexedDB changes.
+- Cloud Storage listing keys and downloaded image records are validated before reconciliation.
+- IndexedDB key/value snapshots use one readonly transaction.
+- Failed cloud library writes retry the same deep snapshot up to three times; this is not a durable offline queue.
+
+### Image revision/fingerprint groundwork
+- Added SHA-256 fingerprint generation over the exact packed Storage Blob, strict revision metadata validation and a conservative reconciliation planner.
+- Added canonical per-account immutable object paths, strict cover-state pointer validation and expected-revision transition planning.
+- Added a conditional PostgREST pointer writer using observed `updated_at` and expected revision filters; zero-row CAS and concurrent first-insert cases re-read the winner and fail closed.
+- Added immutable Storage upload/read-back verification. A retry can reuse an existing object only after its bytes match the fingerprint; divergent or corrupted objects are rejected.
+- Added complete paginated pointer reads and a per-cover orchestration helper: upload immutable bytes before pointer publication; download only after fingerprint verification; leave failed-CAS uploads as recoverable orphans rather than deleting or overwriting a winner.
+- Pointer CAS checks the observed revision, fingerprint and `updated_at`; stale writers, concurrent first inserts, same-revision tampering and regressed pointers fail closed.
+- Local `coverVersions` metadata is validated fail-closed and preserved through ordinary library sync updates. It is not yet advanced by active cover reconciliation.
+- Legacy cover uploads no longer use Storage upsert, so a stale listing cannot overwrite a same-key object uploaded concurrently. Staged downloads re-check IndexedDB inside the write transaction and only fill keys that remain absent.
+- Regression tests cover pointer pagination, stale writers, CAS races, immutable upload/download verification, interrupted retries, orphan safety and divergent concurrent edits.
+- The new protocol helpers remain isolated from active cover sync. The live path still uses legacy object paths and byte-comparison guards; migration, live baseline advancement, stale-client compatibility and real two-device verification remain open.
+
+### Cloud deletion and restore
+- Account ownership/adoption guards, tombstones, versioned title states, conditional writes and single-title restore safeguards are implemented on the v1.15/v1.16 development branches.
+- Complete paginated reads and malformed baselines fail closed.
+- Legacy and new title-state records are reconciled conservatively.
+
+### UI and accessibility
+- Current navigation markup selectors are used for wide layout, focus and reduced-motion rules.
+- A standalone navigation preview exists; it is not connected to production markup.
+- Settings now moves focus into its modeless dialog, closes on Escape and restores focus to its opener when still present; source-level tests cover these keyboard behaviours.
+- Floating windows use visual-viewport offsets and reflow on resize/scroll, preserve preferred geometry during temporary viewport constraints, and share a recency-ordered stacking system.
+- Resize grip target is reduced to 18px to reduce overlap with footer actions.
+- Source-level regression tests cover pinch exclusions, drag suppression, viewport reflow and stacking.
+
+### Offline application shell
+- Essential shell assets must cache successfully before a new service worker calls `skipWaiting()`; optional images and CDN libraries use best-effort caching.
+- Tests verify every numbered JS/CSS asset is listed in the shell.
+- Cache version is bumped to `shelf-v37` for the v1.16 application asset changes.
+
+## Remaining risks and release blockers
+
+1. **Real-device UI validation:** iPad Safari checks remain outstanding for keyboard interaction, rotation, drag/tap, pinch, two-finger scrolling, resize/footer hit targets, navigation overflow, VoiceOver and reduced motion.
+2. **Real cloud isolation and concurrency:** a second authenticated account and a second device are needed to validate account isolation, offline edits, concurrent title changes, delete/restore and reconnect behaviour. Current automated tests use isolated fixtures, not production accounts.
+3. **Image conflict resolution:** the current same-key guard pauses safely but does not offer an in-app resolver. It downloads overlapping cloud images for comparison on each sync, which can be expensive for large libraries. A proposed immutable-object + per-user pointer + conditional-update protocol is documented in `docs/COVER-REVISION-PROTOCOL.md`. Unit-tested planning helpers exist, but active sync still uses byte comparison until migration, CAS, stale-client and recovery tests pass.
+4. **Cross-table atomicity:** tombstone/title-state writes and the library row are not one database transaction. A narrow race can require a later sync pass to converge.
+5. **Partial cloud image writes:** a failed multi-image upload can leave successfully uploaded but unreferenced objects. Automatic deletion remains unsafe without a complete reference audit across titles, backups and devices.
+6. **Offline durability:** after all bounded cloud write retries fail, unsynced in-memory changes are not held in a durable offline queue. Export before reload when warned.
+7. **Raw recovery limits:** raw exports preserve data only if the browser can still read it. They are preservation copies, not automatic repair files. Validate the export flow on iPad before release.
+8. **Legacy clients:** older clients do not understand versioned title-state records. All devices need a compatible client before relying on the new restore protocol.
+9. **Supabase configuration:** leaked-password protection remains disabled in Auth settings from the previous read-only audit. No production setting or schema change has been made.
+
+## Evidence and release gate
+
+The latest source/test milestone has **219 automated tests passing with zero failures** on the development branch at commit `d250b97b965224f567563c534e14b1c0fd012e1c`. See [development run 51145705530](https://github.com/remiuko/Manhwa-tracker/actions/runs/51145705530). The clean review branch is a separate earlier snapshot and has not yet been refreshed with this work.
+
+Use `RELEASE-CHECKLIST.md` before any release. A passing CI run does not authorise merging, deployment, production database changes or Supabase policy changes. Those actions require explicit user approval.
+
+
+## Review-branch history hygiene
+
+The development branch has **493 commits ahead of `main`**, with a net diff of **36 changed files**. The separate `feature/v1-16-clean-review-base` branch remains an earlier 30-file snapshot created directly from `main`; it has not yet been refreshed with the latest cover-protocol tests, Settings accessibility fix and release documentation. It is a review-only branch, not a merge or deployment. A refreshed clean snapshot should be created after this foundation batch is complete. `main` remains untouched.
