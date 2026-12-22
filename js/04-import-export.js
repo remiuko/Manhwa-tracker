@@ -16,12 +16,17 @@ async function dl(name,text) {
 }
 
 function titleBackupRecord(m) {
+  const image=k => {
+    const d=covers[k];
+    if(!/^data:image\\//.test(d||'')) throw new Error('A referenced title image is missing. Save the image again before creating a complete backup.');
+    return d
+  };
   const gallery=[...new Set(extra(m))].filter(k => k!==m.cover);
   const review=[...new Set([...(m.reviews||[]).flatMap(r => r.attachments||[]),...(m.reviewDraft?.attachments||[])])].filter(k => k!==m.cover&&!gallery.includes(k));
   return { ...m,
-    coverData: covers[m.cover]||'',
-    galleryData: gallery.map(k => [k,covers[k]||'']),
-    reviewImageData: review.map(k => [k,covers[k]||''])
+    coverData: m.cover?image(m.cover):'',
+    galleryData: gallery.map(k => [k,image(k)]),
+    reviewImageData: review.map(k => [k,image(k)])
   }
 }
 /* A backup can repeat one image key across title/gallery/review fields.
