@@ -39,6 +39,64 @@ function loadPutCover({ initial = {}, storageWrite, cloudWrite } = {}) {
   return { putCover: context.testPutCover, covers, saved, warnings, get draws() { return draws; } };
 }
 
+function loadPutCovers({ initial = {}, storageWrite, cloudWrite } = {}) {
+  const covers = { ...initial }, saved = [], warnings = [];
+  let draws = 0, invalidations = 0;
+  const context = {
+    covers, KEY: 'manhwaShelf.v1', thVersions: new Map(),
+    covRef: cloudWrite ? { doc: key => ({ set: value => cloudWrite(key, value) }) } : null,
+    localStorage: { setItem(key, value) { if (storageWrite) return storageWrite(key, value); saved.push([key, value]); } },
+    warn: message => warnings.push(message),
+    invalidateThumbnails: () => { invalidations++; },
+    queueDraw: () => { draws++; }
+  };
+  const match = storageSource.match(/async function putCovers\(entries\)\s*\{[\s\S]*?\n\}/);
+  assert.ok(match, 'putCovers implementation is present');
+  const helper = storageSource.match(/function storageFailureMessage\(e,action='save'\) \{[\s\S]*?\n\}/);
+  assert.ok(helper);
+  vm.runInNewContext(helper[0] + '\n' + match[0] + '\nglobalThis.testPutCovers=putCovers;', context);
+  return { putCovers: context.testPutCovers, covers, saved, warnings, get draws() { return draws; }, get invalidations() { return invalidations; } };
+}
+
+test('batch cover persistence writes local storage once and invalidates derived thumbnails', async () => {
+  const state = loadPutCovers({ initial: { 'a_th600': 'old-thumb' } });
+  assert.equal(await state.putCovers([['a', 'image-a'], ['b', 'image-b']]), true);
+  assert.equal(state.saved.length, 1);
+  assert.equal(state.covers.a, 'image-a');
+  assert.equal(state.covers.b, 'image-b');
+  assert.equal(state.covers.a_th600, undefined);
+  assert.equal(state.draws, 1);
+});
+
+test('failed local batch cover persistence rolls back every in-memory image', async () => {
+  const state = loadPutCovers({ initial: { a: 'old-a', b: 'old-b' }, storageWrite: () => { throw Object.assign(new Error('full'), { name: 'QuotaExceededError' }); } });
+  assert.equal(await state.putCovers([['a', 'new-a'], ['b', 'new-b']]), false);
+  assert.equal(state.covers.a, 'old-a');
+  assert.equal(state.covers.b, 'old-b');
+  assert.match(state.warnings[0], /storage is full/i);
+  assert.equal(state.draws, 0);
+});
+
+test('cloud batch cover persistence waits for every write before success', async () => {
+  const pending = [];
+  const state = loadPutCovers({ cloudWrite: (key) => new Promise(resolve => pending.push({ key, resolve })) });
+  const result = state.putCovers([['a', 'image-a'], ['b', 'image-b']]);
+  await Promise.resolve();
+  assert.equal(pending.length, 2);
+  pending.forEach(x => x.resolve());
+  assert.equal(await result, true);
+  assert.equal(state.invalidations, 2);
+  assert.equal(state.draws, 1);
+});
+
+test('failed cloud batch cover persistence rolls back memory and does not publish redraw', async () => {
+  const state = loadPutCovers({ initial: { a: 'old-a', b: 'old-b' }, cloudWrite: async key => { if (key === 'b') throw new Error('offline'); } });
+  assert.equal(await state.putCovers([['a', 'new-a'], ['b', 'new-b']]), false);
+  assert.equal(state.covers.a, 'old-a');
+  assert.equal(state.covers.b, 'old-b');
+  assert.equal(state.draws, 0);
+});
+
 test('local cover persistence reports success only after storage completes', async () => {
   const state = loadPutCover();
   assert.equal(await state.putCover('cover-a', 'data:image/png;base64,AA=='), true);
