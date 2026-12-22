@@ -681,7 +681,7 @@ async function syncRun() {
         const r=await fetch(u);
         if(!r.ok) throw 0;
         const data=await shrink(await r.blob()),k='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-        await putCover(k,data);
+        if(!await putCover(k,data)) throw new Error('cover save failed');
         if(!m.cover) {
           m.cover=k;
           cv++
