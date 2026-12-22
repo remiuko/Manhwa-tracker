@@ -668,6 +668,13 @@
       }
       adoptionRequired=false;
       if(!validOwner)meta={id};
+      /* Cover baselines are account-scoped local acknowledgements. A malformed
+         present baseline must stop sync; silently dropping it could turn a
+         stale local image into an apparent first-time upload. */
+      if(Object.prototype.hasOwnProperty.call(meta,'coverVersions')){
+        try{meta.coverVersions=validateCoverBaseline(meta.coverVersions)}
+        catch(_){return say('Sync paused: this device’s saved image revision baseline is damaged. Your local and cloud images have not been changed. Restore a valid backup before syncing again.')}
+      }
       /* Absence of keys identifies a legacy baseline. A present but malformed
          baseline is different: silently treating it as legacy could write a
          locally missing title back to the cloud without a durable tombstone. */
