@@ -371,3 +371,24 @@ test('an unconfirmed tombstone insert fails closed', async () => {
   });
   await assert.rejects(result.testApi.api.writeTombstone('Manga|missing', 'test-access-token'), /could not be confirmed/);
 });
+
+test('tombstone filtering removes only matching kind-and-title identities without mutating the input', async () => {
+  const result = await runSync({ baselineItems: [], localItems: [], remoteItems: [] });
+  const api = result.testApi.api;
+  const removed = { kind: 'Manga', title: 'Removed', updated: 100 };
+  const retained = { kind: 'Manga', title: 'Retained', updated: 90 };
+  const sameTitleOtherKind = { kind: 'Novel', title: 'Removed', updated: 80 };
+  const source = [removed, retained, sameTitleOtherKind];
+  const filtered = api.filterTombstones(source, [{ key: 'Manga|removed' }]);
+  assert.deepEqual(JSON.parse(JSON.stringify(filtered.map(x => x.title))), ['Retained', 'Removed']);
+  assert.equal(source.length, 3);
+  assert.equal(source[0], removed);
+});
+
+test('tombstone filtering safely handles missing lists and ignores malformed marker keys', async () => {
+  const result = await runSync({ baselineItems: [], localItems: [], remoteItems: [] });
+  const filter = result.testApi.api.filterTombstones;
+  assert.deepEqual(JSON.parse(JSON.stringify(filter(null, []))), []);
+  const item = { kind: 'Manga', title: 'Keep me' };
+  assert.equal(filter([item], [{ key: null }, {}, { key: 42 }])[0].title, 'Keep me');
+});
