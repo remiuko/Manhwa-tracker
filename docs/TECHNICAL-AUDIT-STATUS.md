@@ -37,7 +37,8 @@ This status combines the December 2026 audit findings with the v1.16 fixes and t
 - Local `coverVersions` metadata is validated fail-closed and preserved through ordinary library sync updates. It is not yet advanced by active cover reconciliation.
 - Legacy cover uploads no longer use Storage upsert, so a stale listing cannot overwrite a same-key object uploaded concurrently. Staged downloads re-check IndexedDB inside the write transaction and only fill keys that remain absent.
 - Regression tests cover pointer pagination, stale writers, CAS races, immutable upload/download verification, interrupted retries, orphan safety and divergent concurrent edits.
-- The new protocol helpers remain isolated from active cover sync. The live path still uses legacy object paths and byte-comparison guards; migration, live baseline advancement, stale-client compatibility and real two-device verification remain open.
+- A one-time legacy migration helper now refuses existing pointers, compares complete packed local/legacy records, publishes only after equality is proven and retains the legacy object. It is prepared but not called by active sync.
+- The new protocol helpers remain isolated from active cover sync. The live path still uses legacy object paths and byte-comparison guards; migration orchestration, live baseline advancement, stale-client compatibility and real two-device verification remain open.
 
 ### Cloud deletion and restore
 - Account ownership/adoption guards, tombstones, versioned title states, conditional writes and single-title restore safeguards are implemented on the v1.15/v1.16 development branches.
