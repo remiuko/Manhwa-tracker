@@ -19,6 +19,7 @@ function loadPutCover({ initial = {}, storageWrite, cloudWrite } = {}) {
   let draws = 0;
   const context = {
     covers,
+    thVersions: new Map(),
     covRef: cloudWrite ? { doc: key => ({ set: value => cloudWrite(key, value) }) } : null,
     KEY: 'manhwaShelf.v1',
     localStorage: {
