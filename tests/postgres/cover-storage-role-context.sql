@@ -15,39 +15,39 @@ END
 $$;
 ALTER ROLE service_role BYPASSRLS;
 
-CREATE TABLE public.cover_test_reservations (
+CREATE TABLE public.cover_role_test_reservations (
   owner_id uuid NOT NULL,
   cover_key text NOT NULL,
   PRIMARY KEY(owner_id,cover_key)
 );
-CREATE TABLE public.cover_test_pointers (
+CREATE TABLE public.cover_role_test_pointers (
   owner_id uuid NOT NULL,
   cover_key text NOT NULL,
   revision text NOT NULL,
   PRIMARY KEY(owner_id,cover_key)
 );
-CREATE TABLE public.cover_test_trigger_context (
+CREATE TABLE public.cover_role_test_trigger_context (
   channel text NOT NULL,
   executed_as text NOT NULL,
   jwt_sub text NOT NULL
 );
-ALTER TABLE public.cover_test_reservations ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.cover_test_pointers ENABLE ROW LEVEL SECURITY;
-CREATE POLICY cover_test_reservations_select_own ON public.cover_test_reservations
+ALTER TABLE public.cover_role_test_reservations ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.cover_role_test_pointers ENABLE ROW LEVEL SECURITY;
+CREATE POLICY cover_role_test_reservations_select_own ON public.cover_role_test_reservations
   FOR SELECT TO authenticated
   USING (owner_id::text = current_setting('request.jwt.claim.sub',true));
-CREATE POLICY cover_test_reservations_insert_own ON public.cover_test_reservations
+CREATE POLICY cover_role_test_reservations_insert_own ON public.cover_role_test_reservations
   FOR INSERT TO authenticated
   WITH CHECK (owner_id::text = current_setting('request.jwt.claim.sub',true));
-CREATE POLICY cover_test_pointers_select_own ON public.cover_test_pointers
+CREATE POLICY cover_role_test_pointers_select_own ON public.cover_role_test_pointers
   FOR SELECT TO authenticated
   USING (owner_id::text = current_setting('request.jwt.claim.sub',true));
-GRANT SELECT,INSERT ON public.cover_test_reservations TO authenticated;
-GRANT SELECT ON public.cover_test_pointers TO authenticated;
-GRANT SELECT ON public.cover_test_reservations,public.cover_test_pointers TO service_role;
-GRANT INSERT ON public.cover_test_trigger_context TO service_role,authenticated;
+GRANT SELECT,INSERT ON public.cover_role_test_reservations TO authenticated;
+GRANT SELECT ON public.cover_role_test_pointers TO authenticated;
+GRANT SELECT ON public.cover_role_test_reservations,public.cover_role_test_pointers TO service_role;
+GRANT INSERT ON public.cover_role_test_trigger_context TO service_role,authenticated;
 
-CREATE FUNCTION public.cover_test_lock_key(p_owner uuid,p_key text)
+CREATE FUNCTION public.cover_role_test_lock_key(p_owner uuid,p_key text)
 RETURNS bigint LANGUAGE sql IMMUTABLE STRICT
 AS $$ SELECT hashtextextended(p_owner::text || ':' || p_key,0) $$;
 
@@ -64,7 +64,7 @@ GRANT USAGE ON SCHEMA storage_sim TO service_role;
 GRANT INSERT,UPDATE,DELETE ON storage_sim.objects TO service_role;
 GRANT TRIGGER ON storage_sim.objects TO postgres;
 
-CREATE FUNCTION public.cover_test_guard_storage()
+CREATE FUNCTION public.cover_role_test_guard_storage()
 RETURNS trigger
 LANGUAGE plpgsql
 VOLATILE
@@ -90,7 +90,7 @@ BEGIN
     IF old_key='' OR split_part(OLD.name,'/',3)<>'' THEN
       RAISE EXCEPTION 'unexpected legacy cover object path';
     END IF;
-    old_lock := public.cover_test_lock_key(old_owner,old_key);
+    old_lock := public.cover_role_test_lock_key(old_owner,old_key);
   END IF;
   IF TG_OP IN ('INSERT','UPDATE') AND NEW.bucket_id='covers' THEN
     new_owner := split_part(NEW.name,'/',1)::uuid;
@@ -98,7 +98,7 @@ BEGIN
     IF new_key='' OR split_part(NEW.name,'/',3)<>'' THEN
       RAISE EXCEPTION 'unexpected legacy cover object path';
     END IF;
-    new_lock := public.cover_test_lock_key(new_owner,new_key);
+    new_lock := public.cover_role_test_lock_key(new_owner,new_key);
   END IF;
 
   -- Acquire both identity locks in deterministic order for path/bucket moves.
@@ -119,43 +119,43 @@ BEGIN
   -- Separate statements after lock acquisition: VOLATILE obtains a fresh
   -- READ COMMITTED snapshot after any advisory-lock wait.
   IF old_owner IS NOT NULL AND (
-    EXISTS(SELECT 1 FROM public.cover_test_reservations WHERE owner_id=old_owner AND cover_key=old_key)
-    OR EXISTS(SELECT 1 FROM public.cover_test_pointers WHERE owner_id=old_owner AND cover_key=old_key)
+    EXISTS(SELECT 1 FROM public.cover_role_test_reservations WHERE owner_id=old_owner AND cover_key=old_key)
+    OR EXISTS(SELECT 1 FROM public.cover_role_test_pointers WHERE owner_id=old_owner AND cover_key=old_key)
   ) THEN
     RAISE EXCEPTION 'legacy cover path is reserved or versioned';
   END IF;
   IF new_owner IS NOT NULL AND (
-    EXISTS(SELECT 1 FROM public.cover_test_reservations WHERE owner_id=new_owner AND cover_key=new_key)
-    OR EXISTS(SELECT 1 FROM public.cover_test_pointers WHERE owner_id=new_owner AND cover_key=new_key)
+    EXISTS(SELECT 1 FROM public.cover_role_test_reservations WHERE owner_id=new_owner AND cover_key=new_key)
+    OR EXISTS(SELECT 1 FROM public.cover_role_test_pointers WHERE owner_id=new_owner AND cover_key=new_key)
   ) THEN
     RAISE EXCEPTION 'legacy cover path is reserved or versioned';
   END IF;
 
-  INSERT INTO public.cover_test_trigger_context(channel,executed_as,jwt_sub)
+  INSERT INTO public.cover_role_test_trigger_context(channel,executed_as,jwt_sub)
   VALUES('storage',current_user,coalesce(current_setting('request.jwt.claim.sub',true),''));
   IF TG_OP='DELETE' THEN RETURN OLD; END IF;
   RETURN NEW;
 END;
 $$;
-GRANT EXECUTE ON FUNCTION public.cover_test_guard_storage() TO service_role;
-CREATE TRIGGER cover_test_storage_role_guard
+GRANT EXECUTE ON FUNCTION public.cover_role_test_guard_storage() TO service_role;
+CREATE TRIGGER cover_role_test_storage_role_guard
 BEFORE INSERT OR UPDATE OR DELETE ON storage_sim.objects
-FOR EACH ROW EXECUTE FUNCTION public.cover_test_guard_storage();
+FOR EACH ROW EXECUTE FUNCTION public.cover_role_test_guard_storage();
 
-CREATE TABLE public.cover_test_shelf_docs (
+CREATE TABLE public.cover_role_test_shelf_docs (
   user_id uuid NOT NULL,
   path text NOT NULL,
   data jsonb NOT NULL DEFAULT '{}'::jsonb,
   PRIMARY KEY(user_id,path)
 );
-ALTER TABLE public.cover_test_shelf_docs ENABLE ROW LEVEL SECURITY;
-CREATE POLICY cover_test_shelf_docs_own ON public.cover_test_shelf_docs
+ALTER TABLE public.cover_role_test_shelf_docs ENABLE ROW LEVEL SECURITY;
+CREATE POLICY cover_role_test_shelf_docs_own ON public.cover_role_test_shelf_docs
   FOR ALL TO authenticated
   USING (user_id::text=current_setting('request.jwt.claim.sub',true))
   WITH CHECK (user_id::text=current_setting('request.jwt.claim.sub',true));
-GRANT SELECT,INSERT,UPDATE,DELETE ON public.cover_test_shelf_docs TO authenticated;
+GRANT SELECT,INSERT,UPDATE,DELETE ON public.cover_role_test_shelf_docs TO authenticated;
 
-CREATE FUNCTION public.cover_test_guard_shelf_docs()
+CREATE FUNCTION public.cover_role_test_guard_shelf_docs()
 RETURNS trigger
 LANGUAGE plpgsql
 VOLATILE
@@ -178,25 +178,25 @@ BEGIN
   IF v_key='' OR split_part(CASE WHEN TG_OP='DELETE' THEN OLD.path ELSE NEW.path END,'/',3)<>'' THEN
     RAISE EXCEPTION 'unexpected legacy shelf_docs cover path';
   END IF;
-  PERFORM pg_advisory_xact_lock(public.cover_test_lock_key(v_owner,v_key));
-  IF EXISTS(SELECT 1 FROM public.cover_test_reservations WHERE owner_id=v_owner AND cover_key=v_key)
-     OR EXISTS(SELECT 1 FROM public.cover_test_pointers WHERE owner_id=v_owner AND cover_key=v_key) THEN
+  PERFORM pg_advisory_xact_lock(public.cover_role_test_lock_key(v_owner,v_key));
+  IF EXISTS(SELECT 1 FROM public.cover_role_test_reservations WHERE owner_id=v_owner AND cover_key=v_key)
+     OR EXISTS(SELECT 1 FROM public.cover_role_test_pointers WHERE owner_id=v_owner AND cover_key=v_key) THEN
     RAISE EXCEPTION 'legacy cover path is reserved or versioned';
   END IF;
-  INSERT INTO public.cover_test_trigger_context(channel,executed_as,jwt_sub)
+  INSERT INTO public.cover_role_test_trigger_context(channel,executed_as,jwt_sub)
   VALUES('shelf_docs',current_user,coalesce(current_setting('request.jwt.claim.sub',true),''));
   IF TG_OP='DELETE' THEN RETURN OLD; END IF;
   RETURN NEW;
 END;
 $$;
-GRANT EXECUTE ON FUNCTION public.cover_test_guard_shelf_docs() TO authenticated;
-CREATE TRIGGER cover_test_shelf_docs_role_guard
-BEFORE INSERT OR UPDATE OR DELETE ON public.cover_test_shelf_docs
-FOR EACH ROW EXECUTE FUNCTION public.cover_test_guard_shelf_docs();
+GRANT EXECUTE ON FUNCTION public.cover_role_test_guard_shelf_docs() TO authenticated;
+CREATE TRIGGER cover_role_test_shelf_docs_role_guard
+BEFORE INSERT OR UPDATE OR DELETE ON public.cover_role_test_shelf_docs
+FOR EACH ROW EXECUTE FUNCTION public.cover_role_test_guard_shelf_docs();
 
 -- Seed one reservation as the database owner. Production inserts it through
 -- an authenticated, owner-scoped reservation RPC.
-INSERT INTO public.cover_test_reservations(owner_id,cover_key)
+INSERT INTO public.cover_role_test_reservations(owner_id,cover_key)
 VALUES ('00000000-0000-0000-0000-000000000001','reserved-key');
 
 -- A non-reserved Storage object finalizes as service_role, with no caller sub.
@@ -211,7 +211,7 @@ RESET ROLE;
 DO $$
 BEGIN
   IF NOT EXISTS(
-    SELECT 1 FROM public.cover_test_trigger_context
+    SELECT 1 FROM public.cover_role_test_trigger_context
     WHERE channel='storage' AND executed_as='service_role' AND jwt_sub=''
   ) THEN
     RAISE EXCEPTION 'Storage trigger context did not match service_role/no-sub expectation';
