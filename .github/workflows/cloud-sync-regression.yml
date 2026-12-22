@@ -110,6 +110,7 @@ jobs:
         working-directory: tests/supabase-storage-integration
         run: |
           supabase db query --file schema-capture-probe.sql
+          supabase db query --file schema-capture-probe-trigger.sql
           supabase db diff --use-pg-delta --schema public,storage > /tmp/manhwa-storage-schema-diff.sql
           tr '\n' ' ' < /tmp/manhwa-storage-schema-diff.sql | grep -Eiq 'CREATE (OR REPLACE )?FUNCTION[^;]*manhwa_shelf_schema_capture_probe'
           tr '\n' ' ' < /tmp/manhwa-storage-schema-diff.sql | grep -Eiq 'CREATE TRIGGER[^;]*manhwa_shelf_schema_capture_probe'
