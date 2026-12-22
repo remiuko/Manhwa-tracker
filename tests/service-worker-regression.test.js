@@ -49,3 +49,8 @@ test('service-worker shell lists every numbered application script and styleshee
   for(const asset of ['./','./index.html','./manifest.json'])
     assert.ok(shell.includes("'"+asset+"'"),'essential shell entry missing '+asset);
 });
+
+
+test('v1.16 asset changes use a fresh offline cache namespace',()=>{
+  assert.match(source,/const VER='shelf-v37'/);
+});
