@@ -58,3 +58,6 @@ jobs:
           sudo apt-get install -y postgresql-client
       - name: Run real PostgreSQL cover reservation concurrency tests
         run: bash tests/postgres/cover-reservation.integration.sh
+
+      - name: Run Supabase-style trigger role-context tests
+        run: bash tests/postgres/cover-storage-role-context.integration.sh
