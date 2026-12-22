@@ -49,6 +49,44 @@ test('batch cover writes serialize the local cover store once', () => {
   assert.match(match[1], /entries\.forEach\(\(\[k\]\) => \{/);
 });
 
+test('single local cover replacement persists image and thumbnail invalidation in one write', async () => {
+  const match=storage.match(/async function putCover\(k,d\) \{[\s\S]*?\n\}/);
+  assert.ok(match,'single-cover persistence helper exists');
+  const writes=[];
+  const context={
+    covers:{cover:'old',cover_th600:'old-600',cover_th900:'old-900'},
+    covRef:null,thVersions:new Map(),KEY:'shelf',
+    localStorage:{setItem:(key,value)=>writes.push({key,value})},
+    storageFailureMessage:()=> 'storage failed',warn:()=>{},
+    invalidateThumbnails:()=>{throw new Error('local path must not persist a second time')},
+    queueDraw:()=>{}
+  };
+  vm.runInNewContext(match[0]+'\nglobalThis.saveCover=putCover;',context);
+  assert.equal(await context.saveCover('cover','new'),true);
+  assert.equal(writes.length,1);
+  assert.equal(context.covers.cover,'new');
+  assert.equal(context.covers.cover_th600,undefined);
+  assert.equal(context.covers.cover_th900,undefined);
+});
+
+test('failed single local cover replacement restores original image and thumbnails', async () => {
+  const match=storage.match(/async function putCover\(k,d\) \{[\s\S]*?\n\}/);
+  const warnings=[];
+  const context={
+    covers:{cover:'old',cover_th600:'old-600',cover_th900:'old-900'},
+    covRef:null,thVersions:new Map(),KEY:'shelf',
+    localStorage:{setItem:()=>{const e=new Error('quota');e.name='QuotaExceededError';throw e}},
+    storageFailureMessage:()=> 'quota warning',warn:m=>warnings.push(m),
+    invalidateThumbnails:()=>{},queueDraw:()=>{}
+  };
+  vm.runInNewContext(match[0]+'\nglobalThis.saveCover=putCover;',context);
+  assert.equal(await context.saveCover('cover','new'),false);
+  assert.equal(context.covers.cover,'old');
+  assert.equal(context.covers.cover_th600,'old-600');
+  assert.equal(context.covers.cover_th900,'old-900');
+  assert.deepEqual(warnings,['quota warning']);
+});
+
 test('single-cover writes retain the existing public helper', () => {
   assert.match(storage, /async function putCover\(k,d\) \{[\s\S]*?invalidateThumbnails\(k\);\s*queueDraw\(\);\s*return true\s*\}/);
 });
