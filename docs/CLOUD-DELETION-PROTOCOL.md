@@ -155,6 +155,21 @@ unreferenced image documents, but the library is not replaced unless the whole
 batch reports success. These orphan documents are safer than publishing title
 references to missing images; automatic orphan deletion remains deferred.
 
+## Backup-import mitigation implemented
+
+JSON backup import now assigns fresh image keys to every imported image before
+saving the batch. It rewrites title cover/gallery references, review and draft
+attachments, single-title restore image references, and Showcase image/thumbnail
+IDs together. This means an imported backup cannot silently replace the bytes
+behind an existing cloud object key: the next cloud sync sees the new keys as
+new objects and uploads them without overwriting an existing remote key.
+
+The previous objects are intentionally not deleted. They may still be referenced
+by another device, an older backup, or another title. Safe orphan collection
+requires a separate reference-aware retention design. This mitigation covers
+the JSON backup import and single-title restore path; it does not introduce a
+general version manifest for every possible image writer.
+
 ## Confirmed same-key cover divergence path
 
 The same-key risk is now traced to a concrete caller rather than being only a
