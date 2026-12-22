@@ -1681,3 +1681,9 @@ images on search/filter/sort/view-only redraws. Full data redraws and normal pag
 navigation retain the refresh. Run 193 passed 88 tests (88 passed, 0 failed,
 0 skipped, 0 TODO):
 https://github.com/remiuko/Manhwa-tracker/actions/runs/51120897895.
+
+Showcase refresh gate verification (22 Dec 2026): a first regression run exposed
+that the new flag was passed by `draw()` but not yet checked inside `page()`.
+The page function was corrected to gate the refresh itself. Run 195 passed the
+full suite: 89 tests, 89 passed, 0 failed, 0 skipped, 0 TODO:
+https://github.com/remiuko/Manhwa-tracker/actions/runs/51121063690.
