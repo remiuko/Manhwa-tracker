@@ -96,7 +96,7 @@ test('same-key identical image bytes pass reconciliation without redundant trans
 
 test('a stale cloud listing cannot overwrite a cover concurrently created by another device',async()=>{
   const start=source.indexOf('  function validateDownloadedCover(value,key){');
-  const end=source.indexOf('\\n\\n  async function sync(manual)',start);
+  const end=source.indexOf(nl+nl+'  async function sync(manual)',start);
   assert.ok(start>=0&&end>start,'cover reconciliation function exists');
   let uploadOptions=null,uploadAttempts=0;
   const context={
