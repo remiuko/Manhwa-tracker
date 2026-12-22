@@ -692,9 +692,24 @@
   function isCoverThumbnailKey(key){
     return typeof key==='string'&&(/_th600$|_th900$/).test(key);
   }
+  function validateLocalCoverKeys(keys){
+    if(!Array.isArray(keys))
+      throw new Error('Local cover listing stopped: the image store returned an invalid key list.');
+    const seen=new Set(),result=[];
+    for(const fullKey of keys){
+      if(typeof fullKey!=='string'||!fullKey.startsWith(COV)||fullKey.length<=COV.length)
+        throw new Error('Local cover listing stopped: an image key is malformed.');
+      const key=fullKey.slice(COV.length);
+      if(key.length>2048||dec(enc(key))!==key||seen.has(key))
+        throw new Error('Local cover listing stopped: an image identity is invalid or duplicated.');
+      seen.add(key);
+      if(!isCoverThumbnailKey(key))result.push(key);
+    }
+    return result;
+  }
   async function covers(t,id){
     const range=IDBKeyRange.bound(COV,COV+'\\uffff');
-    const local=(await run('readonly',o=>o.getAllKeys(range))).map(k=>k.slice(COV.length)).filter(k=>!isCoverThumbnailKey(k));
+    const local=validateLocalCoverKeys(await run('readonly',o=>o.getAllKeys(range)));
     const localKeys=new Set(local),stored=[],storedKeys=new Set();
     for(let offset=0;;offset+=1000){
       const page=await call('/storage/v1/object/list/covers',{method:'POST',token:t,body:{prefix:id,limit:1000,offset}});
