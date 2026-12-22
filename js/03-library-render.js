@@ -172,7 +172,7 @@ function draw(refreshInsights=true) {
 
   setupSort();
   if(refreshInsights) insights();
-  page();
+  page(refreshInsights);
   selbar()
 }
 
