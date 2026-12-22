@@ -13,7 +13,7 @@ test('filter, search, sort and view redraws skip unchanged insight aggregates', 
   assert.match(source, /if\(refreshInsights\) insights\(\)/);
   assert.match(source, /if\(refreshInsights\) \{[\s\S]*const all=FL\.map\(x => x\.a\)/);
   assert.match(source, /if\(refreshInsights\) \{[\s\S]*\$\('#stats'\)\.innerHTML=/);
-  assert.match(source, /genres: GS\(m\)/);
+  assert.match(source, /genres: cachedGenres\(m\)/);
   assert.match(source, /FL\.flatMap\(x => x\.genres\)/);
   assert.match(source, /x\.genres\.includes\(g\)/);
   assert.match(source, /if\(refreshInsights\|\|searchNamesSource!==list\)/);
