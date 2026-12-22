@@ -616,3 +616,41 @@ files, not every possible external script or browser storage mutation. The
 regression suite should include single delete, bulk delete, full-list import
 replacement, and rename/kind-change cases once tombstone recording is
 implemented. No delete handlers or runtime code were changed in this review.
+## 26. PAGINATION PRIMITIVES ADDED — 2026-12-22
+
+The development branch now contains isolated pagination primitives in
+js/26-cloud-sync.js:
+
+- The HTTP helper can capture the response status and Content-Range header
+  without changing its existing JSON return value for other callers.
+- Exact Content-Range parsing accepts ordinary zero-based pages and the
+  explicit empty-set response */0. Missing, wildcard totals, non-zero starts,
+  and inconsistent ranges fail closed.
+- Tombstone row validation checks the deleted/<hex> path, UTF-8 hex
+  round-trip, matching payload key, version 1 and a finite non-negative
+  deletedAt timestamp.
+- The keyset pager orders by path, advances strictly after the last validated
+  path, rejects duplicate/non-advancing rows, validates page length against
+  the exact remaining count, and continues when the server caps pages below
+  the requested limit.
+- The REST reader requests Prefer: count=exact, orders by path ascending,
+  filters the deletion namespace, and uses a strict greater-than cursor.
+- A test-only hook is installed only when the isolated harness explicitly
+  supplies window.__SHELF_TEST__; ordinary app sessions do not expose it.
+
+The regression harness now includes eight additional executable pagination
+tests, covering header parsing, multiple pages, lower server page caps, empty
+results, inserts before/after a cursor, malformed/incomplete ranges, duplicate
+or malformed rows, and the actual REST request/header contract.
+
+Important limitation: readTombstones is not yet called by sync(). These
+primitives do not create tombstones, filter library items, or alter live sync
+behaviour. The existing resurrection regression remains deliberately present
+until the complete record-before-library-write protocol is implemented.
+
+Verification status at this commit: source and test files were committed to
+the development branch. The GitHub Actions run lookup has not yet returned a
+run for the latest commits, and a local clone/test run could not be performed
+because the execution environment could not resolve github.com. Do not mark
+these new tests as passed until a successful workflow result is observed.
+No production database or live main-branch changes were made.
