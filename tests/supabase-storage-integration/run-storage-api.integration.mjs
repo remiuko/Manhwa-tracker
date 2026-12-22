@@ -65,6 +65,16 @@ async function reserve(user, key) {
   assert.equal(result, true, `Reservation unexpectedly already existed for ${key}`);
 }
 
+async function publishPointer(userId, key) {
+  const response = await fetch(`${url}/rest/v1/rpc/publish_cover_pointer`, {
+    method: 'POST',
+    headers: jsonHeaders(serviceKey),
+    body: JSON.stringify({ p_owner: userId, p_cover_key: key }),
+  });
+  await ensureOk(response, `Could not publish pointer for ${key}`);
+  assert.equal(await response.json(), true, `Pointer publication failed for ${key}`);
+}
+
 function objectUrl(userId, key) {
   return `${url}/storage/v1/object/covers/${userId}/${key}`;
 }
@@ -194,8 +204,9 @@ async function testTusCreatedAfterReservation(user, key, bytes) {
 async function testTusSessionOpenedBeforeReservation(user, key, bytes) {
   const location = await createTusSession(user, key, bytes);
   await reserve(user, key);
+  await publishPointer(user.id, key);
   const completed = await patchTusSession(user, location, bytes);
-  await expectBlocked('TUS completion for a pre-reservation session', completed);
+  await expectBlocked('TUS completion for a pre-reservation session after pointer publication', completed);
   await assertNotListed(user.id, key);
   await assertTusSessionRemoved(user, location, 'Pre-reservation TUS completion failure');
 }
@@ -223,12 +234,21 @@ await reserve(user1, insertKey);
 await expectBlocked('standard upload INSERT', await upload(user1, insertKey, blockedBytes));
 await assertNotListed(user1.id, insertKey);
 
+const pointerOnlyKey = 'blocked-by-pointer';
+await reserve(user1, pointerOnlyKey);
+await publishPointer(user1.id, pointerOnlyKey);
+await expectBlocked('standard upload INSERT after pointer publication', await upload(user1, pointerOnlyKey, blockedBytes));
+await assertNotListed(user1.id, pointerOnlyKey);
+
 // UPDATE/upsert: a pre-existing object must remain byte-for-byte unchanged.
 const updateKey = 'blocked-update';
 const seededUpdate = await upload(user1, updateKey, original);
 await ensureOk(seededUpdate, 'Could not seed update fixture');
 await reserve(user1, updateKey);
 await expectBlocked('standard upload UPDATE/upsert', await upload(user1, updateKey, replacement, true));
+await assertBytes(user1.id, updateKey, original);
+await publishPointer(user1.id, updateKey);
+await expectBlocked('standard upload UPDATE/upsert after pointer publication', await upload(user1, updateKey, replacement, true));
 await assertBytes(user1.id, updateKey, original);
 
 // DELETE: the Storage API must not remove a legacy object after reservation.
@@ -241,6 +261,13 @@ const deleted = await fetch(objectUrl(user1.id, deleteKey), {
   headers: jsonHeaders(anonKey, user1.token),
 });
 await expectBlocked('Storage API DELETE', deleted);
+await assertBytes(user1.id, deleteKey, original);
+await publishPointer(user1.id, deleteKey);
+const deletedAfterPublish = await fetch(objectUrl(user1.id, deleteKey), {
+  method: 'DELETE',
+  headers: jsonHeaders(anonKey, user1.token),
+});
+await expectBlocked('Storage API DELETE after pointer publication', deletedAfterPublish);
 await assertBytes(user1.id, deleteKey, original);
 
 // TUS permission probes must roll back without tripping the deferred guard.
@@ -257,4 +284,4 @@ const otherUserUpload = await upload(user2, sharedKey, original);
 await ensureOk(otherUserUpload, 'Another account was incorrectly blocked');
 await assertBytes(user2.id, sharedKey, original);
 
-console.log('Local Supabase Storage API integration tests passed (INSERT, UPDATE/upsert, DELETE, TUS finalization/cleanup/termination, account isolation).');
+console.log('Local Supabase Storage API integration tests passed (INSERT, UPDATE/upsert, DELETE, TUS finalization/cleanup/termination, reservation and pointer guards, account isolation).');
