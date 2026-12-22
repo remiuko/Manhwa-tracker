@@ -56,7 +56,7 @@ test('single local cover replacement persists image and thumbnail invalidation i
   const writes=[];
   const context={
     covers:{cover:'old',cover_th600:'old-600',cover_th900:'old-900'},
-    covRef:null,thVersions:new Map(),KEY:'shelf',
+    covRef:null,canSave:true,thVersions:new Map(),KEY:'shelf',
     localStorage:{setItem:(key,value)=>writes.push({key,value})},
     storageFailureMessage:()=> 'storage failed',warn:()=>{},
     invalidateThumbnails:()=>{throw new Error('local path must not persist a second time')},
@@ -75,7 +75,7 @@ test('failed single local cover replacement restores original image and thumbnai
   const warnings=[];
   const context={
     covers:{cover:'old',cover_th600:'old-600',cover_th900:'old-900'},
-    covRef:null,thVersions:new Map(),KEY:'shelf',
+    covRef:null,canSave:true,thVersions:new Map(),KEY:'shelf',
     localStorage:{setItem:()=>{const e=new Error('quota');e.name='QuotaExceededError';throw e}},
     storageFailureMessage:()=> 'quota warning',warn:m=>warnings.push(m),
     invalidateThumbnails:()=>{},queueDraw:()=>{}
