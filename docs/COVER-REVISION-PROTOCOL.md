@@ -292,3 +292,21 @@ The second disposable migration, `tests/supabase-storage-integration/cover-migra
 GitHub Actions run 51173119001 passed this state-machine test together with the PostgreSQL concurrency/role-context harness, the local Storage/PostgREST/TUS API integration, and 267/267 JavaScript regression tests.
 
 This is a **test-only model**, not a production migration or finished worker implementation. The five-minute lease is only a deterministic fixture value. Production work still needs lease renewal, idempotent interrupted-upload resume, immutable-object orphan cleanup, hosted Storage-version/managed-schema compatibility, and the stale-client rollout gate. The test-only expiry RPC is created only inside the disposable local database and is not to be deployed.
+
+
+## Hosted privilege and trigger-coexistence preflight (22 Dec 2026)
+
+A read-only catalog check against the hosted project was completed after the local API suite passed. The live database is PostgreSQL 17.12. The postgres role has the TRIGGER privilege on storage.objects and CREATE on public, while it does not have CREATE on the managed storage schema. PostgreSQL documents that creating a trigger requires TRIGGER on the table and EXECUTE on its trigger function; schema CREATE is not listed as a requirement. Therefore, the lack of CREATE on storage is not itself a blocker if the candidate trigger function is created in public. This is a privilege preflight only: no trigger or function was created on the hosted project.
+
+The same read-only inventory found these existing non-internal triggers:
+
+- storage.objects: protect_objects_delete (statement-level BEFORE DELETE) and update_objects_updated_at (row-level BEFORE UPDATE), owned by the Storage-managed table owner supabase_storage_admin.
+- public.shelf_docs: shelf_touch (row-level BEFORE UPDATE).
+
+The candidate guards are designed as additive triggers and do not replace or alter these. Local Storage HTTP tests have already shown a valid Storage DELETE reaches the deferred row guard and is rejected with PostgreSQL P0001, while the existing object bytes remain intact. The local shelf_docs fixture also verifies the existing timestamp-trigger behaviour is preserved.
+
+Supabase's current Upload FAQ explicitly documents triggers on storage.objects as the supported way to block uploads and says similar triggers can prevent updates and deletions. PostgreSQL's CREATE TRIGGER documentation describes deferred constraint triggers as AFTER ROW triggers whose checks can run at transaction end. References: [Supabase Upload FAQ](https://supabase.com/docs/guides/storage/uploads/faq), [PostgreSQL CREATE TRIGGER](https://www.postgresql.org/docs/current/sql-createtrigger.html), and [PostgreSQL privileges](https://www.postgresql.org/docs/current/ddl-priv.html).
+
+**Gate assessment:** the documented trigger mechanism and live table privilege make the bridge technically plausible; the local Supabase HTTP integration validates the relevant request paths. Still outstanding are a safe proof that the hosted project's exact Storage service build and managed-schema lifecycle preserve the custom trigger, plus production-grade worker resume/idempotency, immutable-object cleanup, and a controlled old-client retirement plan. Do not install the trigger or change active sync based on this preflight. The active cover sync remains legacy, and the hosted project remains unchanged.
+
+The latest development-branch validation is [GitHub Actions run 51174366031](https://github.com/remiuko/Manhwa-tracker/actions/runs/51174366031): all three jobs passed, including 267/267 JavaScript tests, PostgreSQL concurrency/role-context checks, and the local Supabase Storage/PostgREST/TUS HTTP integration. This run includes the corrected hex-encoded Storage-key to logical-key lock mapping.
