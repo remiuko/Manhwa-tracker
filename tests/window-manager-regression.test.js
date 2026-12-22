@@ -45,3 +45,23 @@ test('window CSS preserves touch-specific drag and resize affordances', () => {
   assert.match(css, /\.wmx-bar[^{]*\{[^}]*touch-action:none/);
   assert.match(css, /\.wmx-rz[^{]*\{[^}]*touch-action:none/);
 });
+
+
+test('visual viewport offsets are included when clamping floating windows around the on-screen keyboard',()=>{
+  assert.match(source,/L:\s*vv\s*&&\s*Number\.isFinite\(vv\.offsetLeft\)\s*\?\s*vv\.offsetLeft\s*:\s*0/);
+  assert.match(source,/T:\s*vv\s*&&\s*Number\.isFinite\(vv\.offsetTop\)\s*\?\s*vv\.offsetTop\s*:\s*0/);
+  const clamp=source.slice(source.indexOf('const clampRect ='),source.indexOf('const validGeometry'));
+  assert.match(clamp,/b\.L\s*\+\s*8/);
+  assert.match(clamp,/b\.T\s*\+\s*8/);
+  assert.match(source,/vv\.addEventListener\('resize',\s*scheduleReflow/);
+  assert.match(source,/vv\.addEventListener\('scroll',\s*scheduleReflow/);
+});
+
+test('window stacking is managed by one recency-ordered owner stack',()=>{
+  assert.match(source,/const STACK_BASE\s*=\s*2147483100/);
+  assert.match(source,/function bringToFront\(el\)[\s\S]*?stack\.push\(owner\)/);
+  assert.match(source,/stack\.forEach\(\(node, i\) => node\.style\.setProperty\('z-index', String\(STACK_BASE \+ i\)/);
+  assert.match(source,/function removeFromStack\(el\)[\s\S]*?stack\.forEach\(\(node, n\)/);
+  assert.match(source,/if \(el === scOwner \|\| el === moreOwner\) return el/);
+  assert.match(source,/if \(el\.matches && el\.matches\('\.scsb'\)\) return scOwner \|\| el/);
+});
