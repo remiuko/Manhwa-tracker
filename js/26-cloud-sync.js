@@ -113,14 +113,16 @@
     if(nextState==='restored')data.item=item;
     return {path:'state/'+enc(key),data};
   }
-  async function writeTitleState(key,nextState,item,t){
+  async function writeTitleState(key,expectedVersion,nextState,item,t){
     if(typeof key!=='string'||!key.length)throw new Error('Title state write rejected: title identity is missing.');
+    if(!Number.isSafeInteger(expectedVersion)||expectedVersion<0)throw new Error('Title state write rejected: expected version is invalid.');
     const path='state/'+enc(key);
     const rows=await call('/rest/v1/shelf_docs?select=path,data,updated_at&path=eq.'+encodeURIComponent(path),{token:t});
     if(!Array.isArray(rows)||rows.length>1)throw new Error('Title state write stopped: the current state is ambiguous.');
     const current=rows.length?{path:rows[0].path,data:rows[0].data}:null;
-    const expected=current?validateTitleState(current).version:0;
-    const candidate=createTitleStateTransition(current,expected,nextState,item,key);
+    const actual=current?validateTitleState(current).version:0;
+    if(actual!==expectedVersion)throw new Error('Title state conflict: this device has an outdated title-state version. Sync again before retrying.');
+    const candidate=createTitleStateTransition(current,expectedVersion,nextState,item,key);
     let saved;
     if(rows.length){
       saved=await call('/rest/v1/shelf_docs?path=eq.'+encodeURIComponent(path)+'&updated_at=eq.'+encodeURIComponent(rows[0].updated_at)+'&'+encodeURIComponent('data->>version')+'=eq.'+expected,{
