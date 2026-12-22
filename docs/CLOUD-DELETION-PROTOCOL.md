@@ -422,3 +422,25 @@ GitHub Actions run 7 was queued for the test-file update at commit
 before treating this expanded suite as verified. The runtime source received
 a subsequent small panel-refresh correction; the next push will run the
 workflow against the complete source state.
+
+
+## 20. TITLE-IDENTITY BASELINE — IMPLEMENTED ON DEVELOPMENT BRANCH
+
+The synchroniser now persists a sorted, de-duplicated `keys` array inside
+`shelf.cloud.meta`. Each entry uses the existing `keyOf` identity rule
+(`kind|trimmed-lowercase-title`). The baseline is written only after the
+cloud pass has completed and the current local library still matches the
+array being committed. A local edit arriving during the pass therefore
+prevents the metadata baseline from advancing.
+
+For existing installations whose metadata has no `keys` array, the first
+successful upgraded sync establishes a baseline from the merged local and
+remote copies. It does not interpret pre-upgrade differences as deletions.
+This is intentionally conservative: old differences are retained during
+bootstrap; automatic deletion propagation is a later milestone.
+
+The regression harness now includes cases for legacy bootstrap and the
+existing identity normalisation/deduplication semantics. The expanded test
+workflow must complete successfully before this milestone is considered
+verified. This change does not yet write, read, paginate or enforce tombstones,
+so it does not yet prevent deletion resurrection.
