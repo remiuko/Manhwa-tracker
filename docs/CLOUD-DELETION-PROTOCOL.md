@@ -1837,3 +1837,20 @@ IndexedDB adapter is active; the localStorage whole-object path is the
 fallback. Browser `navigator.storage.estimate()` can report origin-wide
 usage/quota but cannot safely identify per-image reclaimable space. No
 automatic cover deletion or storage migration was introduced.
+
+## Duplicate image references during backup import (22 Dec 2026)
+
+A full backup may mention the same image key in more than one place (for
+example, as a title cover and a review/gallery attachment). Import now stages
+each unique key once, both for whole-library replacement and for the
+single-title recovery record. Repeated references with identical image data
+are ignored after the first occurrence; a repeated key carrying different
+image data is rejected rather than silently allowing the last occurrence to
+overwrite the earlier one.
+
+This reduces cover-save operations from one per image reference to one per
+unique image key. The reduction depends on how many duplicate references a
+backup contains; no fixed percentage or elapsed-time improvement is claimed.
+The existing backup format and single-title asset association are unchanged.
+Run 212 passed 108 tests (108 passed, 0 failed, 0 skipped, 0 TODO):
+https://github.com/remiuko/Manhwa-tracker/actions/runs/51125138087.
