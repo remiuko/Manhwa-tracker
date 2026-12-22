@@ -119,11 +119,11 @@ async function assertBytes(userId, key, expected) {
   assert.deepEqual(Buffer.from(await response.arrayBuffer()), expected, `Existing object bytes changed for ${key}`);
 }
 
-function shelfDocEndpoint(userId, key) {
+function shelfDocEndpoint(userId, path) {
   const query = new URLSearchParams({
     select: 'data',
     user_id: `eq.${userId}`,
-    path: `eq.cover/${key}`,
+    path: `eq.${path}`,
   });
   return `${url}/rest/v1/shelf_docs?${query}`;
 }
@@ -150,12 +150,9 @@ async function deleteShelfDoc(user, key) {
 }
 
 async function readShelfDocPath(userId, path) {
-  const query = new URLSearchParams({
-    select: 'data',
-    user_id: `eq.${userId}`,
-    path: `eq.${path}`,
-  });
-  const response = await fetch(`${url}/rest/v1/shelf_docs?${query}`, { headers: jsonHeaders(serviceKey) });
+  const endpoint = new URL(shelfDocEndpoint(userId, path));
+  endpoint.searchParams.set('select', 'data');
+  const response = await fetch(endpoint, { headers: jsonHeaders(serviceKey) });
   await ensureOk(response, `Could not read shelf_docs path ${path}`);
   const rows = await response.json();
   return rows[0] ?? null;
