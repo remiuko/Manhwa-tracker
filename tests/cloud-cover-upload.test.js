@@ -156,7 +156,7 @@ test('per-cover reconciliation downloads only a pointer-verified immutable image
 test('per-cover reconciliation stops divergent concurrent edits without publishing or replacing either copy',async()=>{
   const h=harness();
   const baseline={version:1,revision:1,fingerprint:'sha256:'+'a'.repeat(64)};
-  const remote={key,revision:2,fingerprint:'sha256:'+'c'.repeat(64),
+  const remote={version:1,key,revision:2,fingerprint:'sha256:'+'c'.repeat(64),
     objectPath:accountId+'/'+encode(key)+'/2-'+'c'.repeat(64)+'.bin'};
   await assert.rejects(h.api.reconcileVersionedCover(key,{d:'data:image/png;base64,REVG'},remote,baseline,accountId,'token'),/both this device and cloud changed/);
   assert.equal(h.pointerRows.length,0);
