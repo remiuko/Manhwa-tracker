@@ -8,7 +8,7 @@
 /* 2. Background layer: its own GPU layer, a little taller than the screen, never drawn black */
 #pgbg{top:-8vh;bottom:-8vh;left:0;right:0;inset-inline:0;background-color:var(--bg-base,#0b0d11);-webkit-transform:translate3d(0,0,0);transform:translate3d(0,0,0);will-change:transform;-webkit-backface-visibility:hidden;backface-visibility:hidden;contain:layout paint style}
 #pgbg .fxcv{-webkit-transform:translateZ(0);transform:translateZ(0)}
-html.is-scrolling #pgbg,html.is-scrolling .sctb,html.is-scrolling .sctb>.wisp{animation-play-state:paused!important}
+html.is-scrolling #pgbg:not([data-t="5"]),html.is-scrolling .sctb:not(#pgbg),html.is-scrolling .sctb:not(#pgbg)>.wisp{animation-play-state:paused!important}
 /* 3. Top bar: folder tabs, search, then the buttons, all on one row; dropdowns sit above everything */
 @media(min-width:701px){
   html:root:not(.g1):not(.g2):not(.g3) #nav{flex-wrap:nowrap!important;gap:0 10px!important}
@@ -389,13 +389,6 @@ html.pgm #pgbg[data-gl][data-t="5"]{
   animation:none!important;
   background-position:50% 50%!important;
 }
-/* Pause showcase motion while scrolling, but don't repeatedly pause/resume the
-   fixed page background; that can cause visible flashes on mobile Safari. */
-html.is-scrolling #pgbg:not([data-t="5"]),
-html.is-scrolling .sctb:not(#pgbg),
-html.is-scrolling .sctb:not(#pgbg)>.wisp{
-  animation-play-state:paused!important;
-}
 
 /* Left-side Profile and Data navigation: remove the enclosing rail and button tiles. */
 #me aside.snav,
@@ -460,4 +453,8 @@ html.pgm #um_dlg :is(small,.um-row small,.um-body .um-hint){
   border-color:rgba(74,222,128,.35);
   background:rgba(74,222,128,.12);
   color:#bbf7d0;
+}
+
+html.pgm #um_dlg :is(.opt label,.um-row em,.um-sec span){
+  color:#e2e8f0!important;
 }
