@@ -162,7 +162,7 @@ async function runSync({ localItems, baselineItems, remoteItems, tombstonePages 
   assert.equal(typeof listeners.load, 'function', 'cloud sync registers its load handler');
   await listeners.load();
   syncing = false;
-  return { store, local, requests, remote, localReads, testApi, storedTombstones, storedStates, sharedBackend };
+  return { store, local, requests, remote, localReads, testApi, status: testApi.status(), storedTombstones, storedStates, sharedBackend };
 }
 
 test('a locally deleted baseline title is tombstoned before the cloud library is patched', async () => {
@@ -179,7 +179,7 @@ test('a locally deleted baseline title is tombstoned before the cloud library is
   assert.ok(result.storedTombstones.some(x => x.data.key === 'Manga|removed title'));
   const markerWrite = result.requests.findIndex(x => x.method === 'POST' && x.url.includes('on_conflict=user_id,path'));
   const libraryPatch = result.requests.findIndex(x => x.method === 'PATCH' && x.url.includes('path=eq.library'));
-  assert.ok(markerWrite >= 0 && libraryPatch > markerWrite, 'deletion marker must be confirmed before library write');
+  assert.ok(markerWrite >= 0 && libraryPatch > markerWrite, 'deletion marker must be confirmed before library write; sync status: ' + result.status);
   assert.deepEqual(JSON.parse(JSON.stringify(result.remote.data.items.map(x => x.title))), ['Kept title']);
 });
 
