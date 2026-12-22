@@ -151,6 +151,21 @@ async function start() {
 /**
  * Writes the list to the database, repeating if it changed mid-write.
  */
+async function writeLibrarySnapshot(snapshot,attempts=3) {
+  let error;
+  for(let attempt=0;attempt<attempts;attempt++) {
+    try {
+      await ref.set({ items: snapshot });
+      return true
+    } catch(e) {
+      error=e;
+      if(attempt+1<attempts)
+        await new Promise(resolve => setTimeout(resolve,250*Math.pow(2,attempt)))
+    }
+  }
+  return false
+}
+
 async function push() {
   pending=true;
   if(writing) return;
@@ -159,13 +174,13 @@ async function push() {
   syncUI();
   while(pending) {
     pending=false;
-    try {
-      await ref.set({ items: list });
+    const snapshot=list.map(item => ({ ...item }));
+    if(await writeLibrarySnapshot(snapshot)) {
       warn('');
       SYNC.pe=false
-    } catch(e) {
+    } else {
       SYNC.pe=true;
-      warn('Couldn’t save. Export a backup, then reload.')
+      warn('Couldn’t save after several attempts. Your latest changes remain in this session; export a backup before reloading and retry when your connection is stable.')
     }
   }
   writing=false;
