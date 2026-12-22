@@ -16,7 +16,7 @@ const accountId='123e4567-e89b-12d3-a456-426614174000';
 const key='Manga|Immutable';
 const encode=value=>Buffer.from(value,'utf8').toString('hex');
 
-function harness({seed=[],failUpload=false,failAfterUpload=false,corruptAfterUpload=false,pointerConflict=false,initialPointers=[]}={}){
+function harness({seed=[],failUpload=false,failAfterUpload=false,corruptAfterUpload=false,pointerConflict=false,initialPointers=[],failDownloadOnce=false,truncateDownloadOnce=false}={}){
   const objects=new Map(seed);
   const uploads=[],reads=[],pointerRows=initialPointers.map(row=>structuredClone(row));
   const context={
@@ -59,6 +59,8 @@ function harness({seed=[],failUpload=false,failAfterUpload=false,corruptAfterUpl
         return {ok:true};
       }
       reads.push(path);
+      if(failDownloadOnce&&reads.length===1)throw new TypeError('Failed to fetch');
+      if(truncateDownloadOnce&&reads.length===1)return {blob:async()=>new Blob(['partial'],{type:'image/png'})};
       const objectKey='covers/'+path.slice('authenticated/covers/'.length);
       if(!objects.has(objectKey))throw new Error('404 object not found');
       return {blob:async()=>objects.get(objectKey)};
@@ -147,6 +149,27 @@ test('immutable download verifies bytes against the pointer before unpacking',as
   assert.equal(downloaded.fingerprint,uploaded.fingerprint);
   assert.equal(downloaded.revision,uploaded.revision);
   assert.equal(downloaded.value.d,'data:image/png;base64,'+Buffer.from('data:image/png;base64,QUJD').toString('base64'));
+});
+
+test('immutable download retries once after a network interruption and returns only verified bytes',async()=>{
+  const seed=harness();
+  const uploaded=await seed.api.uploadImmutableCover(key,{d:'data:image/png;base64,QUJD'},0,accountId,'token');
+  const h=harness({seed:[...seed.objects.entries()],failDownloadOnce:true});
+  const downloaded=await h.api.downloadImmutableCover(uploaded,accountId,'token');
+  assert.equal(downloaded.fingerprint,uploaded.fingerprint);
+  assert.equal(h.reads.length,2,'one interrupted request is retried exactly once');
+});
+
+test('immutable download retries a truncated response but still rejects persistent corruption',async()=>{
+  const seed=harness();
+  const uploaded=await seed.api.uploadImmutableCover(key,{d:'data:image/png;base64,QUJD'},0,accountId,'token');
+  const h=harness({seed:[...seed.objects.entries()],truncateDownloadOnce:true});
+  const downloaded=await h.api.downloadImmutableCover(uploaded,accountId,'token');
+  assert.equal(downloaded.fingerprint,uploaded.fingerprint);
+  assert.equal(h.reads.length,2);
+  const corrupt=harness({seed:[['covers/'+uploaded.objectPath,new Blob(['tampered'],{type:'image/png'})]]});
+  await assert.rejects(corrupt.api.downloadImmutableCover(uploaded,accountId,'token'),e=>e.code==='COVER_INTEGRITY');
+  assert.equal(corrupt.reads.length,2,'persistent integrity failure is not accepted after retry');
 });
 
 test('immutable download rejects a pointer with a mismatched object path before fetching',async()=>{
