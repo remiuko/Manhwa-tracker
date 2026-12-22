@@ -1,10 +1,10 @@
 /* Shelf cloud sync (Supabase). Local-first: IndexedDB stays the app's store. Syncs titles and covers. */
 (() => {
   const URL_='https://puryxaeqlbyetblezbir.supabase.co',PUB='sb_publishable_CzMcFAo-DSJ7G0i6uWspxQ_sTj6HdvX';
-  const LIB='data/users/me/shelf',COV=LIB+'/covers/',SES='shelf.cloud.session',META='shelf.cloud.meta';
+  const LIB='data/users/me/shelf',COV=LIB+'/covers/',SES='shelf.cloud.session',META='shelf.cloud.meta',ADOPT='shelf.cloud.adopt.pending';
   const get=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(_){return null}};
   const put=(k,v)=>v?localStorage.setItem(k,JSON.stringify(v)):localStorage.removeItem(k);
-  let busy=false,status='';
+  let busy=false,status='',adoptionRequired=false;
 
   const say=t=>{status=t;const e=document.getElementById('cl_status');if(e)e.textContent=t};
   async function call(path,{method='GET',body,token,prefer}={}){
@@ -92,10 +92,20 @@
          Keep the prior account marker and all local data intact until the user
          signs back into the account that last synced on this device. */
       if(meta?.id && meta.id!==id){
+        adoptionRequired=false;
         return say('Sync paused: this device was last synced with a different account. Sign back into that account to resume. Your local library has not been changed.');
       }
-      if(meta?.id!==id)meta={id};
       const local=await readLib();
+      const validOwner=!!meta&&typeof meta.id==='string'&&meta.id===id;
+      if(!validOwner&&Array.isArray(local)&&local.length){
+        if(get(ADOPT)!==id){
+          adoptionRequired=true;
+          draw_();
+          return say('Sync paused: this device has an existing local library but no valid cloud-account ownership record. Review the account shown here and explicitly choose whether to associate this device’s library with it.');
+        }
+      }
+      adoptionRequired=false;
+      if(!validOwner)meta={id};
       const [row]=await call('/rest/v1/shelf_docs?select=data,updated_at&path=eq.library',{token:t});
       const dirty=!!local&&hash(JSON.stringify(local))!==meta.hash;
       const changed=!!row&&row.updated_at!==meta.at;
@@ -116,7 +126,7 @@
         if(JSON.stringify(await readLib())!==JSON.stringify(local))return;
         await writeLib(next);
       }
-      if(next)put(META,{id,at,hash:hash(JSON.stringify(next))});
+      if(next){put(META,{id,at,hash:hash(JSON.stringify(next))});put(ADOPT,null)}
       say('Synced '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}));
       if((pulled&&JSON.stringify(next)!==JSON.stringify(local))||got)location.reload();
     }catch(e){say('Sync failed: '+e.message)}
@@ -139,13 +149,14 @@
     if(!host?.isConnected)return;
     const s=get(SES);
     host.innerHTML='<h3>Cloud sync</h3>'+(s
-      ?'<p>Signed in.</p><button type="button" id="cl_now" class="main">Sync now</button> <button type="button" id="cl_out">Sign out</button>'
+      ?'<p>Signed in as '+String(s.email||'this account').replace(/[&<>"]/g,'')+'.</p><button type="button" id="cl_now" class="main">Sync now</button> '+(adoptionRequired?'<button type="button" id="cl_adopt">Use this account with this device’s existing library</button> ':'')+'<button type="button" id="cl_out">Sign out</button>'
       :'<input id="cl_email" type="email" autocomplete="username" placeholder="Email" aria-label="Email"> <input id="cl_pass" type="password" autocomplete="current-password" placeholder="Password (8+ characters)" aria-label="Password"> <button type="button" id="cl_in" class="main">Sign in</button> <button type="button" id="cl_up">Create account</button>')
       +'<p id="cl_status" role="status"></p>';
     say(status);
     const on=(i,f)=>{const b=host.querySelector('#'+i);if(b)b.onclick=f};
     on('cl_in',()=>sign(false));on('cl_up',()=>sign(true));on('cl_now',()=>sync(true));
-    on('cl_out',()=>{put(SES,null);status='';draw_()});
+    on('cl_adopt',()=>{const s=get(SES);if(!s)return;put(ADOPT,s.id);adoptionRequired=false;sync(true)});
+    on('cl_out',()=>{put(SES,null);put(ADOPT,null);adoptionRequired=false;status='';draw_()});
   }
   window.cloudPanel=el=>{host=document.createElement('section');host.id='cl_box';el.appendChild(host);draw_()};
 
