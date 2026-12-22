@@ -62,6 +62,16 @@ const avg=m => {
   return a.length? a.reduce((x,y) => x+y,0)/a.length:null
 };
 
+// Reuse parsed genres while a title's genre text is unchanged.
+const genreCache=new WeakMap();
+function cachedGenres(m) {
+  const raw=String(m.genre||''),hit=genreCache.get(m);
+  if(hit&&hit.raw===raw) return hit.value;
+  const value=GS(m);
+  genreCache.set(m,{raw,value});
+  return value
+}
+
 function tone() {
   return ''
 }
@@ -92,7 +102,7 @@ function scopedList() { return window.TRK? list.filter(TRK.ok):list }
 // Keep each title's average score with its original library index for one render pass.
 // The same values feed filtering, sorting and the summary stats below.
 function libraryRows(source,include=() => true) {
-  return source.map((m,i) => ({ m,i,a: avg(m),genres: GS(m) })).filter(x => include(x.m))
+  return source.map((m,i) => ({ m,i,a: avg(m),genres: cachedGenres(m) })).filter(x => include(x.m))
 }
 
 function draw(refreshInsights=true) {
