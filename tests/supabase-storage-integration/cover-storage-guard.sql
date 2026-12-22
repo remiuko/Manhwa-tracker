@@ -81,7 +81,7 @@ LANGUAGE plpgsql
 VOLATILE
 SECURITY DEFINER
 SET search_path = ''
-AS $
+AS $publish$
 BEGIN
   PERFORM pg_catalog.pg_advisory_xact_lock(
     pg_catalog.hashtextextended(p_owner::text || ':' || p_cover_key, 0)
@@ -98,7 +98,7 @@ BEGIN
   WHERE owner_id=p_owner AND cover_key=p_cover_key;
   RETURN true;
 END;
-$;
+$publish$;
 GRANT EXECUTE ON FUNCTION public.publish_cover_pointer(uuid,text) TO service_role;
 
 CREATE OR REPLACE FUNCTION public.guard_legacy_cover_storage_write()
