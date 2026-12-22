@@ -44,8 +44,11 @@ This status combines the December 2026 audit findings with the v1.16 fixes and t
 - Legacy and new title-state records are reconciled conservatively.
 
 ### UI and accessibility
+- Added `docs/UI-DESIGN-SYSTEM-INVENTORY.md`, mapping all 11 stylesheet layers, cascade order, palette tokens, 11 named light/dark theme presets plus Custom, runtime theme overrides, contrast tokens, responsive breakpoints and viewport variables. It records a safe workflow for future visual changes.
+- The navigation prototype, viewport matrix and accessibility baselines are documented in `docs/UI-UX-REFINEMENT-PLAN.md`; no full visual redesign or CSS consolidation has started.
 - Current navigation markup selectors are used for wide layout, focus and reduced-motion rules.
 - A standalone navigation preview exists; it is not connected to production markup.
+- A static design-system inventory now maps the 11-layer stylesheet order, runtime theme tokens, 11 light/dark presets plus Custom, contrast variants, responsive breakpoints and viewport variables; it is documentation only and does not alter the UI.
 - Settings now moves focus into its modeless dialog, closes on Escape and restores focus to its opener when still present; source-level tests cover these keyboard behaviours.
 - Floating windows use visual-viewport offsets and reflow on resize/scroll, preserve preferred geometry during temporary viewport constraints, and share a recency-ordered stacking system.
 - Resize grip target is reduced to 18px to reduce overlap with footer actions.
@@ -60,7 +63,7 @@ This status combines the December 2026 audit findings with the v1.16 fixes and t
 
 1. **Real-device UI validation:** iPad Safari checks remain outstanding for keyboard interaction, rotation, drag/tap, pinch, two-finger scrolling, resize/footer hit targets, navigation overflow, VoiceOver and reduced motion.
 2. **Real cloud isolation and concurrency:** a second authenticated account and a second device are needed to validate account isolation, offline edits, concurrent title changes, delete/restore and reconnect behaviour. Current automated tests use isolated fixtures, not production accounts.
-3. **Image conflict resolution:** the current same-key guard pauses safely but does not offer an in-app resolver. It downloads overlapping cloud images for comparison on each sync, which can be expensive for large libraries. A proposed immutable-object + per-user pointer + conditional-update protocol is documented in `docs/COVER-REVISION-PROTOCOL.md`. Unit-tested planning helpers exist, but active sync still uses byte comparison until migration, CAS, stale-client and recovery tests pass.
+3. **Image conflict resolution:** the active `covers()` path still uses legacy object keys and byte-compares overlapping images on each sync; it does not yet call the new versioned reconciliation helper or persist an acknowledged pointer baseline. The isolated immutable-object + per-user pointer protocol now has unit-tested upload, download, pagination, CAS, conflict and orphan-recovery helpers. Migration, active-path integration, old-client compatibility and real two-device verification remain release blockers. No fast path is enabled.
 4. **Cross-table atomicity:** tombstone/title-state writes and the library row are not one database transaction. A narrow race can require a later sync pass to converge.
 5. **Partial cloud image writes:** a failed multi-image upload can leave successfully uploaded but unreferenced objects. Automatic deletion remains unsafe without a complete reference audit across titles, backups and devices.
 6. **Offline durability:** after all bounded cloud write retries fail, unsynced in-memory changes are not held in a durable offline queue. Export before reload when warned.
@@ -70,11 +73,11 @@ This status combines the December 2026 audit findings with the v1.16 fixes and t
 
 ## Evidence and release gate
 
-The latest source/test milestone has **219 automated tests passing with zero failures** on the development branch at commit `d250b97b965224f567563c534e14b1c0fd012e1c`. See [development run 51145705530](https://github.com/remiuko/Manhwa-tracker/actions/runs/51145705530). The clean review branch is a separate earlier snapshot and has not yet been refreshed with this work.
+The latest source/test milestone has **223 automated tests passing with zero failures** on the development branch at commit `32b0ecbe0088856d6abb428e9f9ce9bcb6a15230`. See [development run 51146739250](https://github.com/remiuko/Manhwa-tracker/actions/runs/51146739250). A clean review snapshot has now been refreshed from `main`; its source, test and documentation files are being checked against the development tree and its own CI run.
 
 Use `RELEASE-CHECKLIST.md` before any release. A passing CI run does not authorise merging, deployment, production database changes or Supabase policy changes. Those actions require explicit user approval.
 
 
 ## Review-branch history hygiene
 
-The development branch has **493 commits ahead of `main`**, with a net diff of **36 changed files**. The separate `feature/v1-16-clean-review-base` branch remains an earlier 30-file snapshot created directly from `main`; it has not yet been refreshed with the latest cover-protocol tests, Settings accessibility fix and release documentation. It is a review-only branch, not a merge or deployment. A refreshed clean snapshot should be created after this foundation batch is complete. `main` remains untouched.
+The development branch has **503 commits ahead of `main`**, with a net diff of **37 changed files**. A new clean review branch, `feature/v1-16-clean-review-2026-12-22`, was created directly from the current `main` head and refreshed with the same 37-file source/test/documentation snapshot. It has a short, review-friendly history (46 commits ahead of `main`) rather than inheriting the development branch's long history. The branch is for review and CI only; it is not a merge or deployment. The older `feature/v1-16-clean-review-base` remains an earlier snapshot. `main` and the live site remain untouched.
