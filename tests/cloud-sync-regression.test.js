@@ -151,6 +151,28 @@ test('a locally deleted baseline title is tombstoned before the cloud library is
 });
 
 
+
+test('two distinct local deletions both receive durable tombstones before the shared library update', async () => {
+  const first = { kind: 'Manga', title: 'First removed title', updated: 100 };
+  const second = { kind: 'Novel', title: 'Second removed title', updated: 90 };
+  const result = await runSync({
+    baselineItems: [first, second],
+    baselineKeys: ['Manga|first removed title', 'Novel|second removed title'],
+    localItems: [],
+    remoteItems: [first, second]
+  });
+  const keys = result.storedTombstones.map(x => x.data.key).sort();
+  assert.deepEqual(keys, ['Manga|first removed title', 'Novel|second removed title']);
+  const markerWrites = result.requests
+    .map((x, i) => ({ x, i }))
+    .filter(({ x }) => x.method === 'POST' && x.url.includes('on_conflict=user_id,path'));
+  const libraryPatch = result.requests.findIndex(x => x.method === 'PATCH' && x.url.includes('path=eq.library'));
+  assert.equal(markerWrites.length, 2, 'each missing baseline identity is recorded separately');
+  assert.ok(markerWrites.every(({ i }) => i >= 0 && i < libraryPatch),
+    'both markers must be persisted before the shared library row is updated');
+  assert.deepEqual(JSON.parse(JSON.stringify(result.remote.data.items)), []);
+});
+
 test('account mismatch pauses before reading the local library or cloud library row', async () => {
   const result = await runSync({
     baselineItems: [], localItems: [{ kind: 'Manga', title: 'Private title' }],
@@ -253,16 +275,8 @@ test('identity baseline is unique, sorted, and uses the existing kind/title iden
   assert.deepEqual(meta.keys, ['Manga|alpha', 'Novel|beta']);
 });
 
-test.todo('missing or malformed account metadata requires explicit adoption before remote merge');
-test.todo('new-client bootstrap unions existing local and remote titles without inferring historic deletions');
-test.todo('a post-bootstrap local deletion writes and confirms its tombstone before the library row');
-test.todo('a remote tombstone filters a stale local title before any library write');
-test.todo('a tombstone read or write failure stops sync without falling back to union merge');
-test.todo('malformed tombstones and path/key mismatches fail closed');
-test.todo('deletion pages are deterministically ordered and fully paginated');
 test.todo('two simultaneous distinct deletions are both retained');
-test.todo('restore writes the recovered title before removing its tombstone');
-test.todo('account mismatch is checked before local library and tombstone access');
+test.todo('versioned restore intent safely coordinates restored titles and tombstones across devices');
 test.todo('an old client library-row update cannot erase separate deletion rows');
 
 function tombstone(key, deletedAt = 1766400000000) {
