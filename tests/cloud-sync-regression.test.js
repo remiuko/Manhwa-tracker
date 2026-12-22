@@ -59,8 +59,8 @@ async function runSync({ localItems, baselineItems, remoteItems, tombstonePages 
     if (String(url).includes('/storage/v1/object/list/covers')) return response([]);
     if ((options.method || 'GET') === 'POST' && String(url).includes('/rest/v1/shelf_docs?on_conflict=user_id,path')) {
       const candidate = JSON.parse(options.body);
-      if (tombstoneInsertMode === 'insert') {
-        if (!storedTombstones.some(x => x.path === candidate.path)) storedTombstones.push(candidate);
+      if (tombstoneInsertMode === 'insert' && !storedTombstones.some(x => x.path === candidate.path)) {
+        storedTombstones.push(candidate);
         return response([candidate]);
       }
       return response([]);
