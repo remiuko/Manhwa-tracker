@@ -1221,3 +1221,6 @@ Two regression tests cover stale restored-state conflict, version-zero first del
 
 
 Regression checkpoint for section 47: GitHub Actions run 51109298675 completed successfully with 55 tests, 52 passed, 0 failed, and 3 TODO. The three TODOs remain explicit protocol/integration work. Run: https://github.com/remiuko/Manhwa-tracker/actions/runs/51109298675
+
+
+Additional concurrent-deletion regression: two devices deleting different titles at the same time now have a dedicated shared-backend test. It verifies that both independent tombstones survive and the shared library converges to the retained title, while a losing conditional writer keeps its old baseline for retry.
