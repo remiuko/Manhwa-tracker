@@ -471,13 +471,14 @@
     const meta=get(META);
     if(!meta||meta.id!==session.id)
       throw new Error('Restore stopped: this device is not linked to the currently signed-in cloud account.');
-    const local=await readLib();
-    if(Array.isArray(local)&&local.some(m=>keyOf(m)===keyOf(item)))
-      throw new Error('Restore stopped: this title is already in the local library.');
     busy=true;
     try{
       const t=await token();
       if(get(SES)?.id!==session.id)throw new Error('The signed-in cloud account changed. Sign in again before restoring.');
+      const local=await readLib();
+      if(!Array.isArray(local))throw new Error('Restore stopped: the local library is unavailable. Reload and sync before retrying.');
+      if(local.some(m=>keyOf(m)===keyOf(item)))
+        throw new Error('Restore stopped: this title is already in the local library.');
       /* An explicit restore may start from a legacy device with no version
          baseline for this title. Read the complete current state, then let the
          CAS writer reject any concurrent change between that read and write. */
