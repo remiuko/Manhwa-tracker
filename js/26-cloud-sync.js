@@ -113,6 +113,37 @@
     if(nextState==='restored')data.item=item;
     return {path:'state/'+enc(key),data};
   }
+  /* Device metadata stores the last title-state version it actually observed.
+     Sorted entries keep the baseline deterministic and easy to validate. */
+  function validateStateVersionBaseline(value){
+    if(!Array.isArray(value))throw new Error('Title-state baseline is invalid: expected a list.');
+    let previous=null;
+    return value.map(entry=>{
+      if(!entry||typeof entry.key!=='string'||!entry.key.length
+        ||!Number.isSafeInteger(entry.version)||entry.version<0
+        ||(previous!==null&&entry.key<=previous))
+        throw new Error('Title-state baseline is invalid: entries must have unique, sorted identities and non-negative integer versions.');
+      previous=entry.key;
+      return {key:entry.key,version:entry.version};
+    });
+  }
+  function createStateVersionBaseline(keys,states){
+    if(!Array.isArray(keys))throw new Error('Title-state baseline cannot be created without title identities.');
+    const unique=new Set();
+    for(const key of keys){
+      if(typeof key!=='string'||!key.length||unique.has(key))
+        throw new Error('Title-state baseline cannot be created from invalid or duplicate identities.');
+      unique.add(key);
+    }
+    const versions=new Map();
+    for(const raw of Array.isArray(states)?states:[]){
+      const state=validateTitleState(raw);
+      if(versions.has(state.key))throw new Error('Title-state baseline cannot be created from duplicate server states.');
+      versions.set(state.key,state.version);
+    }
+    return [...unique].sort().map(key=>({key,version:versions.get(key)||0}));
+  }
+
   async function writeTitleState(key,expectedVersion,nextState,item,t){
     if(typeof key!=='string'||!key.length)throw new Error('Title state write rejected: title identity is missing.');
     if(!Number.isSafeInteger(expectedVersion)||expectedVersion<0)throw new Error('Title state write rejected: expected version is invalid.');
@@ -390,7 +421,7 @@
   }
   window.cloudPanel=el=>{host=document.createElement('section');host.id='cl_box';el.appendChild(host);draw_()};
 
-  if(window.__SHELF_TEST__)window.__SHELF_TEST__.api={parseContentRange,paginateTombstones,readTombstones,writeTombstone,filterTombstones,validateTitleState,resolveTitleStates,createTitleStateTransition,writeTitleState,paginateTitleStates,readTitleStates};
+  if(window.__SHELF_TEST__)window.__SHELF_TEST__.api={parseContentRange,paginateTombstones,readTombstones,writeTombstone,filterTombstones,validateTitleState,resolveTitleStates,createTitleStateTransition,validateStateVersionBaseline,createStateVersionBaseline,writeTitleState,paginateTitleStates,readTitleStates};
 
   addEventListener('load',sync);
   addEventListener('online',sync);
