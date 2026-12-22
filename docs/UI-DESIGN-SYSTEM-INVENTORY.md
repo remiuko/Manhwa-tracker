@@ -40,7 +40,7 @@ The default design-system palette in `02-design-system.css` defines:
 | `--r` | `6px` | Base radius |
 | `--font` | Inter/Geist/system stack | Main type stack |
 
-The Settings theme engine in `js/07-settings-theme-data.js` applies the saved palette by injecting `#um_theme` into the document head. It overrides the shared variables with `!important`, so later visual work must account for these runtime theme overrides rather than relying only on stylesheet declarations. The applied variable contract is `--bg`, `--surf`, `--well`, `--line`, `--ln`, `--acc`, `--t1`, `--tx`, `--t2`, `--t3` and `--acc2`; it also sets `color-scheme` and the page/nav background.
+The Settings theme engine in `js/07-settings-theme-data.js` applies the saved palette by injecting `#um_theme` into the document head. It overrides the shared variables with `!important`, so later visual work must account for these runtime theme overrides rather than relying only on stylesheet declarations. That injected style is a runtime layer rather than relying only on stylesheet declarations, so later visual work must account for these runtime theme overrides. The applied variable contract is `--bg`, `--surf`, `--well`, `--line`, `--ln`, `--acc`, `--t1`, `--tx`, `--t2`, `--t3` and `--acc2`; it also sets `color-scheme` and the page/nav background.
 
 ### Theme presets
 
