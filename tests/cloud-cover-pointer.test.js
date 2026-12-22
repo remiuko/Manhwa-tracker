@@ -197,3 +197,59 @@ test('a concurrent first-pointer insert converges when both devices publish iden
   assert.equal(h.requests.filter(x=>x.method==='POST').length,1);
   assert.equal(h.requests.filter(x=>x.method==='GET').length,2);
 });
+
+
+function twoDeviceApis(sharedCall){
+  const make=()=>{
+    const context={enc:encode,dec:decode,call:sharedCall,Array,Number,String,Object,Error,Math,Map,Set,Promise};
+    vm.runInNewContext(source.slice(start,end)+';globalThis.api={writeCoverState};',context);
+    return context.api;
+  };
+  return [make(),make()];
+}
+
+function sharedPointerBackend(){
+  let rows=[initialState()],firstReads=0,releaseReads;
+  const gate=new Promise(resolve=>{releaseReads=resolve});
+  const call=async(url,options={})=>{
+    const method=options.method||'GET';
+    if(method==='GET'){
+      const snapshot=rows.map(row=>structuredClone(row));
+      if(firstReads<2){firstReads++;if(firstReads===2)releaseReads();await gate}
+      return snapshot;
+    }
+    if(method==='PATCH'){
+      if(rows[0].data.revision!==1)return [];
+      const saved={path:rows[0].path,data:structuredClone(options.body.data),updated_at:'2026-12-22T19:30:00.000Z'};
+      rows=[saved];
+      return [structuredClone(saved)];
+    }
+    throw new Error('Unexpected two-device mock request: '+method);
+  };
+  return {call,rows:()=>rows};
+}
+
+test('two devices publishing identical offline cover edits converge on one pointer revision',async()=>{
+  const backend=sharedPointerBackend(),[deviceA,deviceB]=twoDeviceApis(backend.call);
+  const results=await Promise.all([
+    deviceA.writeCoverState(key,1,otherFingerprint,accountId,'token-a'),
+    deviceB.writeCoverState(key,1,otherFingerprint,accountId,'token-b')
+  ]);
+  assert.deepEqual(results.map(x=>x.revision),[2,2]);
+  assert.deepEqual(results.map(x=>x.fingerprint),[otherFingerprint,otherFingerprint]);
+  assert.equal(backend.rows()[0].data.revision,2);
+  assert.equal(backend.rows()[0].data.fingerprint,otherFingerprint);
+});
+
+test('two devices publishing divergent offline cover edits leave one winner and one explicit conflict',async()=>{
+  const backend=sharedPointerBackend(),[deviceA,deviceB]=twoDeviceApis(backend.call);
+  const results=await Promise.allSettled([
+    deviceA.writeCoverState(key,1,otherFingerprint,accountId,'token-a'),
+    deviceB.writeCoverState(key,1,'sha256:'+'c'.repeat(64),accountId,'token-b')
+  ]);
+  assert.equal(results.filter(x=>x.status==='fulfilled').length,1);
+  assert.equal(results.filter(x=>x.status==='rejected').length,1);
+  assert.equal(backend.rows()[0].data.revision,2);
+  assert.ok([otherFingerprint,'sha256:'+'c'.repeat(64)].includes(backend.rows()[0].data.fingerprint));
+  assert.match(String(results.find(x=>x.status==='rejected').reason),/another device published a newer image/);
+});
