@@ -19,6 +19,61 @@ $('#xj').onclick=() => dl('manhwa-backup.json',JSON.stringify(list.map(m => ({ .
 
 $('#xc').onclick=() => dl('manhwa-backup.csv','\ufeff'+[FIELDS,...list.map(m => FIELDS.map(k => ['reviews','reviewDraft'].includes(k)? JSON.stringify(m[k]??(k==='reviews'? []:null)):m[k]))].map(r => r.map(v => '"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n'),'text/csv');
 
+/* App-data backup is separate from the title backup so the existing, widely
+   compatible title-array JSON format remains unchanged. Never export auth,
+   cloud-session or sync-account metadata. */
+const APP_DATA_KEYS=new Set([KEY+'.tags',KEY+'.trackers',KEY+'.trackerCur','manhwa.arena.v2',...['name','theme','mode','custom','cols','order','hide','match','showcase','anim','view','q','vis','layout','smart'].map(k=>'shelf.ui.'+k)]);
+const appDataKey=k=>APP_DATA_KEYS.has(k);
+function makeAppDataBackup(storage=localStorage){
+  const data={};
+  for(let i=0;i<storage.length;i++){
+    const k=storage.key(i);
+    if(k&&appDataKey(k)) data[k]=storage.getItem(k);
+  }
+  return {format:'manhwa-shelf-app-data',version:1,createdAt:new Date().toISOString(),data};
+}
+function parseAppDataBackup(raw){
+  const o=typeof raw==='string'?JSON.parse(raw):raw;
+  if(!o||o.format!=='manhwa-shelf-app-data'||o.version!==1||!o.data||typeof o.data!=='object'||Array.isArray(o.data)) throw new Error('This is not a supported app-data backup.');
+  const keys=Object.keys(o.data);
+  if(keys.length>100) throw new Error('The backup contains too many settings.');
+  let bytes=0;const data={};
+  for(const k of keys){
+    const v=o.data[k];
+    if(!appDataKey(k)||typeof v!=='string'||v.length>5*1024*1024) throw new Error('The backup contains an unsupported setting.');
+    bytes+=k.length+v.length;
+    if(bytes>20*1024*1024) throw new Error('The backup is too large to import.');
+    data[k]=v;
+  }
+  return data;
+}
+function restoreAppDataBackup(data,storage=localStorage){
+  const before=new Map(Object.keys(data).map(k=>[k,storage.getItem(k)]));
+  try{Object.entries(data).forEach(([k,v])=>storage.setItem(k,v))}
+  catch(e){
+    for(const [k,v] of before) try{if(v===null)storage.removeItem(k);else storage.setItem(k,v)}catch(_){}
+    throw e;
+  }
+  return Object.keys(data).length;
+}
+$('#xa').onclick=async()=>{
+  try{await dl('manhwa-app-data.json',JSON.stringify(makeAppDataBackup(),null,2),'application/json')}
+  catch(e){warn('Couldn’t create the app-data backup. Check available storage and try again.')}
+};
+$('#ia').onclick=()=>$('#af').click();
+$('#af').onchange=async e=>{
+  const f=e.target.files?.[0];if(!f)return;
+  try{
+    const data=parseAppDataBackup(await f.text()),n=Object.keys(data).length;
+    if(!n){warn('This backup contains no app settings or custom data.');return}
+    if(!confirm('Restore '+n+' settings and app-data entries? Existing matching settings on this device will be replaced. Your library, covers and cloud sign-in will not be changed.'))return;
+    restoreAppDataBackup(data);
+    alert('Restored '+n+' app-data entries. The page will now reload to apply them.');
+    location.reload();
+  }catch(err){warn(err.message||'That app-data backup couldn’t be restored.')}
+  finally{e.target.value=''}
+};
+
 
 /**
  * Parses a CSV backup.

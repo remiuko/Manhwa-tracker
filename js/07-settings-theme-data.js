@@ -39,7 +39,7 @@ dp.insertBefore(st,dp.firstChild);
 if(k==='trends'){$('#dp_body').append(tr);tr.hidden=false;ins.hidden=true;window.renderTrends&&renderTrends()}
 else{$('#dp_body').append(ins);ins.setAttribute('data-show',k==='insights'?'i':'a');ins.hidden=false;tr.hidden=true}}
 /* Move the real import/export buttons so their existing actions keep working. Demo buttons stay put. */
-const box=el('div','iobox','opt');['#im','#gb','#ij','#jf','#xj','#xc'].forEach(s=>box.append($(s)));
+const box=el('div','iobox','opt');['#im','#gb','#ij','#jf','#xj','#xc','#xa','#ia','#af'].forEach(s=>box.append($(s)));
 const hold=el('div','um_hold');hold.hidden=true;document.body.append(hold);hold.append(box);
 /** Showcase mode: one class on the page, plus the room left under the top bar for the showcase. */
 let scm0=null;

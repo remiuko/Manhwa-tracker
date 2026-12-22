@@ -88,6 +88,12 @@
     try{
       const t=await token(),id=get(SES).id;
       let meta=get(META);
+      /* Never merge a device's local library into a different cloud account.
+         Keep the prior account marker and all local data intact until the user
+         signs back into the account that last synced on this device. */
+      if(meta?.id && meta.id!==id){
+        return say('Sync paused: this device was last synced with a different account. Sign back into that account to resume. Your local library has not been changed.');
+      }
       if(meta?.id!==id)meta={id};
       const local=await readLib();
       const [row]=await call('/rest/v1/shelf_docs?select=data,updated_at&path=eq.library',{token:t});
