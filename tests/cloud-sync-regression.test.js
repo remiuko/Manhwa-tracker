@@ -23,11 +23,11 @@ function hash(s) {
   return h + ':' + s.length;
 }
 
-async function runSync({ localItems, baselineItems, remoteItems, remoteAt = '2026-12-22T12:00:00.000Z', metaAccountId = 'account-a', metaAt = '2026-12-22T11:00:00.000Z', metaRaw, adoptionAccountId, emptyPatch = false }) {
+async function runSync({ localItems, baselineItems, remoteItems, remoteAt = '2026-12-22T12:00:00.000Z', metaAccountId = 'account-a', metaAt = '2026-12-22T11:00:00.000Z', metaRaw, adoptionAccountId, baselineKeys, emptyPatch = false }) {
   const store = new Map([[LIB, { items: structuredClone(localItems) }]]);
   const local = new Map([
     [SES, JSON.stringify({ access: 'test-access-token', refresh: 'test-refresh-token', exp: Date.now() + 3600000, email: 'test@example.invalid', id: 'account-a' })],
-    [META, metaRaw === undefined ? JSON.stringify({ id: metaAccountId, at: metaAt, hash: hash(JSON.stringify(baselineItems)) }) : metaRaw],
+    [META, metaRaw === undefined ? JSON.stringify({ id: metaAccountId, at: metaAt, hash: hash(JSON.stringify(baselineItems)), ...(baselineKeys ? { keys: baselineKeys } : {}) }) : metaRaw],
     ...(adoptionAccountId ? [[ADOPT, JSON.stringify(adoptionAccountId)]] : [])
   ]);
   const requests = [];
@@ -176,6 +176,34 @@ test('explicit account adoption allows an unbound local library to proceed', asy
   assert.equal(result.local.get(ADOPT), undefined,
     'the pending adoption marker is cleared only after successful sync metadata is saved');
   assert.equal(JSON.parse(result.local.get(META)).id, 'account-a');
+});
+
+test('legacy metadata bootstraps an identity baseline from the merged copies without inferring old deletions', async () => {
+  const kept = { kind: 'Manga', title: 'Kept title', updated: 100 };
+  const removedBeforeUpgrade = { kind: 'Manga', title: 'Removed before upgrade', updated: 90 };
+  const result = await runSync({
+    baselineItems: [kept, removedBeforeUpgrade],
+    localItems: [kept],
+    remoteItems: [kept, removedBeforeUpgrade]
+  });
+  const meta = JSON.parse(result.local.get(META));
+  assert.deepEqual(meta.keys, ['Manga|kept title', 'Manga|removed before upgrade']);
+  assert.ok(result.store.get(LIB).items.some(x => x.title === 'Removed before upgrade'),
+    'pre-upgrade differences are merged during bootstrap, not misclassified as new deletions');
+});
+
+test('identity baseline is unique, sorted, and uses the existing kind/title identity rule', async () => {
+  const a = { kind: 'Manga', title: '  Alpha  ', updated: 100 };
+  const duplicate = { kind: 'Manga', title: 'alpha', updated: 90 };
+  const b = { kind: 'Novel', title: 'Beta', updated: 100 };
+  const result = await runSync({
+    baselineItems: [a, duplicate, b],
+    localItems: [a, duplicate, b],
+    remoteItems: [a, duplicate, b],
+    remoteAt: '2026-12-22T11:00:00.000Z'
+  });
+  const meta = JSON.parse(result.local.get(META));
+  assert.deepEqual(meta.keys, ['Manga|alpha', 'Novel|beta']);
 });
 
 test.todo('missing or malformed account metadata requires explicit adoption before remote merge');
