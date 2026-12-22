@@ -25,7 +25,7 @@ function goTo(sel,gap=12) {
 
 /* ---- fuzzy search (Fuse.js; falls back to plain substring match if its script hasn't loaded) ---- */
 
-let fzKey='',fz=null;
+let fzNames=null,fz=null;
 
 function fuzzy(q,getNames) {
   q=String(q||'').trim();
@@ -37,10 +37,9 @@ function fuzzy(q,getNames) {
   });
 
   if(window.Fuse&&ql.length>=3) {
-    const key=names.length+'\n'+names.join('\n');
-    if(!fz||key!==fzKey) {
+    if(!fz||names!==fzNames) {
       fz=new Fuse(names.map((t,i) => ({ t: String(t),i })),{ keys: ['t'],threshold: .35,ignoreLocation: true,minMatchCharLength: 2,includeScore: true });
-      fzKey=key
+      fzNames=names
     }
 
     for(const r of fz.search(q)) if(!out.has(r.item.i)) out.set(r.item.i,r.score)
