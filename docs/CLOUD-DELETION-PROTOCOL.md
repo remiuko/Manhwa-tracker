@@ -966,3 +966,30 @@ Three intentional TODO gates remain:
 The new regression change is on the development branch only. Its workflow
 result is pending; do not update verified test totals until CI completes.
 No production Supabase data/schema, main branch, or live deployment changed.
+
+## 39. DAMAGED IDENTITY BASELINE FAILS CLOSED — 2026-12-22
+
+A further source review found that the sync path treated any non-array
+`meta.keys` value as though the device were simply running a legacy version.
+That is safe only when the field is genuinely absent. If the field exists but
+has been corrupted, silently falling back to legacy bootstrap can miss a
+local deletion and later write a library without a corresponding durable
+tombstone.
+
+The runtime now distinguishes those cases:
+- No `keys` property: treat as a legacy baseline and bootstrap without
+  inferring historic deletions, preserving the original upgrade safeguard.
+- Present, valid `keys` array: require non-empty string identities in strict
+  sorted/unique order, matching the format produced by the baseline writer.
+- Present but malformed/non-canonical `keys`: pause before any tombstone or
+  cloud-library request. Keep the local library and metadata untouched and
+  ask the user to recover a valid backup before resuming sync.
+
+Two regression cases were added for a non-array baseline and an unsorted
+baseline. A separate multiple-deletion regression now verifies that two
+different deleted identities both receive durable markers before one shared
+library update.
+
+These changes are on the feature branch only. CI results are pending; test
+counts must not be updated until the corresponding Actions run completes.
+No production database, main branch, or live deployment has changed.
