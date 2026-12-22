@@ -59,6 +59,40 @@
     const blocked=new Set((Array.isArray(tombstones)?tombstones:[]).map(x=>x?.key).filter(x=>typeof x==='string'));
     return items.filter(item=>!blocked.has(keyOf(item)));
   }
+
+  /* Versioned title state is the future authority for delete/restore decisions.
+     It is deliberately pure until its live read/write protocol is integrated. */
+  function validateTitleState(row){
+    if(!row||typeof row.path!=='string'||!/^state\/[0-9a-f]+$/.test(row.path)||row.path.slice(6).length%2)
+      throw new Error('Title state is invalid: its path is malformed.');
+    const key=dec(row.path.slice(6)),data=row.data;
+    if(enc(key)!==row.path.slice(6)||!data||data.key!==key
+      ||!Number.isSafeInteger(data.version)||data.version<1
+      ||!['deleted','restored'].includes(data.state))
+      throw new Error('Title state is invalid: its identity, version or state is malformed.');
+    if(data.state==='restored'&&(!data.item||typeof data.item!=='object'||Array.isArray(data.item)||keyOf(data.item)!==key))
+      throw new Error('Title state is invalid: its restored title does not match its identity.');
+    if(data.state==='deleted'&&Object.prototype.hasOwnProperty.call(data,'item'))
+      throw new Error('Title state is invalid: a deletion record cannot contain a restored title.');
+    return {path:row.path,key,version:data.version,state:data.state,...(data.state==='restored'?{item:data.item}:{})};
+  }
+  function resolveTitleStates(items,states,tombstones){
+    const result=new Map((Array.isArray(items)?items:[]).map(item=>[keyOf(item),item]));
+    const authoritative=new Map();
+    for(const raw of Array.isArray(states)?states:[]){
+      const state=validateTitleState(raw);
+      if(authoritative.has(state.key))throw new Error('Title state is invalid: duplicate identity records were returned.');
+      authoritative.set(state.key,state);
+    }
+    for(const [key,state] of authoritative){
+      if(state.state==='deleted')result.delete(key);
+      else result.set(key,state.item);
+    }
+    const legacy=new Set((Array.isArray(tombstones)?tombstones:[])
+      .map(x=>x?.key).filter(key=>typeof key==='string'&&!authoritative.has(key)));
+    for(const key of legacy)result.delete(key);
+    return [...result.values()];
+  }
   async function paginateTombstones(fetchPage,pageSize=500){
     if(!Number.isSafeInteger(pageSize)||pageSize<1||pageSize>1000)throw new Error('Invalid tombstone page size.');
     const all=[],seen=new Set();let cursor=null;
@@ -268,7 +302,7 @@
   }
   window.cloudPanel=el=>{host=document.createElement('section');host.id='cl_box';el.appendChild(host);draw_()};
 
-  if(window.__SHELF_TEST__)window.__SHELF_TEST__.api={parseContentRange,paginateTombstones,readTombstones,writeTombstone,filterTombstones};
+  if(window.__SHELF_TEST__)window.__SHELF_TEST__.api={parseContentRange,paginateTombstones,readTombstones,writeTombstone,filterTombstones,validateTitleState,resolveTitleStates};
 
   addEventListener('load',sync);
   addEventListener('online',sync);
