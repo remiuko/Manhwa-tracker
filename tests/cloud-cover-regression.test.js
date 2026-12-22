@@ -182,5 +182,74 @@ test('cloud sync excludes only generated thumbnail suffixes, not legitimate cove
   assert.equal(context.isThumbnail('Manga|Beneath_the_Tower'),false);
   assert.equal(context.isThumbnail('Manga|Beneath_the_Tower_thought'),false);
   assert.equal(context.isThumbnail('Manga|Beneath_the_Tower_th'),false);
-  assert.match(source,/\.filter\(k=>!isCoverThumbnailKey\(k\)\)/,'the active sync path must use the exact suffix classifier');
+  assert.ok(source.includes('validateLocalCoverKeys(await run'),'the active sync path must validate local keys before reconciliation');
+});
+
+test('local cloud-cover key snapshots reject malformed identities before reconciliation',()=>{
+  const start=source.indexOf('  function isCoverThumbnailKey(key){');
+  const end=source.indexOf('  async function covers(t,id){',start);
+  assert.ok(start>=0&&end>start,'local cover-key validator exists');
+  const context={
+    COV:'cover:',Set,Array,String,Error,
+    enc:key=>Buffer.from(key,'utf8').toString('hex'),
+    dec:hex=>Buffer.from(hex,'hex').toString('utf8')
+  };
+  vm.runInNewContext(source.slice(start,end)+';globalThis.validate=validateLocalCoverKeys;',context);
+  assert.deepEqual(
+    Array.from(context.validate(['cover:Manga|Alpha','cover:Novel|Beta','cover:Novel|Beta_th600'])),
+    ['Manga|Alpha','Novel|Beta']
+  );
+  for(const keys of [
+    null,
+    ['other:Manga|Alpha'],
+    ['cover:'],
+    ['cover:Manga|Alpha','cover:Manga|Alpha'],
+    ['cover:'+('x'.repeat(2049))],
+    ['cover:'+String.fromCharCode(0xd800)]
+  ]) assert.throws(()=>context.validate(keys),/Local cover listing stopped/);
+  const fn=source.slice(end,source.indexOf(String.fromCharCode(10)+'  async function sync(manual)',end));
+  assert.ok(fn.indexOf('validateLocalCoverKeys(await run')<fn.indexOf("/storage/v1/object/list/covers"),
+    'local keys must be validated before any cloud listing or transfer');
+});
+
+test('an interrupted multi-cover download leaves the entire IndexedDB batch untouched',async()=>{
+  const start=source.indexOf('  function validateStorageListPage(page,seen=new Set()){');
+  const end=source.indexOf(nl+'  async function sync(manual)',start);
+  assert.ok(start>=0&&end>start,'cover listing and download pipeline exists');
+  let reads=0,writes=0;
+  const first=Buffer.from('first-cover').toString('hex');
+  const second=Buffer.from('second-cover').toString('hex');
+  const context={
+    COV:'cover:',
+    IDBKeyRange:{bound:()=>({})},
+    validateDownloadedCover:value=>{
+      if(!value||typeof value.d!=='string'||!value.d.startsWith('data:image/'))
+        throw new Error('Cloud cover is missing or invalid');
+      return value;
+    },
+    assertSameCover:()=>true,
+    run:async(mode,fn)=>{
+      if(mode==='readwrite')writes++;
+      return fn({getAllKeys:async()=>[]});
+    },
+    call:async url=>{
+      if(url.includes('/storage/v1/object/list/covers'))return [{name:first},{name:second}];
+      if(url.includes('path=like.cover/*'))return [];
+      throw new Error('Unexpected test request: '+url);
+    },
+    file:async()=>{
+      reads++;
+      if(reads===2)throw new Error('simulated connection loss during second cover download');
+      return {blob:async()=>new Blob(['first-cover'],{type:'image/png'})};
+    },
+    unpack:async()=>({d:'data:image/png;base64,AA=='}),
+    enc:key=>Buffer.from(key,'utf8').toString('hex'),
+    dec:hex=>Buffer.from(hex,'hex').toString('utf8'),
+    say:()=>{},
+    Set,Array,Promise,Error,Number,String,Object,Math
+  };
+  vm.runInNewContext(source.slice(start,end)+';globalThis.reconcile=covers;',context);
+  await assert.rejects(context.reconcile('token','account-a'),/simulated connection loss/);
+  assert.equal(reads,2);
+  assert.equal(writes,0,'no IndexedDB transaction begins until every remote cover has downloaded and validated');
 });
