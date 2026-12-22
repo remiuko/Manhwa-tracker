@@ -1673,3 +1673,11 @@ unaffected. The test fixture was corrected to close over the category list.
 GitHub Actions run 191 then passed the complete suite: 88 tests, 88 passed,
 0 failed, 0 skipped, 0 TODO:
 https://github.com/remiuko/Manhwa-tracker/actions/runs/51120723700.
+
+Showcase redraw optimisation (22 Dec 2026): `draw(false)` now passes its
+presentation-only flag through to `page(false)`, which skips `renderShowcase()`.
+This avoids recalculating Showcase item signatures and refreshing the coverflow
+images on search/filter/sort/view-only redraws. Full data redraws and normal page
+navigation retain the refresh. Run 193 passed 88 tests (88 passed, 0 failed,
+0 skipped, 0 TODO):
+https://github.com/remiuko/Manhwa-tracker/actions/runs/51120897895.
