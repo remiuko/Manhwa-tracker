@@ -37,13 +37,13 @@
   const readLib=async()=>(await run('readonly',o=>o.get(LIB)))?.items||null;
 
   function parseContentRange(value){
-    if(typeof value!=='string')throw new Error('Tombstone pagination stopped: Content-Range is missing.');
+    if(typeof value!=='string')throw new Error('Cloud metadata pagination stopped: Content-Range is missing.');
     if(value.trim()==='*/0')return {start:0,end:-1,total:0,empty:true};
     const m=/^(\d+)-(\d+)\/(\d+)$/.exec(value.trim());
-    if(!m)throw new Error('Tombstone pagination stopped: Content-Range is invalid or incomplete.');
+    if(!m)throw new Error('Cloud metadata pagination stopped: Content-Range is invalid or incomplete.');
     const start=Number(m[1]),end=Number(m[2]),total=Number(m[3]);
     if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||!Number.isSafeInteger(total)||start!==0||end<start||total<=end)
-      throw new Error('Tombstone pagination stopped: Content-Range is inconsistent.');
+      throw new Error('Cloud metadata pagination stopped: Content-Range is inconsistent.');
     return {start,end,total};
   }
   function validateTombstone(row){
@@ -346,6 +346,316 @@
       throw new Error('Image sync conflict for "'+key+'": this device and cloud contain different image data under the same key. Neither copy was overwritten. Keep this device open and export a backup before resolving the conflict.');
     return true
   }
+  /* Content fingerprints are a transfer optimisation, not a conflict-resolution authority.
+     Revision metadata is trusted only after its image bytes have been verified. */
+  function validateCoverRevision(value){
+    if(!value||typeof value!=='object'||Array.isArray(value)
+      ||value.version!==1||!Number.isSafeInteger(value.revision)||value.revision<1
+      ||typeof value.fingerprint!=='string'||!/^sha256:[0-9a-f]{64}$/.test(value.fingerprint))
+      throw new Error('Cover revision metadata is invalid.');
+    return {version:1,revision:value.revision,fingerprint:value.fingerprint}
+  }
+  async function fingerprintBlob(packed){
+    if(!globalThis.crypto?.subtle||!packed||typeof packed.arrayBuffer!=='function')
+      throw new Error('Secure image fingerprinting is unavailable in this browser.');
+    const bytes=await packed.arrayBuffer();
+    const digest=await globalThis.crypto.subtle.digest('SHA-256',bytes);
+    return 'sha256:'+Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('')
+  }
+  async function fingerprintCover(value){
+    validateDownloadedCover(value,'fingerprint');
+    if(typeof pack!=='function')throw new Error('Secure image fingerprinting is unavailable in this browser.');
+    /* Hash the exact bytes produced by the Storage upload packer, not the
+       data-URL text or a resized thumbnail. */
+    return fingerprintBlob(await pack(value))
+  }
+  function planCoverRevision(local,remote,baseline){
+    const l=local?validateCoverRevision(local):null;
+    const r=remote?validateCoverRevision(remote):null;
+    const b=baseline?validateCoverRevision(baseline):null;
+    /* A trusted pointer must never move backwards. A changed fingerprint at
+       the same revision indicates corruption or a writer that bypassed CAS. */
+    if(b&&!r)return {action:'conflict'};
+    if(b&&r&&(r.revision<b.revision
+      ||(r.revision===b.revision&&r.fingerprint!==b.fingerprint)))
+      return {action:'conflict'};
+    if(!l&&!r)return {action:'missing'};
+    if(l&&!r)return {action:'upload',revision:l.revision};
+    if(!l&&r)return {action:'download',revision:r.revision};
+    if(!b)return l.fingerprint===r.fingerprint
+      ?{action:'same',revision:Math.max(l.revision,r.revision)}
+      :{action:'verify-bytes'};
+    const localChanged=l.fingerprint!==b.fingerprint;
+    const remoteChanged=r.fingerprint!==b.fingerprint;
+    if(localChanged&&remoteChanged)
+      return l.fingerprint===r.fingerprint
+        ?{action:'same',revision:Math.max(l.revision,r.revision)}
+        :{action:'conflict'};
+    if(localChanged)return l.fingerprint===r.fingerprint
+      ?{action:'same',revision:Math.max(l.revision,r.revision)}
+      :{action:'upload',revision:l.revision};
+    if(remoteChanged)return l.fingerprint===r.fingerprint
+      ?{action:'same',revision:Math.max(l.revision,r.revision)}
+      :{action:'download',revision:r.revision};
+    if(l.fingerprint===r.fingerprint)return {action:'same',revision:Math.max(l.revision,r.revision)};
+    return {action:'conflict'};
+  }
+  function planLocalCoverReconciliation(localFingerprint,remoteState,baseline){
+    if(localFingerprint!==null&&(typeof localFingerprint!=='string'||!/^sha256:[0-9a-f]{64}$/.test(localFingerprint)))
+      throw new Error('Cover reconciliation stopped: local fingerprint is invalid.');
+    const remote=remoteState?validateCoverRevision({version:1,revision:remoteState.revision,fingerprint:remoteState.fingerprint}):null;
+    const prior=baseline?validateCoverRevision(baseline):null;
+    let local=null;
+    if(localFingerprint!==null){
+      const revision=prior
+        ?(localFingerprint===prior.fingerprint?prior.revision:prior.revision+1)
+        :(remote?remote.revision:1);
+      if(!Number.isSafeInteger(revision)||revision<1)
+        throw new Error('Cover reconciliation stopped: local revision would exceed the safe integer range.');
+      local={version:1,revision,fingerprint:localFingerprint};
+    }
+    return {local,remote,baseline:prior,...planCoverRevision(local,remote,prior)}
+  }
+  /* Pure cover-state helpers define the immutable-object pointer contract.
+     They remain inactive until the live migration, CAS and legacy-client gates exist. */
+  function coverObjectPath(userId,key,revision,fingerprint){
+    if(typeof userId!=='string'||! /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(userId))
+      throw new Error('Cover object path rejected: account identity is invalid.');
+    if(typeof key!=='string'||!key.length||!Number.isSafeInteger(revision)||revision<1)
+      throw new Error('Cover object path rejected: image identity or revision is invalid.');
+    const meta=validateCoverRevision({version:1,revision,fingerprint});
+    return userId+'/'+enc(key)+'/'+meta.revision+'-'+meta.fingerprint.slice(7)+'.bin';
+  }
+  async function uploadImmutableCover(key,value,expectedRevision,userId,t){
+    validateDownloadedCover(value,key);
+    if(!Number.isSafeInteger(expectedRevision)||expectedRevision<0)
+      throw new Error('Immutable cover upload rejected: expected revision is invalid.');
+    const body=await pack(value),fingerprint=await fingerprintBlob(body),revision=expectedRevision+1;
+    const objectPath=coverObjectPath(userId,key,revision,fingerprint);
+    const verify=async()=>{
+      const response=await file('authenticated/covers/'+objectPath,t);
+      const remoteBlob=await response.blob(),actual=await fingerprintBlob(remoteBlob);
+      if(actual!==fingerprint){
+        const error=new Error('Immutable cover integrity check failed: the stored object does not match its SHA-256 path.');
+        error.code='COVER_INTEGRITY';
+        throw error;
+      }
+    };
+    let alreadyPresent=false;
+    try{
+      /* No upsert header: Storage must reject an existing path rather than
+         replacing bytes beneath an immutable revision identifier. */
+      await file('covers/'+objectPath,t,{method:'POST',headers:{'Content-Type':body.type},body});
+    }catch(uploadError){
+      try{await verify();alreadyPresent=true}
+      catch(verifyError){
+        if(verifyError?.code==='COVER_INTEGRITY')throw verifyError;
+        throw uploadError;
+      }
+    }
+    if(!alreadyPresent)await verify();
+    return {version:1,key,revision,fingerprint,objectPath,alreadyPresent}
+  }
+  async function downloadImmutableCover(state,userId,t){
+    if(!state||typeof state.key!=='string'||!state.key.length)
+      throw new Error('Immutable cover download rejected: pointer identity is invalid.');
+    const meta=validateCoverRevision({version:1,revision:state.revision,fingerprint:state.fingerprint});
+    const expectedPath=coverObjectPath(userId,state.key,meta.revision,meta.fingerprint);
+    if(state.objectPath!==expectedPath)
+      throw new Error('Immutable cover download rejected: pointer path does not match its revision metadata.');
+    const response=await file('authenticated/covers/'+expectedPath,t);
+    const blob=await response.blob(),actual=await fingerprintBlob(blob);
+    if(actual!==meta.fingerprint){
+      const error=new Error('Immutable cover integrity check failed: downloaded bytes do not match the published fingerprint.');
+      error.code='COVER_INTEGRITY';
+      throw error;
+    }
+    const value=validateDownloadedCover(await unpack(blob),state.key);
+    return {value,revision:meta.revision,fingerprint:meta.fingerprint,objectPath:expectedPath}
+  }
+  function validateCoverState(row,expectedKey,userId){
+    if(!row||typeof row.path!=='string'||!/^cover-state\/(?:[0-9a-f]{2})+$/.test(row.path))
+      throw new Error('Cover state is invalid: its path is malformed.');
+    const encoded=row.path.slice('cover-state/'.length),key=dec(encoded),data=row.data;
+    if(!key||enc(key)!==encoded||(expectedKey!==undefined&&key!==expectedKey)
+      ||!data||data.version!==1||data.key!==key
+      ||!Number.isSafeInteger(data.revision)||data.revision<1
+      ||typeof data.fingerprint!=='string'||!/^sha256:[0-9a-f]{64}$/.test(data.fingerprint))
+      throw new Error('Cover state is invalid: its identity, revision or fingerprint is malformed.');
+    const objectPath=coverObjectPath(userId,key,data.revision,data.fingerprint);
+    if(data.objectPath!==objectPath)
+      throw new Error('Cover state is invalid: its immutable object path does not match its metadata.');
+    return {version:1,path:row.path,key,revision:data.revision,fingerprint:data.fingerprint,objectPath};
+  }
+  function createCoverStateTransition(current,expectedRevision,key,userId,fingerprint){
+    if(typeof key!=='string'||!key.length||!Number.isSafeInteger(expectedRevision)||expectedRevision<0)
+      throw new Error('Cover state transition rejected: identity or expected revision is invalid.');
+    const prior=current?validateCoverState(current,key,userId):null,actual=prior?.revision||0;
+    if(actual!==expectedRevision)
+      throw new Error('Cover state conflict: the image changed on another device.');
+    const revision=actual+1,objectPath=coverObjectPath(userId,key,revision,fingerprint);
+    return {path:'cover-state/'+enc(key),data:{version:1,key,revision,fingerprint,objectPath}};
+  }
+  function validateCoverBaseline(value){
+    if(!value||typeof value!=='object'||Array.isArray(value))
+      throw new Error('Cover baseline is invalid: expected a key-to-revision map.');
+    const result={};
+    for(const key of Object.keys(value).sort()){
+      if(!key||key.length>2048)
+        throw new Error('Cover baseline is invalid: a cover identity is malformed.');
+      const meta=validateCoverRevision(value[key]);
+      result[key]=meta;
+    }
+    return result;
+  }
+  function readCoverBaseline(meta,key){
+    if(!meta||typeof meta!=='object'||Array.isArray(meta)
+      ||!Object.prototype.hasOwnProperty.call(meta,'coverVersions'))return null;
+    const baseline=validateCoverBaseline(meta.coverVersions);
+    return baseline[key]||null;
+  }
+  function createCoverBaseline(current,key,revision,fingerprint){
+    if(typeof key!=='string'||!key.length||key.length>2048)
+      throw new Error('Cover baseline update rejected: cover identity is invalid.');
+    const baseline=current===null?{}:validateCoverBaseline(current);
+    const next=validateCoverRevision({version:1,revision,fingerprint});
+    const prior=baseline[key];
+    if(prior&&(next.revision<prior.revision
+      ||(next.revision===prior.revision&&next.fingerprint!==prior.fingerprint)))
+      throw new Error('Cover baseline update rejected: an acknowledged revision cannot move backwards or change bytes without advancing.');
+    return {...baseline,[key]:next};
+  }
+  async function reconcileVersionedCover(key,localValue,remoteState,baseline,userId,t){
+    if(typeof key!=='string'||!key.length)
+      throw new Error('Cover reconciliation stopped: image identity is invalid.');
+    if(localValue!==null&&localValue!==undefined)validateDownloadedCover(localValue,key);
+    const localFingerprint=localValue?await fingerprintCover(localValue):null;
+    const plan=planLocalCoverReconciliation(localFingerprint,remoteState,baseline);
+    if(plan.action==='conflict')
+      throw new Error('Image sync conflict for "'+key+'": both this device and cloud changed the image since the last acknowledged revision. Neither copy was overwritten.');
+    if(plan.action==='same')
+      return {action:'same',value:localValue,baseline:remoteState||baseline||null};
+    if(plan.action==='missing')
+      return {action:'missing',value:null,baseline:null};
+    if(plan.action==='verify-bytes'){
+      const downloaded=await downloadImmutableCover(remoteState,userId,t);
+      assertSameCover(localValue,downloaded.value,key);
+      return {action:'same',value:localValue,baseline:remoteState};
+    }
+    if(plan.action==='download'){
+      const downloaded=await downloadImmutableCover(remoteState,userId,t);
+      return {action:'download',value:downloaded.value,baseline:remoteState};
+    }
+    if(plan.action==='upload'){
+      if(!localValue)throw new Error('Cover reconciliation stopped: a local image is required for upload.');
+      const expectedRevision=remoteState?.revision||0;
+      const uploaded=await uploadImmutableCover(key,localValue,expectedRevision,userId,t);
+      const saved=await writeCoverState(key,expectedRevision,uploaded.fingerprint,userId,t);
+      return {action:'upload',value:localValue,baseline:saved};
+    }
+    throw new Error('Cover reconciliation stopped: the planned action is unsupported.');
+  }
+  function updateCoverBaseline(meta,key,confirmedState){
+    if(!meta||typeof meta!=='object'||Array.isArray(meta))
+      throw new Error('Cover baseline update rejected: cloud metadata is invalid.');
+    const current=Object.prototype.hasOwnProperty.call(meta,'coverVersions')
+      ?validateCoverBaseline(meta.coverVersions):null;
+    const confirmed=validateCoverRevision(confirmedState);
+    const coverVersions=createCoverBaseline(current,key,confirmed.revision,confirmed.fingerprint);
+    return {...meta,coverVersions};
+  }
+  async function paginateCoverStates(fetchPage,userId,pageSize=500){
+    if(typeof fetchPage!=='function'||!Number.isSafeInteger(pageSize)||pageSize<1||pageSize>1000)
+      throw new Error('Invalid cover-state pagination configuration.');
+    const all=[],seen=new Set();let cursor=null;
+    for(;;){
+      const page=await fetchPage(cursor,pageSize);
+      if(!page||!Array.isArray(page.rows))
+        throw new Error('Cover-state pagination stopped: invalid page data.');
+      const range=parseContentRange(page.contentRange);
+      if(page.rows.length===0){
+        if(range.total!==0)throw new Error('Cover-state pagination stopped: an incomplete empty page was returned.');
+        break;
+      }
+      if(page.rows.length!==range.end-range.start+1||page.rows.length>range.total)
+        throw new Error('Cover-state pagination stopped: page length does not match Content-Range.');
+      let last=cursor;
+      for(const raw of page.rows){
+        const item=validateCoverState(raw,undefined,userId);
+        if(last!==null&&item.path<=last)
+          throw new Error('Cover-state pagination stopped: the cursor did not advance.');
+        if(seen.has(item.path))
+          throw new Error('Cover-state pagination stopped: a duplicate pointer was returned.');
+        seen.add(item.path);all.push(item);last=item.path;
+      }
+      if(page.rows.length===range.total)break;
+      if(!last||last===cursor)
+        throw new Error('Cover-state pagination stopped: the cursor did not advance.');
+      cursor=last;
+    }
+    return all;
+  }
+  async function readCoverStates(t,userId){
+    return paginateCoverStates(async(cursor,limit)=>{
+      const filter=cursor
+        ?'and=('+encodeURIComponent('path.like.cover-state/*')+','+encodeURIComponent('path.gt.'+cursor)+')'
+        :'path=like.cover-state/*';
+      const meta={};
+      const rows=await call('/rest/v1/shelf_docs?select=path,data,updated_at&'+filter+'&order=path.asc&limit='+limit,
+        {token:t,prefer:'count=exact',responseMeta:meta});
+      return {rows,contentRange:meta.contentRange};
+    },userId);
+  }
+  async function writeCoverState(key,expectedRevision,fingerprint,userId,t){
+    if(typeof key!=='string'||!key.length||!Number.isSafeInteger(expectedRevision)||expectedRevision<0)
+      throw new Error('Cover state write rejected: identity or expected revision is invalid.');
+    const path='cover-state/'+enc(key),query='/rest/v1/shelf_docs?select=path,data,updated_at&path=eq.'+encodeURIComponent(path);
+    const rows=await call(query,{token:t});
+    if(!Array.isArray(rows)||rows.length>1)
+      throw new Error('Cover state write stopped: the current pointer is ambiguous.');
+    const current=rows.length?rows[0]:null;
+    if(current&&(typeof current.updated_at!=='string'||!Number.isFinite(Date.parse(current.updated_at))))
+      throw new Error('Cover state write stopped: the current pointer has no valid concurrency timestamp.');
+    const observed=current?validateCoverState(current,key,userId):null;
+    const actual=observed?.revision||0;
+    if(actual!==expectedRevision){
+      /* Idempotent retry or identical offline edits may already have published
+         this exact content. Converge only when the current pointer proves it. */
+      if(observed&&actual>expectedRevision&&observed.fingerprint===fingerprint)return observed;
+      throw new Error('Cover state conflict: this device has an outdated image revision. Sync again before retrying.');
+    }
+    const candidate=createCoverStateTransition(current,expectedRevision,key,userId,fingerprint);
+    let saved;
+    if(current){
+      saved=await call('/rest/v1/shelf_docs?path=eq.'+encodeURIComponent(path)
+        +'&updated_at=eq.'+encodeURIComponent(rows[0].updated_at)
+        +'&'+encodeURIComponent('data->>revision')+'=eq.'+expectedRevision
+        +'&'+encodeURIComponent('data->>fingerprint')+'=eq.'+encodeURIComponent(observed.fingerprint),{
+          method:'PATCH',token:t,prefer:'return=representation',body:{data:candidate.data}
+        });
+    }else{
+      saved=await call('/rest/v1/shelf_docs?on_conflict=user_id,path',{
+        method:'POST',token:t,prefer:'resolution=ignore-duplicates,return=representation',body:candidate
+      });
+    }
+    if(!Array.isArray(saved)||saved.length!==1){
+      /* A zero-row CAS or a concurrent first insert is a conflict, never an
+         invitation to retry blindly. Re-read only to establish the new state. */
+      const latest=await call(query,{token:t});
+      if(!Array.isArray(latest)||latest.length>1)
+        throw new Error('Cover state conflict: the latest pointer could not be read safely.');
+      if(latest.length){
+        const winner=validateCoverState(latest[0],key,userId);
+        if(winner.revision>expectedRevision&&winner.fingerprint===fingerprint)return winner;
+      }
+      throw new Error('Cover state conflict: another device published a newer image. Sync again before retrying.');
+    }
+    const confirmed=validateCoverState(saved[0],key,userId);
+    if(confirmed.key!==key||confirmed.revision!==expectedRevision+1
+      ||confirmed.fingerprint!==fingerprint||confirmed.objectPath!==candidate.data.objectPath)
+      throw new Error('Cover state write stopped: the saved pointer did not match the requested transition.');
+    return confirmed;
+  }
   function validateStorageListPage(page,seen=new Set()){
     if(!Array.isArray(page)||page.length>1000)
       throw new Error('Cloud cover listing stopped: the server returned an invalid page.');
@@ -404,7 +714,8 @@
       const value=await run('readonly',o=>o.get(COV+k));
       validateDownloadedCover(value,k);
       const body=await pack(value);
-      await file(`covers/${id}/${enc(k)}`,t,{method:'POST',headers:{'Content-Type':body.type,'x-upsert':'true'},body});
+      /* A stale listing must never let this device overwrite a cover another device just uploaded. */
+      await file(`covers/${id}/${enc(k)}`,t,{method:'POST',headers:{'Content-Type':body.type},body});
     }
     /* Stage and validate every download before touching IndexedDB. A failed
        transfer must not leave a half-refreshed local image collection. */
@@ -418,10 +729,18 @@
       downloads.push([k,validateDownloadedCover(value,k)])
     }
     if(downloads.length){
+      /* A cover may be added locally while remote downloads are in flight.
+         Re-check each key inside the write transaction and only fill a still-
+         missing slot; never replace a newer local edit with a staged download. */
       await run('readwrite',o=>{
-        let last;
-        downloads.forEach(([key,value])=>{last=o.put(value,COV+key)});
-        return last
+        const checks=downloads.map(([key,value])=>{
+          const check=o.get(COV+key);
+          check.onsuccess=()=>{
+            if(check.result===undefined)o.put(value,COV+key);
+          };
+          return check;
+        });
+        return checks[0]
       })
     }
     return downloads.length;
@@ -451,6 +770,13 @@
       }
       adoptionRequired=false;
       if(!validOwner)meta={id};
+      /* Cover baselines are account-scoped local acknowledgements. A malformed
+         present baseline must stop sync; silently dropping it could turn a
+         stale local image into an apparent first-time upload. */
+      if(Object.prototype.hasOwnProperty.call(meta,'coverVersions')){
+        try{meta.coverVersions=validateCoverBaseline(meta.coverVersions)}
+        catch(_){return say('Sync paused: this device’s saved image revision baseline is damaged. Your local and cloud images have not been changed. Restore a valid backup before syncing again.')}
+      }
       /* Absence of keys identifies a legacy baseline. A present but malformed
          baseline is different: silently treating it as legacy could write a
          locally missing title back to the cloud without a durable tombstone. */
@@ -517,7 +843,9 @@
           ?[...new Set([...meta.stateVersions.map(x=>x.key),...identities(next)])]
           :identities(next);
         const stateVersions=createStateVersionBaseline(stateKeys,states);
-        put(META,{id,at,hash:hash(JSON.stringify(next)),keys:identities(next),stateVersions});
+        const nextMeta={id,at,hash:hash(JSON.stringify(next)),keys:identities(next),stateVersions};
+        if(meta&&Object.prototype.hasOwnProperty.call(meta,'coverVersions'))nextMeta.coverVersions=meta.coverVersions;
+        put(META,nextMeta);
         put(ADOPT,null)
       }
       say('Synced '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}));
@@ -580,7 +908,7 @@
   window.restoreCloudTitle=restoreCloudTitle;
   window.cloudPanel=el=>{host=document.createElement('section');host.id='cl_box';el.appendChild(host);draw_()};
 
-  if(window.__SHELF_TEST__)window.__SHELF_TEST__.status=()=>status;window.__SHELF_TEST__.api={assertSameCover,validateDownloadedCover,validateStorageListPage,parseContentRange,paginateTombstones,readTombstones,writeTombstone,filterTombstones,validateTitleState,resolveTitleStates,createTitleStateTransition,validateStateVersionBaseline,createStateVersionBaseline,planTitleStateTransitions,planTitleRestore,writeTitleState,paginateTitleStates,readTitleStates};
+  if(window.__SHELF_TEST__)window.__SHELF_TEST__.status=()=>status;window.__SHELF_TEST__.api={assertSameCover,validateDownloadedCover,validateCoverRevision,fingerprintBlob,fingerprintCover,planCoverRevision,planLocalCoverReconciliation,coverObjectPath,uploadImmutableCover,downloadImmutableCover,reconcileVersionedCover,validateCoverState,validateCoverBaseline,readCoverBaseline,createCoverBaseline,updateCoverBaseline,createCoverStateTransition,paginateCoverStates,readCoverStates,writeCoverState,validateStorageListPage,parseContentRange,paginateTombstones,readTombstones,writeTombstone,filterTombstones,validateTitleState,resolveTitleStates,createTitleStateTransition,validateStateVersionBaseline,createStateVersionBaseline,planTitleStateTransitions,planTitleRestore,writeTitleState,paginateTitleStates,readTitleStates};
 
   addEventListener('load',sync);
   addEventListener('online',sync);
