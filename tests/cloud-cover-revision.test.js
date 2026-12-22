@@ -10,10 +10,11 @@ const source=fs.readFileSync(path.join(__dirname,'..','js/26-cloud-sync.js'),'ut
 const start=source.indexOf('  function validateCoverRevision(value){');
 const end=source.indexOf('  function validateStorageListPage(',start);
 assert.ok(start>=0&&end>start,'cover revision helpers exist');
-const context={validateDownloadedCover(value){if(!value||typeof value.d!=='string'||!value.d.startsWith('data:image/'))throw new Error('Cloud cover is missing or invalid');return value;},crypto:{subtle:{digest:async(algorithm,bytes)=>{
+const context={validateDownloadedCover(value){if(!value||typeof value.d!=='string'||!value.d.startsWith('data:image/'))throw new Error('Cloud cover is missing or invalid');return value;},pack:async()=>({arrayBuffer:async()=>Uint8Array.from([9,8,7]).buffer}),crypto:{subtle:{digest:async(algorithm,bytes)=>{
   assert.equal(algorithm,'SHA-256');
+  assert.deepEqual(Array.from(new Uint8Array(bytes)),[9,8,7],'fingerprint must hash the exact packed Storage bytes');
   return Uint8Array.from({length:32},(_,i)=>i).buffer;
-}}},TextEncoder,Uint8Array,Array,Number,String,Object,Error,Math};
+}}},Uint8Array,Array,Number,String,Object,Error,Math};
 vm.runInNewContext(source.slice(start,end)+';globalThis.api={validateCoverRevision,fingerprintCover,planCoverRevision};',context);
 const api=context.api;
 const meta=(revision,fingerprint)=>({version:1,revision,fingerprint:'sha256:'+fingerprint.repeat(64).slice(0,64)});
@@ -24,7 +25,7 @@ test('cover revision metadata rejects unsupported or malformed records',()=>{
     assert.throws(()=>api.validateCoverRevision(value),/metadata is invalid/);
 });
 
-test('cover fingerprints use SHA-256 and produce a stable lowercase digest',async()=>{
+test('cover fingerprints hash packed Storage bytes with SHA-256 and produce a stable lowercase digest',async()=>{
   const result=await api.fingerprintCover({d:'data:image/png;base64,AA=='});
   assert.equal(result,'sha256:'+Array.from({length:32},(_,i)=>i.toString(16).padStart(2,'0')).join(''));
   await assert.rejects(api.fingerprintCover({d:'not-image'}),/missing or invalid/);
