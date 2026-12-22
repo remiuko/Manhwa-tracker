@@ -845,3 +845,27 @@ Supabase test. It covers a marker arriving between scans; it does not remove
 the documented race window after the final scan and before the conditional
 write. That window relies on the other device's conditional-write retry or a
 subsequent full sync for convergence.
+## 34. NETWORK-FAILURE RETRY AND MOCK SUITE CHECKPOINT — 2026-12-22
+
+The harness now simulates a connection reset after a deletion marker has been
+successfully persisted but before the conditional library update completes.
+It verifies that the first attempt leaves the prior identity baseline and
+cloud library unchanged, while retaining the durable marker. A subsequent
+sync reads that marker, filters the stale title, updates the cloud and local
+copies, and advances the baseline.
+
+The mock PostgREST implementation was also tightened: an insert for an
+already-existing `(user_id,path)` now returns an empty representation,
+forcing the production read-back path to confirm the original marker rather
+than returning a fabricated successful insert.
+
+GitHub Actions run 51 completed successfully against commit
+1c863c36e52e4acf8cb44ed85a054aac63a18574: 40 tests, 29 passed, 0 failed,
+11 TODO. This includes the inter-scan concurrent-marker test and the
+network-failure/retry test. Run URL:
+https://github.com/remiuko/Manhwa-tracker/actions/runs/51099832023
+
+Milestone 3's tombstone sequence is now mock-tested for normal deletion,
+stale-copy filtering, pre-write concurrent markers, marker-write failure,
+conditional-write conflict, and network retry. Live PostgREST and real
+two-device validation remain outstanding.
