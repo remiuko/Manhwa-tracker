@@ -90,7 +90,7 @@ function local() {
     }
     ready=true;
     warn(coverLoadFailed
-      ? 'Saved images could not be read. Saving is paused to protect the original data; export a backup before retrying.'
+      ? 'Saved images could not be read. Saving is paused to protect the original data. Export the CSV backup for title details; it does not include images.'
       : 'Saved on this device only.')
   } catch(e) {
     canSave=false;
@@ -200,7 +200,7 @@ function save() {
     return
   }
   if(!canSave) {
-    warn('Saving is paused because browser storage is unavailable. Your current in-memory changes may still be exported; do not reload until you have a backup.');
+    warn('Saving is paused because browser storage is unavailable. Export the CSV backup for title details; it does not include images. Do not reload until you have a backup.');
     syncUI();
     return
   }
@@ -209,7 +209,7 @@ function save() {
   } catch(e) {
     canSave=false;
     SYNC.pe=true;
-    warn(storageFailureMessage(e,'save')+' Your current in-memory changes may still be exported; do not reload until you have a backup.');
+    warn(storageFailureMessage(e,'save')+' Your current in-memory changes may still be exported; export the CSV backup for title details if the image backup cannot be created, then do not reload until you have a backup.');
     syncUI();
     return
   }
