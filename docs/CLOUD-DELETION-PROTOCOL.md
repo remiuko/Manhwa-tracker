@@ -1695,3 +1695,34 @@ consistently across library rows, summary statistics, Insights, review history,
 and title details. Run 197 passed 90 tests (90 passed, 0 failed, 0 skipped,
 0 TODO):
 https://github.com/remiuko/Manhwa-tracker/actions/runs/51121372467.
+
+## Cover persistence and import integrity (22 Dec 2026)
+
+A targeted audit of callers of `putCover()` found that several import paths
+ignored its boolean failure result and could then attach a key to a title or
+Showcase entry even though the image had not persisted.
+
+The v1.16 branch now:
+- links covers in AniList add/update and novel search/sync flows only after
+  `putCover()` confirms persistence; failed AniList cover updates are counted
+  as failures;
+- requires the Showcase thumbnail, medium preview, and original image saves
+  all to succeed before publishing that item in the Showcase manifest;
+- checks the Showcase manifest save result and reports failure rather than
+  silently treating it as successful;
+- closes each decoded `ImageBitmap` after a Showcase import attempt, including
+  failed attempts.
+
+The backup replacement and single-title restore paths already stopped before
+changing the library when a required image save failed; those safeguards remain
+unchanged. A failed multi-asset Showcase import can leave already-saved,
+unreferenced image records behind; automatic cleanup is deliberately not added
+because safe deletion requires proving that no title, backup, other device, or
+Showcase entry still references an asset.
+
+Regression coverage: `tests/cover-save-safety-regression.test.js`. Run 201
+passed 96 tests (96 passed, 0 failed, 0 skipped, 0 TODO):
+https://github.com/remiuko/Manhwa-tracker/actions/runs/51121955840.
+
+This is source-level and CI verification. Real browser import tests, cloud
+failure injection, and iPad Safari memory profiling remain outstanding.
