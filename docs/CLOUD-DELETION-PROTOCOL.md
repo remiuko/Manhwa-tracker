@@ -378,3 +378,31 @@ has been fixed. The run is a mock-based regression check, not a live Supabase,
 multi-account, multi-device or iPad Safari test.
 
 Run: https://github.com/remiuko/Manhwa-tracker/actions/runs/51095111677
+
+
+## 18. EXPLICIT FIRST-ACCOUNT ADOPTION GUARD — IMPLEMENTED ON DEVELOPMENT BRANCH
+
+The cloud synchroniser now distinguishes a remembered matching account from
+an absent or unreadable account marker. If the device has an existing local
+title library but no valid owner marker, it pauses before requesting the
+remote library row. The signed-in user is shown the account email and an
+explicit **Use this account with this device's existing library** action.
+Only that action records a pending adoption for the currently signed-in
+account and resumes the sync. A pending decision for one account does not
+authorise another account. Successful sync metadata clears the pending
+decision; sign-out also clears it.
+
+A device with an empty local library can still perform its initial sync
+without adoption, and an existing valid marker for a different account
+continues to stop sync before the local library read. Local title data is
+not changed by the new pause path.
+
+The regression harness now checks missing metadata, malformed JSON metadata,
+explicit adoption and the pre-existing mismatch guard. The test run for this
+change is tracked separately in GitHub Actions. This is an account-ownership
+guard only: it does not yet implement title baselines or deletion tombstones.
+
+Review limitation before release: this is a user-confirmed association of the
+current local library with the currently signed-in account. It does not
+authenticate the historical provenance of every local record. The user-facing
+copy and workflow should be reviewed on iPad Safari before deployment.
