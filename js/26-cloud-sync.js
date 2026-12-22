@@ -135,8 +135,9 @@
         throw new Error('Title-state baseline cannot be created from invalid or duplicate identities.');
       unique.add(key);
     }
+    if(!Array.isArray(states))throw new Error('Title-state baseline cannot be created without a complete server-state read.');
     const versions=new Map();
-    for(const raw of Array.isArray(states)?states:[]){
+    for(const raw of states){
       const state=validateTitleState(raw);
       if(versions.has(state.key))throw new Error('Title-state baseline cannot be created from duplicate server states.');
       versions.set(state.key,state.version);
@@ -147,8 +148,9 @@
   function planTitleStateTransitions(baseline,localItems,states){
     const observed=validateStateVersionBaseline(baseline);
     if(!Array.isArray(localItems))throw new Error('Title-state planning stopped: the local library is unavailable.');
+    if(!Array.isArray(states))throw new Error('Title-state planning stopped: server title-state records are unavailable.');
     const current=new Map();
-    for(const raw of Array.isArray(states)?states:[]){
+    for(const raw of states){
       const state=validateTitleState(raw);
       if(current.has(state.key))throw new Error('Title-state planning stopped: duplicate server state records were returned.');
       current.set(state.key,state);
