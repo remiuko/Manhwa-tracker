@@ -963,6 +963,8 @@ test('state-version baseline builder records observed server versions and defaul
   ]);
   assert.throws(() => api.createStateVersionBaseline([betaKey, betaKey], [beta]), /duplicate identities/);
   assert.throws(() => api.createStateVersionBaseline([betaKey], [beta, beta]), /duplicate server states/);
+  assert.throws(() => api.createStateVersionBaseline([betaKey], null), /complete server-state read/);
+  assert.throws(() => api.createStateVersionBaseline([betaKey], undefined), /complete server-state read/);
 });
 
 
@@ -994,5 +996,7 @@ test('state transition planner recognises already-deleted records and never trea
     [{ key, version: 2 }], [], [row]
   ))), [{ key, expectedVersion: 2, actualVersion: 2, action: 'already-deleted' }]);
   assert.throws(() => api.planTitleStateTransitions([{ key, version: 2 }], null, [row]), /local library is unavailable/);
+  assert.throws(() => api.planTitleStateTransitions([{ key, version: 2 }], [], null), /server title-state records are unavailable/);
+  assert.throws(() => api.planTitleStateTransitions([{ key, version: 2 }], [], undefined), /server title-state records are unavailable/);
   assert.throws(() => api.planTitleStateTransitions([{ key, version: 2 }], [], [row, row]), /duplicate server state records/);
 });
