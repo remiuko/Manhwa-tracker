@@ -1288,5 +1288,4 @@ restore remains unintegrated. No production database or live website changed.
 The first CI attempt for the legacy-row test exposed an over-broad assertion:
 the test rejected the harmless exact-row GET used to verify an existing
 tombstone, not a mutation of that row. The assertion has been narrowed to
-reject only PATCH/DELETE operations against `deleted/*`. The full suite is
-being rerun against the corrected test.
+reject only PATCH/DELETE operations against `deleted/*`. The corrected full suite passed in GitHub Actions run 111: 55 tests, 55 passed, 0 failed, and 0 TODO. The run tested branch commit `dcca03e2d4998b03aa43110d181aff51dab28d6b`: https://github.com/remiuko/Manhwa-tracker/actions/runs/51110457019.
