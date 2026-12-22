@@ -49,3 +49,18 @@ test('thumbnail encoder rejects a null blob rather than saving an invalid image'
   const canvas = { toBlob(callback) { callback(null) } };
   await assert.rejects(encode(canvas), /thumbnail encoding failed/);
 });
+
+
+test('replacing a cover invalidates both cached thumbnail sizes', () => {
+  assert.match(storageSource, /function invalidateThumbnails\(k\)/);
+  assert.match(storageSource, /delete covers\[k\+'_th600'\]/);
+  assert.match(storageSource, /delete covers\[k\+'_th900'\]/);
+  assert.match(storageSource, /invalidateThumbnails\(k\);\s*queueDraw\(\)/);
+});
+
+test('thumbnail generation discards stale work after its source cover changes', () => {
+  assert.match(storageSource, /const thVersions=new Map\(\)/);
+  assert.match(storageSource, /const version=thVersions\.get\(k\)\|\|0,source=covers\[k\]/);
+  assert.match(storageSource, /if\(\(thVersions\.get\(k\)\|\|0\)!==version\|\|covers\[k\]!==source\) return/);
+  assert.match(storageSource, /if\(\(thVersions\.get\(k\)\|\|0\)!==version&&covers\[k\]\) thQueue\.add\(k\)/);
+});
