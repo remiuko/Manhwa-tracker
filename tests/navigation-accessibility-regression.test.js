@@ -30,3 +30,11 @@ test('wide navigation rules target the current brand, search and section markup'
   assert.doesNotMatch(wide, /#trk|\.um/);
   assert.match(css, /:is\(\.wm,\.nl button,\.sch input,\.sch button\)/);
 });
+
+
+test('Settings and Data shortcut rows remain visibly interactive and keyboard accessible', () => {
+  assert.match(css, /\.opt \.um-row:hover\{/);
+  assert.match(css, /\.opt \.um-row:focus-visible\{/);
+  assert.match(css, /outline:2px solid var\(--acc,#66e3f5\)/);
+  assert.match(css, /\.opt \.um-row\{[\s\S]*?cursor:pointer/);
+});
