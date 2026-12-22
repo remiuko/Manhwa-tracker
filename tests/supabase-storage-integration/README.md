@@ -7,7 +7,7 @@ The job:
 2. Applies `cover-storage-guard.sql` to that disposable local database.
 3. Creates two temporary Auth users and a private `covers` bucket through the local APIs.
 4. Exercises the actual local Storage HTTP service for standard INSERT, UPDATE/upsert, DELETE and TUS resumable upload/termination.
-5. Confirms that reserved paths are blocked at metadata commit, existing bytes survive blocked updates/deletes, failed TUS finalization is cleaned up, unfinished TUS sessions can be terminated, and another account can use the same logical key.
+5. Confirms that reserved and published-pointer paths are blocked at metadata commit in both Storage and the legacy `shelf_docs` API, existing bytes/documents survive blocked updates/deletes, failed TUS finalization is cleaned up, unfinished TUS sessions can be terminated, and another account can use the same logical key.
 
 No Supabase project credentials, paid branch, production database, or hosted Storage bucket are used. All users, objects, reservations, and local containers are disposable.
 
