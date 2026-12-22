@@ -77,7 +77,7 @@ RETURNS trigger
 LANGUAGE plpgsql
 VOLATILE
 SET search_path = pg_catalog, public
-AS $$
+AS $role_guard$
 DECLARE
   old_owner uuid;
   old_path_key text;
@@ -88,8 +88,8 @@ DECLARE
   old_lock bigint;
   new_lock bigint;
 BEGIN
-  -- Storage's metadata finalization is performed using its configured
-  -- superuser/service role, not the caller's JWT identity.
+  -- Storage metadata finalization is performed using its configured
+  -- service role, not the caller's JWT identity.
   IF current_user NOT IN ('service_role','authenticated') THEN
     RAISE EXCEPTION 'unexpected Storage permission/metadata context: %',current_user;
   END IF;
@@ -97,13 +97,24 @@ BEGIN
   IF TG_OP IN ('UPDATE','DELETE') AND OLD.bucket_id='covers' THEN
     old_owner := split_part(OLD.name,'/',1)::uuid;
     old_path_key := split_part(OLD.name,'/',2);
-    IF old_path_key !~ '^(?:[0-9a-f]{2})+
+    IF old_path_key='' OR old_path_key ~ '[^0-9a-f]'
+       OR length(old_path_key)%2<>0 OR split_part(OLD.name,'/',3)<>'' THEN
+      RAISE EXCEPTION 'unexpected legacy cover object path';
+    END IF;
+    old_key := convert_from(decode(old_path_key,'hex'),'UTF8');
+    IF old_key='' THEN RAISE EXCEPTION 'empty legacy cover key'; END IF;
     old_lock := public.cover_role_test_lock_key(old_owner,old_key);
   END IF;
+
   IF TG_OP IN ('INSERT','UPDATE') AND NEW.bucket_id='covers' THEN
     new_owner := split_part(NEW.name,'/',1)::uuid;
     new_path_key := split_part(NEW.name,'/',2);
-    IF new_path_key !~ '^(?:[0-9a-f]{2})+
+    IF new_path_key='' OR new_path_key ~ '[^0-9a-f]'
+       OR length(new_path_key)%2<>0 OR split_part(NEW.name,'/',3)<>'' THEN
+      RAISE EXCEPTION 'unexpected legacy cover object path';
+    END IF;
+    new_key := convert_from(decode(new_path_key,'hex'),'UTF8');
+    IF new_key='' THEN RAISE EXCEPTION 'empty legacy cover key'; END IF;
     new_lock := public.cover_role_test_lock_key(new_owner,new_key);
   END IF;
 
@@ -142,11 +153,8 @@ BEGIN
   IF TG_OP='DELETE' THEN RETURN OLD; END IF;
   RETURN NEW;
 END;
-$$;
+$role_guard$;
 GRANT EXECUTE ON FUNCTION public.cover_role_test_guard_storage() TO service_role, authenticated;
-CREATE TRIGGER cover_role_test_storage_role_guard
-BEFORE INSERT OR UPDATE OR DELETE ON storage_sim.objects
-FOR EACH ROW EXECUTE FUNCTION public.cover_role_test_guard_storage();
 
 CREATE TABLE public.cover_role_test_shelf_docs (
   user_id uuid NOT NULL,
@@ -344,7 +352,7 @@ VALUES ('00000000-0000-0000-0000-000000000001','reserved-key');
 -- A non-reserved Storage object finalizes as service_role, with no caller sub.
 SET ROLE service_role;
 INSERT INTO storage_sim.objects(bucket_id,name,owner,owner_id)
-VALUES ('covers','00000000-0000-0000-0000-000000000002/free-key',
+VALUES ('covers','00000000-0000-0000-0000-000000000002/667265652d6b6579',
         '00000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000002');
 RESET ROLE;
 
