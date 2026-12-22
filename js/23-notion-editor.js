@@ -245,7 +245,8 @@
       h='<h3>Layout</h3><p>Change the shape and rhythm of the whole website. Preview updates immediately.</p>'+
       '<label class="nx-c-control"><span>Content width</span><output>'+c.width+' px</output><input type="range" data-nx-value="width" min="900" max="1600" step="20" value="'+c.width+'"></label>'+
       '<label class="nx-c-control"><span>Minimum cover width</span><output>'+c.card+' px</output><input type="range" data-nx-value="card" min="120" max="240" value="'+c.card+'"></label>'+
-      '<label class="nx-c-control"><span>Grid spacing</span><output>'+c.gap+' px</output><input type="range" data-nx-value="gap" min="8" max="30" value="'+c.gap+'"></label>'+\n      '<div class="nx-c-field"><span>Cover shape</span>'+[['257/362','Classic'],['2/3','Tall'],['3/4','Compact']].map(([v,l])=>'<button data-nx-cover="'+v+'" aria-pressed="'+(c.cover===v)+'">'+l+'</button>').join('')+'</div>'+
+      '<label class="nx-c-control"><span>Grid spacing</span><output>'+c.gap+' px</output><input type="range" data-nx-value="gap" min="8" max="30" value="'+c.gap+'"></label>'+
+      '<div class="nx-c-field"><span>Cover shape</span>'+[['257/362','Classic'],['2/3','Tall'],['3/4','Compact']].map(([v,l])=>'<button data-nx-cover="'+v+'" aria-pressed="'+(c.cover===v)+'">'+l+'</button>').join('')+'</div>'+
       '<div class="nx-c-field"><span>Density</span>'+[['compact','Compact'],['comfortable','Comfortable'],['spacious','Spacious']].map(([v,l])=>'<button data-nx-density="'+v+'" aria-pressed="'+(c.density===v)+'">'+l+'</button>').join('')+'</div>'+
       '<h4>Library section order</h4><div class="nx-c-order">'+c.order.filter(k=>nxLabels[k]).map((k,i)=>'<div><span>'+nxLabels[k]+'</span><button data-nx-order="'+k+':-1" '+(i===0?'disabled':'')+'>↑</button><button data-nx-order="'+k+':1" '+(i===c.order.length-1?'disabled':'')+'>↓</button></div>').join('')+'</div>'+'<div class="nx-c-preview"><small>LIVE PREVIEW</small><div class="nx-c-sample"><i></i><span><b>Library card</b><small>Reading · Chapter 24</small></span></div></div>';
     }else if(nxTab==='appearance'){
@@ -269,7 +270,8 @@
       p.addEventListener('click',e=>{
         const b=e.target.closest('button');if(e.target.closest('[data-nx-close]')){nxClose();return}if(!b)return;
         if(b.dataset.nxTab){nxTab=b.dataset.nxTab;nxDraw()}
-        if(b.dataset.nxDensity){nxCfg.density=b.dataset.nxDensity;nxSave();nxDraw()}\n        if(b.dataset.nxCover){nxCfg.cover=b.dataset.nxCover;nxSave();nxApply();nxDraw()}
+        if(b.dataset.nxDensity){nxCfg.density=b.dataset.nxDensity;nxSave();nxDraw()}
+        if(b.dataset.nxCover){nxCfg.cover=b.dataset.nxCover;nxSave();nxApply();nxDraw()}
         if(b.dataset.nxOrder){const [k,d]=b.dataset.nxOrder.split(':'),i=nxCfg.order.indexOf(k),j=i+Number(d);if(j>=0&&j<nxCfg.order.length){nxCfg.order.splice(i,1);nxCfg.order.splice(j,0,k);nxSave();nxDraw()}}
         if(b.hasAttribute('data-nx-reset')){nxCfg={...NX_DEFAULT,hidden:[],order:[...NX_DEFAULT.order]};nxSave();nxApply();nxDraw();toast('Customisation reset')}
       });
