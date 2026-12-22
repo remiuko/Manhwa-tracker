@@ -376,7 +376,7 @@ function open_(i) {
   $('#dlg').showModal()
 }
 
-$('#dlg').onclose=() => {
+$('#dlg').onclose=async() => {
   if($('#dlg').returnValue!=='save') return;
   const fd=Object.fromEntries(new FormData($('#f'))),join=(k,mark) => {
     const a=String(fd[k]||'').split('\n').map(t => t.trim()).filter(Boolean);
@@ -390,11 +390,16 @@ $('#dlg').onclose=() => {
   m.gallery=prior.gallery||'';
 
   if(pic&&pic.length&&ready) {
-    pic.forEach((d,n) => {
+    const added=[];
+    for(let n=0;n<pic.length;n++){
       const k='c'+Date.now().toString(36)+n+Math.random().toString(36).slice(2,6);
-      keys.push(k);
-      putCover(k,d)
-    });
+      if(!await putCover(k,pic[n])){
+        warn('One or more images could not be saved. The title was not changed. Reopen the editor and add the images again.');
+        return
+      }
+      added.push(k)
+    }
+    keys.push(...added);
     m.cover=keys[0];
     m.gallery=keys.slice(1).join(',')
   }
