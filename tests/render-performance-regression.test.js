@@ -47,3 +47,27 @@ test('genre parsing is reused until the title genre text changes', () => {
   assert.equal(parses, 2);
   assert.match(source, /genres: cachedGenres\(m\)/);
 });
+
+test('title and review averages are cached and invalidate when scores change', () => {
+  const match = source.match(/const averageCache=new WeakMap\(\);\s*function cachedAverage\(m\)\s*\{[\s\S]*?\n\}/);
+  assert.ok(match, 'average cache helper is present');
+  let calculations = 0;
+  const context = {
+    CATS: ['characters','art','story','world'],
+    avg(m) {
+      calculations++;
+      const values = this.CATS.map(k => m[k]).filter(v => v!==''&&v!=null).map(Number).filter(Number.isFinite);
+      return values.length ? values.reduce((a,b) => a+b,0)/values.length : null;
+    }
+  };
+  require('node:vm').runInNewContext(match[0]+'\nglobalThis.cachedAverage=cachedAverage;', context);
+  const title = { characters: 8, art: 7, story: '', world: 9 };
+  assert.equal(context.cachedAverage(title), 8);
+  assert.equal(context.cachedAverage(title), 8);
+  assert.equal(calculations, 1);
+  title.story = 8;
+  assert.equal(context.cachedAverage(title), 8);
+  assert.equal(calculations, 2);
+  assert.match(source, /a: cachedAverage\(m\)/);
+  assert.match(source, /v: cachedAverage\(x\)/);
+});
