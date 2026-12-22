@@ -341,7 +341,7 @@ async function apply() {
   if(!au.open) return;
   if(stop) { intro('Cancelled. Nothing was changed.'); return }
   // Everything below changes the library, so snapshot it first. Undo restores this exact snapshot.
-  const before=JSON.stringify(list),c={ link: 0,genre: 0,gr: 0,cover: 0,desc: 0,rel: 0,ch: 0 },ti=new Set(),keys=[];
+  const before=JSON.stringify(list),c={ link: 0,genre: 0,gr: 0,cover: 0,desc: 0,rel: 0,ch: 0 },ti=new Set(),keys=[],coverEntries=[],coverTargets=[];
   for(const r of R) {
     const m=r.m,d=diff(m,r.x,S.rf);
     if(r.link&&!(+m.al>0)) { m.al=r.x.id; c.link++; ti.add(m) }
@@ -355,12 +355,16 @@ async function apply() {
     }
     if(d.cover&&got.has(m)) {
       const k='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-      if(await putCover(k,got.get(m))) {
-        if(!m.cover) { m.cover=k; keys.push(k); c.cover++; ti.add(m) }
-      } else bad++
+      coverEntries.push([k,got.get(m)]);
+      if(!m.cover) coverTargets.push({ m,k })
     }
   }
-  if(!ti.size) { intro('Nothing needed changing.'); return }
+  if(coverEntries.length) {
+    if(await putCovers(coverEntries)) {
+      coverTargets.forEach(({ m,k }) => { m.cover=k; keys.push(k); c.cover++; ti.add(m) })
+    } else bad+=coverEntries.length
+  }
+  if(!ti.size) { intro(bad? bad+' cover'+(bad===1?'':'s')+' couldn’t be saved. Nothing else was changed.':'Nothing needed changing.'); return }
   const parts=[c.link&&`${c.link} linked`,c.genre&&`${plu(c.genre,'genre list')} filled`,c.gr&&`${plu(c.gr,'genre list')} refreshed`,c.cover&&plu(c.cover,'cover'),c.desc&&plu(c.desc,'description'),c.rel&&`${c.rel} status${c.rel===1? '':'es'}`,c.ch&&plu(c.ch,'chapter count')].filter(Boolean);
   const msg=`Updated ${plu(ti.size,'title')} from AniList: ${parts.join(', ')}.`+(bad? ` ${plu(bad,'cover')} couldn’t be downloaded.`:'');
   save();
