@@ -31,7 +31,7 @@ The current page loads 11 numbered stylesheets in order:
 
 Together they contain approximately 143,755 characters of CSS. A selector-frequency scan shows repeated selectors such as `:root`, `body`, `main`, `#list`, `#stats`, `.find`, `.seg` and `.cv`. This is not automatically a defect: later files intentionally override earlier layers. It does mean future visual changes need cascade tracing rather than isolated edits.
 
-The later visual layers are especially override-heavy: `07-glass.css` contains 120 `!important` declarations and `11-ui-fixes.css` contains 85. These are audit targets for future consolidation, not an instruction to remove them blindly.
+The later visual layers are especially override-heavy: `07-glass.css` contains 120 `!important` declarations and `11-ui-fixes.css` contains 92 (comments excluded in the latest source scan). These are audit targets for future consolidation, not an instruction to remove them blindly.
 
 Responsive and accessibility rules are distributed across the stack:
 - Breakpoints include 480px, 520px, 560px, 600px, 700px, 760px, 900px, 1280px and 2000px.
@@ -163,3 +163,8 @@ These tests verify source contracts, not real rendering. iPad Safari checks are 
 A targeted accessibility audit found that Settings is a modeless dialog opened with `show()`, so the browser's native Escape-to-close behaviour for modal dialogs did not apply. Opening Settings also did not deliberately move keyboard focus into the dialog or return it to the opener when closed.
 
 The development branch now moves focus to the Settings close control on open, closes the dialog on Escape, and restores focus to the original trigger when it still exists. Regression tests cover all three behaviours. This is an accessibility and interaction-reliability fix, not a visual redesign. Real keyboard and VoiceOver verification remains part of the manual release gate.
+
+
+## Design-system foundation inventory (v1.16)
+
+Added [`UI-DESIGN-SYSTEM-INVENTORY.md`](UI-DESIGN-SYSTEM-INVENTORY.md), a static map of the 11-layer stylesheet order, default palette tokens, the 11 named light/dark theme presets plus Custom, runtime theme overrides, contrast tokens, responsive breakpoints and viewport variables. It also records the preview/release workflow for visual changes. This is source-level documentation, not computed-style or screenshot verification; no CSS redesign or consolidation was performed.
