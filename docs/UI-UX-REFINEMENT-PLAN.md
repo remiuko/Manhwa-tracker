@@ -149,3 +149,10 @@ A source-to-markup comparison found that the final wide-navigation CSS still ref
 The v1.16 branch now targets the actual markup for the 701px-and-up layout: brand first, search flexible in the middle, and section links at the end. The reduced-motion rule also covers the current brand and section controls. A regression test guards against reintroducing the obsolete selectors.
 
 This is a branch-only correction. The static prototype remains separate, and the live site is unchanged. Real browser/iPad layout verification is still required before release.
+
+
+## Floating-window reliability regression coverage (v1.16)
+
+Expanded source-level tests now protect the current mobile visual-viewport origin handling, reflow on visual-viewport resize/scroll (including keyboard movement), and the shared recency-ordered stacking system for dialogs and nested floating panels. The compact 18px resize target remains guarded separately because the older 26px target could overlap footer actions.
+
+These tests verify source contracts, not real rendering. iPad Safari checks are still required for keyboard focus, drag/tap interaction, two-finger scrolling, pinch resizing, footer hit targets and rotation. No live layout change is authorised by this prototype or test work.
