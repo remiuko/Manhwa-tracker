@@ -23,7 +23,7 @@ function hash(s) {
   return h + ':' + s.length;
 }
 
-async function runSync({ localItems, baselineItems, remoteItems, tombstonePages = [], remoteAt = '2026-12-22T12:00:00.000Z', metaAccountId = 'account-a', metaAt = '2026-12-22T11:00:00.000Z', metaRaw, adoptionAccountId, baselineKeys, emptyPatch = false }) {
+async function runSync({ localItems, baselineItems, remoteItems, tombstonePages = [], tombstoneInsertMode = 'insert', existingTombstone = null, remoteAt = '2026-12-22T12:00:00.000Z', metaAccountId = 'account-a', metaAt = '2026-12-22T11:00:00.000Z', metaRaw, adoptionAccountId, baselineKeys, emptyPatch = false }) {
   const store = new Map([[LIB, { items: structuredClone(localItems) }]]);
   const local = new Map([
     [SES, JSON.stringify({ access: 'test-access-token', refresh: 'test-refresh-token', exp: Date.now() + 3600000, email: 'test@example.invalid', id: 'account-a' })],
@@ -54,6 +54,10 @@ async function runSync({ localItems, baselineItems, remoteItems, tombstonePages 
   async function fetch(url, options = {}) {
     requests.push({ url: String(url), method: options.method || 'GET', headers: options.headers || {}, body: options.body ? JSON.parse(options.body) : undefined });
     if (String(url).includes('/storage/v1/object/list/covers')) return response([]);
+    if ((options.method || 'GET') === 'POST' && String(url).includes('/rest/v1/shelf_docs?on_conflict=user_id,path')) {
+      return response(tombstoneInsertMode === 'insert' ? [JSON.parse(options.body)] : []);
+    }
+    if (String(url).includes('/rest/v1/shelf_docs?select=path,data&path=eq.deleted%2F')) return response(existingTombstone ? [existingTombstone] : []);
     if (String(url).includes('/rest/v1/shelf_docs?select=path,data&')) {
       const page = tombstonePages.shift();
       if (!page) throw new Error('Unexpected tombstone page request: ' + url);
@@ -332,4 +336,38 @@ test('REST tombstone reader requests exact counts, ordered keyset pages, and rea
   assert.match(pages[0].url, /order=path\.asc/);
   assert.match(pages[0].url, /limit=500/);
   assert.match(pages[1].url, /path\.gt/);
+});
+
+test('tombstone creation uses conflict-safe insert and validates the returned row', async () => {
+  const result = await runSync({ baselineItems: [], localItems: [], remoteItems: [] });
+  const key = 'Manga|new title';
+  const saved = await result.testApi.api.writeTombstone(key, 'test-access-token');
+  assert.equal(saved.key, key);
+  assert.equal(saved.path, 'deleted/' + Buffer.from(key, 'utf8').toString('hex'));
+  const request = result.requests.find(x => x.method === 'POST' && x.url.includes('on_conflict=user_id,path'));
+  assert.ok(request);
+  assert.equal(request.headers.Prefer, 'resolution=ignore-duplicates,return=representation');
+  assert.equal(request.body.data.key, key);
+  assert.equal(request.body.data.version, 1);
+});
+
+test('a concurrent duplicate tombstone preserves the first deletion timestamp', async () => {
+  const key = 'Manga|same title';
+  const existing = tombstone(key, 1766300000000);
+  const result = await runSync({
+    baselineItems: [], localItems: [], remoteItems: [],
+    tombstoneInsertMode: 'duplicate', existingTombstone: existing
+  });
+  const saved = await result.testApi.api.writeTombstone(key, 'test-access-token');
+  assert.equal(saved.deletedAt, 1766300000000);
+  assert.equal(result.requests.filter(x => x.method === 'POST' && x.url.includes('on_conflict=user_id,path')).length, 1);
+  assert.ok(result.requests.some(x => x.url.includes('path=eq.deleted%2F')));
+});
+
+test('an unconfirmed tombstone insert fails closed', async () => {
+  const result = await runSync({
+    baselineItems: [], localItems: [], remoteItems: [],
+    tombstoneInsertMode: 'duplicate', existingTombstone: null
+  });
+  await assert.rejects(result.testApi.api.writeTombstone('Manga|missing', 'test-access-token'), /could not be confirmed/);
 });
