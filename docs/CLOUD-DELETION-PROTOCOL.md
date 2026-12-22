@@ -674,3 +674,32 @@ These corrections were committed in
 commit had not returned a run at the time this section was written. Do not
 mark the pagination suite as passing until a later successful Actions run
 confirms it.
+## 28. CONFLICT-SAFE TOMBSTONE CREATION PRIMITIVE — 2026-12-22
+
+js/26-cloud-sync.js now includes writeTombstone(key, token), currently
+exposed only to the isolated test harness and not called by normal sync:
+
+- It derives the stable deleted/<hex identity> path and creates a version-1
+  payload with a deletion timestamp.
+- It uses PostgREST on_conflict=user_id,path with
+  Prefer: resolution=ignore-duplicates,return=representation. The existing
+  composite primary key makes concurrent writes for the same account/path
+  idempotent without replacing the first deletion timestamp.
+- If the insert returns a representation, the returned row is validated.
+- If another device already inserted the row, the helper reads the exact path
+  back and validates it. It never treats an empty insert response alone as
+  proof that the tombstone exists.
+- If read-back is missing or malformed, the operation fails closed.
+
+Three mock tests were added for a new insert, a concurrent duplicate that
+preserves the first timestamp, and an unconfirmed insert. These are isolated
+mock tests only; the live REST write has not been attempted. The helper is
+not wired into sync and therefore cannot yet alter library deletion or merge
+behaviour.
+
+Regression status: the prior Actions run 30 still reported three test failures
+in VM-realm assertion comparisons. Those assertions have since been corrected
+in commit b921bfcd508d80e8fd18abe54d19e07593eeffcf. The next successful
+Actions run is required before counting the new pagination and write-helper
+tests as verified. No live Supabase writes, schema changes, or main-branch
+changes have been made.
