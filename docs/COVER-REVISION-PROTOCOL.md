@@ -143,3 +143,23 @@ Supabase Upload FAQ: https://supabase.com/docs/guides/storage/uploads/faq
 The FAQ documents triggers on `storage.objects` for blocking uploads and updates/deletions, and describes upload policy-check timing and concurrent upload/delete finalization. It does not document this project's proposed advisory-lock protocol, so the lock/marker design still requires an isolated integration test.
 
 Required integration tests include: legacy Storage insert/update/delete racing reservation in both lock orders; legacy `shelf_docs` insert/update/delete racing reservation; a reservation expiring during an upload; interrupted upload and retry; pointer publication and marker release atomicity; concurrent reservation takeover; two accounts using the same logical key; and standard plus resumable upload behaviour. Unit tests that simulate lock outcomes are useful planning tests but are not evidence that PostgreSQL or Supabase Storage actually enforces the lock.
+
+
+## PostgreSQL snapshot visibility requirement (22 Dec 2026)
+
+The advisory-lock bridge has an additional PostgreSQL correctness condition. Under the default READ COMMITTED isolation level, a statement sees rows committed before that statement began. A legacy write statement can therefore begin before a reservation commits, wait for the advisory lock inside its trigger, and still risk checking the reservation table using an older snapshot if the trigger's lock and marker check share that snapshot.
+
+The proposed trigger and reservation functions must therefore be explicitly declared VOLATILE, and lock acquisition and marker/pointer inspection must be separate SQL statements inside the function:
+
+1. Execute PERFORM pg_advisory_xact_lock(...) as one statement.
+2. In a subsequent statement, query the reservation marker and versioned pointer.
+3. Reject the legacy write if either is present.
+
+PostgreSQL documents that VOLATILE functions obtain a fresh snapshot at the start of each query they execute; STABLE and IMMUTABLE functions use the calling query's snapshot. Do not combine lock acquisition and the marker lookup into one SQL expression, and do not mark these functions STABLE or IMMUTABLE.
+
+This is a required implementation constraint, not proof that Supabase Storage invokes the trigger in a compatible transaction context. The real PostgreSQL integration test must specifically reproduce the difficult ordering: a legacy write statement begins, blocks while acquiring the lock, the reservation commits its marker, and the resumed trigger must see that marker and reject the write. Also test the reverse lock order. The JavaScript reservation model does not emulate MVCC snapshots and cannot validate this behaviour.
+
+References:
+- PostgreSQL function volatility and fresh snapshots: https://www.postgresql.org/docs/current/xfunc-volatility.html
+- PostgreSQL trigger data visibility: https://www.postgresql.org/docs/current/trigger-datachanges.html
+- PostgreSQL READ COMMITTED snapshots: https://www.postgresql.org/docs/current/transaction-iso.html
