@@ -236,3 +236,22 @@ Added `tests/postgres/cover-storage-role-context.sql` and `tests/postgres/cover-
 The harness passed in GitHub Actions run 51161883525. The existing PostgreSQL lock-order suite also passed, and the JavaScript cloud-sync suite passed 267/267 tests.
 
 **Scope limit:** this is a PostgreSQL role/RLS simulation informed by Supabase's current source code, not an end-to-end test against the Supabase Storage HTTP service. We still need a local Supabase Storage stack test for standard upload, upsert/update, delete, resumable completion, failed-upload cleanup and actual trigger error propagation. No paid Supabase branch was created, and no production Supabase object, schema, policy, trigger, bucket or data was changed.
+
+
+## Deferred Storage guard and TUS permission-probe finding (22 Dec 2026)
+
+A first local Storage API attempt with a BEFORE trigger exposed an important interaction: Supabase Storage calls `Uploader.canUpload()` before accepting a write, and that function uses `Database.testPermission()`. The latter deliberately rolls back its permission-probe transaction. TUS calls the same upload check on incoming POST/PATCH/DELETE requests, including before terminating an unfinished session. A BEFORE trigger therefore rejects the permission probe itself, preventing the request from reaching the actual Storage operation.
+
+The local fixture now uses an AFTER constraint trigger declared `DEFERRABLE INITIALLY DEFERRED`. The guard runs at transaction commit, not during a permission probe that is deliberately rolled back. The real metadata write still reaches the deferred trigger, acquires the same transaction-scoped advisory lock, and checks the reservation/pointer state before commit. This preserves the serialization design while allowing the Storage permission probe and TUS termination flow to proceed.
+
+The relevant public Storage source paths inspected at commit `e946eafc99cf568564a363997cdd8a87d705d49d` are:
+- `src/storage/database/pg.ts`: `testPermission()` wraps the probe in a transaction and deliberately throws a rollback sentinel.
+- `src/storage/uploader.ts`: `authorizeUpload()` uses that permission-probe wrapper.
+- `src/http/routes/tus/lifecycle.ts`: `onIncomingRequest()` calls `canUpload()` for TUS requests other than OPTIONS/HEAD; finalization calls `completeUpload()` and attempts cleanup if metadata publication fails.
+- The TUS DELETE handler invokes `onIncomingRequest()` before removing the unfinished upload session.
+
+A disposable local Supabase CLI stack then passed the actual Storage HTTP API integration test (GitHub Actions run 51165692005): standard INSERT, UPDATE/upsert and DELETE are rejected for reserved paths; original bytes survive blocked mutations; TUS sessions created both before and after reservation cannot publish the legacy object; failed TUS finalization is cleaned up; and an unfinished TUS session can still be terminated while its cover key is reserved. The PostgreSQL lock-order and role-context suites and the JavaScript cloud-sync suite also passed in that run.
+
+This is stronger evidence than the PostgreSQL simulation because it exercises the local Supabase Auth, PostgREST, Storage and TUS services. It is still not proof that the hosted project's exact Storage build and managed-schema policy behave identically. The fixture is not a production migration. The current live project remains unchanged, and active `covers()` sync must remain on the legacy path until the hosted-version comparison, pointer guard, `shelf_docs` guard, recovery/takeover protocol, and full rollout gate are complete.
+
+CI run: https://github.com/remiuko/Manhwa-tracker/actions/runs/51165692005
