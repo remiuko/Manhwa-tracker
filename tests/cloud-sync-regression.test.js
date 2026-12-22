@@ -23,7 +23,7 @@ function hash(s) {
   return h + ':' + s.length;
 }
 
-async function runSync({ localItems, baselineItems, remoteItems, tombstonePages = [], titleStatePages = [], syncTombstones = [], syncTombstoneRange, syncTombstoneOnRead, syncTombstoneOnPatch, sharedBackend = null, tombstoneInsertMode = 'insert', existingTombstone = null, failPatch = false, remoteAt = '2026-12-22T12:00:00.000Z', metaAccountId = 'account-a', metaAt = '2026-12-22T11:00:00.000Z', metaRaw, adoptionAccountId, baselineKeys, emptyPatch = false }) {
+async function runSync({ localItems, baselineItems, remoteItems, tombstonePages = [], titleStatePages = [], initialStateRows = [], syncTombstones = [], syncTombstoneRange, syncTombstoneOnRead, syncTombstoneOnPatch, sharedBackend = null, tombstoneInsertMode = 'insert', existingTombstone = null, failPatch = false, remoteAt = '2026-12-22T12:00:00.000Z', metaAccountId = 'account-a', metaAt = '2026-12-22T11:00:00.000Z', metaRaw, adoptionAccountId, baselineKeys, emptyPatch = false }) {
   const store = new Map([[LIB, { items: structuredClone(localItems) }]]);
   const local = new Map([
     [SES, JSON.stringify({ access: 'test-access-token', refresh: 'test-refresh-token', exp: Date.now() + 3600000, email: 'test@example.invalid', id: 'account-a' })],
@@ -32,6 +32,7 @@ async function runSync({ localItems, baselineItems, remoteItems, tombstonePages 
   ]);
   const requests = [];
   const storedTombstones = sharedBackend ? sharedBackend.tombstones : structuredClone(syncTombstones);
+  const storedStates = structuredClone(initialStateRows);
   let syncing = true;
   let syncTombstoneReads = 0;
   let localReads = 0;
@@ -59,11 +60,23 @@ async function runSync({ localItems, baselineItems, remoteItems, tombstonePages 
     if (String(url).includes('/storage/v1/object/list/covers')) return response([]);
     if ((options.method || 'GET') === 'POST' && String(url).includes('/rest/v1/shelf_docs?on_conflict=user_id,path')) {
       const candidate = JSON.parse(options.body);
+      if (candidate.path.startsWith('state/')) {
+        if (tombstoneInsertMode === 'insert' && !storedStates.some(x => x.path === candidate.path)) {
+          const saved = { ...candidate, updated_at: '2026-12-22T12:02:00.000Z' };
+          storedStates.push(saved);
+          return response([saved]);
+        }
+        return response([]);
+      }
       if (tombstoneInsertMode === 'insert' && !storedTombstones.some(x => x.path === candidate.path)) {
         storedTombstones.push(candidate);
         return response([candidate]);
       }
       return response([]);
+    }
+    if (String(url).includes('/rest/v1/shelf_docs?select=path,data,updated_at&path=eq.state%2F')) {
+      const target = decodeURIComponent(String(url).split('path=eq.')[1] || '');
+      return response(storedStates.filter(x => x.path === target));
     }
     if (String(url).includes('/rest/v1/shelf_docs?select=path,data&path=eq.deleted%2F')) {
       const target = decodeURIComponent(String(url).split('path=eq.')[1] || '');
@@ -93,6 +106,15 @@ async function runSync({ localItems, baselineItems, remoteItems, tombstonePages 
     }
     if (String(url).includes('/rest/v1/shelf_docs?select=path')) return response([]);
     if (String(url).includes('/rest/v1/shelf_docs?select=data,updated_at&path=eq.library')) return response(remote ? [remote] : []);
+    if ((options.method || 'GET') === 'PATCH' && String(url).includes('/rest/v1/shelf_docs?path=eq.state%2F')) {
+      const target = decodeURIComponent(String(url).split('path=eq.')[1].split('&')[0]);
+      const expected = decodeURIComponent((String(url).match(/updated_at=eq.([^&]+)/)||[])[1]||'');
+      const current = storedStates.find(x => x.path === target);
+      if (!current || current.updated_at !== expected) return response([]);
+      current.data = JSON.parse(options.body).data;
+      current.updated_at = '2026-12-22T12:03:00.000Z';
+      return response([current]);
+    }
     if ((options.method || 'GET') === 'PATCH' && String(url).includes('/rest/v1/shelf_docs?path=eq.library')) {
       if (syncTombstoneOnPatch && !storedTombstones.some(x => x.path === syncTombstoneOnPatch.path)) storedTombstones.push(syncTombstoneOnPatch);
       if (failPatch) throw new Error('simulated connection reset');
@@ -135,7 +157,7 @@ async function runSync({ localItems, baselineItems, remoteItems, tombstonePages 
   assert.equal(typeof listeners.load, 'function', 'cloud sync registers its load handler');
   await listeners.load();
   syncing = false;
-  return { store, local, requests, remote, localReads, testApi, storedTombstones, sharedBackend };
+  return { store, local, requests, remote, localReads, testApi, storedTombstones, storedStates, sharedBackend };
 }
 
 test('a locally deleted baseline title is tombstoned before the cloud library is patched', async () => {
@@ -827,4 +849,44 @@ test('REST title-state reader requests exact-count ordered keyset pages', async 
   assert.match(request.url, /order=path\.asc/);
   assert.match(request.url, /limit=500/);
   assert.equal(request.headers.Prefer, 'count=exact');
+});
+
+
+test('versioned title-state write inserts the first state and confirms the returned version', async () => {
+  const result = await runSync({ baselineItems: [], localItems: [], remoteItems: [] });
+  const key = 'Manga|first state';
+  const saved = await result.testApi.api.writeTitleState(key, 'deleted', undefined, 'test-access-token');
+  assert.equal(saved.version, 1);
+  assert.equal(saved.state, 'deleted');
+  assert.equal(result.storedStates.length, 1);
+  assert.equal(result.storedStates[0].data.key, key);
+  assert.ok(result.requests.some(x => x.method === 'POST' && x.url.includes('on_conflict=user_id,path') && x.body.path.startsWith('state/')));
+});
+
+test('versioned title-state write advances an existing state using its updated_at compare-and-swap', async () => {
+  const key = 'Manga|restore state';
+  const path = 'state/' + Buffer.from(key).toString('hex');
+  const initial = { path, data: { key, version: 1, state: 'deleted' }, updated_at: '2026-12-22T12:00:00.000Z' };
+  const result = await runSync({ baselineItems: [], localItems: [], remoteItems: [], initialStateRows: [initial] });
+  const item = { kind: 'Manga', title: 'Restore State', updated: 99 };
+  const saved = await result.testApi.api.writeTitleState(key, 'restored', item, 'test-access-token');
+  assert.equal(saved.version, 2);
+  assert.equal(saved.state, 'restored');
+  const patch = result.requests.find(x => x.method === 'PATCH' && x.url.includes('path=eq.state%2F'));
+  assert.ok(patch);
+  assert.match(patch.url, /updated_at=eq.2026-12-22T12%3A00%3A00.000Z/);
+  assert.equal(result.storedStates[0].data.item.title, 'Restore State');
+});
+
+test('versioned title-state write fails closed when another device wins the compare-and-swap', async () => {
+  const key = 'Manga|concurrent state';
+  const path = 'state/' + Buffer.from(key).toString('hex');
+  const initial = { path, data: { key, version: 2, state: 'deleted' }, updated_at: '2026-12-22T12:00:00.000Z' };
+  const result = await runSync({ baselineItems: [], localItems: [], remoteItems: [], initialStateRows: [initial] });
+  result.storedStates[0].updated_at = '2026-12-22T12:01:00.000Z';
+  await assert.rejects(
+    result.testApi.api.writeTitleState(key, 'restored', { kind: 'Manga', title: 'Concurrent State' }, 'test-access-token'),
+    /state conflict/
+  );
+  assert.equal(result.storedStates[0].data.version, 2);
 });
