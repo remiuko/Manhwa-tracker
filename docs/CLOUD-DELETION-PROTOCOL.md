@@ -2015,3 +2015,10 @@ When the local image-store parser has failed, direct image-write attempts now gi
 ## Malformed local library recovery (v1.16)
 
 The local startup path now validates that the saved library parses as an array of title records. If parsing or title normalization fails, it preserves the exact original localStorage string in memory, pauses local writes, disables the normal JSON/CSV exports that would otherwise export an incomplete in-memory list, and reveals a dedicated raw-recovery export. The raw file is a preservation copy, not an automatically repaired or import-ready backup. Users should retain it before attempting manual repair; the app does not overwrite the original damaged value during this flow.
+
+
+## Same-key cloud image divergence guard (v1.16)
+
+Before reconciling image collections, the client now compares the local data URL with the cloud copy for every key present on both sides. A Storage object is preferred when both modern Storage and a legacy table-backed copy exist. If the bytes differ, sync stops before any image upload or download is performed and reports the conflicting key; neither version is overwritten. Invalid or missing overlapping cloud records also stop reconciliation.
+
+This is a conservative integrity guard, not an automatic conflict resolver. It currently downloads shared images for comparison on each sync, which adds network work for libraries with many existing covers. A future optimisation needs a trustworthy per-object revision/fingerprint protocol that can distinguish local edits from remote edits without trusting key existence alone. Do not resolve this by blindly enabling overwrite or deletion.
