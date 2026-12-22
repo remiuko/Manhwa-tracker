@@ -122,6 +122,35 @@ test('full JSON backup serializes one expanded title record at a time into a Blo
   assert.doesNotMatch(importSource, /JSON\.stringify\(list\.map\(m => \(\{ \.\.\.m,coverData:/);
 });
 
+
+test('JSON backup stores a shared image payload once per title while preserving every reference', () => {
+  const helper = importSource.match(/function titleBackupRecord\\(m\\) \\{[\\s\\S]*?\\n\\}/);
+  assert.ok(helper, 'title backup record builder is present');
+  const context = {
+    covers: {
+      cover: 'data:image/png;base64,COVER',
+      gallery: 'data:image/png;base64,GALLERY',
+      review: 'data:image/png;base64,REVIEW'
+    },
+    extra: m => String(m.gallery || '').split(',').filter(k => /^[\\w-]+$/.test(k))
+  };
+  vm.runInNewContext(helper[0] + '\\nglobalThis.buildBackupRecord=titleBackupRecord;', context);
+  const record = context.buildBackupRecord({
+    title: 'Example',
+    cover: 'cover',
+    gallery: 'cover,gallery,gallery,review',
+    reviews: [{ attachments: ['cover', 'review'] }],
+    reviewDraft: { attachments: ['gallery', 'review'] }
+  });
+  assert.equal(record.coverData, 'data:image/png;base64,COVER');
+  assert.deepEqual(Array.from(record.galleryData, x => x[0]), ['gallery', 'review']);
+  assert.deepEqual(Array.from(record.reviewImageData, x => x[0]), []);
+  assert.equal(record.galleryData.length + record.reviewImageData.length + 1, 3);
+  assert.equal(record.galleryData[0][1], 'data:image/png;base64,GALLERY');
+  assert.equal(record.galleryData[1][1], 'data:image/png;base64,REVIEW');
+  assert.equal(record.title, 'Example');
+});
+
 test('download adapter reuses Blob payloads and releases object URLs', () => {
   assert.match(htmlSource, /data instanceof Blob\?data:new Blob\(\[data\]\)/);
   assert.match(htmlSource, /URL\.revokeObjectURL\(url\)/);
