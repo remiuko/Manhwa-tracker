@@ -170,3 +170,16 @@ test('reconciliation accepts the normalized pointer shape returned by complete c
   assert.equal(plan.action,'same');
   assert.equal(plan.remote.revision,7);
 });
+
+
+test('cover revision planner rejects a pointer that regresses behind the acknowledged baseline',()=>{
+  const base=meta(5,'a');
+  assert.equal(api.planCoverRevision(meta(5,'a'),meta(4,'a'),base).action,'conflict');
+  assert.equal(api.planCoverRevision(null,meta(4,'a'),base).action,'conflict');
+});
+
+test('cover revision planner rejects changed bytes published under the same revision',()=>{
+  const base=meta(5,'a');
+  assert.equal(api.planCoverRevision(meta(5,'a'),meta(5,'b'),base).action,'conflict');
+  assert.equal(api.planCoverRevision(meta(6,'b'),meta(5,'b'),base).action,'conflict');
+});
