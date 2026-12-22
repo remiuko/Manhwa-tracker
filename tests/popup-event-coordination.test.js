@@ -13,7 +13,7 @@ const settings=read('js/07-settings-theme-data.js');
 const novel=read('js/15-covers-find-dialog.js');
 
 test('dialog backdrop dismissal requires a genuine pointer sequence on the dialog surface',()=>{
-  assert.ok(popup.includes(\"document.addEventListener('pointerdown'\"));
+  assert.ok(popup.includes("document.addEventListener('pointerdown'"));
   assert.ok(popup.includes('e.target instanceof HTMLDialogElement'));
   const click=popup.slice(popup.indexOf("document.addEventListener('click'"),popup.indexOf('/* touch screens'));
   assert.match(click,/!d\.open\|\|d!==down/);
