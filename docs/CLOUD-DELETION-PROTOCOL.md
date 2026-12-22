@@ -1726,3 +1726,41 @@ https://github.com/remiuko/Manhwa-tracker/actions/runs/51121955840.
 
 This is source-level and CI verification. Real browser import tests, cloud
 failure injection, and iPad Safari memory profiling remain outstanding.
+
+## Batched cover persistence and safe Showcase deletion (22 Dec 2026)
+
+A local-only Showcase image previously performed three separate `putCover()`
+operations for thumbnail, preview, and original. Each operation serialized the
+entire cover object to local storage and then serialized it again while
+invalidating derived thumbnail records. Saving the updated Showcase manifest
+added two more full-object serializations: eight in total for one image.
+
+The new `putCovers()` helper batches the three assets, invalidates their
+thumbnail variants in memory, and persists the local cover object once. The
+manifest save remains a separate write. This reduces the number of full cover
+object serializations from 8 to 3 per successful Showcase image in local-only
+mode (62.5% fewer serializations). This is a code-path count, not a measured
+elapsed-time or browser-performance benchmark. Cloud mode still writes each
+asset document separately and waits for all writes before invalidating derived
+thumbnail documents.
+
+Batch failure restores the prior in-memory originals and thumbnail variants.
+Cloud writes are not transactional across documents: if one document write
+succeeds and another fails, an unreferenced cloud asset may remain. The
+Showcase manifest is not published on that failed batch, so the partial assets
+are not presented as a completed image.
+
+A separate deletion audit found that Showcase image records could be deleted
+even when saving the revised Showcase manifest failed. Deletion now captures
+the affected in-memory records, restores them if manifest persistence fails,
+and only deletes cloud image documents after the manifest save succeeds.
+Failed cloud deletes may leave harmless unreferenced records rather than
+risking a manifest that points to missing images.
+
+Regression coverage is in `tests/cover-save-safety-regression.test.js`.
+Run 203 passed 101 tests (101 passed, 0 failed, 0 skipped, 0 TODO):
+https://github.com/remiuko/Manhwa-tracker/actions/runs/51122994864.
+
+No global orphan-image garbage collector was added. The app has no complete
+cross-device/backup reference registry, so deleting an apparently unused
+cover could destroy data still referenced by an older backup or device.
