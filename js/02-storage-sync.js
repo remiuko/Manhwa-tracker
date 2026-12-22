@@ -241,13 +241,17 @@ function nextThumb() {
 }
 
 async function putCover(k,d) {
+  const previous=covers[k];
   covers[k]=d;
   try {
     if(covRef) await covRef.doc(k).set({ d }); else localStorage.setItem(KEY+'.c',JSON.stringify(covers))
   } catch(e) {
-    warn('That cover couldn’t be saved.')
+    if(previous===undefined) delete covers[k]; else covers[k]=previous;
+    warn('That cover couldn’t be saved.');
+    return false
   }
-  queueDraw()
+  queueDraw();
+  return true
 }
 
 const extra=m => String(m.gallery||'').split(',').filter(k => /^[\w-]+$/.test(k));
