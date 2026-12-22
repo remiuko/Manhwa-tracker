@@ -1193,3 +1193,19 @@ test('cover reconciliation uses set membership for large local and remote key co
   assert.match(body,/if\(localKeys\.has\(k\)\)continue/);
   assert.doesNotMatch(body,/\.includes\(k\)|old\.includes\(key\)/);
 });
+
+
+test('same-key image reconciliation rejects divergent bytes before any reconciliation writes', async () => {
+  const result=await runSync({localItems:[],baselineItems:[],remoteItems:[]});
+  const check=result.testApi.api.assertSameCover;
+  const local={d:'data:image/png;base64,LOCAL'};
+  const same={d:'data:image/png;base64,LOCAL'};
+  assert.equal(check(local,same,'cover-key'),true);
+  assert.throws(()=>check(local,{d:'data:image/png;base64,REMOTE'},'cover-key'),/Image sync conflict.*Neither copy was overwritten/);
+  assert.throws(()=>check(local,null,'cover-key'),/missing or invalid/);
+  const start=SOURCE.indexOf('  async function covers(t,id){');
+  const end=SOURCE.indexOf('\n  async function sync',start);
+  const body=SOURCE.slice(start,end);
+  assert.ok(body.indexOf('assertSameCover(localValue,remoteValue,k)')<body.indexOf("await file(`covers/${id}/${enc(k)}`"),'conflict check runs before uploads');
+  assert.match(body,/if\(!remoteKeys\.has\(k\)\)continue/);
+});
