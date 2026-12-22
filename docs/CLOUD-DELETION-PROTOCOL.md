@@ -265,7 +265,7 @@ Run from the repository root with Node.js:
 node --test tests/cloud-sync-regression.test.js
 ```
 
-At the current checkpoint the harness contains five executable scenarios and
+At the current checkpoint the harness contains six executable scenarios and
 eleven future protocol scenarios marked TODO. The executable scenarios cover the
 known resurrection defect, the existing account-mismatch guard, the missing
 account-marker gap, conditional library PATCH behaviour, and an empty PATCH
@@ -344,3 +344,20 @@ local command. The workflow's actual run result must be checked in the GitHub
 Actions tab; creating the workflow does not itself mean the tests passed.
 The current test file intentionally contains TODO scenarios, so those will
 appear as TODO/not-run rather than passing assertions until implemented.
+
+
+## 16. MALFORMED ACCOUNT METADATA REGRESSION — 2026-12-22
+
+The mock harness now separately covers a corrupt JSON value in
+`shelf.cloud.meta`. The current `get()` helper catches JSON parsing errors
+and returns null. The account guard then treats the corrupted marker exactly
+like a genuinely new device and proceeds to read the local library and the
+signed-in account's cloud library.
+
+This is not a safe default: corruption must not silently erase the account
+ownership boundary. The eventual adoption flow should distinguish at least
+three states: a valid matching account marker, a valid mismatching marker,
+and absent/invalid metadata. The last state must require an explicit,
+account-specific adoption decision when local library data already exists.
+The test documents the present defect; it does not claim the runtime fix has
+been implemented.
