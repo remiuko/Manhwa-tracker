@@ -10,6 +10,7 @@ const root = path.join(__dirname, '..');
 const storageSource = fs.readFileSync(path.join(root, 'js/02-storage-sync.js'), 'utf8');
 const editorSource = fs.readFileSync(path.join(root, 'js/03-library-render.js'), 'utf8');
 const importSource = fs.readFileSync(path.join(root, 'js/04-import-export.js'), 'utf8');
+const htmlSource = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 
 function loadPutCover({ initial = {}, storageWrite, cloudWrite } = {}) {
   const covers = { ...initial };
@@ -96,7 +97,7 @@ test('JSON backup parser retains per-title images for single-title recovery', ()
   assert.match(importSource, /\$\('#ir'\)\.onclick=async\(\)=>\{/);
   assert.match(importSource, /window\.restoreCloudTitle\(item\)/);
   assert.match(importSource, /for\(const \[k,d\] of selected\.pics\)/);
-  assert.match(importSource, /Restore one title/);
+  assert.match(htmlSource, /Restore one title/);
 });
 
 test('backup import waits for every image before replacing the library', () => {
