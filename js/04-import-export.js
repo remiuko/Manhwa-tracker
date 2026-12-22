@@ -431,15 +431,21 @@ $('#file').onchange=async e => {
     else {
       const raw=rawj,pics=[],restoreItems=[],seenPics=new Map();
       if(!Array.isArray(raw)) throw new Error('Backup must contain a title array.');
-      const showcaseRecord=raw.find(o => o&&o._shelfBackup==='showcase-v1');
+      const showcaseRecords=raw.filter(o => o&&o._shelfBackup==='showcase-v1');
+      if(showcaseRecords.length>1) throw new Error('The backup contains duplicate Showcase records.');
+      const showcaseRecord=showcaseRecords[0];
       let showcase=null;
       if(showcaseRecord) {
         if(!Array.isArray(showcaseRecord.showcaseData)) throw new Error('Showcase backup data is invalid.');
         showcase=[];
+        const showcaseIds=new Set();
         for(const record of showcaseRecord.showcaseData) {
           const x=record?.item;
-          if(!x||!/^[\w-]+$/.test(x.id)||!Number.isFinite(+x.w)||+x.w<=0||!Number.isFinite(+x.h)||+x.h<=0)
+          if(!x||!/^[\w-]+$/.test(x.id)||showcaseIds.has(x.id)||!Number.isFinite(+x.w)||+x.w<=0||!Number.isFinite(+x.h)||+x.h<=0)
             throw new Error('A Showcase backup entry is invalid.');
+          if(!/^data:image\//.test(record.full||'')||!/^data:image\//.test(record.thumb||''))
+            throw new Error('A Showcase image is missing or invalid in this backup.');
+          showcaseIds.add(x.id);
           addBackupPicture(pics,seenPics,x.id,record.full);
           addBackupPicture(pics,seenPics,x.id+'t',record.thumb);
           showcase.push({id:x.id,w:+x.w,h:+x.h,k:typeof x.k==='string'?x.k:''});
