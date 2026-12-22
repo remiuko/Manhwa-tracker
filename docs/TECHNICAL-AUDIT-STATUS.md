@@ -46,6 +46,7 @@ This status combines the December 2026 audit findings with the v1.16 fixes and t
 ### UI and accessibility
 - Current navigation markup selectors are used for wide layout, focus and reduced-motion rules.
 - A standalone navigation preview exists; it is not connected to production markup.
+- A static design-system inventory now maps the 11-layer stylesheet order, runtime theme tokens, 11 light/dark presets plus Custom, contrast variants, responsive breakpoints and viewport variables; it is documentation only and does not alter the UI.
 - Settings now moves focus into its modeless dialog, closes on Escape and restores focus to its opener when still present; source-level tests cover these keyboard behaviours.
 - Floating windows use visual-viewport offsets and reflow on resize/scroll, preserve preferred geometry during temporary viewport constraints, and share a recency-ordered stacking system.
 - Resize grip target is reduced to 18px to reduce overlap with footer actions.
