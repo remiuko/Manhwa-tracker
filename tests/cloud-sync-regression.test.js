@@ -22,11 +22,11 @@ function hash(s) {
   return h + ':' + s.length;
 }
 
-async function runSync({ localItems, baselineItems, remoteItems, remoteAt = '2026-12-22T12:00:00.000Z', metaAccountId = 'account-a', metaAt = '2026-12-22T11:00:00.000Z', emptyPatch = false }) {
+async function runSync({ localItems, baselineItems, remoteItems, remoteAt = '2026-12-22T12:00:00.000Z', metaAccountId = 'account-a', metaAt = '2026-12-22T11:00:00.000Z', metaRaw, emptyPatch = false }) {
   const store = new Map([[LIB, { items: structuredClone(localItems) }]]);
   const local = new Map([
     [SES, JSON.stringify({ access: 'test-access-token', refresh: 'test-refresh-token', exp: Date.now() + 3600000, email: 'test@example.invalid', id: 'account-a' })],
-    [META, JSON.stringify({ id: metaAccountId, at: metaAt, hash: hash(JSON.stringify(baselineItems)) })]
+    [META, metaRaw === undefined ? JSON.stringify({ id: metaAccountId, at: metaAt, hash: hash(JSON.stringify(baselineItems)) }) : metaRaw]
   ]);
   const requests = [];
   let localReads = 0;
@@ -152,6 +152,17 @@ test('an empty conditional PATCH response does not advance sync metadata', async
     'a lost conditional-write race remains retryable');
   assert.equal(meta.hash, hash(JSON.stringify([kept])),
     'the previous successful baseline is retained');
+});
+
+test('known gap: malformed account metadata is treated as absent and sync proceeds', async () => {
+  const localTitle = { kind: 'Manga', title: 'Unbound after metadata corruption', updated: 100 };
+  const result = await runSync({
+    baselineItems: [], localItems: [localTitle], remoteItems: [], metaRaw: '{broken-json'
+  });
+  assert.ok(result.localReads > 0,
+    'malformed metadata currently bypasses the account guard and permits a local library read');
+  assert.ok(result.requests.some(x => x.url.includes('path=eq.library')),
+    'malformed metadata currently permits a cloud library request');
 });
 
 test.todo('missing or malformed account metadata requires explicit adoption before remote merge');
