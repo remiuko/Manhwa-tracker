@@ -23,6 +23,7 @@ async function ensureOk(response, label) {
 async function expectBlocked(label, response) {
   const error = await readError(response);
   assert(!response.ok, `${label} unexpectedly succeeded`);
+  assert(error.includes('P0001'), `${label} failed for an unexpected reason instead of the cover guard: ${error}`);
   console.log(`Blocked as expected: ${label} (${response.status}): ${error.slice(0, 240)}`);
   return error;
 }
