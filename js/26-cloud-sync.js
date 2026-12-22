@@ -618,8 +618,12 @@
       throw new Error('Cover state write stopped: the current pointer has no valid concurrency timestamp.');
     const observed=current?validateCoverState(current,key,userId):null;
     const actual=observed?.revision||0;
-    if(actual!==expectedRevision)
+    if(actual!==expectedRevision){
+      /* Idempotent retry or identical offline edits may already have published
+         this exact content. Converge only when the current pointer proves it. */
+      if(observed&&actual>expectedRevision&&observed.fingerprint===fingerprint)return observed;
       throw new Error('Cover state conflict: this device has an outdated image revision. Sync again before retrying.');
+    }
     const candidate=createCoverStateTransition(current,expectedRevision,key,userId,fingerprint);
     let saved;
     if(current){
@@ -640,7 +644,10 @@
       const latest=await call(query,{token:t});
       if(!Array.isArray(latest)||latest.length>1)
         throw new Error('Cover state conflict: the latest pointer could not be read safely.');
-      if(latest.length)validateCoverState(latest[0],key,userId);
+      if(latest.length){
+        const winner=validateCoverState(latest[0],key,userId);
+        if(winner.revision>expectedRevision&&winner.fingerprint===fingerprint)return winner;
+      }
       throw new Error('Cover state conflict: another device published a newer image. Sync again before retrying.');
     }
     const confirmed=validateCoverState(saved[0],key,userId);
