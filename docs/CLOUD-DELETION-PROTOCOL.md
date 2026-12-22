@@ -2010,3 +2010,8 @@ The CSV title export now builds a sequence of row strings and passes those parts
 
 
 When the local image-store parser has failed, direct image-write attempts now give the same recovery distinction as the main save warning: CSV can preserve title details but not image bytes, and clearing site data is unsafe until the original image data has been recovered. The guard continues to reject writes rather than replacing the unreadable store.
+
+
+## Malformed local library recovery (v1.16)
+
+The local startup path now validates that the saved library parses as an array of title records. If parsing or title normalization fails, it preserves the exact original localStorage string in memory, pauses local writes, disables the normal JSON/CSV exports that would otherwise export an incomplete in-memory list, and reveals a dedicated raw-recovery export. The raw file is a preservation copy, not an automatically repaired or import-ready backup. Users should retain it before attempting manual repair; the app does not overwrite the original damaged value during this flow.
