@@ -203,3 +203,11 @@ test('acknowledged local cover baselines cannot regress or change content withou
   assert.equal(api.createCoverBaseline(current,'Manga|a',4,'sha256:'+'a'.repeat(64))['Manga|a'].revision,4);
   assert.equal(api.createCoverBaseline(current,'Manga|a',5,'sha256:'+'b'.repeat(64))['Manga|a'].revision,5);
 });
+
+
+test('a missing cloud pointer after an acknowledged revision is treated as a conflict',()=>{
+  const base=meta(4,'a');
+  assert.equal(api.planCoverRevision(meta(4,'a'),null,base).action,'conflict');
+  assert.equal(api.planCoverRevision(meta(5,'b'),null,base).action,'conflict');
+  assert.equal(api.planCoverRevision(null,null,base).action,'conflict');
+});
