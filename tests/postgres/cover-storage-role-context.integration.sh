@@ -17,8 +17,6 @@ expect_rejected "Storage write for reserved owner/key" \
    VALUES('covers','00000000-0000-0000-0000-000000000001/72657365727665642d6b6579',
    '00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001')"
 
-# Storage role bypasses marker-table RLS, so it can see the reservation even
-# though the trigger has no authenticated user's JWT subject.
 psql -X -v ON_ERROR_STOP=1 -Atq -c "SET ROLE service_role; SELECT count(*) FROM public.cover_role_test_reservations WHERE owner_id='00000000-0000-0000-0000-000000000001' AND cover_key='reserved-key';" | grep -qx '1'
 
 # authenticated sees only its own marker; same logical key for another user is not blocked.
@@ -35,7 +33,6 @@ expect_rejected "shelf_docs write for own reserved owner/key" \
    VALUES('00000000-0000-0000-0000-000000000001','cover/reserved-key','{}');
    COMMIT;"
 
-# Verify shelf_docs trigger executes as authenticated and retains the JWT sub.
 psql -X -v ON_ERROR_STOP=1 -c "DO \$\$ BEGIN
  IF NOT EXISTS(SELECT 1 FROM public.cover_role_test_trigger_context
    WHERE channel='shelf_docs' AND executed_as='authenticated'
