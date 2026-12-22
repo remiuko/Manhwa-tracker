@@ -60,6 +60,31 @@ function loadPutCovers({ initial = {}, storageWrite, cloudWrite } = {}) {
   return { putCovers: context.testPutCovers, covers, saved, warnings, get draws() { return draws; }, get invalidations() { return invalidations; } };
 }
 
+test('local save failure pauses future writes but preserves in-memory changes for backup', () => {
+  const match=storageSource.match(/function save\(\) \{[\s\S]*?\n\}/);
+  assert.ok(match,'save function exists');
+  const warnings=[],writes=[];
+  const context={
+    ready:true,ref:null,canSave:true,list:[{title:'Unsaved title'}],KEY:'shelf',
+    SYNC:{pe:false},
+    localStorage:{setItem:(key,value)=>{writes.push([key,value]);const e=new Error('full');e.name='QuotaExceededError';throw e}},
+    storageFailureMessage:()=> 'Browser storage is full.',
+    warn:m=>warnings.push(m),syncUI:()=>{context.synced=true},draw:()=>{context.drawn=true}
+  };
+  vm.runInNewContext(match[0]+';globalThis.runSave=save;',context);
+  context.runSave();
+  assert.equal(context.canSave,false);
+  assert.equal(context.SYNC.pe,true);
+  assert.equal(context.list[0].title,'Unsaved title');
+  assert.equal(writes.length,1);
+  assert.match(warnings[0],/may still be exported/);
+  assert.equal(context.synced,true);
+  assert.equal(context.drawn,undefined);
+  context.runSave();
+  assert.equal(writes.length,1,'subsequent save attempts must not overwrite or repeatedly retry');
+  assert.match(warnings.at(-1),/do not reload/);
+});
+
 test('local cover-store parser preserves an empty store but rejects corrupt shapes', () => {
   const helper=storageSource.match(/function loadLocalCovers\(raw\) \{[\s\S]*?\n\}/);
   assert.ok(helper,'local cover-store parser exists');
