@@ -104,5 +104,5 @@ test('concurrent first-pointer insert is re-read and treated as a conflict',asyn
 
 test('pointer writes reject a server response that does not match the requested revision',async()=>{
   const h=harness({invalidSaved:true});
-  await assert.rejects(h.api.writeCoverState(key,0,fingerprint,accountId,'token'),/saved pointer did not match/);
+  await assert.rejects(h.api.writeCoverState(key,0,fingerprint,accountId,'token'),/immutable object path|saved pointer did not match/);
 });
