@@ -767,6 +767,75 @@ test('two devices deleting different titles concurrently retain both deletion ma
     'a device that loses the shared library compare-and-swap retains its prior baseline for retry');
 });
 
+test('live sync publishes a versioned deletion only from the device-observed state version', async () => {
+  const kept = { kind: 'Manga', title: 'Kept title', updated: 100 };
+  const removed = { kind: 'Manga', title: 'Versioned deletion', updated: 90 };
+  const key = 'Manga|versioned deletion';
+  const state = { path: 'state/' + Buffer.from(key).toString('hex'),
+    data: { key, version: 2, state: 'restored', item: removed },
+    updated_at: '2026-12-22T12:00:00.000Z' };
+  const result = await runSync({
+    baselineItems: [kept, removed],
+    baselineKeys: ['Manga|kept title', key],
+    localItems: [kept], remoteItems: [kept, removed],
+    metaRaw: JSON.stringify({ id: 'account-a', at: '2026-12-22T11:00:00.000Z',
+      hash: hash(JSON.stringify([kept, removed])),
+      keys: ['Manga|kept title', key],
+      stateVersions: [{ key: 'Manga|kept title', version: 0 }, { key, version: 2 }] }),
+    initialStateRows: [state]
+  });
+  const saved = result.storedStates.find(x => x.path === state.path);
+  assert.equal(saved.data.state, 'deleted');
+  assert.equal(saved.data.version, 3);
+  assert.ok(result.storedTombstones.some(x => x.data.key === key),
+    'legacy clients still receive a compatibility tombstone');
+  assert.deepEqual(JSON.parse(JSON.stringify(result.remote.data.items.map(x => x.title))), ['Kept title']);
+  const meta = JSON.parse(result.local.get(META));
+  assert.equal(meta.stateVersions.find(x => x.key === key).version, 3);
+});
+
+test('live sync pauses on a stale device state version before writing a deletion marker', async () => {
+  const kept = { kind: 'Manga', title: 'Kept title', updated: 100 };
+  const removed = { kind: 'Manga', title: 'Restored elsewhere', updated: 90 };
+  const key = 'Manga|restored elsewhere';
+  const state = { path: 'state/' + Buffer.from(key).toString('hex'),
+    data: { key, version: 5, state: 'restored', item: removed },
+    updated_at: '2026-12-22T12:00:00.000Z' };
+  const prior = { id: 'account-a', at: '2026-12-22T11:00:00.000Z',
+    hash: hash(JSON.stringify([kept, removed])),
+    keys: ['Manga|kept title', key],
+    stateVersions: [{ key: 'Manga|kept title', version: 0 }, { key, version: 3 }] };
+  const result = await runSync({
+    baselineItems: [kept, removed], baselineKeys: prior.keys,
+    localItems: [kept], remoteItems: [kept, removed],
+    metaRaw: JSON.stringify(prior), initialStateRows: [state]
+  });
+  assert.equal(result.requests.some(x => x.method === 'POST' && x.url.includes('on_conflict=user_id,path')), false,
+    'a stale device must not publish even a legacy tombstone');
+  assert.equal(result.requests.some(x => x.url.includes('path=eq.library')), false,
+    'a state conflict stops before library merge');
+  assert.equal(result.local.get(META), JSON.stringify(prior),
+    'the old observed-version baseline remains available for a deliberate retry');
+});
+
+test('live sync restores the authoritative title payload over a legacy tombstone', async () => {
+  const item = { kind: 'Manga', title: 'Restored from state', updated: 200 };
+  const key = 'Manga|restored from state';
+  const state = { path: 'state/' + Buffer.from(key).toString('hex'),
+    data: { key, version: 4, state: 'restored', item },
+    updated_at: '2026-12-22T12:00:00.000Z' };
+  const marker = tombstone(key);
+  const result = await runSync({
+    baselineItems: [], localItems: [], remoteItems: [item],
+    syncTombstones: [marker], initialStateRows: [state],
+    remoteAt: '2026-12-22T12:00:00.000Z',
+    metaAt: '2026-12-22T11:00:00.000Z'
+  });
+  assert.deepEqual(JSON.parse(JSON.stringify(result.store.get(LIB).items)), [item]);
+  assert.deepEqual(JSON.parse(JSON.stringify(result.remote.data.items)), [item]);
+  assert.equal(JSON.parse(result.local.get(META)).stateVersions.find(x => x.key === key).version, 4);
+});
+
 test('versioned title-state validation accepts valid deleted and restored records', async () => {
   const result = await runSync({ baselineItems: [], localItems: [], remoteItems: [] });
   const api = result.testApi.api;
