@@ -74,7 +74,7 @@ This status combines the December 2026 audit findings with the v1.16 fixes and t
 
 ## Evidence and release gate
 
-The latest source/test milestone has **232 automated tests passing with zero failures** on the development branch at commit `16b1b46b530648d5ee55a8cf41f6bfe0f3ea2d92`. See [development run 51147817632](https://github.com/remiuko/Manhwa-tracker/actions/runs/51147817632). The clean review branch is being refreshed to the same snapshot; its latest source/test run is pending.
+The latest source/test milestone has **232 automated tests passing with zero failures** on the development branch at commit `9ecbf436b76907a2ebbb74724b8ed2665b88cb96`. See [development run 51147972782](https://github.com/remiuko/Manhwa-tracker/actions/runs/51147972782). The clean review branch also passes **232/232** at commit `67dc37dc0fcce307097a17553fa2a4c3363c8a6c` in [review run 51147895230](https://github.com/remiuko/Manhwa-tracker/actions/runs/51147895230). Both branches contain identical source, tests and documentation across the 38-file snapshot.
 
 Use `RELEASE-CHECKLIST.md` before any release. A passing CI run does not authorise merging, deployment, production database changes or Supabase policy changes. Those actions require explicit user approval.
 
