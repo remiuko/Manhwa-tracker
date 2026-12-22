@@ -79,6 +79,14 @@ h1{font-size:clamp(26px,3.5vw,38px);line-height:1.1;letter-spacing:-.035em;margi
 .view-toggle button[aria-pressed=true]{background:var(--surface-2);color:var(--text)}
 .filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:13px;margin:0 0 15px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
 .filters[hidden]{display:none}
+.saved-views{display:grid;gap:10px;padding:13px;margin:0 0 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.saved-views[hidden]{display:none}
+.saved-view-tools{display:flex;gap:8px;flex-wrap:wrap}
+.saved-view-tools input{flex:1 1 180px;min-width:0;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--well);color:var(--text)}
+.saved-view-list{display:flex;gap:7px;flex-wrap:wrap}
+.saved-view-item{display:flex;align-items:center;gap:4px;padding:4px;border:1px solid var(--line);border-radius:9px;background:var(--well)}
+.saved-view-item button{min-height:36px;padding:5px 9px;border:0;border-radius:6px;background:transparent;color:var(--text);font-size:12px}
+.saved-view-item button:last-child{color:var(--muted)}
 .filters label{display:grid;gap:5px;color:var(--muted);font-size:11px;font-weight:700}
 .filters select{width:100%;min-height:44px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--well);color:var(--text)}
 .result-line{display:flex;justify-content:space-between;gap:12px;color:var(--subtle);font-size:11px;margin:8px 0 12px}
@@ -161,7 +169,7 @@ h1{font-size:clamp(26px,3.5vw,38px);line-height:1.1;letter-spacing:-.035em;margi
 <main id="overview">
  <section class="intro" aria-labelledby="page-title">
   <div><div class="eyebrow">Your reading space</div><h1 id="page-title">Your library</h1><p class="lede">A clearer overview of what you're reading, saving and finishing.</p></div>
-  <div class="intro-actions"><button class="icon-btn" type="button" id="sync">↻ Sync status</button><button class="icon-btn" type="button" id="save">▣ Saved views</button></div>
+  <div class="intro-actions"><button class="icon-btn" type="button" id="sync">↻ Sync status</button><button class="icon-btn" type="button" id="save" aria-expanded="false" aria-controls="saved-views">▣ Saved views</button></div>
  </section>
  <section class="stats" id="insights" aria-label="Library summary">
   <div class="stat"><span>Total titles</span><strong>148</strong><small>Across all folders</small></div>
@@ -191,6 +199,7 @@ h1{font-size:clamp(26px,3.5vw,38px);line-height:1.1;letter-spacing:-.035em;margi
    <label>Genre<select id="genre"><option value="all">All genres</option><option value="action">Action</option><option value="fantasy">Fantasy</option><option value="drama">Drama</option><option value="romance">Romance</option></select></label>
    <label>Minimum score<select id="score"><option value="0">Any score</option><option value="7">7 and up</option><option value="8">8 and up</option><option value="9">9 and up</option></select></label>
   </div>
+  <section class="saved-views" id="saved-views" hidden aria-label="Saved view controls"><div><strong>Saved views</strong><p class="lede">Save this combination of folder, filters, search and sorting for this preview session.</p></div><div class="saved-view-tools"><input id="view-name" type="text" maxlength="32" placeholder="Name this view" aria-label="Saved view name"><button class="filter-btn" id="save-view" type="button">Save current view</button><button class="filter-btn" id="clear-filters" type="button">Clear filters</button></div><div class="saved-view-list" id="saved-view-list" aria-live="polite"><span class="card-sub">No saved views yet.</span></div></section>
   <div class="result-line"><span id="result-count" aria-live="polite">Showing 6 sample titles</span><span>Sample data · Preview only</span></div>
   <div class="cards" id="cards" data-view="grid">
    <article class="card" data-title="The Ember Crown" data-status="reading" data-genre="fantasy" data-score="9.4" data-updated="6"><div class="cover"><span class="vol">CHAPTER 82</span><em>THE<br>EMBER CROWN</em></div><div class="card-meta"><h3>The Ember Crown</h3><span class="status">Reading</span></div><div class="card-sub"><span class="score">★ 9.4</span> · Fantasy / Action</div></article>
@@ -200,6 +209,7 @@ h1{font-size:clamp(26px,3.5vw,38px);line-height:1.1;letter-spacing:-.035em;margi
    <article class="card" data-title="The Last Gate" data-status="completed" data-genre="fantasy" data-score="9.1" data-updated="2"><div class="cover c5"><span class="vol">COMPLETE</span><em>THE LAST<br>GATE</em></div><div class="card-meta"><h3>The Last Gate</h3><span class="status">Completed</span></div><div class="card-sub"><span class="score">★ 9.1</span> · Fantasy</div></article>
    <article class="card" data-title="Moonlit Archive" data-status="paused" data-genre="drama" data-score="7.6" data-updated="1"><div class="cover c6"><span class="vol">ON HOLD</span><em>MOONLIT<br>ARCHIVE</em></div><div class="card-meta"><h3>Moonlit Archive</h3><span class="status">On hold</span></div><div class="card-sub"><span class="score">★ 7.6</span> · Drama</div></article>
   </div>
+  <div class="empty" id="empty-state" hidden>No titles match these filters. Try clearing a filter or changing your search.</div>
   <p id="feedback" role="status" aria-live="polite">This is a standalone layout preview. No library data is connected.</p>
  </section>
 </main>
@@ -209,7 +219,8 @@ h1{font-size:clamp(26px,3.5vw,38px);line-height:1.1;letter-spacing:-.035em;margi
  const search=document.getElementById('search'),folderButtons=[...document.querySelectorAll('[data-folder]')];
  const status=document.getElementById('status'),genre=document.getElementById('genre'),score=document.getElementById('score');
  const count=document.getElementById('result-count'),countLabel=document.getElementById('count'),feedback=document.getElementById('feedback');
- let folder='all';
+ const emptyState=document.getElementById('empty-state'),savedPanel=document.getElementById('saved-views'),savedList=document.getElementById('saved-view-list'),viewName=document.getElementById('view-name');
+ let folder='all',savedViews=[];
  function filter(){
   const q=search.value.trim().toLowerCase(),s=status.value,g=genre.value,min=Number(score.value);
   let visible=0;
@@ -223,6 +234,29 @@ h1{font-size:clamp(26px,3.5vw,38px);line-height:1.1;letter-spacing:-.035em;margi
   }
   count.textContent='Showing '+visible+' sample '+(visible===1?'title':'titles');
   countLabel.textContent=visible+' sample titles · '+(folder==='all'?'All folders':folderButtons.find(b=>b.dataset.folder===folder).textContent.trim());
+  emptyState.hidden=visible!==0;
+ }
+ function sortItems(mode){
+  items.sort((a,b)=>mode==='title'?a.dataset.title.localeCompare(b.dataset.title)
+   :mode==='score'?Number(b.dataset.score)-Number(a.dataset.score)
+   :Number(b.dataset.updated)-Number(a.dataset.updated));
+  items.forEach(item=>cards.append(item));
+ }
+ function renderSavedViews(){
+  savedList.replaceChildren();
+  if(!savedViews.length){const note=document.createElement('span');note.className='card-sub';note.textContent='No saved views yet.';savedList.append(note);return;}
+  savedViews.forEach((view,index)=>{
+   const wrap=document.createElement('span');wrap.className='saved-view-item';
+   const open=document.createElement('button');open.type='button';open.textContent=view.name;open.addEventListener('click',()=>{
+    folder=view.folder;search.value=view.query;status.value=view.status;genre.value=view.genre;score.value=view.score;
+    document.getElementById('sort').value=view.sort;sortItems(view.sort);cards.dataset.view=view.layout;
+    document.querySelectorAll('.view-toggle [data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===view.layout)));
+    folderButtons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.folder===folder)));filter();
+    feedback.textContent='Restored saved view: '+view.name;
+   });
+   const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.setAttribute('aria-label','Delete '+view.name);remove.addEventListener('click',()=>{savedViews.splice(index,1);renderSavedViews();});
+   wrap.append(open,remove);savedList.append(wrap);
+  });
  }
  search.addEventListener('input',filter);
  [status,genre,score].forEach(el=>el.addEventListener('change',filter));
@@ -240,13 +274,7 @@ h1{font-size:clamp(26px,3.5vw,38px);line-height:1.1;letter-spacing:-.035em;margi
   const view=button.dataset.view;cards.dataset.view=view;
   document.querySelectorAll('.view-toggle [data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
  }));
- document.getElementById('sort').addEventListener('change',e=>{
-  const mode=e.target.value;
-  items.sort((a,b)=>mode==='title'?a.dataset.title.localeCompare(b.dataset.title)
-   :mode==='score'?Number(b.dataset.score)-Number(a.dataset.score)
-   :Number(b.dataset.updated)-Number(a.dataset.updated));
-  items.forEach(item=>cards.append(item));
- });
+ document.getElementById('sort').addEventListener('change',e=>sortItems(e.target.value));
  document.getElementById('theme').addEventListener('click',e=>{
   const light=root.dataset.theme!=='light';root.dataset.theme=light?'light':'dark';
   e.currentTarget.setAttribute('aria-pressed',String(light));
@@ -255,7 +283,27 @@ h1{font-size:clamp(26px,3.5vw,38px);line-height:1.1;letter-spacing:-.035em;margi
  });
  document.getElementById('add').addEventListener('click',()=>feedback.textContent='Preview only — adding a title is not connected to your library.');
  document.getElementById('sync').addEventListener('click',()=>feedback.textContent='Preview only — sync status is not connected to your account.');
- document.getElementById('save').addEventListener('click',()=>feedback.textContent='Preview only — saved views are not connected to your account.');
+ document.getElementById('save').addEventListener('click',e=>{
+  savedPanel.hidden=!savedPanel.hidden;e.currentTarget.setAttribute('aria-expanded',String(!savedPanel.hidden));
+  if(!savedPanel.hidden)viewName.focus();
+ });
+ document.getElementById('save-view').addEventListener('click',()=>{
+  const name=viewName.value.trim()||'View '+(savedViews.length+1);
+  savedViews.push({name,folder,query:search.value,status:status.value,genre:genre.value,score:score.value,sort:document.getElementById('sort').value,layout:cards.dataset.view});
+  viewName.value='';renderSavedViews();feedback.textContent='Saved “'+name+'” for this preview session.';
+ });
+ document.getElementById('clear-filters').addEventListener('click',()=>{
+  folder='all';search.value='';status.value=genre.value='all';score.value='0';document.getElementById('sort').value='updated';
+  sortItems('updated');cards.dataset.view='grid';
+  document.querySelectorAll('.view-toggle [data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view==='grid')));
+  folderButtons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.folder==='all')));filter();
+  feedback.textContent='Filters cleared.';
+ });
+ document.addEventListener('keydown',e=>{
+  const target=e.target,typing=target instanceof HTMLElement&&(/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)||target.isContentEditable);
+  if(e.key==='/'&&!typing&&!e.metaKey&&!e.ctrlKey&&!e.altKey){e.preventDefault();search.focus();}
+  if(e.key==='Escape'&&target===search&&search.value){search.value='';filter();}
+ });
 })();
 </script>
 </body>
