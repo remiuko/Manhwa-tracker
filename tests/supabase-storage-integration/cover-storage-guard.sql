@@ -24,21 +24,6 @@ ON private.cover_migration_reservations
 FOR INSERT TO authenticated
 WITH CHECK (owner_id = (SELECT auth.uid()));
 
-CREATE TABLE private.cover_state_pointers (
-  owner_id uuid NOT NULL,
-  cover_key text NOT NULL,
-  revision text NOT NULL,
-  PRIMARY KEY (owner_id, cover_key)
-);
-ALTER TABLE private.cover_state_pointers ENABLE ROW LEVEL SECURITY;
-GRANT SELECT ON private.cover_state_pointers TO authenticated, service_role;
-GRANT INSERT ON private.cover_state_pointers TO service_role;
-
-CREATE POLICY cover_state_pointers_select_own
-ON private.cover_state_pointers
-FOR SELECT TO authenticated
-USING (owner_id = (SELECT auth.uid()));
-
 -- Local mirror of the legacy library document table used by older clients.
 CREATE TABLE public.shelf_docs (
   user_id uuid NOT NULL,
@@ -79,8 +64,8 @@ BEGIN
     SELECT 1 FROM private.cover_migration_reservations
     WHERE owner_id = v_owner AND cover_key = p_cover_key
   ) OR EXISTS (
-    SELECT 1 FROM private.cover_state_pointers
-    WHERE owner_id = v_owner AND cover_key = p_cover_key
+    SELECT 1 FROM public.shelf_docs
+    WHERE user_id = v_owner AND path = 'cover-state/' || p_cover_key
   ) THEN
     RETURN false;
   END IF;
@@ -113,8 +98,12 @@ BEGIN
     RAISE EXCEPTION 'cover migration reservation is required';
   END IF;
 
-  INSERT INTO private.cover_state_pointers(owner_id, cover_key, revision)
-  VALUES (p_owner, p_cover_key, pg_catalog.gen_random_uuid()::text);
+  INSERT INTO public.shelf_docs(user_id, path, data)
+  VALUES (
+    p_owner,
+    'cover-state/' || p_cover_key,
+    pg_catalog.jsonb_build_object('revision', pg_catalog.gen_random_uuid()::text)
+  );
 
   DELETE FROM private.cover_migration_reservations
   WHERE owner_id = p_owner AND cover_key = p_cover_key;
@@ -179,8 +168,8 @@ BEGIN
       SELECT 1 FROM private.cover_migration_reservations
       WHERE owner_id = old_owner AND cover_key = old_key
     ) OR EXISTS (
-      SELECT 1 FROM private.cover_state_pointers
-      WHERE owner_id = old_owner AND cover_key = old_key
+      SELECT 1 FROM public.shelf_docs
+      WHERE user_id = old_owner AND path = 'cover-state/' || old_key
     )
   ) THEN
     RAISE EXCEPTION 'legacy cover path is reserved or versioned';
@@ -191,8 +180,8 @@ BEGIN
       SELECT 1 FROM private.cover_migration_reservations
       WHERE owner_id = new_owner AND cover_key = new_key
     ) OR EXISTS (
-      SELECT 1 FROM private.cover_state_pointers
-      WHERE owner_id = new_owner AND cover_key = new_key
+      SELECT 1 FROM public.shelf_docs
+      WHERE user_id = new_owner AND path = 'cover-state/' || new_key
     )
   ) THEN
     RAISE EXCEPTION 'legacy cover path is reserved or versioned';
@@ -266,8 +255,8 @@ BEGIN
       SELECT 1 FROM private.cover_migration_reservations
       WHERE owner_id = old_owner AND cover_key = old_key
     ) OR EXISTS (
-      SELECT 1 FROM private.cover_state_pointers
-      WHERE owner_id = old_owner AND cover_key = old_key
+      SELECT 1 FROM public.shelf_docs
+      WHERE user_id = old_owner AND path = 'cover-state/' || old_key
     )
   ) THEN
     RAISE EXCEPTION 'legacy cover path is reserved or versioned';
@@ -278,8 +267,8 @@ BEGIN
       SELECT 1 FROM private.cover_migration_reservations
       WHERE owner_id = new_owner AND cover_key = new_key
     ) OR EXISTS (
-      SELECT 1 FROM private.cover_state_pointers
-      WHERE owner_id = new_owner AND cover_key = new_key
+      SELECT 1 FROM public.shelf_docs
+      WHERE user_id = new_owner AND path = 'cover-state/' || new_key
     )
   ) THEN
     RAISE EXCEPTION 'legacy cover path is reserved or versioned';
