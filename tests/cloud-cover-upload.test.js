@@ -302,3 +302,14 @@ test('legacy migration refuses to run when a versioned pointer already exists',a
   assert.equal(h.uploads.length,0);
   assert.equal(h.objects.size,0);
 });
+
+
+test('legacy migration compares the complete persisted cover record, not only the image data URL',async()=>{
+  const h=harness();
+  await assert.rejects(
+    h.api.migrateLegacyCover(key,{d:'data:image/png;base64,QUJD',note:'local'},{d:'data:image/png;base64,QUJD',note:'cloud'},null,accountId,'token'),
+    /local and legacy records differ/
+  );
+  assert.equal(h.uploads.length,0);
+  assert.equal(h.objects.size,0);
+});
