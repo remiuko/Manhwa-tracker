@@ -654,3 +654,23 @@ run for the latest commits, and a local clone/test run could not be performed
 because the execution environment could not resolve github.com. Do not mark
 these new tests as passed until a successful workflow result is observed.
 No production database or live main-branch changes were made.
+## 27. REGRESSION RUN 26 FAILURE AND CORRECTIONS — 2026-12-22
+
+GitHub Actions run 26 (commit 625bd89b5f1693942481b2c9ef2182fa86ff5cd6)
+executed 28 tests: 13 passed, 4 failed, and 11 remained TODO. The four
+failures were in the new pagination tests, not in the pre-existing nine
+account/baseline tests:
+
+- Two assertions compared arrays created in the VM realm with host-realm
+  arrays using deepStrictEqual. The assertions now compare JSON-normalised
+  values instead.
+- The empty-result test did not await the asynchronous pagination function.
+- The concurrent-insert test incorrectly reported the first page as the
+  complete two-row result set. Its Content-Range now reports three matching
+  rows, so the pager must fetch the next page.
+
+These corrections were committed in
+7f3a254dc56dda69764dda31dd0e53c27f640559. The workflow lookup for that exact
+commit had not returned a run at the time this section was written. Do not
+mark the pagination suite as passing until a later successful Actions run
+confirms it.
