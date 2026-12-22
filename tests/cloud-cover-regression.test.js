@@ -182,7 +182,7 @@ test('cloud sync excludes only generated thumbnail suffixes, not legitimate cove
   assert.equal(context.isThumbnail('Manga|Beneath_the_Tower'),false);
   assert.equal(context.isThumbnail('Manga|Beneath_the_Tower_thought'),false);
   assert.equal(context.isThumbnail('Manga|Beneath_the_Tower_th'),false);
-  assert.match(source,/\.filter\(k=>!isCoverThumbnailKey\(k\)\)/,'the active sync path must use the exact suffix classifier');
+  assert.match(source,/validateLocalCoverKeys\\(await run/,'the active sync path must validate local keys before reconciliation');
 });
 
 test('local cloud-cover key snapshots reject malformed identities before reconciliation',()=>{
