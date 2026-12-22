@@ -57,11 +57,11 @@ This status combines the December 2026 audit findings with the v1.16 fixes and t
 
 ## Evidence and release gate
 
-The latest source/test milestone before this status document had **160 automated tests passing with zero failures**. See [GitHub Actions run 51138896049](https://github.com/remiuko/Manhwa-tracker/actions/runs/51138896049).
+The latest source/test milestone has **160 automated tests passing with zero failures** on both the development and clean review branches. See [development run 51139856820](https://github.com/remiuko/Manhwa-tracker/actions/runs/51139856820) and [clean review run 51139868687](https://github.com/remiuko/Manhwa-tracker/actions/runs/51139868687).
 
 Use `RELEASE-CHECKLIST.md` before any release. A passing CI run does not authorise merging, deployment, production database changes or Supabase policy changes. Those actions require explicit user approval.
 
 
 ## Review-branch history hygiene
 
-The original development branch accumulated 412 commits ahead of `main`, although its net change against `main` is limited to 30 files. To make later review easier, the same 30 changed file contents were copied onto `feature/v1-16-clean-review-base`, created directly from the current `main` head. Git blob hashes were checked for all 30 files and matched exactly. The clean review branch is 31 commits ahead of `main` (30 file snapshot commits plus the CI trigger update); it has its own passing CI run. This is a review-friendly snapshot, not a merge or deployment. Continue to keep `main` untouched until explicit approval.
+The original development branch accumulated 412 commits ahead of `main`, although its net change against `main` is limited to 30 files. To make later review easier, the same 30 changed file contents were copied onto `feature/v1-16-clean-review-base`, created directly from the current `main` head. Git blob hashes were checked for all 30 files and matched exactly. The clean review branch is 32 commits ahead of `main` (30 file snapshot commits, the CI trigger update and one status-document update); it has its own passing CI run. This is a review-friendly snapshot, not a merge or deployment. Continue to keep `main` untouched until explicit approval.
