@@ -79,3 +79,9 @@ test('presentation-only redraws skip the unchanged image showcase refresh', () =
   assert.match(source, /if\(refreshShowcase\) window\.renderShowcase&&renderShowcase\(\)/);
   assert.match(source, /function draw\(refreshInsights=true\)/);
 });
+
+test('Insights and review journeys reuse cached averages', () => {
+  assert.match(source, /sc=list\.map\(cachedAverage\)/);
+  assert.match(source, /const o=P\.map\(cachedAverage\)/);
+  assert.match(source, /best=list\.map\(\(m,i\) => \(\{ m,a: cachedAverage\(m\) \}\)\)/);
+});
