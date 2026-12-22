@@ -1434,3 +1434,28 @@ This is a development-branch feature, not a live release. Real Supabase
 restore testing, two-authenticated-device concurrency checks and iPad Safari
 interaction testing remain pending. No production database, main branch or
 live website was changed.
+
+
+## 54. Backup importer syntax validation (22 December 2026)
+
+A targeted source audit found that the new per-title backup image filters had
+been written with over-escaped regular-expression delimiters. The existing
+backup regression tests inspected relevant source fragments but did not parse
+the full importer script, so the malformed expression was not detected by
+those assertions.
+
+The importer expressions are corrected:
+- Image data URLs are checked against the intended `data:image/` prefix.
+- Gallery/review image keys use the intended word-character/hyphen allowlist.
+- The backup filename check correctly recognises a `.json` extension.
+
+A new regression test parses every JavaScript file in `js/` using
+`vm.Script` before accepting the suite. This catches syntax errors in
+application scripts rather than relying only on source-text assertions.
+
+GitHub Actions run 152 completed successfully: 70 tests, 70 passed, 0 failed,
+0 skipped, 0 TODO. Run:
+https://github.com/remiuko/Manhwa-tracker/actions/runs/51114909132.
+
+This check does not replace browser runtime testing or the pending iPad Safari
+and authenticated multi-device checks.
