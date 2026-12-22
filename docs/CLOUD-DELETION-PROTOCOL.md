@@ -2014,7 +2014,7 @@ When the local image-store parser has failed, direct image-write attempts now gi
 
 ## Malformed local library recovery (v1.16)
 
-The local startup path now validates that the saved library parses as an array of title records. If parsing or title normalization fails, it preserves the exact original localStorage string in memory, pauses local writes, disables the normal JSON/CSV exports that would otherwise export an incomplete in-memory list, and reveals a dedicated raw-recovery export. The raw file is a preservation copy, not an automatically repaired or import-ready backup. Users should retain it before attempting manual repair; the app does not overwrite the original damaged value during this flow.
+The local startup path now validates that the saved library parses as an array of title records and that the local image store is a valid object. If either store is malformed, it preserves that exact original localStorage string in memory, pauses local writes, and reveals a dedicated raw-recovery export. When the library itself is malformed, normal JSON/CSV exports are disabled because they could export an incomplete in-memory list. The raw files are preservation copies, not automatically repaired or import-ready backups. Users should retain them before attempting manual repair; the app does not overwrite the original damaged values during this flow.
 
 
 ## Same-key cloud image divergence guard (v1.16)
