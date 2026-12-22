@@ -1391,3 +1391,46 @@ GitHub Actions run 128 completed successfully: 67 tests, 67 passed, 0 failed,
 This is a focused data-integrity improvement to the existing backup/import
 path. It does not add single-title restore UI or publish any changes to the
 live website or production Supabase project.
+
+
+## 53. Single-title backup recovery workflow (22 December 2026)
+
+A first single-title recovery path is now implemented on the feature branch.
+When an app JSON backup is selected, the import panel offers a separate
+"Restore one title" action in addition to the existing full-library replace
+action. The user enters the exact title name; if multiple media types share
+that name, the type is requested to disambiguate.
+
+The selected backup record retains only its own cover, gallery and review
+attachment image data. Those images are saved first. If any image write fails,
+the title-state restore is not published and the current library remains
+unchanged. A partial image-save failure can leave unused image objects, but
+cannot add a title without its assets.
+
+The cloud restore path:
+- Requires a signed-in cloud account that matches this device's saved account
+  marker.
+- Requires the local library to be available and the title not already present.
+- Reads the complete current versioned-state collection. This supports an
+  explicit user-requested restore even when a legacy device has no per-title
+  version baseline yet.
+- Uses the exact observed server version as the compare-and-swap expectation.
+  The writer performs its own read and conditional update; a concurrent state
+  change causes a conflict rather than being overwritten.
+- Publishes a versioned restored payload, then runs normal sync so the
+  authoritative title record and any legacy tombstone are reconciled.
+- A device with an older state baseline now pulls a newer restored record
+  instead of interpreting the title's local absence as a new deletion.
+
+The restore confirmation warns that every device using the library should
+be updated first. Older clients do not understand state/* records and can
+still hide a restored title behind an old tombstone; there is no device
+registry to enforce the all-devices-updated prerequisite automatically.
+
+GitHub Actions run 149 completed successfully: 69 tests, 69 passed, 0 failed,
+0 TODO. Run: https://github.com/remiuko/Manhwa-tracker/actions/runs/51114201006.
+
+This is a development-branch feature, not a live release. Real Supabase
+restore testing, two-authenticated-device concurrency checks and iPad Safari
+interaction testing remain pending. No production database, main branch or
+live website was changed.
