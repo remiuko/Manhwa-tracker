@@ -1169,7 +1169,8 @@ test('cloud Storage listing pages reject malformed, duplicate and non-canonical 
   ], seen))), ['Manga|Alpha', 'Novel|Beta']);
   assert.throws(() => validate([{ name: 'not-hex' }]), /object name is malformed/);
   assert.throws(() => validate([{ name: 'aa0' }]), /object name is malformed/);
-  assert.throws(() => validate([{ name: '00' }], new Set(['\\u0000'])), /invalid or duplicated/);
+  assert.throws(() => validate([{ name: 'ff' }]), /invalid or duplicated/);
+  assert.throws(() => validate([{ name: '00' }], new Set([String.fromCharCode(0)])), /invalid or duplicated/);
   assert.throws(() => validate([
     { name: Buffer.from('same-key').toString('hex') },
     { name: Buffer.from('same-key').toString('hex') }
