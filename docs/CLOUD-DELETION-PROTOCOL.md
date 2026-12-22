@@ -1182,3 +1182,19 @@ The helper requires the device's previously observed version as an explicit argu
 Regression coverage now exercises first-state insertion, deleted-to-restored version advancement, a competing update between read and write, and rejection of a stale device whose observed version is older than the server's restored state. Supabase's current filter documentation confirms JSON-column filtering with arrow operators; see the official [Supabase filter reference](https://supabase.com/docs/reference/javascript/using-filters-filter).
 
 **Boundary:** this helper is not integrated into normal sync, deletion UI, or restore UI. The test harness simulates PostgREST behaviour; it does not replace live Supabase verification. Old clients still only understand legacy `deleted/*` records, so restore must not be released until the compatibility strategy and device-update requirement are explicit.
+
+
+## 46. Per-device observed-version baseline foundation (22 December 2026)
+
+The next restore-safety dependency is a per-device record of the exact title-state version that device last observed. A device must not infer a new deletion from the current server version: it must submit the version it previously observed, and compare-and-swap must reject the write if another device has advanced that state.
+
+Two pure helpers have now been added to `js/26-cloud-sync.js`:
+
+- `validateStateVersionBaseline(entries)` validates a deterministic, strictly sorted list of unique `{key, version}` entries. Versions must be non-negative safe integers; malformed, duplicate, or unsorted entries fail closed.
+- `createStateVersionBaseline(keys, states)` validates server state rows, rejects duplicate identities, and creates sorted entries for requested title identities. A title with no observed state row receives version 0.
+
+Regression coverage verifies ordering, duplicate rejection, invalid versions, observed server versions, and the version-0 baseline for identities with no state row.
+
+**Important boundary:** these helpers are not yet read from or written to device metadata, and `sync()` still uses the established legacy tombstone flow. They do not authorize restore or change live sync behaviour. The next integration must preserve the distinction between a genuinely observed version and a version guessed during migration. In particular, a device with legacy metadata and no version baseline must not use a newly read server version to manufacture permission to delete a title. The legacy tombstone remains the compatibility mechanism until the all-devices-updated restore strategy is explicit.
+
+No production Supabase data, schema, or live website has been changed.
