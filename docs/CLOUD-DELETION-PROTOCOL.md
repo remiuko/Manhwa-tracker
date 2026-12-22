@@ -1804,5 +1804,5 @@ to callers. No global cleanup of unreferenced cloud assets was added.
 
 Regression coverage now includes failed review attachment saves, failed
 AniList bulk-sync cover saves, and Showcase derivative retry-lock cleanup.
-Run 207 passed 104 tests (104 passed, 0 failed, 0 skipped, 0 TODO):
-https://github.com/remiuko/Manhwa-tracker/actions/runs/51124125928.
+Run 208 passed 105 tests (105 passed, 0 failed, 0 skipped, 0 TODO):
+https://github.com/remiuko/Manhwa-tracker/actions/runs/51124143115.
