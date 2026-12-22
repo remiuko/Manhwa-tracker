@@ -1969,3 +1969,12 @@ avoids rewriting one large localStorage image object on each cover change.
 The localStorage implementation remains the fallback for environments where
 the database adapter is unavailable. The app's persistent-storage request is
 best-effort; browser refusal does not mean that the app failed to save data.
+
+
+## Cloud image reconciliation hardening (v1.16)
+
+The Storage object-list response is now validated before any reconciliation decision is made. Each page must be an array of at most 1,000 entries; object names must be non-empty, even-length lowercase hexadecimal UTF-8 keys; decoded keys must round-trip to their exact encoded names; and duplicate keys across pages stop the sync. Legacy table-backed cover listings also validate their page shape and require each returned path to use the expected `cover/` prefix.
+
+Before uploading a local cover whose key is absent remotely, sync now validates that the local record contains an image data URL. A missing or malformed IndexedDB value therefore stops sync instead of uploading the string representation of an absent value or publishing corrupt cover data.
+
+This hardening does not solve same-key image replacement. Existing remote objects are still not overwritten because the current data model has no per-image revision or content hash with which to distinguish a newer remote edit from a stale offline local copy. Safe same-key reconciliation remains deferred until version metadata and conflict handling are designed and tested.
