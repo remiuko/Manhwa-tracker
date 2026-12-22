@@ -12,7 +12,7 @@
   try { saved = JSON.parse(localStorage.getItem(KEY) || '{}') || {} } catch (_) { saved = {} }
   const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(saved)) } catch (_) {} };
   const coarse = () => matchMedia('(pointer:coarse)').matches;
-  const vw = () => innerWidth, vh = () => innerHeight;
+  const vw = () => Math.max(1, Number(innerWidth) || 1), vh = () => Math.max(1, Number(innerHeight) || 1);
   const isDlg = el => el.tagName === 'DIALOG';
   const visible = el => !!el && el.getClientRects().length > 0;
 
@@ -20,15 +20,19 @@
   const S = el => st.get(el) || (st.set(el, { dx: 0, dy: 0, props: new Set(), sized: false, base: null }), st.get(el));
   const setP = (el, k, v) => { el.style.setProperty(k, v, 'important'); S(el).props.add(k) };
 
-  /* Keep the title/grip area and a useful portion of every window reachable.
-     The old 44px bottom allowance could strand the header off-screen. */
+  /* Keep the complete window inside the available layout viewport.
+     Clamp dimensions first so small screens never receive negative sizes. */
   const clampRect = (L, T, W, H) => {
-    const minVisible = Math.min(160, Math.max(96, H || 160), Math.max(96, vh() - 16));
-    return {
-      L: Math.min(Math.max(L, 8 - W), vw() - 70),
-      T: Math.min(Math.max(T, 8), Math.max(8, vh() - minVisible - 8)), W, H
-    };
+    const maxW = Math.max(1, vw() - 16), maxH = Math.max(1, vh() - 16);
+    const minW = Math.min(260, maxW), minH = Math.min(160, maxH);
+    W = Math.min(maxW, Math.max(minW, Number.isFinite(W) ? W : minW));
+    H = Math.min(maxH, Math.max(minH, Number.isFinite(H) ? H : minH));
+    L = Number.isFinite(L) ? L : 8; T = Number.isFinite(T) ? T : 8;
+    return { L: Math.min(Math.max(L, 8), Math.max(8, vw() - W - 8)),
+      T: Math.min(Math.max(T, 8), Math.max(8, vh() - H - 8)), W, H };
   };
+  const validGeometry = g => !!g && Number.isFinite(g.l) && Number.isFinite(g.t) &&
+    Number.isFinite(g.w) && g.w > 0 && (g.h === 0 || (Number.isFinite(g.h) && g.h > 0));
   const cssSize = (el, W, H) => {
     const cs = getComputedStyle(el);
     if (cs.boxSizing === 'border-box') return [W, H];
@@ -97,9 +101,14 @@
     if (!d.classList.contains('wmx-on')) { d.classList.add('wmx-on'); watch(d) }
     const s = S(d), g = d.id && saved[d.id];
     if (g && s.props.size === 0) {
-      s.sized = !!g.h;
-      const W = Math.min(g.w, vw() - 8), H = Math.min(g.h || 0, vh() - 8), c = clampRect(g.l, g.t, W, H);
-      place(d, c.L, c.T, c.W, c.H);
+      if (!validGeometry(g)) {
+        delete saved[d.id]; persist();
+      } else {
+        s.sized = g.h > 0;
+        const W = Math.min(g.w, vw() - 16), H = g.h > 0 ? Math.min(g.h, vh() - 16) : 0;
+        const c = clampRect(g.l, g.t, W, H);
+        place(d, c.L, c.T, c.W, c.H);
+      }
     }
   }
   new MutationObserver(ms => { for (const m of ms) { const d = m.target; if (d.tagName === 'DIALOG' && d.open) prepare(d) } })
@@ -269,14 +278,25 @@
     const p = t.closest(PANELS);
     return p && visible(p) ? p : null;
   };
+  const pinchEligible = (t, el) => {
+    if (!(t instanceof Element) || !el || t.closest(IA + ',[data-no-window-pinch]')) return false;
+    /* Preserve native two-finger scrolling inside scrollable panel/dialog content. */
+    for (let n = t; n && n !== el; n = n.parentElement) {
+      const cs = getComputedStyle(n);
+      if (/(auto|scroll)/.test(cs.overflowY + cs.overflowX) &&
+          (n.scrollHeight > n.clientHeight + 2 || n.scrollWidth > n.clientWidth + 2)) return false;
+    }
+    return true;
+  };
   const TP = new Map(); let P = null;
   const gap = () => { const [a, b] = [...TP.values()].slice(0, 2); return Math.hypot(a.x - b.x, a.y - b.y) };
   addEventListener('pointerdown', e => {
     if (e.pointerType !== 'touch') return;
-    TP.set(e.pointerId, { x: e.clientX, y: e.clientY, el: winOf(e.target) });
+    const el = winOf(e.target);
+    TP.set(e.pointerId, { x: e.clientX, y: e.clientY, el, eligible: pinchEligible(e.target, el) });
     if (P || TP.size !== 2) return;
     const [a, b] = [...TP.values()];
-    if (!a.el || a.el !== b.el) return;
+    if (!a.el || a.el !== b.el || !a.eligible || !b.eligible) return;
     if (A) { A = null; document.documentElement.classList.remove('wmx-busy') }   /* a second finger cancels a drag */
     if (isDlg(a.el)) prepare(a.el);
     const d0 = gap(); if (d0 < 40) return;
@@ -305,7 +325,8 @@
   };
   addEventListener('pointerup', pend, true);
   addEventListener('pointercancel', pend, true);
-  /* stop the browser zooming the whole page while two fingers are on a window */
-  addEventListener('touchmove', e => { if (P || (e.touches.length === 2 && winOf(e.target))) e.preventDefault() }, { capture: true, passive: false });
-  ['gesturestart', 'gesturechange', 'gestureend'].forEach(n => addEventListener(n, e => { if (P || winOf(e.target)) e.preventDefault() }, { capture: true, passive: false }));
+  /* Only suppress native gestures after a valid window-pinch has actually engaged.
+     Ordinary two-finger scrolling/zooming elsewhere remains under browser control. */
+  addEventListener('touchmove', e => { if (P && P.on) e.preventDefault() }, { capture: true, passive: false });
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(n => addEventListener(n, e => { if (P && P.on) e.preventDefault() }, { capture: true, passive: false }));
 })();
