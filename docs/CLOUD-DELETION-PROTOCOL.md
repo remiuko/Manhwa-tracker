@@ -113,6 +113,13 @@ must be an intentional user action that:
 
 A deleted title's full content should not be copied into a tombstone row. The
 current sync document may no longer contain its last version after deletion.
+Single-cover replacement in local storage now removes both derived
+thumbnail variants before the same durable cover-store write. If that write
+fails, the previous original and both thumbnails are restored in memory; no
+second best-effort persistence write is needed to invalidate stale thumbnails.
+Cloud replacement retains its separate remote-write then derived-cache
+invalidation flow.
+
 Title backup records also validate every referenced cover, gallery and review
 image before export. A missing or invalid image now fails the backup rather than
 producing a file that appears complete but cannot restore all its references.
