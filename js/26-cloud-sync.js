@@ -144,6 +144,27 @@
     return [...unique].sort().map(key=>({key,version:versions.get(key)||0}));
   }
 
+  function planTitleStateTransitions(baseline,localItems,states){
+    const observed=validateStateVersionBaseline(baseline);
+    if(!Array.isArray(localItems))throw new Error('Title-state planning stopped: the local library is unavailable.');
+    const current=new Map();
+    for(const raw of Array.isArray(states)?states:[]){
+      const state=validateTitleState(raw);
+      if(current.has(state.key))throw new Error('Title-state planning stopped: duplicate server state records were returned.');
+      current.set(state.key,state);
+    }
+    const localKeys=new Set(identities(localItems));
+    return observed.filter(entry=>!localKeys.has(entry.key)).map(entry=>{
+      const state=current.get(entry.key)||null;
+      const actualVersion=state?.version||0;
+      if(actualVersion!==entry.version)
+        return {key:entry.key,expectedVersion:entry.version,actualVersion,action:'conflict'};
+      if(state?.state==='deleted')
+        return {key:entry.key,expectedVersion:entry.version,actualVersion,action:'already-deleted'};
+      return {key:entry.key,expectedVersion:entry.version,actualVersion,action:'delete'};
+    });
+  }
+
   async function writeTitleState(key,expectedVersion,nextState,item,t){
     if(typeof key!=='string'||!key.length)throw new Error('Title state write rejected: title identity is missing.');
     if(!Number.isSafeInteger(expectedVersion)||expectedVersion<0)throw new Error('Title state write rejected: expected version is invalid.');
@@ -421,7 +442,7 @@
   }
   window.cloudPanel=el=>{host=document.createElement('section');host.id='cl_box';el.appendChild(host);draw_()};
 
-  if(window.__SHELF_TEST__)window.__SHELF_TEST__.api={parseContentRange,paginateTombstones,readTombstones,writeTombstone,filterTombstones,validateTitleState,resolveTitleStates,createTitleStateTransition,validateStateVersionBaseline,createStateVersionBaseline,writeTitleState,paginateTitleStates,readTitleStates};
+  if(window.__SHELF_TEST__)window.__SHELF_TEST__.api={parseContentRange,paginateTombstones,readTombstones,writeTombstone,filterTombstones,validateTitleState,resolveTitleStates,createTitleStateTransition,validateStateVersionBaseline,createStateVersionBaseline,planTitleStateTransitions,writeTitleState,paginateTitleStates,readTitleStates};
 
   addEventListener('load',sync);
   addEventListener('online',sync);
