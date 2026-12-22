@@ -273,9 +273,11 @@ use: async n => ({
 db: { doc,collection },user: { id: async () => 'me' },downloads: {      
 save: async ({ filename,data }) => {
         const a=document.createElement('a');
-        a.href=URL.createObjectURL(new Blob([data]));
+        const url=URL.createObjectURL(data instanceof Blob?data:new Blob([data]));
+        a.href=url;
         a.download=filename;
-        a.click()
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url),60000)
       }    
 }  
 }[n])
