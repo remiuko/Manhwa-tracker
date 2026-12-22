@@ -184,3 +184,30 @@ test('cloud sync excludes only generated thumbnail suffixes, not legitimate cove
   assert.equal(context.isThumbnail('Manga|Beneath_the_Tower_th'),false);
   assert.match(source,/\.filter\(k=>!isCoverThumbnailKey\(k\)\)/,'the active sync path must use the exact suffix classifier');
 });
+
+test('local cloud-cover key snapshots reject malformed identities before reconciliation',()=>{
+  const start=source.indexOf('  function isCoverThumbnailKey(key){');
+  const end=source.indexOf('  async function covers(t,id){',start);
+  assert.ok(start>=0&&end>start,'local cover-key validator exists');
+  const context={
+    COV:'cover:',Set,Array,String,Error,
+    enc:key=>Buffer.from(key,'utf8').toString('hex'),
+    dec:hex=>Buffer.from(hex,'hex').toString('utf8')
+  };
+  vm.runInNewContext(source.slice(start,end)+';globalThis.validate=validateLocalCoverKeys;',context);
+  assert.deepEqual(
+    Array.from(context.validate(['cover:Manga|Alpha','cover:Novel|Beta','cover:Novel|Beta_th600'])),
+    ['Manga|Alpha','Novel|Beta']
+  );
+  for(const keys of [
+    null,
+    ['other:Manga|Alpha'],
+    ['cover:'],
+    ['cover:Manga|Alpha','cover:Manga|Alpha'],
+    ['cover:'+('x'.repeat(2049))],
+    ['cover:'+String.fromCharCode(0xd800)]
+  ]) assert.throws(()=>context.validate(keys),/Local cover listing stopped/);
+  const fn=source.slice(end,source.indexOf('\\n  async function sync(manual)',end));
+  assert.ok(fn.indexOf('validateLocalCoverKeys(await run')<fn.indexOf("/storage/v1/object/list/covers"),
+    'local keys must be validated before any cloud listing or transfer');
+});
