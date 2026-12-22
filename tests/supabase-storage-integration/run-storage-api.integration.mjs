@@ -23,7 +23,8 @@ async function ensureOk(response, label) {
 async function expectBlocked(label, response) {
   const error = await readError(response);
   assert(!response.ok, `${label} unexpectedly succeeded`);
-  console.log(`Blocked as expected: ${label} (${response.status})`);
+  assert(error.includes('P0001'), `${label} failed for an unexpected reason instead of the cover guard: ${error}`);
+  console.log(`Blocked as expected: ${label} (${response.status}): ${error.slice(0, 240)}`);
   return error;
 }
 
@@ -78,10 +79,15 @@ async function publishPointer(userId, key) {
   });
   await ensureOk(response, `Could not publish pointer for ${key}`);
   assert.equal(await response.json(), true, `Pointer publication failed for ${key}`);
+  await assertPointerPublished(userId, key);
+}
+
+function hexKey(key) {
+  return Array.from(new TextEncoder().encode(key), byte => byte.toString(16).padStart(2, '0')).join('');
 }
 
 function objectUrl(userId, key) {
-  return `${url}/storage/v1/object/covers/${userId}/${key}`;
+  return `${url}/storage/v1/object/covers/${userId}/${hexKey(key)}`;
 }
 
 async function upload(user, key, bytes, upsert = false) {
@@ -109,7 +115,7 @@ async function assertNotListed(userId, key) {
   });
   await ensureOk(response, 'Could not list test bucket');
   const items = await response.json();
-  assert(!items.some(item => item.name === key), `Blocked object unexpectedly exists: ${userId}/${key}`);
+  assert(!items.some(item => item.name === hexKey(key)), `Blocked object unexpectedly exists: ${userId}/${hexKey(key)}`);
 }
 
 async function assertBytes(userId, key, expected) {
@@ -118,11 +124,11 @@ async function assertBytes(userId, key, expected) {
   assert.deepEqual(Buffer.from(await response.arrayBuffer()), expected, `Existing object bytes changed for ${key}`);
 }
 
-function shelfDocEndpoint(userId, key) {
+function shelfDocEndpoint(userId, path) {
   const query = new URLSearchParams({
-    select: 'data',
+    select: 'data,updated_at',
     user_id: `eq.${userId}`,
-    path: `eq.cover/${key}`,
+    path: `eq.${path}`,
   });
   return `${url}/rest/v1/shelf_docs?${query}`;
 }
@@ -148,11 +154,28 @@ async function deleteShelfDoc(user, key) {
   });
 }
 
-async function readShelfDoc(userId, key) {
-  const response = await fetch(shelfDocEndpoint(userId, key), { headers: jsonHeaders(serviceKey) });
-  await ensureOk(response, `Could not read shelf_docs row for ${key}`);
+async function readShelfDocPath(userId, path) {
+  const endpoint = new URL(shelfDocEndpoint(userId, path));
+  endpoint.searchParams.set('select', 'data,updated_at');
+  const response = await fetch(endpoint, { headers: jsonHeaders(serviceKey) });
+  await ensureOk(response, `Could not read shelf_docs path ${path}`);
   const rows = await response.json();
   return rows[0] ?? null;
+}
+
+async function readShelfDoc(userId, key) {
+  return readShelfDocPath(userId, `cover/${key}`);
+}
+
+async function assertPointerPublished(userId, key) {
+  const hexKey = Buffer.from(key, 'utf8').toString('hex');
+  const row = await readShelfDocPath(userId, `cover-state/${hexKey}`);
+  assert(row, `Published cover-state pointer is missing for ${key}`);
+  assert.equal(row.data.version, 1);
+  assert.equal(row.data.key, key);
+  assert.equal(row.data.revision, 1);
+  assert.match(row.data.fingerprint, /^sha256:[0-9a-f]{64}$/);
+  assert.equal(row.data.objectPath, `${userId}/${hexKey}/1-${row.data.fingerprint.slice(7)}.bin`);
 }
 
 async function assertShelfDoc(userId, key, expectedData) {
@@ -168,7 +191,7 @@ async function assertShelfDocAbsent(userId, key) {
 async function startTusSession(user, key, bytes) {
   const metadata = [
     `bucketName ${Buffer.from('covers').toString('base64')}`,
-    `objectName ${Buffer.from(`${user.id}/${key}`).toString('base64')}`,
+    `objectName ${Buffer.from(`${user.id}/${hexKey(key)}`).toString('base64')}`,
     `contentType ${Buffer.from('image/jpeg').toString('base64')}`,
   ].join(',');
 
@@ -264,6 +287,7 @@ await assertNotListed(user1.id, insertKey);
 const pointerOnlyKey = 'blocked-by-pointer';
 await reserve(user1, pointerOnlyKey);
 await publishPointer(user1.id, pointerOnlyKey);
+await assertPointerPublished(user1.id, pointerOnlyKey);
 await expectBlocked('Storage API INSERT after pointer publication', await upload(user1, pointerOnlyKey, blockedBytes));
 await assertNotListed(user1.id, pointerOnlyKey);
 
@@ -274,6 +298,7 @@ await reserve(user1, updateKey);
 await expectBlocked('Storage API UPDATE/upsert', await upload(user1, updateKey, replacement, true));
 await assertBytes(user1.id, updateKey, original);
 await publishPointer(user1.id, updateKey);
+await assertPointerPublished(user1.id, updateKey);
 await expectBlocked('Storage API UPDATE/upsert after pointer publication', await upload(user1, updateKey, replacement, true));
 await assertBytes(user1.id, updateKey, original);
 
@@ -281,33 +306,43 @@ await assertBytes(user1.id, updateKey, original);
 const deleteKey = 'blocked-delete';
 await ensureOk(await upload(user1, deleteKey, original), 'Could not seed Storage delete fixture');
 await reserve(user1, deleteKey);
-await expectBlocked('Storage API DELETE', await fetch(objectUrl(user1.id, deleteKey), {
+const deleteError = await expectBlocked('Storage API DELETE', await fetch(objectUrl(user1.id, deleteKey), {
   method: 'DELETE',
-  headers: jsonHeaders(anonKey, user1.token),
+  headers: { apikey: anonKey, authorization: `Bearer ${user1.token}` },
 }));
+assert(deleteError.includes('P0001'), `Storage DELETE did not reach the cover guard: ${deleteError}`);
 await assertBytes(user1.id, deleteKey, original);
 await publishPointer(user1.id, deleteKey);
-await expectBlocked('Storage API DELETE after pointer publication', await fetch(objectUrl(user1.id, deleteKey), {
+await assertPointerPublished(user1.id, deleteKey);
+const deleteAfterPointerError = await expectBlocked('Storage API DELETE after pointer publication', await fetch(objectUrl(user1.id, deleteKey), {
   method: 'DELETE',
-  headers: jsonHeaders(anonKey, user1.token),
+  headers: { apikey: anonKey, authorization: `Bearer ${user1.token}` },
 }));
+assert(deleteAfterPointerError.includes('P0001'), `Storage DELETE after pointer publication did not reach the cover guard: ${deleteAfterPointerError}`);
 await assertBytes(user1.id, deleteKey, original);
 
 // Older clients write cover/<key> rows directly through PostgREST.
 const docOriginal = { cover: 'original-cover-reference' };
+const docBeforeReservation = { cover: 'pre-reservation-update' };
 const docReplacement = { cover: 'stale-cover-reference' };
 const docUpdateKey = 'a'.repeat(32);
 await ensureOk(await upsertShelfDoc(user1, docUpdateKey, docOriginal), 'Could not seed shelf_docs update fixture');
+const beforeShelfTouch = await readShelfDocPath(user1.id, `cover/${docUpdateKey}`);
+await ensureOk(await upsertShelfDoc(user1, docUpdateKey, docBeforeReservation), 'Unreserved shelf_docs update was unexpectedly blocked');
+const afterShelfTouch = await readShelfDocPath(user1.id, `cover/${docUpdateKey}`);
+assert(Date.parse(afterShelfTouch.updated_at) > Date.parse(beforeShelfTouch.updated_at), 'Existing shelf_touch trigger did not advance updated_at');
+assert.deepEqual(afterShelfTouch.data, docBeforeReservation);
 await reserve(user1, docUpdateKey);
 await expectBlocked('shelf_docs UPDATE/upsert', await upsertShelfDoc(user1, docUpdateKey, docReplacement));
-await assertShelfDoc(user1.id, docUpdateKey, docOriginal);
+await assertShelfDoc(user1.id, docUpdateKey, docBeforeReservation);
 await expectBlocked('shelf_docs DELETE', await deleteShelfDoc(user1, docUpdateKey));
-await assertShelfDoc(user1.id, docUpdateKey, docOriginal);
+await assertShelfDoc(user1.id, docUpdateKey, docBeforeReservation);
 await publishPointer(user1.id, docUpdateKey);
+await assertPointerPublished(user1.id, docUpdateKey);
 await expectBlocked('shelf_docs UPDATE/upsert after pointer publication', await upsertShelfDoc(user1, docUpdateKey, docReplacement));
-await assertShelfDoc(user1.id, docUpdateKey, docOriginal);
+await assertShelfDoc(user1.id, docUpdateKey, docBeforeReservation);
 await expectBlocked('shelf_docs DELETE after pointer publication', await deleteShelfDoc(user1, docUpdateKey));
-await assertShelfDoc(user1.id, docUpdateKey, docOriginal);
+await assertShelfDoc(user1.id, docUpdateKey, docBeforeReservation);
 
 const docInsertKey = 'b'.repeat(32);
 await reserve(user1, docInsertKey);
