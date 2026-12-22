@@ -296,7 +296,11 @@ async function putCovers(entries) {
   const previous=new Map(affected.map(k => [k,covers[k]]));
   entries.forEach(([k,d]) => covers[k]=d);
   try {
-    if(covRef) await Promise.all(entries.map(([k,d]) => covRef.doc(k).set({ d })));
+    if(covRef) {
+      const results=await Promise.allSettled(entries.map(([k,d]) => covRef.doc(k).set({ d })));
+      const failed=results.find(result => result.status==='rejected');
+      if(failed) throw failed.reason
+    }
     else {
       entries.forEach(([k]) => {
         thVersions.set(k,(thVersions.get(k)||0)+1);
