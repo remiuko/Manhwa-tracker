@@ -16,9 +16,9 @@ const accountId='123e4567-e89b-12d3-a456-426614174000';
 const key='Manga|Immutable';
 const encode=value=>Buffer.from(value,'utf8').toString('hex');
 
-function harness({seed=[],failUpload=false,corruptAfterUpload=false}={}){
+function harness({seed=[],failUpload=false,corruptAfterUpload=false,pointerConflict=false,initialPointers=[]}={}){
   const objects=new Map(seed);
-  const uploads=[],pointerRows=[];
+  const uploads=[],pointerRows=initialPointers.map(row=>structuredClone(row));
   const context={
     call:async(url,options={})=>{
       if((options.method||'GET')==='GET')return pointerRows.map(row=>JSON.parse(JSON.stringify(row)));
@@ -27,7 +27,15 @@ function harness({seed=[],failUpload=false,corruptAfterUpload=false}={}){
         pointerRows.push(row);return [structuredClone(row)];
       }
       if(options.method==='PATCH'){
-        const row=pointerRows[0];row.data=structuredClone(options.body.data);row.updated_at='2026-12-22T12:01:00.000Z';return [structuredClone(row)];
+        const row=pointerRows[0];
+        if(pointerConflict){
+          const fp='sha256:'+'c'.repeat(64);
+          row.data={...row.data,revision:row.data.revision+1,fingerprint:fp,
+            objectPath:accountId+'/'+encode(key)+'/'+(row.data.revision+1)+'-'+fp.slice(7)+'.bin'};
+          row.updated_at='2026-12-22T12:01:00.000Z';
+          return [];
+        }
+        row.data=structuredClone(options.body.data);row.updated_at='2026-12-22T12:01:00.000Z';return [structuredClone(row)];
       }
       throw new Error('Unexpected pointer request');
     },
@@ -161,4 +169,22 @@ test('per-cover reconciliation stops divergent concurrent edits without publishi
   await assert.rejects(h.api.reconcileVersionedCover(key,{d:'data:image/png;base64,REVG'},remote,baseline,accountId,'token'),/both this device and cloud changed/);
   assert.equal(h.pointerRows.length,0);
   assert.equal(h.objects.size,0);
+});
+
+
+test('a successful immutable upload that loses pointer CAS remains an orphan without overwriting the winner',async()=>{
+  const baseline={version:1,revision:1,fingerprint:'sha256:'+'a'.repeat(64)};
+  const initial={path:'cover-state/'+encode(key),data:{
+    version:1,key,revision:1,fingerprint:baseline.fingerprint,
+    objectPath:accountId+'/'+encode(key)+'/1-'+baseline.fingerprint.slice(7)+'.bin'
+  },updated_at:'2026-12-22T12:00:00.000Z'};
+  const h=harness({pointerConflict:true,initialPointers:[initial]});
+  await assert.rejects(
+    h.api.reconcileVersionedCover(key,{d:'data:image/png;base64,REVG'},initial.data,baseline,accountId,'token'),
+    /another device published a newer image/
+  );
+  assert.equal(h.objects.size,1,'the immutable upload is retained for conservative orphan recovery');
+  assert.equal(h.pointerRows[0].data.revision,2);
+  assert.equal(h.pointerRows[0].data.fingerprint,'sha256:'+'c'.repeat(64));
+  assert.equal(h.pointerRows[0].data.fingerprint===baseline.fingerprint,false);
 });
