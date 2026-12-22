@@ -176,16 +176,17 @@ test('library write queue snapshots the current list before awaiting remote pers
 
 test('cloud write snapshot protects nested title data from later edits', async () => {
   const match=storage.match(/async function writeLibrarySnapshot\(snapshot,attempts=3\) \{[\s\S]*?\n\}/);
-  let release;
+  let release,sent;
   const context={
-    ref:{set:payload=>new Promise(resolve=>{release=()=>resolve(payload.items)})},
+    ref:{set:payload=>new Promise(resolve=>{sent=payload.items;release=()=>resolve(true)})},
     Promise,setTimeout
   };
   vm.runInNewContext(match[0]+'\nglobalThis.write=writeLibrarySnapshot;',context);
   const source=[{title:'A',details:{status:'reading'}}];
   const snapshot=JSON.parse(JSON.stringify(source));
   const pending=context.write(snapshot);
-  snapshot[0].details.status='completed';
+  source[0].details.status='completed';
   release();
-  assert.deepEqual(JSON.parse(JSON.stringify(await pending)),[{title:'A',details:{status:'reading'}}]);
+  assert.equal(await pending,true);
+  assert.deepEqual(JSON.parse(JSON.stringify(sent)),[{title:'A',details:{status:'reading'}}]);
 });
