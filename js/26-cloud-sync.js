@@ -130,6 +130,17 @@
       return {key:entry.key,version:entry.version};
     });
   }
+  function planTitleRestore(item,baseline){
+    if(!item||typeof item!=='object'||Array.isArray(item)
+      ||typeof item.title!=='string'||!item.title.trim())
+      throw new Error('Title restore rejected: a valid title payload is required.');
+    const key=keyOf(item);
+    if(!key||key==='|')throw new Error('Title restore rejected: the title identity is invalid.');
+    const observed=validateStateVersionBaseline(baseline);
+    const entry=observed.find(x=>x.key===key);
+    if(!entry)throw new Error('Title restore stopped: this device has no confirmed version for that title. Sync this device before restoring it.');
+    return {key,expectedVersion:entry.version,item};
+  }
   function createStateVersionBaseline(keys,states){
     if(!Array.isArray(keys))throw new Error('Title-state baseline cannot be created without title identities.');
     const unique=new Set();
@@ -442,6 +453,28 @@
     finally{busy=false}
   }
 
+  async function restoreCloudTitle(item){
+    if(busy)throw new Error('A cloud sync is already running. Wait for it to finish, then retry the restore.');
+    const session=get(SES);
+    if(!session)throw new Error('Sign in to cloud sync before restoring a deleted title.');
+    const meta=get(META);
+    if(!meta||meta.id!==session.id)
+      throw new Error('Restore stopped: this device is not linked to the currently signed-in cloud account.');
+    const plan=planTitleRestore(item,meta.stateVersions);
+    const local=await readLib();
+    if(Array.isArray(local)&&local.some(m=>keyOf(m)===plan.key))
+      throw new Error('Restore stopped: this title is already in the local library.');
+    busy=true;
+    try{
+      const t=await token();
+      if(get(SES)?.id!==session.id)throw new Error('The signed-in cloud account changed. Sign in again before restoring.');
+      await writeTitleState(plan.key,plan.expectedVersion,'restored',item,t);
+      say('Restore safely recorded in the cloud. Syncing the restored title…');
+    }finally{busy=false}
+    await sync(true);
+    return true;
+  }
+
   async function sign(up){
     const email=document.getElementById('cl_email').value.trim(),password=document.getElementById('cl_pass').value;
     if(!email||password.length<8)return say('Enter your email and a password of at least 8 characters.');
@@ -467,9 +500,10 @@
     on('cl_adopt',()=>{const s=get(SES);if(!s)return;put(ADOPT,s.id);adoptionRequired=false;draw_();sync(true)});
     on('cl_out',()=>{put(SES,null);put(ADOPT,null);adoptionRequired=false;status='';draw_()});
   }
+  window.restoreCloudTitle=restoreCloudTitle;
   window.cloudPanel=el=>{host=document.createElement('section');host.id='cl_box';el.appendChild(host);draw_()};
 
-  if(window.__SHELF_TEST__)window.__SHELF_TEST__.status=()=>status;window.__SHELF_TEST__.api={parseContentRange,paginateTombstones,readTombstones,writeTombstone,filterTombstones,validateTitleState,resolveTitleStates,createTitleStateTransition,validateStateVersionBaseline,createStateVersionBaseline,planTitleStateTransitions,writeTitleState,paginateTitleStates,readTitleStates};
+  if(window.__SHELF_TEST__)window.__SHELF_TEST__.status=()=>status;window.__SHELF_TEST__.api={parseContentRange,paginateTombstones,readTombstones,writeTombstone,filterTombstones,validateTitleState,resolveTitleStates,createTitleStateTransition,validateStateVersionBaseline,createStateVersionBaseline,planTitleStateTransitions,planTitleRestore,writeTitleState,paginateTitleStates,readTitleStates};
 
   addEventListener('load',sync);
   addEventListener('online',sync);
