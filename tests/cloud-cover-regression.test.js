@@ -170,3 +170,17 @@ test('a cover added locally while a cloud download is in flight is not overwritt
   assert.equal(puts,0);
   assert.equal(current.d,'data:image/png;base64,LOCAL');
 });
+
+test('cloud sync excludes only generated thumbnail suffixes, not legitimate cover names containing _th',()=>{
+  const start=source.indexOf('  function isCoverThumbnailKey(key){');
+  const end=source.indexOf('  async function covers(t,id){',start);
+  assert.ok(start>=0&&end>start,'thumbnail-key classifier exists');
+  const context={};
+  vm.runInNewContext(source.slice(start,end)+';globalThis.isThumbnail=isCoverThumbnailKey;',context);
+  assert.equal(context.isThumbnail('Manga|Beneath_the_Tower_th600'),true);
+  assert.equal(context.isThumbnail('Manga|Beneath_the_Tower_th900'),true);
+  assert.equal(context.isThumbnail('Manga|Beneath_the_Tower'),false);
+  assert.equal(context.isThumbnail('Manga|Beneath_the_Tower_thought'),false);
+  assert.equal(context.isThumbnail('Manga|Beneath_the_Tower_th'),false);
+  assert.match(source,/\.filter\(k=>!isCoverThumbnailKey\(k\)\)/,'the active sync path must use the exact suffix classifier');
+});

@@ -687,9 +687,14 @@
     }
     return names
   }
+  /* Only the explicit generated thumbnail suffixes are excluded from cloud cover sync.
+     A substring check would silently skip real titles containing `_th` in their names. */
+  function isCoverThumbnailKey(key){
+    return typeof key==='string'&&(/_th600$|_th900$/).test(key);
+  }
   async function covers(t,id){
     const range=IDBKeyRange.bound(COV,COV+'\\uffff');
-    const local=(await run('readonly',o=>o.getAllKeys(range))).map(k=>k.slice(COV.length)).filter(k=>!k.includes('_th'));
+    const local=(await run('readonly',o=>o.getAllKeys(range))).map(k=>k.slice(COV.length)).filter(k=>!isCoverThumbnailKey(k));
     const localKeys=new Set(local),stored=[],storedKeys=new Set();
     for(let offset=0;;offset+=1000){
       const page=await call('/storage/v1/object/list/covers',{method:'POST',token:t,body:{prefix:id,limit:1000,offset}});
