@@ -560,7 +560,11 @@
       throw new Error('Legacy cover migration stopped: a versioned pointer already exists; use normal reconciliation.');
     if(localValue!==null&&localValue!==undefined)validateDownloadedCover(localValue,key);
     if(legacyValue!==null&&legacyValue!==undefined)validateDownloadedCover(legacyValue,key);
-    if(localValue&&legacyValue)assertSameCover(localValue,legacyValue,key);
+    if(localValue&&legacyValue){
+      const [localFingerprint,legacyFingerprint]=await Promise.all([fingerprintCover(localValue),fingerprintCover(legacyValue)]);
+      if(localFingerprint!==legacyFingerprint)
+        throw new Error('Image sync conflict for "'+key+'": the local and legacy records differ. Neither record was overwritten during migration.');
+    }
     const value=localValue||legacyValue||null;
     if(!value)return {action:'missing',value:null,baseline:null,legacyVerified:false};
     /* Only call this after a complete pointer read proved that no versioned
