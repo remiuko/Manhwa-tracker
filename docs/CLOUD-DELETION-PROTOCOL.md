@@ -332,3 +332,15 @@ of real Supabase network behaviour. The deletion protocol TODOs, including expli
 account metadata, remain unimplemented and are not counted as passing tests. The expanded suite must
 be run with Node.js in a checkout of this branch before the next code milestone;
 no test execution is claimed from the GitHub file-write operation itself.
+
+
+## 15. AUTOMATED TEST EXECUTION
+
+A GitHub Actions workflow now runs the Node built-in regression harness on
+pushes to `feature/cloud-deletion-safety-v1-15` and on pull requests targeting
+`main`. It uses Node.js 22 and installs no npm dependencies. This turns the
+harness into a repeatable branch-level check rather than relying on a manual
+local command. The workflow's actual run result must be checked in the GitHub
+Actions tab; creating the workflow does not itself mean the tests passed.
+The current test file intentionally contains TODO scenarios, so those will
+appear as TODO/not-run rather than passing assertions until implemented.
