@@ -482,7 +482,7 @@ $('#page').addEventListener('change',async e => {
   for(const file of files) {
     try {
       const data=await shrink(file),key='r'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-      await putCover(key,data);
+      if(!await putCover(key,data)) throw new Error('attachment save failed');
       draft.attachments.push(key)
     } catch(err) {
       warn('One attachment could not be added.')
