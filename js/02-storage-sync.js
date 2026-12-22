@@ -34,8 +34,9 @@ function clean(o) {
   return r
 }
 
-let ready=false,ref=null,dl_=null,pending=false,writing=false,corruptLibraryRaw=null;
+let ready=false,ref=null,dl_=null,pending=false,writing=false,corruptLibraryRaw=null,corruptCoversRaw=null;
 window.getCorruptLibraryRaw=()=>corruptLibraryRaw;
+window.getCorruptCoversRaw=()=>corruptCoversRaw;
 function parseLocalLibrary(raw) {
   const value=JSON.parse(raw);
   if(!Array.isArray(value)) throw new Error('The saved library is not an array.');
@@ -102,13 +103,17 @@ function local() {
         return
       }
     }
+    const rawCovers=localStorage.getItem(KEY+'.c');
     try {
-      covers=loadLocalCovers(localStorage.getItem(KEY+'.c'))
+      covers=loadLocalCovers(rawCovers)
     } catch(e) {
+      corruptCoversRaw=rawCovers;
       covers={};
       canSave=false;
       SYNC.pe=true;
-      coverLoadFailed=true
+      coverLoadFailed=true;
+      const rawButton=document.getElementById('xr');
+      if(rawButton) rawButton.hidden=false
     }
     ready=true;
     warn(coverLoadFailed
