@@ -113,3 +113,32 @@ The current code intentionally does **not** call `readCoverStates()`, `migrateLe
 ## Additional migration-orchestration regression coverage
 
 A dedicated test suite now verifies that migration refuses an existing pointer, refuses divergent local/legacy packed fingerprints, permits only matching or one-sided legacy/local inputs, validates image records before fingerprinting, and performs no write when both copies are absent. These are isolated orchestration tests; they do not claim live cloud migration has been completed.
+
+## Reservation and stale-writer enforcement design (investigation, not deployed)
+
+Supabase's current Storage Upload FAQ explicitly documents database triggers on `storage.objects` as the supported way to block uploads and to prevent updates/deletions. It also documents that a standard upload is policy-checked at request start and completion, and that simultaneous upload/delete outcomes depend on which request finalizes last. An Edge Function alone is not a compatibility barrier: older clients call Storage and the Data API directly, so they would bypass a new function unless database-side enforcement also blocks their direct writes.
+
+A candidate bridge is therefore a database-enforced per-cover reservation, using the same transaction-scoped PostgreSQL advisory lock for all legacy write paths:
+
+1. Derive one stable lock key from the authenticated owner UUID and decoded logical cover key. Use the same derivation in every trigger and reservation/publish function. A 64-bit hash collision can cause harmless extra serialization; it must never change the owner/key values used for authorization.
+2. Add a narrowly scoped `BEFORE INSERT OR UPDATE OR DELETE` trigger on `storage.objects` for only the legacy `covers/<owner-uuid>/<hex-key>` paths. The trigger acquires `pg_advisory_xact_lock` for that owner/key, then rejects the write if a reservation marker or versioned pointer exists. Immutable revision paths are outside this legacy-path guard.
+3. Add equivalent protection for legacy `public.shelf_docs` rows whose path is `cover/<key>`. It must use the same lock key and must not interfere with `cover-state/` pointers or reservation records.
+4. A reservation RPC acquires the same transaction lock before inserting a per-user `cover-migration/<hex-key>` marker. If an older write already holds the lock, reservation waits for that transaction to finish; it then reserves the key and the migration reads the completed legacy value. If reservation wins first, the older write waits and then sees the marker and is rejected. This closes the check-then-write race that a plain `SELECT EXISTS` trigger would leave open.
+5. While the marker is active, the new client reads and fingerprints the legacy object, compares it with local bytes, uploads and verifies the immutable object, and publishes the pointer through a transaction that checks the reservation token and expected pointer revision. The final transaction publishes the pointer and clears the marker atomically. Any legacy Storage or legacy-row write after reservation is rejected.
+6. A failed or interrupted migration must leave the marker in a recoverable, fail-closed state. A lease may allow a later authenticated client to take over an expired reservation under the same lock, but expiry must not automatically make legacy writes permissible. Recovery must verify the current pointer and legacy object before resuming or releasing the marker.
+
+This design is a **candidate, not verified SQL**. Before writing a migration, validate the exact Storage trigger execution context, whether trigger queries against `shelf_docs` see the expected authenticated identity/RLS state, trigger behaviour for standard and resumable uploads, lock acquisition and release across Storage's transaction boundaries, and the supported way to add custom triggers to Supabase-managed `storage.objects`. Use a disposable Supabase project or isolated test environment; do not probe these behaviours by installing triggers in production.
+
+### Important limitation and fallback
+
+The lock only works if every legacy write path participates. The Storage trigger and the `shelf_docs` trigger must both take the same lock. A marker written without that shared lock is not race-safe. A trigger that checks only whether a pointer exists is also insufficient: an old write can race between the migration's read and pointer publication. A new Edge Function does not solve this by itself because it cannot intercept already-deployed clients' direct API calls.
+
+If the required Storage trigger behaviour or authenticated execution context cannot be proven in an isolated project, do not deploy this bridge. Keep the current byte-comparison sync active and choose a controlled all-clients-upgraded rollout only after a reliable server-side way to retire/block legacy writes has been established. Do not rely on users voluntarily updating every device as the sole protection for cloud data.
+
+### Evidence and test boundary
+
+Supabase Upload FAQ: https://supabase.com/docs/guides/storage/uploads/faq
+
+The FAQ documents triggers on `storage.objects` for blocking uploads and updates/deletions, and describes upload policy-check timing and concurrent upload/delete finalization. It does not document this project's proposed advisory-lock protocol, so the lock/marker design still requires an isolated integration test.
+
+Required integration tests include: legacy Storage insert/update/delete racing reservation in both lock orders; legacy `shelf_docs` insert/update/delete racing reservation; a reservation expiring during an upload; interrupted upload and retry; pointer publication and marker release atomicity; concurrent reservation takeover; two accounts using the same logical key; and standard plus resumable upload behaviour. Unit tests that simulate lock outcomes are useful planning tests but are not evidence that PostgreSQL or Supabase Storage actually enforces the lock.
