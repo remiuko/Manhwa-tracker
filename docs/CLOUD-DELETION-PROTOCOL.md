@@ -1639,3 +1639,11 @@ Cloud thumbnail deletion remains best-effort cache maintenance; it is not a
 transaction with the cover write. Orphaned original/gallery image cleanup is
 deferred because safe reclamation must account for references in other titles,
 backups and other devices. No broad cloud deletion is performed.
+
+Image upload compression follow-up (22 Dec 2026): the multi-pass resize/quality
+loop now awaits the shared `canvasDataURL` helper, using asynchronous `toBlob`
+encoding where supported and the existing `toDataURL` fallback otherwise. The
+`ImageBitmap.close()` and canvas backing-store release remain in `finally`.
+GitHub Actions run 184 passed 86 tests (86 passed, 0 failed, 0 skipped, 0 TODO):
+https://github.com/remiuko/Manhwa-tracker/actions/runs/51119734369.
+This is regression coverage, not a measured device-level timing improvement.
