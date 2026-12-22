@@ -18,8 +18,19 @@ const encode=value=>Buffer.from(value,'utf8').toString('hex');
 
 function harness({seed=[],failUpload=false,corruptAfterUpload=false}={}){
   const objects=new Map(seed);
-  const uploads=[];
+  const uploads=[],pointerRows=[];
   const context={
+    call:async(url,options={})=>{
+      if((options.method||'GET')==='GET')return pointerRows.map(row=>structuredClone(row));
+      if(options.method==='POST'){
+        const row={...structuredClone(options.body),updated_at:'2026-12-22T12:00:00.000Z'};
+        pointerRows.push(row);return [structuredClone(row)];
+      }
+      if(options.method==='PATCH'){
+        const row=pointerRows[0];row.data=structuredClone(options.body.data);row.updated_at='2026-12-22T12:01:00.000Z';return [structuredClone(row)];
+      }
+      throw new Error('Unexpected pointer request');
+    },
     enc:value=>encode(value),dec:value=>Buffer.from(value,'hex').toString('utf8'),
     validateDownloadedCover(value){if(!value||typeof value.d!=='string'||!value.d.startsWith('data:image/'))throw new Error('Cloud cover is missing or invalid');return value;},
     pack:async value=>new Blob([value.d],{type:'image/png'}),
@@ -38,8 +49,8 @@ function harness({seed=[],failUpload=false,corruptAfterUpload=false}={}){
     },
     crypto:webcrypto,Uint8Array,Array,Number,String,Object,Error,Math,Promise,Blob,Map,Set
   };
-  vm.runInNewContext(source.slice(start,end)+';globalThis.api={fingerprintBlob,fingerprintCover,coverObjectPath,uploadImmutableCover,downloadImmutableCover};',context);
-  return {api:context.api,objects,uploads};
+  vm.runInNewContext(source.slice(start,end)+';globalThis.api={fingerprintBlob,fingerprintCover,coverObjectPath,uploadImmutableCover,downloadImmutableCover,reconcileVersionedCover};',context);
+  return {api:context.api,objects,uploads,pointerRows};
 }
 
 test('immutable upload uses a new revision path and verifies the stored bytes before returning',async()=>{
@@ -121,4 +132,33 @@ test('immutable download rejects tampered remote bytes without returning an imag
   const objectPath=seed.api.coverObjectPath(accountId,key,1,fingerprint);
   const h=harness({seed:[['covers/'+objectPath,new Blob(['tampered'],{type:'image/png'})]]});
   await assert.rejects(h.api.downloadImmutableCover({key,revision:1,fingerprint,objectPath},accountId,'token'),e=>e.code==='COVER_INTEGRITY');
+});
+
+
+test('per-cover reconciliation uploads immutable bytes then publishes the pointer by CAS',async()=>{
+  const h=harness();
+  const result=await h.api.reconcileVersionedCover(key,{d:'data:image/png;base64,QUJD'},null,null,accountId,'token');
+  assert.equal(result.action,'upload');
+  assert.equal(result.baseline.revision,1);
+  assert.equal(h.pointerRows.length,1);
+  assert.equal(h.objects.size,1);
+});
+
+test('per-cover reconciliation downloads only a pointer-verified immutable image',async()=>{
+  const h=harness();
+  const uploaded=await h.api.uploadImmutableCover(key,{d:'data:image/png;base64,QUJD'},0,accountId,'token');
+  const result=await h.api.reconcileVersionedCover(key,null,uploaded,null,accountId,'token');
+  assert.equal(result.action,'download');
+  assert.equal(result.baseline.revision,1);
+  assert.match(result.value.d,/^data:image\/png;base64,/);
+});
+
+test('per-cover reconciliation stops divergent concurrent edits without publishing or replacing either copy',async()=>{
+  const h=harness();
+  const baseline={version:1,revision:1,fingerprint:'sha256:'+'a'.repeat(64)};
+  const remote={key,revision:2,fingerprint:'sha256:'+'c'.repeat(64),
+    objectPath:accountId+'/'+encode(key)+'/2-'+'c'.repeat(64)+'.bin'};
+  await assert.rejects(h.api.reconcileVersionedCover(key,{d:'data:image/png;base64,REVG'},remote,baseline,accountId,'token'),/both this device and cloud changed/);
+  assert.equal(h.pointerRows.length,0);
+  assert.equal(h.objects.size,0);
 });
