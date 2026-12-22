@@ -125,7 +125,7 @@
     const candidate=createTitleStateTransition(current,expectedVersion,nextState,item,key);
     let saved;
     if(rows.length){
-      saved=await call('/rest/v1/shelf_docs?path=eq.'+encodeURIComponent(path)+'&updated_at=eq.'+encodeURIComponent(rows[0].updated_at)+'&'+encodeURIComponent('data->>version')+'=eq.'+expected,{
+      saved=await call('/rest/v1/shelf_docs?path=eq.'+encodeURIComponent(path)+'&updated_at=eq.'+encodeURIComponent(rows[0].updated_at)+'&'+encodeURIComponent('data->>version')+'=eq.'+expectedVersion,{
         method:'PATCH',token:t,prefer:'return=representation',
         body:{data:candidate.data}
       });
@@ -138,7 +138,7 @@
     if(!Array.isArray(saved)||saved.length!==1)
       throw new Error('Title state conflict: another device changed this title. Sync again before retrying.');
     const confirmed=validateTitleState(saved[0]);
-    if(confirmed.key!==key||confirmed.version!==expected+1||confirmed.state!==nextState)
+    if(confirmed.key!==key||confirmed.version!==expectedVersion+1||confirmed.state!==nextState)
       throw new Error('Title state write stopped: the saved state did not match the requested transition.');
     return confirmed;
   }
