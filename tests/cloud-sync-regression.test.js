@@ -451,7 +451,11 @@ test('an unavailable local library does not turn the entire prior baseline into 
     baselineItems: [{ kind: 'Manga', title: 'Existing title' }],
     baselineKeys: ['Manga|existing title'],
     localItems: null,
-    remoteItems: [{ kind: 'Manga', title: 'Existing title' }]
+    remoteItems: [{ kind: 'Manga', title: 'Existing title' }],
+    remoteAt: '2026-12-22T11:00:00.000Z'
   });
   assert.equal(result.requests.some(x => x.method === 'POST' && x.url.includes('on_conflict=user_id,path')), false);
+  assert.equal(result.requests.some(x => x.method === 'PATCH' && x.url.includes('path=eq.library')), false,
+    'a missing local library must never be interpreted as an empty replacement');
+  assert.equal(result.remote.data.items[0].title, 'Existing title');
 });
