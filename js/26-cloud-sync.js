@@ -373,6 +373,11 @@
     const l=local?validateCoverRevision(local):null;
     const r=remote?validateCoverRevision(remote):null;
     const b=baseline?validateCoverRevision(baseline):null;
+    /* A trusted pointer must never move backwards. A changed fingerprint at
+       the same revision indicates corruption or a writer that bypassed CAS. */
+    if(b&&r&&(r.revision<b.revision
+      ||(r.revision===b.revision&&r.fingerprint!==b.fingerprint)))
+      return {action:'conflict'};
     if(!l&&!r)return {action:'missing'};
     if(l&&!r)return {action:'upload',revision:l.revision};
     if(!l&&r)return {action:'download',revision:r.revision};
