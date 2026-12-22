@@ -97,4 +97,4 @@ jobs:
       - name: Stop local Supabase services
         if: always()
         working-directory: tests/supabase-storage-integration
-        run: supabase stop
+        run: supabase stop || true
