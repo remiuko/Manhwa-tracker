@@ -224,6 +224,36 @@ test('an empty conditional PATCH response does not advance sync metadata', async
     'the previous successful baseline is retained');
 });
 
+test('a present but non-array deletion baseline pauses before cloud access', async () => {
+  const kept = { kind: 'Manga', title: 'Kept title', updated: 100 };
+  const removed = { kind: 'Manga', title: 'Missing local title', updated: 90 };
+  const prior = { id: 'account-a', at: '2026-12-22T11:00:00.000Z',
+    hash: hash(JSON.stringify([kept, removed])), keys: 'corrupted' };
+  const result = await runSync({
+    baselineItems: [kept, removed], localItems: [kept], remoteItems: [kept, removed],
+    remoteAt: prior.at, metaRaw: JSON.stringify(prior)
+  });
+  assert.equal(result.requests.some(x => x.url.includes('/rest/v1/shelf_docs')),
+    false, 'damaged baseline must stop before tombstone or library access');
+  assert.deepEqual(JSON.parse(JSON.stringify(result.store.get(LIB).items)), [kept],
+    'local data is left untouched');
+  assert.equal(result.local.get(META), JSON.stringify(prior),
+    'the damaged baseline is not silently overwritten');
+});
+
+test('a present but unsorted deletion baseline pauses before cloud access', async () => {
+  const title = { kind: 'Manga', title: 'One title', updated: 100 };
+  const prior = { id: 'account-a', at: '2026-12-22T11:00:00.000Z',
+    hash: hash(JSON.stringify([title])), keys: ['Novel|zeta', 'Manga|alpha'] };
+  const result = await runSync({
+    baselineItems: [title], localItems: [title], remoteItems: [title],
+    remoteAt: prior.at, metaRaw: JSON.stringify(prior)
+  });
+  assert.equal(result.requests.some(x => x.url.includes('/rest/v1/shelf_docs')),
+    false, 'non-canonical baseline ordering is treated as corruption');
+  assert.equal(result.local.get(META), JSON.stringify(prior));
+});
+
 test('malformed account metadata pauses before remote access when local titles exist', async () => {
   const localTitle = { kind: 'Manga', title: 'Unbound after metadata corruption', updated: 100 };
   const result = await runSync({
