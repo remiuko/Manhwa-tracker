@@ -1171,3 +1171,14 @@ The pagination helper applies the same fail-closed rules as tombstone pagination
 Regression tests cover ordered multi-page retrieval, exact empty results, missing/incomplete Content-Range, and duplicate/non-advancing records.
 
 **Boundary:** the reader is not yet called by `sync()`; versioned states therefore do not yet influence actual cloud merges. The next integration step must add safe conditional state writes and ensure legacy tombstones cannot override a newer state. Live PostgREST filter/CORS behaviour remains unverified.
+
+
+## 45. Compare-and-swap title-state writes (22 December 2026)
+
+Added `writeTitleState(key, nextState, item, token)` as a pure cloud-API operation, not yet called by the sync routine.
+
+The helper reads the current state row, validates it, and derives the next monotonic version. For a first state it uses an insert with duplicate-ignore semantics and requires exactly one returned row. For an existing state it updates only when both the row's previous `updated_at` value and JSON `data->>version` match the values just read. An empty representation is treated as a conflict, not as success. The returned row is validated and checked against the requested identity, version, and state.
+
+Regression coverage now exercises first-state insertion, deleted-to-restored version advancement, and a competing update between read and write. Supabase's current filter documentation confirms JSON-column filtering with arrow operators; see the official [Supabase filter reference](https://supabase.com/docs/reference/javascript/using-filters-filter).
+
+**Boundary:** this helper is not integrated into normal sync, deletion UI, or restore UI. The test harness simulates PostgREST behaviour; it does not replace live Supabase verification. Old clients still only understand legacy `deleted/*` records, so restore must not be released until the compatibility strategy and device-update requirement are explicit.
