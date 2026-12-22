@@ -131,3 +131,10 @@ test('Showcase derivative generation clears pending locks after save attempts', 
 test('AniList bulk cover sync does not link a cover after a failed save', () => {
   assert.match(libraryRender, /if\(!await putCover\(k,data\)\) throw new Error\('cover save failed'\);\s*if\(!m\.cover\) \{\s*m\.cover=k;/);
 });
+
+test('title editor persists newly selected covers through one batch write', () => {
+  assert.match(libraryRender, /const entries=pic\.map\(\(data,n\)=>\[/);
+  assert.match(libraryRender, /if\(!await putCovers\(entries\)\)\{[\s\S]*?title was not changed/);
+  assert.match(libraryRender, /keys\.push\(\.\.\.entries\.map\(\(\[key\]\)=>key\)\)/);
+  assert.doesNotMatch(libraryRender, /for\(let n=0;n<pic\.length;n\+\+\)\{[\s\S]{0,300}?await putCover\(k,pic\[n\]\)/);
+});
