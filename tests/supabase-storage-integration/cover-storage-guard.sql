@@ -43,6 +43,24 @@ FOR ALL TO authenticated
 USING (user_id = (SELECT auth.uid()))
 WITH CHECK (user_id = (SELECT auth.uid()));
 
+-- Mirror the live project's pre-existing timestamp trigger. The reservation
+-- guard name sorts before shelf_touch; both BEFORE UPDATE triggers must coexist.
+CREATE OR REPLACE FUNCTION public.shelf_touch()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = ''
+AS $touch$
+BEGIN
+  NEW.updated_at = pg_catalog.now();
+  RETURN NEW;
+END;
+$touch$;
+
+CREATE TRIGGER shelf_touch
+BEFORE UPDATE ON public.shelf_docs
+FOR EACH ROW
+EXECUTE FUNCTION public.shelf_touch();
+
 CREATE OR REPLACE FUNCTION public.reserve_cover_migration(p_cover_key text)
 RETURNS boolean
 LANGUAGE plpgsql

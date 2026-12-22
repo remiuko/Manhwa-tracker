@@ -125,7 +125,7 @@ async function assertBytes(userId, key, expected) {
 
 function shelfDocEndpoint(userId, path) {
   const query = new URLSearchParams({
-    select: 'data',
+    select: 'data,updated_at',
     user_id: `eq.${userId}`,
     path: `eq.${path}`,
   });
@@ -320,12 +320,18 @@ await assertBytes(user1.id, deleteKey, original);
 
 // Older clients write cover/<key> rows directly through PostgREST.
 const docOriginal = { cover: 'original-cover-reference' };
+const docBeforeReservation = { cover: 'pre-reservation-update' };
 const docReplacement = { cover: 'stale-cover-reference' };
 const docUpdateKey = 'a'.repeat(32);
 await ensureOk(await upsertShelfDoc(user1, docUpdateKey, docOriginal), 'Could not seed shelf_docs update fixture');
+const beforeShelfTouch = await readShelfDocPath(user1.id, `cover/${docUpdateKey}`);
+await ensureOk(await upsertShelfDoc(user1, docUpdateKey, docBeforeReservation), 'Unreserved shelf_docs update was unexpectedly blocked');
+const afterShelfTouch = await readShelfDocPath(user1.id, `cover/${docUpdateKey}`);
+assert(Date.parse(afterShelfTouch.updated_at) > Date.parse(beforeShelfTouch.updated_at), 'Existing shelf_touch trigger did not advance updated_at');
+assert.deepEqual(afterShelfTouch.data, docBeforeReservation);
 await reserve(user1, docUpdateKey);
 await expectBlocked('shelf_docs UPDATE/upsert', await upsertShelfDoc(user1, docUpdateKey, docReplacement));
-await assertShelfDoc(user1.id, docUpdateKey, docOriginal);
+await assertShelfDoc(user1.id, docUpdateKey, docBeforeReservation);
 await expectBlocked('shelf_docs DELETE', await deleteShelfDoc(user1, docUpdateKey));
 await assertShelfDoc(user1.id, docUpdateKey, docOriginal);
 await publishPointer(user1.id, docUpdateKey);
