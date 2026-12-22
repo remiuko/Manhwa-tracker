@@ -1589,3 +1589,27 @@ These are source-level regression checks, not a substitute for physical-device
 testing. iPad Safari validation of dragging, short taps, two-finger scrolling,
 pinch resizing, footer hit targets, keyboard appearance and rotation remains
 open.
+
+
+## 60. Asynchronous thumbnail encoding (22 December 2026)
+
+The existing thumbnail queue already decodes one image at a time, releases its
+Image and canvas resources, and keeps GIFs animated by excluding them from
+thumbnail conversion. However, it used synchronous `canvas.toDataURL()` for
+JPEG encoding. On large images this can add a main-thread pause while a
+thumbnail is generated.
+
+The queue now uses `canvas.toBlob()` for asynchronous encoding, then reads the
+result as a data URL because the existing local/cloud cover store expects that
+format. A fallback retains compatibility with environments where `toBlob`
+is unavailable. A null encoding result fails safely and is not saved as a
+thumbnail.
+
+Added `tests/image-performance-regression.test.js` for the asynchronous path,
+fallback and failed-encoding case. GitHub Actions run 173 passed: 80 tests,
+80 passed, 0 failed, 0 skipped, 0 TODO.
+https://github.com/remiuko/Manhwa-tracker/actions/runs/51117818764.
+
+This reduces synchronous encoding work; it does not yet establish a measured
+frame-time or percentage improvement. Device profiling and iPad Safari
+validation remain necessary.
