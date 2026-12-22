@@ -114,6 +114,18 @@ test('account mismatch pauses before reading the local library or cloud library 
     'the prior account marker is preserved');
 });
 
+
+test('known gap: a missing account marker silently proceeds with a non-empty local library', async () => {
+  const localTitle = { kind: 'Manga', title: 'Unbound local title', updated: 100 };
+  const result = await runSync({
+    baselineItems: [], localItems: [localTitle], remoteItems: [], metaAccountId: null
+  });
+  assert.ok(result.localReads > 0,
+    'documents that current code reads local data despite having no prior account owner marker');
+  assert.ok(result.requests.some(x => x.url.includes('path=eq.library')),
+    'documents that current code proceeds to the signed-in account library');
+});
+
 test('a dirty local library uses a conditional PATCH with representation requested', async () => {
   const kept = { kind: 'Manga', title: 'Kept title', updated: 100 };
   const changed = { kind: 'Manga', title: 'Locally edited', updated: 200 };
