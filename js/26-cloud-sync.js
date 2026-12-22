@@ -155,7 +155,7 @@
     say(status);
     const on=(i,f)=>{const b=host.querySelector('#'+i);if(b)b.onclick=f};
     on('cl_in',()=>sign(false));on('cl_up',()=>sign(true));on('cl_now',()=>sync(true));
-    on('cl_adopt',()=>{const s=get(SES);if(!s)return;put(ADOPT,s.id);adoptionRequired=false;sync(true)});
+    on('cl_adopt',()=>{const s=get(SES);if(!s)return;put(ADOPT,s.id);adoptionRequired=false;draw_();sync(true)});
     on('cl_out',()=>{put(SES,null);put(ADOPT,null);adoptionRequired=false;status='';draw_()});
   }
   window.cloudPanel=el=>{host=document.createElement('section');host.id='cl_box';el.appendChild(host);draw_()};
