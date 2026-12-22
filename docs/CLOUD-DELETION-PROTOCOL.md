@@ -1806,3 +1806,34 @@ Regression coverage now includes failed review attachment saves, failed
 AniList bulk-sync cover saves, and Showcase derivative retry-lock cleanup.
 Run 208 passed 105 tests (105 passed, 0 failed, 0 skipped, 0 TODO):
 https://github.com/remiuko/Manhwa-tracker/actions/runs/51124143115.
+
+## Backup memory and download handling (22 Dec 2026)
+
+The full JSON export previously expanded every title into a second array of
+objects containing its cover, gallery and review image data, then passed that
+entire array to one `JSON.stringify()`. For large image-heavy libraries this
+created an avoidable second object graph alongside the final backup string.
+
+The export now builds each title's unchanged backup record separately, adds
+the serialised records to a Blob, and downloads that Blob directly. The JSON
+remains the same top-level array and retains the existing `coverData`,
+`galleryData` and `reviewImageData` fields, so existing backup import and
+single-title recovery remain compatible. This removes the full expanded
+all-title object array and the single giant intermediate JSON string; it does
+not eliminate the final backup payload or guarantee a particular peak-memory
+reduction. No measured iPad/browser memory benchmark is available yet.
+
+The download adapter now reuses an incoming Blob instead of wrapping it in
+another Blob, and revokes its object URL after the download has had time to
+start. CSV and app-data backup formats are unchanged.
+
+Regression tests verify record-at-a-time export, the Blob download path,
+object-URL cleanup and the existing backup parser. Run 210 passed 107 tests
+(107 passed, 0 failed, 0 skipped, 0 TODO):
+https://github.com/remiuko/Manhwa-tracker/actions/runs/51124618680.
+
+The app stores cover data as individual IndexedDB records when its bundled
+IndexedDB adapter is active; the localStorage whole-object path is the
+fallback. Browser `navigator.storage.estimate()` can report origin-wide
+usage/quota but cannot safely identify per-image reclaimable space. No
+automatic cover deletion or storage migration was introduced.
