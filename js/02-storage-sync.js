@@ -172,7 +172,7 @@ async function push() {
   syncUI();
   while(pending) {
     pending=false;
-    const snapshot=list.map(item => ({ ...item }));
+    const snapshot=JSON.parse(JSON.stringify(list));
     if(await writeLibrarySnapshot(snapshot)) {
       warn('');
       SYNC.pe=false
