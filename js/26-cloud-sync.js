@@ -656,7 +656,8 @@
       const value=await run('readonly',o=>o.get(COV+k));
       validateDownloadedCover(value,k);
       const body=await pack(value);
-      await file(`covers/${id}/${enc(k)}`,t,{method:'POST',headers:{'Content-Type':body.type,'x-upsert':'true'},body});
+      /* A stale listing must never let this device overwrite a cover another device just uploaded. */
+      await file(`covers/${id}/${enc(k)}`,t,{method:'POST',headers:{'Content-Type':body.type},body});
     }
     /* Stage and validate every download before touching IndexedDB. A failed
        transfer must not leave a half-refreshed local image collection. */
