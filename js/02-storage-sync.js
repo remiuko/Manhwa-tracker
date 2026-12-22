@@ -207,11 +207,11 @@ async function canvasDataURL(canvas,quality=.86) {
 const thQueue=new Set();
 const thVersions=new Map();
 const thInvalidations=new Map();
-function invalidateThumbnails(k) {
+function invalidateThumbnails(k,persist=true) {
   thVersions.set(k,(thVersions.get(k)||0)+1);
   delete covers[k+'_th600'];
   delete covers[k+'_th900'];
-  if(!covRef) try { localStorage.setItem(KEY+'.c',JSON.stringify(covers)) } catch(e) { }
+  if(!covRef&&persist) try { localStorage.setItem(KEY+'.c',JSON.stringify(covers)) } catch(e) { }
   if(covRef) {
     // Serialize invalidations for one key so an older delete cannot erase a newer thumbnail.
     const previous=thInvalidations.get(k)||Promise.resolve();
@@ -282,20 +282,24 @@ async function putCovers(entries) {
     warn('Those covers couldn’t be saved.');
     return false
   }
-  const previous=new Map(entries.map(([k]) => [k,covers[k]]));
+  const affected=entries.flatMap(([k]) => [k,k+'_th600',k+'_th900']);
+  const previous=new Map(affected.map(k => [k,covers[k]]));
   entries.forEach(([k,d]) => covers[k]=d);
   try {
     if(covRef) await Promise.all(entries.map(([k,d]) => covRef.doc(k).set({ d })));
-    else localStorage.setItem(KEY+'.c',JSON.stringify(covers))
+    else {
+      entries.forEach(([k]) => invalidateThumbnails(k,false));
+      localStorage.setItem(KEY+'.c',JSON.stringify(covers))
+    }
   } catch(e) {
-    entries.forEach(([k]) => {
+    affected.forEach(k => {
       const old=previous.get(k);
       if(old===undefined) delete covers[k]; else covers[k]=old
     });
     warn('One or more covers couldn’t be saved.');
     return false
   }
-  entries.forEach(([k]) => invalidateThumbnails(k));
+  if(covRef) entries.forEach(([k]) => invalidateThumbnails(k));
   queueDraw();
   return true
 }
