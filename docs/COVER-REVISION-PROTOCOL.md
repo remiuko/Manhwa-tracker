@@ -172,3 +172,67 @@ A GitHub Actions job ran the reservation harness against a fresh PostgreSQL 16 s
 This validates the PostgreSQL advisory-lock and VOLATILE fresh-snapshot mechanics in controlled tables. It does not validate Supabase's managed storage.objects trigger support, Storage service transaction boundaries, Storage service execution role, Supabase RLS/auth identity, or standard/resumable upload integration. Those remain mandatory gates before any production bridge. No Supabase project was changed.
 
 CI run: https://github.com/remiuko/Manhwa-tracker/actions/runs/51159492403 (run 676; PostgreSQL 16 integration job passed).
+
+
+## Supabase Storage trigger and execution-context findings (22 Dec 2026)
+
+### Documented trigger support
+
+The current Supabase Storage Upload FAQ explicitly recommends a database trigger on `storage.objects` that raises an error to block uploads, and says similar triggers can prevent updates and deletions. It also documents standard-upload policy checks at start and completion, and resumable-upload checks on each POST/PATCH/DELETE and at completion:
+https://supabase.com/docs/guides/storage/uploads/faq
+
+This confirms that a server-side `storage.objects` trigger is a documented mechanism for enforcing the legacy-write barrier. It does not mean the Storage schema or metadata rows should be modified directly. Supabase's Storage schema guide says to treat its records as read-only and use the Storage API for object operations:
+https://supabase.com/docs/guides/storage/schema/design
+
+### Critical execution-context distinction
+
+Inspection of the current public Supabase Storage implementation (source commit `e946eafc99cf568564a363997cdd8a87d705d49d`) found:
+
+- `src/storage/uploader.ts`: `completeUpload()` opens the metadata finalization transaction through `db.asSuperUser().withTransaction(...)`, performs a caller-policy check through `db.asCaller()`, then writes object metadata through `db.upsertObject(...)`.
+- `src/http/routes/tus/lifecycle.ts`: resumable upload completion calls the same `Uploader.completeUpload()` path.
+- `src/test/jwt-role.test.ts`: the Storage implementation tests that the superuser connection uses the configured service role and that RLS is inactive for that role.
+- `src/config.ts`: the default configured database service role is `service_role`.
+
+Source references:
+- https://github.com/supabase/storage/blob/e946eafc99cf568564a363997cdd8a87d705d49d/src/storage/uploader.ts
+- https://github.com/supabase/storage/blob/e946eafc99cf568564a363997cdd8a87d705d49d/src/http/routes/tus/lifecycle.ts
+- https://github.com/supabase/storage/blob/e946eafc99cf568564a363997cdd8a87d705d/src/test/jwt-role.test.ts
+- https://github.com/supabase/storage/blob/e946eafc99cf568564a363997cdd8a87d705d/src/config.ts
+
+Therefore a Storage metadata trigger must not rely on `auth.uid()` to identify the original uploader. In this project's live database, `service_role` has `BYPASSRLS`; the `storage.objects` metadata write is not running with the original authenticated user's JWT subject. The trigger should derive the owner and logical cover key from the `covers` object's path (the existing Storage RLS policies constrain the first folder segment to `auth.uid()` during caller authorization). It should fail closed for malformed paths and verify any available owner metadata agrees with the path.
+
+By contrast, writes to `public.shelf_docs` run under the authenticated caller context. Its guard can use the row's `user_id` and the caller-scoped RLS policy on the reservation table.
+
+### Live project, read-only observations
+
+The connected project was inspected without writes:
+
+- PostgreSQL is `17.12.0.010`.
+- `storage.objects` is owned by `supabase_storage_admin`; the `postgres` role currently has the table's `TRIGGER` privilege.
+- `service_role` has `BYPASSRLS` and the observed table trigger privilege.
+- Existing `storage.objects` triggers include Supabase's statement-level `protect_objects_delete` and row-level `update_objects_updated_at`. They must be preserved; the bridge would add a separate row-level guard, not replace or disable managed triggers.
+- The existing `covers` INSERT and UPDATE policies constrain `storage.foldername(name)[1]` to the authenticated user's ID.
+- The existing `protect_delete()` trigger requires the Storage API's `storage.allow_delete_query` transaction setting. A custom guard must coexist with this mechanism.
+
+### Trigger and reservation implementation constraints
+
+1. Keep reservation and pointer tables in a non-managed schema, preferably a private schema. Enable RLS; authenticated clients may create/read only their own reservation rows through the intended RPC and policies.
+2. Grant the Storage service role only the schema usage and SELECT access it needs to inspect reservation/pointer rows. The trigger function should remain SECURITY INVOKER; do not introduce a SECURITY DEFINER bypass merely to make the lookup work.
+3. Put the trigger function outside the managed `storage` schema and pin its `search_path`. Supabase's current `pg-delta` documentation says custom triggers on managed tables are captured when their trigger function lives outside the managed schema; confirm the project's actual diff engine before preparing the migration:
+https://supabase.com/docs/guides/local-development/declarative-database-schemas
+4. For Storage INSERT, lock and check the NEW path identity. For DELETE, lock and check OLD. For UPDATE/move/rename, lock both OLD and NEW owner/key identities in deterministic order, then check both; this prevents moving an object out of or into a reserved legacy path.
+5. Keep advisory-lock acquisition and marker/pointer reads as separate SQL statements in explicitly VOLATILE trigger/RPC functions, as required by the PostgreSQL snapshot-visibility finding above.
+6. The Storage API source contains cleanup handling when upload metadata finalization fails, including the resumable completion path. This is encouraging but is not a substitute for testing the deployed Storage service's actual object cleanup and error response.
+
+### Role-context regression harness
+
+Added `tests/postgres/cover-storage-role-context.sql` and `tests/postgres/cover-storage-role-context.integration.sh`. The disposable PostgreSQL 16 harness models the two relevant execution contexts:
+
+- Storage metadata trigger executes as `service_role`, with no authenticated JWT subject, but can inspect reservation rows using its narrowly granted SELECT privilege and RLS bypass.
+- `shelf_docs` trigger executes as `authenticated`, retains the user's JWT subject, and can see only that user's reservation rows through RLS.
+- Same logical key under another user remains independent.
+- The test fixtures use SECURITY INVOKER trigger functions and separate VOLATILE lock/check statements.
+
+The harness passed in GitHub Actions run 51161883525. The existing PostgreSQL lock-order suite also passed, and the JavaScript cloud-sync suite passed 267/267 tests.
+
+**Scope limit:** this is a PostgreSQL role/RLS simulation informed by Supabase's current source code, not an end-to-end test against the Supabase Storage HTTP service. We still need a local Supabase Storage stack test for standard upload, upsert/update, delete, resumable completion, failed-upload cleanup and actual trigger error propagation. No paid Supabase branch was created, and no production Supabase object, schema, policy, trigger, bucket or data was changed.
