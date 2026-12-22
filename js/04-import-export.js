@@ -121,6 +121,11 @@ function csvBackupParts(items=list) {
   return parts
 }
 $('#xc').onclick=() => dl('manhwa-backup.csv',new Blob(csvBackupParts(),{type:'text/csv;charset=utf-8'}));
+$('#xr').onclick=async()=>{
+  const raw=window.getCorruptLibraryRaw?.();
+  if(typeof raw!=='string') return warn('The original raw library data is no longer available in this session.');
+  await dl('manhwa-library-raw-recovery.json',new Blob([raw],{type:'application/json'}));
+};
 
 /* App-data backup is separate from the title backup so the existing, widely
    compatible title-array JSON format remains unchanged. Never export auth,
