@@ -1347,3 +1347,19 @@ and asset verification. Older clients still do not understand state/*;
 update all devices before relying on restoration across them. Real Supabase
 and two-authenticated-device testing remain pending. No production database,
 main branch, or live website was changed.
+
+
+## 51. Fail-closed migration and incomplete-read regressions (22 December 2026)
+
+Additional sync regressions now cover three cases introduced by the
+integration:
+
+- An incomplete or malformed title-state page stops sync before the shared
+  library row is read.
+- A malformed saved per-device state-version baseline stops before any
+  cloud request, rather than being silently treated as a legacy device.
+- The previous confirmed metadata remains unchanged whenever these guards
+  stop a sync.
+
+These are test-only additions; no production data or live website changes.
+The latest CI result is recorded after the new test commit completes.
