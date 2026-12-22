@@ -1613,3 +1613,10 @@ https://github.com/remiuko/Manhwa-tracker/actions/runs/51117818764.
 This reduces synchronous encoding work; it does not yet establish a measured
 frame-time or percentage improvement. Device profiling and iPad Safari
 validation remain necessary.
+
+
+## 61. Cover replacement and thumbnail-cache invalidation
+
+The cover store uses derived `_th600` and `_th900` records. Replacing an image under an existing cover key must invalidate both sizes; otherwise a previously generated thumbnail can continue to represent the old image. `putCover` now invalidates both in-memory variants after the new original has been saved, persists the updated local cover cache when using local storage, and requests deletion of the corresponding derived cloud documents when the cloud cover store is active. Cloud thumbnail deletion is best-effort because thumbnails are regenerable; it does not affect the saved original cover.
+
+A per-cover generation counter also prevents an asynchronous thumbnail job from publishing output made from an older source image. If the source changes while a job is decoding or encoding, the stale result is discarded and the key is queued again for the replacement image. Regression checks cover both cache sizes, invalidation wiring, and stale-job protection. These are automated source-level checks; visual verification in iPad Safari remains pending.
