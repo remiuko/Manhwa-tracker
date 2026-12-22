@@ -77,8 +77,9 @@ function storageFailureMessage(e,action='save') {
 function loadLocalCovers(raw) {
   if(raw===null||raw==='') return {};
   const value=JSON.parse(raw);
-  if(!value||typeof value!=='object'||Array.isArray(value))
-    throw new Error('The saved image store is not a valid object.');
+  if(!value||typeof value!=='object'||Array.isArray(value)
+    ||Object.values(value).some(entry=>typeof entry!=='string'))
+    throw new Error('The saved image store is not a valid object of string records.');
   return value
 }
 
