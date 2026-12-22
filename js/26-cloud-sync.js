@@ -518,6 +518,10 @@
       throw new Error('Cover baseline update rejected: cover identity is invalid.');
     const baseline=current===null?{}:validateCoverBaseline(current);
     const next=validateCoverRevision({version:1,revision,fingerprint});
+    const prior=baseline[key];
+    if(prior&&(next.revision<prior.revision
+      ||(next.revision===prior.revision&&next.fingerprint!==prior.fingerprint)))
+      throw new Error('Cover baseline update rejected: an acknowledged revision cannot move backwards or change bytes without advancing.');
     return {...baseline,[key]:next};
   }
   async function reconcileVersionedCover(key,localValue,remoteState,baseline,userId,t){
