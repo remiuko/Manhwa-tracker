@@ -2002,3 +2002,8 @@ The retry is safe for this whole-library set operation because repeating the sam
 ## Cloud cover reconciliation lookup efficiency (v1.16)
 
 Cover reconciliation now builds sets for local, Storage, and legacy table-backed keys. Membership checks and duplicate detection therefore avoid repeatedly scanning growing arrays as each page is processed. The change preserves the existing upload/download precedence and still stages and validates all downloads before the IndexedDB write. This is an algorithmic improvement for larger image collections; no percentage speed claim is made because a representative live-cloud benchmark has not been run.
+
+
+## CSV backup memory handling (v1.16)
+
+The CSV title export now builds a sequence of row strings and passes those parts to a Blob, instead of first constructing a large array of mapped rows and joining the entire export into one additional string. The UTF-8 BOM, CRLF row endings, column order, quote escaping, and review JSON fields remain unchanged. This reduces avoidable intermediate allocations for large libraries; no measured percentage improvement is claimed. CSV remains a title-data fallback and does not include cover or other image bytes.
