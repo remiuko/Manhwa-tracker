@@ -277,3 +277,18 @@ The expanded suite, including the real `cover-state/<hex-key>` pointer path and 
 This closes the local HTTP integration gate for the candidate mechanism. The passing local stack used Supabase Storage API v1.112.4 and PostgreSQL 17.12.0.009. It does not close the hosted compatibility gate: the live project's exact Storage service version and custom-trigger/declarative-schema compatibility have not yet been matched and proven. The candidate SQL remains test-only, the active cover sync remains legacy, and no hosted Supabase change is authorised or applied.
 
 CI run: https://github.com/remiuko/Manhwa-tracker/actions/runs/51171489013
+
+
+## Reservation lease and takeover state machine (local test only)
+
+The second disposable migration, `tests/supabase-storage-integration/cover-migration-recovery.sql`, adds a reservation UUID token, a bounded lease expiry and an attempt counter to the local marker table. This is deliberately separate from the base trigger fixture so the recovery model can be exercised without touching the hosted project.
+
+- A reservation returns a token to the authenticated owner. The trigger checks for marker-row existence, not whether its lease is expired. **Expiry alone never re-enables legacy writes.**
+- A takeover requires the same owner/key lock, the expected current token and an expired lease. It rotates the token and extends the lease while leaving the marker in place.
+- Two concurrent takeover requests using the same expired token serialize on the advisory lock; exactly one obtains the replacement token. The other sees the rotated token and returns no token.
+- Pointer publication requires the current token. A stale worker token cannot publish. The successful publication inserts the real `cover-state/<hex-key>` row and deletes the marker in the same transaction.
+- The local API test verifies that legacy Storage and `shelf_docs` writes remain blocked both after expiry and during takeover, and that the replacement token can complete publication.
+
+GitHub Actions run 51173119001 passed this state-machine test together with the PostgreSQL concurrency/role-context harness, the local Storage/PostgREST/TUS API integration, and 267/267 JavaScript regression tests.
+
+This is a **test-only model**, not a production migration or finished worker implementation. The five-minute lease is only a deterministic fixture value. Production work still needs lease renewal, idempotent interrupted-upload resume, immutable-object orphan cleanup, hosted Storage-version/managed-schema compatibility, and the stale-client rollout gate. The test-only expiry RPC is created only inside the disposable local database and is not to be deployed.
