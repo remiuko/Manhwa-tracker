@@ -49,7 +49,7 @@ This status combines the December 2026 audit findings with the v1.16 fixes and t
 - Settings now moves focus into its modeless dialog, closes on Escape and restores focus to its opener when still present; source-level tests cover these keyboard behaviours.
 - Floating windows use visual-viewport offsets and reflow on resize/scroll, preserve preferred geometry during temporary viewport constraints, and share a recency-ordered stacking system.
 - Resize grip target is reduced to 18px to reduce overlap with footer actions.
-- Source-level regression tests cover pinch exclusions, drag suppression, viewport reflow and stacking.
+- Regression tests cover pinch exclusions, drag suppression, viewport reflow and stacking; executable geometry tests exercise visual-viewport offsets, clamping and very small viewport constraints.
 
 ### Offline application shell
 - Essential shell assets must cache successfully before a new service worker calls `skipWaiting()`; optional images and CDN libraries use best-effort caching.
