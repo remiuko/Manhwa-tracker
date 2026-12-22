@@ -114,6 +114,7 @@ The current code intentionally does **not** call `readCoverStates()`, `migrateLe
 
 A dedicated test suite now verifies that migration refuses an existing pointer, refuses divergent local/legacy packed fingerprints, permits only matching or one-sided legacy/local inputs, validates image records before fingerprinting, and performs no write when both copies are absent. These are isolated orchestration tests; they do not claim live cloud migration has been completed.
 
+
 ## Reservation and stale-writer enforcement design (investigation, not deployed)
 
 Supabase's current Storage Upload FAQ explicitly documents database triggers on `storage.objects` as the supported way to block uploads and to prevent updates/deletions. It also documents that a standard upload is policy-checked at request start and completion, and that simultaneous upload/delete outcomes depend on which request finalizes last. An Edge Function alone is not a compatibility barrier: older clients call Storage and the Data API directly, so they would bypass a new function unless database-side enforcement also blocks their direct writes.
