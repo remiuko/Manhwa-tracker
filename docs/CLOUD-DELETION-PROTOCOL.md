@@ -1362,4 +1362,4 @@ integration:
   stop a sync.
 
 These are test-only additions; no production data or live website changes.
-The latest CI result is recorded after the new test commit completes.
+GitHub Actions run 121 completed successfully: 61 tests, 61 passed, 0 failed, and 0 TODO. Run: https://github.com/remiuko/Manhwa-tracker/actions/runs/51111794154.
