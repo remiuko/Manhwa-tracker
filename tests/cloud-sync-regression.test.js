@@ -1157,3 +1157,23 @@ test('state transition planner recognises already-deleted records and never trea
   assert.throws(() => api.planTitleStateTransitions([{ key, version: 2 }], [], undefined), /server title-state records are unavailable/);
   assert.throws(() => api.planTitleStateTransitions([{ key, version: 2 }], [], [row, row]), /duplicate server state records/);
 });
+
+
+test('cloud Storage listing pages reject malformed, duplicate and non-canonical object names', async () => {
+  const result = await runSync({ localItems: [], baselineItems: [], remoteItems: [] });
+  const validate = result.testApi.api.validateStorageListPage;
+  const seen = new Set();
+  assert.deepEqual(JSON.parse(JSON.stringify(validate([
+    { name: Buffer.from('Manga|Alpha').toString('hex') },
+    { name: Buffer.from('Novel|Beta').toString('hex') }
+  ], seen))), ['Manga|Alpha', 'Novel|Beta']);
+  assert.throws(() => validate([{ name: 'not-hex' }]), /object name is malformed/);
+  assert.throws(() => validate([{ name: 'aa0' }]), /object name is malformed/);
+  assert.throws(() => validate([{ name: '00' }], new Set(['\\u0000'])), /invalid or duplicated/);
+  assert.throws(() => validate([
+    { name: Buffer.from('same-key').toString('hex') },
+    { name: Buffer.from('same-key').toString('hex') }
+  ]), /invalid or duplicated/);
+  assert.throws(() => validate({ name: 'aa' }), /invalid page/);
+  assert.throws(() => validate(Array(1001).fill({ name: 'aa' })), /invalid page/);
+});
