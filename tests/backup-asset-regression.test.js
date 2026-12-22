@@ -175,6 +175,12 @@ test('backup import persists each unique image key once', () => {
   assert.equal(context.addBackupPicture(entries, seen, 'cover-2', 'not-an-image'), false);
 });
 
+test('IndexedDB transaction failures preserve the request error for quota diagnostics', () => {
+  assert.match(htmlSource, /const fail=\(\) => no\(t\.error\|\|q\?\.error\|\|new DOMException\('IndexedDB transaction failed','UnknownError'\)\)/);
+  assert.match(htmlSource, /t\.onerror=t\.onabort=fail/);
+  assert.match(htmlSource, /if\(q\) q\.onerror=fail/);
+});
+
 test('persistent-storage permission denial is handled as a normal browser outcome', () => {
   assert.match(htmlSource, /Promise\.resolve\(navigator\.storage\?\.persist\?\.\(\)\)\.catch\(\(\) => \{\}\)/);
 });
