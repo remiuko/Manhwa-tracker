@@ -12,6 +12,7 @@ This status combines the December 2026 audit findings with the v1.16 fixes and t
 - Fuse search index, parsed genres and title averages are cached with invalidation based on the underlying data.
 - Thumbnail encoding uses asynchronous `canvas.toBlob()` where available, retaining a fallback.
 - Cover reconciliation uses Set membership for large local/cloud key collections.
+- Cloud cover-key enumeration now excludes only the generated `_th600` and `_th900` thumbnail suffixes. Legitimate cover identities containing `_th` elsewhere are retained for sync; a regression test covers both generated suffixes and ordinary names.
 - CSV export builds Blob parts instead of an additional joined export string.
 - Title-editor image imports use one batch persistence operation.
 
@@ -76,11 +77,11 @@ This status combines the December 2026 audit findings with the v1.16 fixes and t
 
 ## Evidence and release gate
 
-The latest source/test milestone has **250 automated tests passing with zero failures** on the development branch at commit `ec64fb26890fda454909de8b04b4e8f880f6b6e6` ([run 51152421018](https://github.com/remiuko/Manhwa-tracker/actions/runs/51152421018)) and on the clean review branch `feature/v1-16-clean-review-2026-12-22` at commit `0b39a9e124111e6a46b55c1fd02267b19f3a4c16` ([run 51152521918](https://github.com/remiuko/Manhwa-tracker/actions/runs/51152521918)). Both branches have 82 tracked files and their recursive Git trees match exactly.
+The latest source/test milestone has **251 automated tests passing with zero failures** on the development branch at commit `4a39e5a19a29d41365ddc58b8e1c8a59983f47f4` ([run 51155151533](https://github.com/remiuko/Manhwa-tracker/actions/runs/51155151533)) and on the clean review branch `feature/v1-16-clean-review-2026-12-22` at commit `ebbe7d6345ff4b5c587e8dcdf9df131f4d8cf463` ([run 51155215630](https://github.com/remiuko/Manhwa-tracker/actions/runs/51155215630)). Both branches have 82 tracked files and their recursive Git trees match exactly.
 
 Use `RELEASE-CHECKLIST.md` before any release. A passing CI run does not authorise merging, deployment, production database changes or Supabase policy changes. Those actions require explicit user approval.
 
 
 ## Review-branch history hygiene
 
-The development branch has **566 commits ahead of `main`**, with a net diff of **41 changed files**. The clean review branch, `feature/v1-16-clean-review-2026-12-22`, was created directly from the current `main` head and refreshed with the same 41-file source/test/documentation snapshot. It has a short, review-friendly history (**91 commits ahead of `main`**) rather than inheriting the development branch's long history. Complete recursive Git-tree comparison confirms all 82 tracked files match the development branch byte-for-byte. The older `feature/v1-16-clean-review-base` has also been aligned to the same 82-file tree and is retained as a legacy alias; the dated clean-review branch is the active review target. Both branches are for review and CI only; they are not a merge or deployment. `main` and the live site remain untouched.
+The development branch has **568 commits ahead of `main`**, with a net diff of **41 changed files**. The clean review branch, `feature/v1-16-clean-review-2026-12-22`, was created directly from the current `main` head and refreshed with the same 41-file source/test/documentation snapshot. It has a short, review-friendly history (**94 commits ahead of `main`**) rather than inheriting the development branch's long history. Complete recursive Git-tree comparison confirms all 82 tracked files match the development branch byte-for-byte. The older `feature/v1-16-clean-review-base` has also been aligned to the same 82-file tree and is retained as a legacy alias; the dated clean-review branch is the active review target. Both branches are for review and CI only; they are not a merge or deployment. `main` and the live site remain untouched.
