@@ -442,15 +442,22 @@
       }
     };
     let alreadyPresent=false;
-    try{
-      /* No upsert header: Storage must reject an existing path rather than
-         replacing bytes beneath an immutable revision identifier. */
-      await file('covers/'+objectPath,t,{method:'POST',headers:{'Content-Type':body.type},body});
-    }catch(uploadError){
-      try{await verify();alreadyPresent=true}
-      catch(verifyError){
-        if(verifyError?.code==='COVER_INTEGRITY')throw verifyError;
-        throw uploadError;
+    for(let attempt=0;attempt<2;attempt++){
+      try{
+        /* No upsert header: Storage must reject an existing path rather than
+           replacing bytes beneath an immutable revision identifier. */
+        await file('covers/'+objectPath,t,{method:'POST',headers:{'Content-Type':body.type},body});
+        break;
+      }catch(uploadError){
+        try{await verify();alreadyPresent=true;break}
+        catch(verifyError){
+          if(verifyError?.code==='COVER_INTEGRITY')throw verifyError;
+          const retryable=uploadError?.status===408||uploadError?.status===429
+            ||(Number.isInteger(uploadError?.status)&&uploadError.status>=500&&uploadError.status<=599)
+            ||uploadError?.name==='TypeError'
+            ||/network|connection reset|connection lost|load failed|failed to fetch|interrupted/i.test(String(uploadError?.message||''));
+          if(attempt===1||!retryable)throw uploadError;
+        }
       }
     }
     if(!alreadyPresent)await verify();
