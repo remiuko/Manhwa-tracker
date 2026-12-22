@@ -1564,8 +1564,10 @@ draggable: 'figure',animation: 150,delay: 150,delayOnTouchOnly: true,forceFallba
 
     for(const f of fs) {
       b.textContent='…';b.title=`Adding ${++k} of ${fs.length}`;
+      let im=null;
       try {
-        const im=await createImageBitmap(f),mx=Math.max(im.width,im.height),mn=Math.min(im.width,im.height),id='s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),
+        im=await createImageBitmap(f);
+        const mx=Math.max(im.width,im.height),mn=Math.min(im.width,im.height),id='s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),
           full=f.type==='image/gif'
             // GIFs are stored untouched: compressing would keep only the first frame.
             ? await new Promise((ok,no) => {
@@ -1576,16 +1578,18 @@ draggable: 'figure',animation: 150,delay: 150,delayOnTouchOnly: true,forceFallba
               r.readAsDataURL(f)
             })
             : await shrink(f,{ lim: 800000,maxd: Math.min(mx,Math.max(2200,1100*mx/mn)) });
-        await putCover(id+'t',thumbOf(im));
-        await putCover(id+'m',midOf(im));
-        await putCover(id,full);
+        if(!await putCover(id+'t',thumbOf(im))) throw new Error('thumbnail save failed');
+        if(!await putCover(id+'m',midOf(im))) throw new Error('preview save failed');
+        if(!await putCover(id,full)) throw new Error('original save failed');
         man.push({ id,w: im.width,h: im.height })
       } catch(x) {
         warn('One image couldn’t be added. GIFs must be under 15 MB.')
+      } finally {
+        if(im&&typeof im.close==='function') im.close()
       }
     }
 
-    await scSave(man);
+    if(!await scSave(man)) warn('The showcase list couldn’t be saved. Any successfully stored images are still in storage; retry saving the showcase.');
     b.disabled=false;
     b.textContent='+'
   };
