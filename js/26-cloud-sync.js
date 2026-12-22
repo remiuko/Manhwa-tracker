@@ -555,7 +555,9 @@
     }
     throw new Error('Cover reconciliation stopped: the planned action is unsupported.');
   }
-  async function migrateLegacyCover(key,localValue,legacyValue,userId,t){
+  async function migrateLegacyCover(key,localValue,legacyValue,remoteState,userId,t){
+    if(remoteState!==null&&remoteState!==undefined)
+      throw new Error('Legacy cover migration stopped: a versioned pointer already exists; use normal reconciliation.');
     if(localValue!==null&&localValue!==undefined)validateDownloadedCover(localValue,key);
     if(legacyValue!==null&&legacyValue!==undefined)validateDownloadedCover(legacyValue,key);
     if(localValue&&legacyValue)assertSameCover(localValue,legacyValue,key);
