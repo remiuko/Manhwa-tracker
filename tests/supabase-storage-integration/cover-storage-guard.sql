@@ -134,8 +134,15 @@ END;
 $$;
 GRANT EXECUTE ON FUNCTION public.guard_legacy_cover_storage_write() TO service_role;
 
-CREATE TRIGGER manhwa_shelf_cover_reservation_guard
-BEFORE INSERT OR UPDATE OR DELETE ON storage.objects
+-- Storage's canUpload() permission probes execute INSERT/UPSERT inside a
+-- transaction that is deliberately rolled back. A BEFORE trigger would reject
+-- the probe itself and would also prevent TUS session termination. Deferring
+-- the guard until commit lets rolled-back probes pass, while a real metadata
+-- write still acquires the shared advisory lock and is rejected at commit.
+DROP TRIGGER IF EXISTS manhwa_shelf_cover_reservation_guard ON storage.objects;
+CREATE CONSTRAINT TRIGGER manhwa_shelf_cover_reservation_guard
+AFTER INSERT OR UPDATE OR DELETE ON storage.objects
+DEFERRABLE INITIALLY DEFERRED
 FOR EACH ROW
 EXECUTE FUNCTION public.guard_legacy_cover_storage_write();
 
