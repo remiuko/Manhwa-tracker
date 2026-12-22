@@ -211,3 +211,45 @@ test('local cloud-cover key snapshots reject malformed identities before reconci
   assert.ok(fn.indexOf('validateLocalCoverKeys(await run')<fn.indexOf("/storage/v1/object/list/covers"),
     'local keys must be validated before any cloud listing or transfer');
 });
+
+test('an interrupted multi-cover download leaves the entire IndexedDB batch untouched',async()=>{
+  const start=source.indexOf('  function validateStorageListPage(page,seen=new Set()){');
+  const end=source.indexOf(nl+'  async function sync(manual)',start);
+  assert.ok(start>=0&&end>start,'cover listing and download pipeline exists');
+  let reads=0,writes=0;
+  const first=Buffer.from('first-cover').toString('hex');
+  const second=Buffer.from('second-cover').toString('hex');
+  const context={
+    COV:'cover:',
+    IDBKeyRange:{bound:()=>({})},
+    validateDownloadedCover:value=>{
+      if(!value||typeof value.d!=='string'||!value.d.startsWith('data:image/'))
+        throw new Error('Cloud cover is missing or invalid');
+      return value;
+    },
+    assertSameCover:()=>true,
+    run:async(mode,fn)=>{
+      if(mode==='readwrite')writes++;
+      return fn({getAllKeys:async()=>[]});
+    },
+    call:async url=>{
+      if(url.includes('/storage/v1/object/list/covers'))return [{name:first},{name:second}];
+      if(url.includes('path=like.cover/*'))return [];
+      throw new Error('Unexpected test request: '+url);
+    },
+    file:async()=>{
+      reads++;
+      if(reads===2)throw new Error('simulated connection loss during second cover download');
+      return {blob:async()=>new Blob(['first-cover'],{type:'image/png'})};
+    },
+    unpack:async()=>({d:'data:image/png;base64,AA=='}),
+    enc:key=>Buffer.from(key,'utf8').toString('hex'),
+    dec:hex=>Buffer.from(hex,'hex').toString('utf8'),
+    say:()=>{},
+    Set,Array,Promise,Error,Number,String,Object,Math
+  };
+  vm.runInNewContext(source.slice(start,end)+';globalThis.reconcile=covers;',context);
+  await assert.rejects(context.reconcile('token','account-a'),/simulated connection loss/);
+  assert.equal(reads,2);
+  assert.equal(writes,0,'no IndexedDB transaction begins until every remote cover has downloaded and validated');
+});
