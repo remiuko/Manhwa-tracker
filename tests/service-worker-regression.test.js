@@ -35,3 +35,17 @@ test('service-worker activation only removes older shelf caches after successful
   assert.match(activate,/if\(k\.startsWith\('shelf-'\)&&k!==VER\) await caches\.delete\(k\)/);
   assert.match(activate,/await self\.clients\.claim\(\)/);
 });
+
+
+test('service-worker shell lists every numbered application script and stylesheet',()=>{
+  const shell=source.slice(source.indexOf('const SHELL=['),source.indexOf('];',source.indexOf('const SHELL=[')));
+  for(const folder of ['js','css']){
+    const dir=path.join(__dirname,'..',folder);
+    const files=fs.readdirSync(dir).filter(name=>/^\\d{2}-.*\\.css$/.test(name)||/^\\d{2}-.*\\.js$/.test(name));
+    assert.ok(files.length>0,folder+' files exist');
+    for(const file of files)
+      assert.ok(shell.includes("'./"+folder+"/"+file+"'"),'service-worker shell is missing '+folder+'/'+file);
+  }
+  for(const asset of ['./','./index.html','./manifest.json'])
+    assert.ok(shell.includes("'"+asset+"'"),'essential shell entry missing '+asset);
+});
