@@ -463,3 +463,83 @@ Run: https://github.com/remiuko/Manhwa-tracker/actions/runs/51096178147
 This verifies the mocked code paths only. It does not verify tombstone
 propagation, live REST pagination, real second-account isolation, simultaneous
 devices or iPad Safari.
+## 22. PAGINATION DESIGN REVIEW — 2026-12-22
+
+Current Supabase documentation confirms that range-based pagination follows
+the query's ordering and can behave unexpectedly without an explicit order.
+The JavaScript reference describes zero-based inclusive ranges. For this
+client, a plain offset loop is not sufficient as the long-term deletion
+protocol: a tombstone inserted before the current offset while pages are being
+read can shift later rows and cause a marker to be skipped or duplicated.
+
+The implementation should therefore use deterministic keyset pagination:
+
+1. Filter to the deletion namespace and order by the unique primary-key path
+   in ascending order.
+2. Request a bounded page (initial target: 500 rows) with an exact count.
+3. After each page, validate every returned path and payload, then remember
+   the last validated path.
+4. Fetch the next page strictly after that path, retaining the deletion
+   namespace filter. Use PostgREST's and filter expression so the cursor
+   predicate and namespace predicate are both applied.
+5. Request Prefer: count=exact and parse Content-Range. Do not assume a
+   short page means the scan is complete: the project's maximum-row setting
+   may cap a request below its requested limit.
+6. Require a valid count/range response and prove that the returned rows
+   account for the complete result set after the cursor. If the header is
+   missing, malformed, wildcarded, inconsistent with the page, or the cursor
+   fails to advance, stop sync before merging or writing the library.
+7. A tombstone inserted behind the current cursor during a scan may not be
+   observed in that pass. This is safe only because the next sync starts from
+   the beginning and must re-read all tombstones before any library merge or
+   write. A newly inserted marker ahead of the cursor may be observed in the
+   current pass.
+
+This avoids relying on a hard-coded assumption about the server's maximum
+rows and reduces offset-shift races. It does not by itself make a multi-request
+scan a database snapshot; the mandatory full re-read on the next sync and
+the pre-library-write tombstone check remain essential.
+
+The current client helper parses response bodies but discards response
+headers. Before implementing this protocol, the HTTP helper must expose
+selected response headers (at minimum Content-Range) without changing
+existing callers' expected JSON return values. Header parsing and keyset
+pagination must have dedicated mock tests for: more than one page, server
+page caps below the requested size, empty result sets, concurrent inserts
+before/after the cursor, malformed/missing range headers, repeated cursors,
+and an incomplete final page.
+
+Supabase documentation consulted:
+- Range ordering and zero-based inclusive bounds:
+  https://supabase.com/docs/reference/javascript/using-modifiers-range
+- Data API and PostgREST overview:
+  https://supabase.com/docs/guides/api
+- The current changelog was checked on 2026-12-22. No breaking change affecting
+  this plain REST/PostgREST pagination design was identified in the latest
+  entries. This project uses direct fetch rather than the Supabase JS SDK.
+
+No pagination code has been enabled and no production database settings or
+schema have been changed in this review.
+
+
+## 23. CURRENT V1.15 GATE STATUS — 2026-12-22
+
+Completed on the development branch:
+- Account mismatch guard.
+- Explicit account adoption for a non-empty local library with absent or
+  malformed ownership metadata.
+- Persistent title-identity baseline and conservative legacy bootstrap.
+- Nine executable mock regression tests; GitHub Actions run 12 completed
+  successfully.
+
+Still blocking deletion-sync runtime implementation/release:
+- Live REST pagination and response-header verification.
+- A second real Supabase Auth account test for read/update/delete isolation.
+- Actual simultaneous two-device tombstone writes.
+- End-to-end conditional-write and network-failure recovery.
+- Full backup/restore validation and iPad Safari testing.
+
+The existing single-account SQL preflight is not equivalent to those missing
+integration tests. Do not weaken RLS, create test users, or modify production
+schema as a shortcut. Continue with isolated mock tests and protocol review
+until the real-account/device tests can be performed safely.
