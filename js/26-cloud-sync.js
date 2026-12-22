@@ -80,6 +80,23 @@
     }
     return all;
   }
+  async function writeTombstone(key,t){
+    if(typeof key!=='string'||!key.length)throw new Error('Cannot record an empty title identity.');
+    const path='deleted/'+enc(key),candidate={path,data:{key,deletedAt:Date.now(),version:1}};
+    const inserted=await call('/rest/v1/shelf_docs?on_conflict=user_id,path',{
+      method:'POST',token:t,prefer:'resolution=ignore-duplicates,return=representation',body:candidate
+    });
+    if(Array.isArray(inserted)&&inserted.length){
+      if(inserted.length!==1)throw new Error('Tombstone write returned an unexpected number of rows.');
+      return validateTombstone(inserted[0]);
+    }
+    /* A concurrent device may have inserted this identity first. Read it back
+       rather than replacing its original deletion timestamp or assuming success. */
+    const existing=await call('/rest/v1/shelf_docs?select=path,data&path=eq.'+encodeURIComponent(path),{token:t});
+    if(!Array.isArray(existing)||existing.length!==1)throw new Error('Tombstone write could not be confirmed.');
+    return validateTombstone(existing[0]);
+  }
+
   async function readTombstones(t){
     return paginateTombstones(async(cursor,limit)=>{
       const filter=cursor
@@ -222,7 +239,7 @@
   }
   window.cloudPanel=el=>{host=document.createElement('section');host.id='cl_box';el.appendChild(host);draw_()};
 
-  if(window.__SHELF_TEST__)window.__SHELF_TEST__.api={parseContentRange,paginateTombstones,readTombstones};
+  if(window.__SHELF_TEST__)window.__SHELF_TEST__.api={parseContentRange,paginateTombstones,readTombstones,writeTombstone};
 
   addEventListener('load',sync);
   addEventListener('online',sync);
