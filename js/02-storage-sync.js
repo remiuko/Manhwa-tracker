@@ -91,6 +91,10 @@ function local() {
         list=parseLocalLibrary(s)
       } catch(e) {
         corruptLibraryRaw=s;
+        /* Preserve the image store too, even when the library fails first. */
+        const rawCovers=localStorage.getItem(KEY+'.c');
+        try { covers=loadLocalCovers(rawCovers) }
+        catch(_) { corruptCoversRaw=rawCovers; covers={} }
         canSave=false;
         ready=true;
         SYNC.pe=true;
