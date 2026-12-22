@@ -38,6 +38,7 @@
 
   function parseContentRange(value){
     if(typeof value!=='string')throw new Error('Tombstone pagination stopped: Content-Range is missing.');
+    if(value.trim()==='*/0')return {start:0,end:-1,total:0,empty:true};
     const m=/^(\\d+)-(\\d+)\\/(\\d+)$/.exec(value.trim());
     if(!m)throw new Error('Tombstone pagination stopped: Content-Range is invalid or incomplete.');
     const start=Number(m[1]),end=Number(m[2]),total=Number(m[3]);
