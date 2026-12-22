@@ -113,6 +113,34 @@
     if(nextState==='restored')data.item=item;
     return {path:'state/'+enc(key),data};
   }
+  async function writeTitleState(key,nextState,item,t){
+    if(typeof key!=='string'||!key.length)throw new Error('Title state write rejected: title identity is missing.');
+    const path='state/'+enc(key);
+    const rows=await call('/rest/v1/shelf_docs?select=path,data,updated_at&path=eq.'+encodeURIComponent(path),{token:t});
+    if(!Array.isArray(rows)||rows.length>1)throw new Error('Title state write stopped: the current state is ambiguous.');
+    const current=rows.length?{path:rows[0].path,data:rows[0].data}:null;
+    const expected=current?validateTitleState(current).version:0;
+    const candidate=createTitleStateTransition(current,expected,nextState,item,key);
+    let saved;
+    if(rows.length){
+      saved=await call('/rest/v1/shelf_docs?path=eq.'+encodeURIComponent(path)+'&updated_at=eq.'+encodeURIComponent(rows[0].updated_at),{
+        method:'PATCH',token:t,prefer:'return=representation',
+        body:{data:candidate.data}
+      });
+    }else{
+      saved=await call('/rest/v1/shelf_docs?on_conflict=user_id,path',{
+        method:'POST',token:t,prefer:'resolution=ignore-duplicates,return=representation',
+        body:candidate
+      });
+    }
+    if(!Array.isArray(saved)||saved.length!==1)
+      throw new Error('Title state conflict: another device changed this title. Sync again before retrying.');
+    const confirmed=validateTitleState(saved[0]);
+    if(confirmed.key!==key||confirmed.version!==expected+1||confirmed.state!==nextState)
+      throw new Error('Title state write stopped: the saved state did not match the requested transition.');
+    return confirmed;
+  }
+
   async function paginateTitleStates(fetchPage,pageSize=500){
     if(!Number.isSafeInteger(pageSize)||pageSize<1||pageSize>1000)throw new Error('Invalid title-state page size.');
     const all=[],seen=new Set();let cursor=null;
@@ -360,7 +388,7 @@
   }
   window.cloudPanel=el=>{host=document.createElement('section');host.id='cl_box';el.appendChild(host);draw_()};
 
-  if(window.__SHELF_TEST__)window.__SHELF_TEST__.api={parseContentRange,paginateTombstones,readTombstones,writeTombstone,filterTombstones,validateTitleState,resolveTitleStates,createTitleStateTransition,paginateTitleStates,readTitleStates};
+  if(window.__SHELF_TEST__)window.__SHELF_TEST__.api={parseContentRange,paginateTombstones,readTombstones,writeTombstone,filterTombstones,validateTitleState,resolveTitleStates,createTitleStateTransition,writeTitleState,paginateTitleStates,readTitleStates};
 
   addEventListener('load',sync);
   addEventListener('online',sync);
