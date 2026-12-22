@@ -113,6 +113,18 @@ must be an intentional user action that:
 
 A deleted title's full content should not be copied into a tombstone row. The
 current sync document may no longer contain its last version after deletion.
+Backup import stages the complete image set before replacing the library.
+The importer uses the batch cover writer; local persistence is committed as one
+cover-store write and rolls back in-memory changes if that write fails. Cloud
+cover documents are written independently, so a partial cloud batch can leave
+unreferenced image documents, but the library is not replaced unless the whole
+batch reports success. These orphan documents are safer than publishing title
+references to missing images; automatic orphan deletion remains deferred.
+
+Storage failures distinguish browser quota exhaustion and blocked storage
+permissions where the browser exposes those error names. Persistent-storage
+permission is best-effort and does not guarantee future writes will succeed.
+
 Full title JSON backups retain the existing title-array format and include
 the cover, gallery and review images needed for individual-title recovery.
 Within each title record, the exporter deduplicates image keys across those
