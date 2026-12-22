@@ -19,6 +19,7 @@ function loadPutCover({ initial = {}, storageWrite, cloudWrite } = {}) {
   let draws = 0;
   const context = {
     covers,
+    canSave: true,
     thVersions: new Map(),
     covRef: cloudWrite ? { doc: key => ({ set: value => cloudWrite(key, value) }) } : null,
     KEY: 'manhwaShelf.v1',
@@ -44,7 +45,7 @@ function loadPutCovers({ initial = {}, storageWrite, cloudWrite } = {}) {
   const covers = { ...initial }, saved = [], warnings = [];
   let draws = 0, invalidations = 0;
   const context = {
-    covers, KEY: 'manhwaShelf.v1', thVersions: new Map(),
+    covers, canSave: true, KEY: 'manhwaShelf.v1', thVersions: new Map(),
     covRef: cloudWrite ? { doc: key => ({ set: value => cloudWrite(key, value) }) } : null,
     localStorage: { setItem(key, value) { if (storageWrite) return storageWrite(key, value); saved.push([key, value]); } },
     warn: message => warnings.push(message),
