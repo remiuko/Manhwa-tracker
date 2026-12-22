@@ -3,6 +3,7 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
+const {spawnSync}=require('node:child_process');
 const root=path.join(__dirname,'..');
 const js=fs.readFileSync(path.join(root,'js/23-notion-editor.js'),'utf8');
 const css=fs.readFileSync(path.join(root,'css/10-notion-editor.css'),'utf8');
@@ -22,4 +23,9 @@ test('customisation preferences persist and update live layout controls',()=>{
 test('customisation UI has responsive preview and visibility styling',()=>{
   for(const token of ['#nx_customizer','.nx-c-preview','.nx-c-toggles','body.nx-hide-sc','@media(max-width:620px)'])
     assert.ok(css.includes(token),'missing customisation style: '+token);
+});
+
+test('website editor script passes the Node syntax parser',()=>{
+  const result=spawnSync(process.execPath,['--check',path.join(root,'js/23-notion-editor.js')],{encoding:'utf8'});
+  assert.equal(result.status,0,result.stderr||result.stdout);
 });
