@@ -22,6 +22,18 @@ function titleBackupRecord(m) {
     reviewImageData: [...new Set([...(m.reviews||[]).flatMap(r => r.attachments||[]),...(m.reviewDraft?.attachments||[])])].map(k => [k,covers[k]||''])
   }
 }
+/* A backup can repeat one image key across title/gallery/review fields.
+   Keep one persistence operation per key and reject conflicting payloads. */
+function addBackupPicture(entries,seen,k,d) {
+  if(!/^[\w-]+$/.test(k)||!/^data:image\//.test(d||'')) return false;
+  if(seen.has(k)) {
+    if(seen.get(k)!==d) throw new Error('The backup contains conflicting image data for the same image key.');
+    return false;
+  }
+  seen.set(k,d);
+  entries.push([k,d]);
+  return true;
+}
 $('#xj').onclick=async() => {
   try {
     // Serialise one title at a time. The Blob preserves the existing title-array
@@ -399,9 +411,9 @@ $('#file').onchange=async e => {
       if(r.gone.length) askRemove(r)
     }
     else {
-      const raw=rawj,pics=[],restoreItems=[];
+      const raw=rawj,pics=[],restoreItems=[],seenPics=new Map();
       const n=raw.map(o => {
-        const item={ ...o },titlePics=[];
+        const item={ ...o },titlePics=[],titleSeen=new Map();
         if(/\.csv$/i.test(file.name)) {
           for(const k of ['reviews','reviewDraft']) if(typeof item[k]==='string') {
             try { item[k]=JSON.parse(item[k]) } catch(_) { if(k==='reviewDraft') item[k]=null }
@@ -409,8 +421,14 @@ $('#file').onchange=async e => {
         }
         const m=clean(item);
         if(!/^[\w-]*$/.test(m.cover)) m.cover='';
-        if(m.cover&&/^data:image\//.test(o.coverData)){const pair=[m.cover,o.coverData];pics.push(pair);titlePics.push(pair)}
-        for(const [k,d] of [...(Array.isArray(o.galleryData)? o.galleryData:[]),...(Array.isArray(o.reviewImageData)? o.reviewImageData:[])]) if(/^[\w-]+$/.test(k)&&/^data:image\//.test(d)){const pair=[k,d];pics.push(pair);titlePics.push(pair)}
+        if(m.cover) {
+          addBackupPicture(pics,seenPics,m.cover,o.coverData);
+          addBackupPicture(titlePics,titleSeen,m.cover,o.coverData)
+        }
+        for(const [k,d] of [...(Array.isArray(o.galleryData)? o.galleryData:[]),...(Array.isArray(o.reviewImageData)? o.reviewImageData:[])]) {
+          addBackupPicture(pics,seenPics,k,d);
+          addBackupPicture(titlePics,titleSeen,k,d)
+        }
         if(m.title)restoreItems.push({item:m,pics:titlePics});
         return m
       }).filter(m => m.title);
