@@ -1,0 +1,27 @@
+name: Cloud sync regression tests
+
+on:
+  push:
+    branches:
+      - feature/cloud-deletion-safety-v1-15
+      - feature/performance-architecture-v1-16
+      - feature/v1-16-clean-review-base
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  cloud-sync-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run cloud-sync regression tests
+        run: node --test tests/*.test.js
