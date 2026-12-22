@@ -73,7 +73,7 @@ window.PGM=PGM;
 })();
 
 /* ---- back_to_library ---- */
-/* Add matching "← Library" buttons to Profile (#me), Data/Settings (#dp), and Settings modal (#um_dlg) */
+/* Add matching "← Library" buttons to the Profile (#me) and Data (#dp) pages only. */
 (() => {
   function goLibrary() {
     try {
@@ -131,13 +131,9 @@ window.PGM=PGM;
     if (dp && !dp.querySelector(':scope > .back')) {
       dp.prepend(makeBackBtn('dp-lib-back'));
     }
+    /* Settings is a floating tool window, not a page: never add a Library back button here. */
     const um = document.getElementById('um_dlg');
-    if (um) {
-      const hdr = um.querySelector('header');
-      if (hdr && !hdr.querySelector('.um-lib-back')) {
-        hdr.prepend(makeBackBtn('um-lib-back'));
-      }
-    }
+    if (um) um.querySelectorAll('.um-lib-back').forEach(b => b.remove());
   }
 
   if (document.readyState === 'loading') {

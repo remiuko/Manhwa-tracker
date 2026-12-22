@@ -26,6 +26,36 @@
   const isDlg = el => el.tagName === 'DIALOG';
   const visible = el => !!el && el.getClientRects().length > 0;
 
+  /* All floating interfaces share one stacking order. The Palette lives inside #sc,
+     so its owner must be raised as a whole; dialogs and Advanced Filters are raised
+     independently. This prevents a fixed Showcase priority from covering Settings. */
+  const STACK_BASE = 2147483100;
+  const stack = [];
+  const scOwner = document.getElementById('sc');
+  const moreOwner = document.getElementById('more');
+  function stackOwner(el) {
+    if (!el) return null;
+    if (el === scOwner || el === moreOwner) return el;
+    if (el.matches && el.matches('.scsb')) return scOwner || el;
+    if (el.matches && el.matches('#more')) return moreOwner || el;
+    if (el.matches && el.matches('dialog')) return el;
+    return null;
+  }
+  function bringToFront(el) {
+    const owner = stackOwner(el);
+    if (!owner) return;
+    const old = stack.indexOf(owner);
+    if (old >= 0) stack.splice(old, 1);
+    stack.push(owner);
+    stack.forEach((node, i) => node.style.setProperty('z-index', String(STACK_BASE + i), 'important'));
+  }
+  function removeFromStack(el) {
+    const i = stack.indexOf(el);
+    if (i >= 0) stack.splice(i, 1);
+    if (el && el.style) el.style.removeProperty('z-index');
+    stack.forEach((node, n) => node.style.setProperty('z-index', String(STACK_BASE + n), 'important'));
+  }
+
   const st = new WeakMap();
   const S = el => st.get(el) || (st.set(el, { dx: 0, dy: 0, props: new Set(), sized: false, base: null, preferred: null }), st.get(el));
   const setP = (el, k, v) => { el.style.setProperty(k, v, 'important'); S(el).props.add(k) };
@@ -110,12 +140,8 @@
   }
   function prepare(d) {
     if (SKIP.has(d.id)) return;
-    /* Restore the panel's intended top-layer position when Settings opens beside it. */
-    const sc = document.getElementById('sc'), more = document.getElementById('more');
-    const studio = document.getElementById('sc_studio');
-    if (studio && studio.open && sc) sc.style.setProperty('z-index', '2147483101', 'important');
-    if (more && !more.hidden) more.style.setProperty('z-index', '2147483102', 'important');
     if (!d.classList.contains('wmx-on')) { d.classList.add('wmx-on'); watch(d) }
+    bringToFront(d);
     const s = S(d), g = d.id && saved[d.id];
     if (!s.preferred) {
       const r = d.getBoundingClientRect();
@@ -132,21 +158,18 @@
       }
     }
   }
-  new MutationObserver(ms => { for (const m of ms) { const d = m.target; if (d.tagName === 'DIALOG' && d.open) prepare(d) } })
+  new MutationObserver(ms => { for (const m of ms) { const d = m.target; if (d.tagName === 'DIALOG') { if (d.open) prepare(d); else removeFromStack(d); } } })
     .observe(document.documentElement, { attributes: true, attributeFilter: ['open'], subtree: true });
   const initPanels = () => document.querySelectorAll(PANELS).forEach(watch);
   initPanels();
-  const studio = document.getElementById('sc_studio'), scPanel = document.getElementById('sc');
-  if (studio && scPanel) studio.addEventListener('toggle', () => {
-    if (studio.open) scPanel.style.setProperty('z-index', '2147483101', 'important');
-    else scPanel.style.removeProperty('z-index');
-  });
-  const morePanel = document.getElementById('more');
-  if (morePanel) {
-    const raiseMore = () => { if (!morePanel.hidden) morePanel.style.setProperty('z-index', '2147483102', 'important') };
-    new MutationObserver(raiseMore).observe(morePanel, { attributes: true, attributeFilter: ['hidden'] });
-    raiseMore();
+  const studio = document.getElementById('sc_studio');
+  if (studio) studio.addEventListener('toggle', () => { if (studio.open) bringToFront(scOwner); else removeFromStack(scOwner); });
+  if (moreOwner) {
+    const syncMoreStack = () => { if (moreOwner.hidden) removeFromStack(moreOwner); else bringToFront(moreOwner); };
+    new MutationObserver(syncMoreStack).observe(moreOwner, { attributes: true, attributeFilter: ['hidden'] });
+    if (!moreOwner.hidden) bringToFront(moreOwner);
   }
+  if (studio && studio.open) bringToFront(scOwner);
   document.querySelectorAll('dialog[open]').forEach(prepare);
 
   /* ---- which window and which gesture is under the pointer ---- */
@@ -164,6 +187,14 @@
        This check deliberately precedes the perimeter hit-test (especially important on touch). */
     if (t.closest('.wmx-rz')) return { el, mode: 'rz', E: true, S: true };
     if (t.closest(IA)) return null;
+    /* Make the visible top-centre grip a generous drag target. It wins over the
+       north-edge resize test, so users do not need to tap a 4px visual line. */
+    if (isDlg(el)) {
+      const h = el.querySelector(':scope>header'), hr = h && h.getBoundingClientRect();
+      const cx = (r.left + r.right) / 2, gripHalf = Math.min(56, Math.max(40, r.width * .18));
+      if (hr && x >= cx - gripHalf && x <= cx + gripHalf && y >= r.top && y <= Math.min(hr.bottom, r.top + 34))
+        return { el, mode: 'mv' };
+    }
     /* The floating-panel grip is a deliberate drag target, not its top resize edge. */
     if (!isDlg(el) && t.closest('.wmx-bar')) return { el, mode: 'mv' };
     const m = coarse() ? 12 : 7, c = coarse() ? 26 : 18;
@@ -254,14 +285,13 @@
     e.preventDefault(); reset(p.el);
   }, true);
 
-  /* floating panels: the one you touch comes to the front */
+  /* The interface actually touched becomes the topmost floating window. */
   const front = e => {
-    const p = e.target instanceof Element && e.target.closest(PANELS); if (!p || !visible(p)) return;
-    const sc = document.getElementById('sc'), more = document.getElementById('more');
-    /* Keep floating panels in the same practical stacking range as non-modal dialogs.
-       The old 30/47/48 values left them underneath Settings (z-index 2147483100). */
-    if (p === more) { more.style.setProperty('z-index', '2147483102', 'important'); sc && sc.style.setProperty('z-index', '2147483101', 'important') }
-    else { sc && sc.style.setProperty('z-index', '2147483102', 'important'); more && more.style.setProperty('z-index', '2147483101', 'important') }
+    if (!(e.target instanceof Element)) return;
+    const d = e.target.closest('dialog[open]');
+    if (d && !SKIP.has(d.id)) { bringToFront(d); return; }
+    if (e.target.closest('.scsb, #sc_studio')) { if (scOwner && visible(scOwner)) bringToFront(scOwner); return; }
+    if (e.target.closest('#more') && moreOwner && visible(moreOwner)) bringToFront(moreOwner);
   };
   addEventListener('pointerdown', front, true);
 
