@@ -251,7 +251,9 @@ const run=async (mode,f) => {
   return new Promise((ok,no) => {
     const t=db.transaction('d',mode),q=f(t.objectStore('d'));
     t.oncomplete=() => ok(q.result);
-    t.onerror=t.onabort=() => no(t.error)
+    const fail=() => no(t.error||q?.error||new DOMException('IndexedDB transaction failed','UnknownError'));
+    t.onerror=t.onabort=fail;
+    if(q) q.onerror=fail
   })
 };
 
