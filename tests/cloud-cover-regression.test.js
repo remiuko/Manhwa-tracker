@@ -72,15 +72,17 @@ async function runCoverReconciliation({localData,remoteData}){
     Set,Array,Promise,Error,Number,String,Object,Math
   };
   vm.runInNewContext(source.slice(start,end)+';globalThis.reconcile=covers;',context);
-  return {result:await context.reconcile('token','account-a'),localWrites,uploads,remoteReads}
+  let result,error;
+  try { result=await context.reconcile('token','account-a') } catch(e) { error=e }
+  return {result,error,localWrites,uploads,remoteReads}
 }
 
-test('same-key image mismatch stops reconciliation without uploading, downloading or changing IndexedDB',async()=>{
-  let result;
-  await assert.rejects(async()=>{
-    result=await runCoverReconciliation({localData:'data:image/png;base64,LOCAL',remoteData:'data:image/png;base64,CLOUD'})
-  },/Image sync conflict.*Neither copy was overwritten/);
-  assert.equal(result,undefined);
+test('same-key image mismatch stops reconciliation without uploading or changing IndexedDB',async()=>{
+  const result=await runCoverReconciliation({localData:'data:image/png;base64,LOCAL',remoteData:'data:image/png;base64,CLOUD'});
+  assert.match(result.error?.message||' ',/Image sync conflict.*Neither copy was overwritten/);
+  assert.equal(result.localWrites,0);
+  assert.equal(result.uploads,0);
+  assert.equal(result.remoteReads,1)
 });
 
 test('same-key identical image bytes pass reconciliation without redundant transfer or local write',async()=>{
