@@ -1983,3 +1983,10 @@ This hardening does not solve same-key image replacement. Existing remote object
 ## Follow-up validation notes
 
 Storage-list validation and local-upload validation are now covered by the cloud-sync regression suite. The current implementation deliberately refuses malformed pages and missing local image values before reconciliation. It still does not provide revision-aware same-key image replacement: that requires a conflict-safe version format and a migration strategy for existing image objects, not unconditional upserts.
+
+
+## Batched title-editor image persistence (v1.16)
+
+When the user adds multiple images while editing a title, the editor now assigns all image keys first and passes the images to the existing `putCovers` batch helper. The helper validates the full batch, persists local image data in one durable localStorage write, invalidates derived thumbnails together, and only then allows the title's cover/gallery references to be updated and the title save to proceed. This avoids repeated full-store serialization for every image and prevents a local quota failure partway through a multi-image sequence from leaving a partially updated local image store.
+
+Cloud Storage writes are still not transactional. If one remote upload fails after others succeed, successful objects can remain unreferenced; automatic deletion is intentionally avoided because references may exist elsewhere. The editor does not publish the title's new image references when the batch reports failure.
