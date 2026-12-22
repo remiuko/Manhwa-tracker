@@ -1224,3 +1224,6 @@ Regression checkpoint for section 47: GitHub Actions run 51109298675 completed s
 
 
 Additional concurrent-deletion regression: two devices deleting different titles at the same time now have a dedicated shared-backend test. It verifies that both independent tombstones survive and the shared library converges to the retained title, while a losing conditional writer keeps its old baseline for retry.
+
+
+Concurrent-deletion regression checkpoint: GitHub Actions run 51109486023 completed successfully with 55 tests, 53 passed, 0 failed, and 2 TODO. The previously deferred two-device/different-title deletion scenario is now an executable passing regression test. Remaining TODOs concern versioned restore coordination and legacy-client interaction. Run: https://github.com/remiuko/Manhwa-tracker/actions/runs/51109486023
