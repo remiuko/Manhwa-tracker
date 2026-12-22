@@ -38,6 +38,7 @@ CREATE TABLE public.shelf_docs (
 );
 ALTER TABLE public.shelf_docs ENABLE ROW LEVEL SECURITY;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.shelf_docs TO authenticated;
+GRANT SELECT ON public.shelf_docs TO service_role;
 CREATE POLICY local_test_shelf_docs_own
 ON public.shelf_docs
 FOR ALL TO authenticated
