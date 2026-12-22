@@ -222,7 +222,7 @@
   }
   window.cloudPanel=el=>{host=document.createElement('section');host.id='cl_box';el.appendChild(host);draw_()};
 
-  if(window.__SHELF_TEST__)window.__SHELF_TEST__.api={parseContentRange,paginateTombstones};
+  if(window.__SHELF_TEST__)window.__SHELF_TEST__.api={parseContentRange,paginateTombstones,readTombstones};
 
   addEventListener('load',sync);
   addEventListener('online',sync);
