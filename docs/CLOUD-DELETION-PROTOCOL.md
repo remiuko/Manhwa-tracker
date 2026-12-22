@@ -141,7 +141,15 @@ image whose required source or thumbnail is missing.
 
 Backup import stages the complete image set before replacing the library.
 The importer uses the batch cover writer; local persistence is committed as one
-cover-store write and rolls back in-memory changes if that write fails. Cloud
+cover-store write and rolls back in-memory changes if that write Cloud cover batches now await every started document write with
+Promise.allSettled before returning success or failure. A fast rejection no
+longer lets the caller roll back local references while other writes are still
+running in the background. This does not make separate Supabase documents
+transactional: successful writes from a failed batch can still remain as
+unreferenced orphans, but all writes have settled before the caller is told to
+retry.
+
+fails. Cloud
 cover documents are written independently, so a partial cloud batch can leave
 unreferenced image documents, but the library is not replaced unless the whole
 batch reports success. These orphan documents are safer than publishing title
