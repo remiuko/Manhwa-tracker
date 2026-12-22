@@ -8,6 +8,7 @@ The job:
 3. Creates two temporary Auth users and a private `covers` bucket through the local APIs.
 4. Exercises the actual local Storage HTTP service for standard INSERT, UPDATE/upsert, DELETE and TUS resumable upload/termination.
 5. Confirms that reserved and published-pointer paths are blocked at metadata commit in both Storage and the legacy `shelf_docs` API, existing bytes/documents survive blocked updates/deletes, failed TUS finalization is cleaned up, unfinished TUS sessions can be terminated, and another account can use the same logical key.
+6. Uses the app's hex-encoded Storage object names and raw legacy `shelf_docs` keys, checking both resolve to the same logical-key lock. It also mirrors the existing `shelf_touch` trigger and verifies that unreserved updates still advance `updated_at`.
 
 No Supabase project credentials, paid branch, production database, or hosted Storage bucket are used. All users, objects, reservations, and local containers are disposable.
 
@@ -23,4 +24,4 @@ This is an important property of the candidate bridge design, not proof that the
 
 This is an integration test of the Supabase CLI's local Storage service version. It is stronger than the PostgreSQL role simulation, but it still does not prove the hosted service is running an identical build/configuration. Before production use, compare the local Storage service version with the hosted project's release/migration state and review the migration against the live schema.
 
-The SQL is a test fixture, not a production migration. It models reservations separately and stores the published pointer at the real `shelf_docs` path (`cover-state/<key>`), with a `shelf_docs` table matching the legacy row shape and both legacy-write guards. It does not implement the complete cover revision protocol, recovery/takeover logic, or legacy client retirement process.
+The SQL is a test fixture, not a production migration. It models reservations separately and stores the published pointer at the real `shelf_docs` path (`cover-state/<hex-key>`), with a `shelf_docs` table matching the legacy row shape and both legacy-write guards. It does not implement the complete cover revision protocol, recovery/takeover logic, or legacy client retirement process.
