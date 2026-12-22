@@ -1,6 +1,6 @@
 -- Disposable local Supabase Storage integration fixture.
 -- Applied only to the local stack created by this workflow; never to a hosted project.
-CREATE SCHEMA private;
+CREATE SCHEMA IF NOT EXISTS private;
 REVOKE ALL ON SCHEMA private FROM PUBLIC;
 GRANT USAGE ON SCHEMA private TO authenticated, service_role;
 
