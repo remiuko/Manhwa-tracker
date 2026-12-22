@@ -1251,3 +1251,35 @@ production data.
 
 GitHub Actions run 51109917410 completed successfully: 55 tests, 53 passed, 0 failed, and 2 TODO. The change is covered by the full regression suite. Run: https://github.com/remiuko/Manhwa-tracker/actions/runs/51109917410. No production
 Supabase schema/data or live website was changed.
+
+
+## 49. Restore precedence and legacy deletion-row compatibility tests (22 December 2026)
+
+A combined audit of the pure title-state resolver found that it treated
+missing library, title-state, or legacy tombstone inputs as empty collections.
+That is unsafe for restoration: a failed state read could make a restored
+title appear absent, while a failed legacy deletion read could hide a
+deletion that has not yet been migrated to versioned state.
+
+`resolveTitleStates` now requires all three complete arrays and fails closed
+when any is unavailable. A completed empty read remains valid.
+
+The two remaining placeholder scenarios have also been converted into
+executable regressions:
+
+- A versioned restored state overrides its matching legacy tombstone for
+  upgraded clients; a later versioned deleted state removes the title again.
+- A library-row-only (legacy-style) update does not target or erase the
+  separate `deleted/*` record.
+
+The second test verifies the storage-path separation in the mock backend.
+It does not prove that an old client understands restoration: it does not.
+A restored title must not be treated as safely available to every device
+until the user has updated all devices to a client that understands
+`state/*`. There is no reliable device-version registry in the current
+schema, so this remains an explicit rollout prerequisite rather than an
+automatically enforceable server-side check.
+
+These changes strengthen helper semantics and regression coverage only.
+The active sync routine still uses the legacy tombstone protocol; versioned
+restore remains unintegrated. No production database or live website changed.
