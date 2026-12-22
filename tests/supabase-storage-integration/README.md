@@ -6,11 +6,21 @@ The job:
 1. Creates a fresh local Supabase stack with the Supabase CLI and Docker.
 2. Applies `cover-storage-guard.sql` to that disposable local database.
 3. Creates two temporary Auth users and a private `covers` bucket through the local APIs.
-4. Exercises the actual local Storage HTTP service for standard INSERT, UPDATE/upsert, DELETE and TUS resumable completion.
-5. Confirms that reserved paths are blocked, pre-existing bytes survive blocked updates/deletes, failed uploads are not visible, and another account can use the same logical key.
+4. Exercises the actual local Storage HTTP service for standard INSERT, UPDATE/upsert, DELETE and TUS resumable upload/termination.
+5. Confirms that reserved paths are blocked at metadata commit, existing bytes survive blocked updates/deletes, failed TUS finalization is cleaned up, unfinished TUS sessions can be terminated, and another account can use the same logical key.
 
 No Supabase project credentials, paid branch, production database, or hosted Storage bucket are used. All users, objects, reservations, and local containers are disposable.
 
+## Why the trigger is deferred
+
+Supabase Storage checks upload permission by performing a temporary database write inside a transaction that it deliberately rolls back. A normal BEFORE trigger rejects that permission probe before the actual upload starts. It can also prevent TUS session termination, because the TUS endpoint performs the same permission check before aborting an unfinished multipart session.
+
+The fixture therefore uses an AFTER constraint trigger that is DEFERRABLE INITIALLY DEFERRED. It runs only when the surrounding transaction commits. Rolled-back permission probes never reach the deferred trigger; real Storage metadata writes do. The shared advisory lock is acquired by the deferred trigger at commit, so it still serializes the final legacy write against reservation creation. If the reservation wins the lock, the stale write is rejected and rolled back; if the legacy write wins, the reservation waits and is created only after the legacy write commits.
+
+This is an important property of the candidate bridge design, not proof that the production trigger is ready. It must be revalidated against the exact hosted Storage release, managed-schema support, RLS roles, and the live project's trigger environment before any production change.
+
+## Scope and limitations
+
 This is an integration test of the Supabase CLI's local Storage service version. It is stronger than the PostgreSQL role simulation, but it still does not prove the hosted service is running an identical build/configuration. Before production use, compare the local Storage service version with the hosted project's release/migration state and review the migration against the live schema.
 
-The SQL is a test fixture, not a production migration. In particular, the test uses a minimal reservation table and does not implement the complete cover revision protocol, recovery/takeover logic, or legacy client retirement process.
+The SQL is a test fixture, not a production migration. It uses a minimal reservation table and does not implement the complete cover revision protocol, pointer table enforcement, recovery/takeover logic, legacy `shelf_docs` trigger, or legacy client retirement process.
