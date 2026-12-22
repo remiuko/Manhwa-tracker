@@ -49,6 +49,7 @@ This status combines the December 2026 audit findings with the v1.16 fixes and t
 - The navigation prototype, viewport matrix and accessibility baselines are documented in `docs/UI-UX-REFINEMENT-PLAN.md`; no full visual redesign or CSS consolidation has started.
 - Current navigation markup selectors are used for wide layout, focus and reduced-motion rules.
 - A standalone navigation preview exists; it is not connected to production markup.
+- A standalone library-overview preview now demonstrates the navigation, summary, Showcase, folder tabs, filters, sorting, grid/list view and responsive title cards. Its interactions use sample data only; no production assets or account data are loaded.
 - Settings now moves focus into its modeless dialog, closes on Escape and restores focus to its opener when still present; source-level tests cover these keyboard behaviours.
 - Floating windows use visual-viewport offsets and reflow on resize/scroll, preserve preferred geometry during temporary viewport constraints, and share a recency-ordered stacking system.
 - Resize grip target is reduced to 18px to reduce overlap with footer actions.
@@ -74,7 +75,7 @@ This status combines the December 2026 audit findings with the v1.16 fixes and t
 
 ## Evidence and release gate
 
-The latest source/test milestone has **237 automated tests passing with zero failures** on the development branch at commit `256a685697d2d6ee9e59339befcde63d80c06416` ([run 51149363984](https://github.com/remiuko/Manhwa-tracker/actions/runs/51149363984)) and on the clean review branch `feature/v1-16-clean-review-2026-12-22` at commit `7322a62d6802cf107c7421fdb0727419cb4ab22e` ([run 51149401602](https://github.com/remiuko/Manhwa-tracker/actions/runs/51149401602)). Both branches have 80 tracked files and their recursive Git trees match exactly.
+The latest source/test milestone has **242 automated tests passing with zero failures** on the development branch at commit `d64f45215b625d41711ca9024f737e8f2aed0a2e` ([run 51150168549](https://github.com/remiuko/Manhwa-tracker/actions/runs/51150168549)). The new library-overview preview and its regression tests are still to be copied into the clean review branch; its previous snapshot passed 237/237.
 
 Use `RELEASE-CHECKLIST.md` before any release. A passing CI run does not authorise merging, deployment, production database changes or Supabase policy changes. Those actions require explicit user approval.
 
