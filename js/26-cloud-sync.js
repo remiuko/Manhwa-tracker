@@ -7,12 +7,14 @@
   let busy=false,status='',adoptionRequired=false;
 
   const say=t=>{status=t;const e=document.getElementById('cl_status');if(e)e.textContent=t};
-  async function call(path,{method='GET',body,token,prefer}={}){
+  async function call(path,{method='GET',body,token,prefer,responseMeta}={}){
     const h={apikey:PUB,'Content-Type':'application/json'};
     if(token)h.Authorization='Bearer '+token;
     if(prefer)h.Prefer=prefer;
     const r=await fetch(URL_+path,{method,headers:h,body:body&&JSON.stringify(body)});
-    const t=await r.text(),j=t?JSON.parse(t):null;
+    if(responseMeta){responseMeta.status=r.status;responseMeta.contentRange=r.headers?.get?.('content-range')||null}
+    const t=await r.text();let j=null;
+    if(t){try{j=JSON.parse(t)}catch(_){throw new Error('The server returned an invalid JSON response.')}}
     if(!r.ok)throw new Error(j?.msg||j?.message||j?.error_description||'Request failed ('+r.status+')');
     return j;
   }
@@ -33,6 +35,62 @@
     return [...map.values()];
   }
   const readLib=async()=>(await run('readonly',o=>o.get(LIB)))?.items||null;
+
+  function parseContentRange(value){
+    if(typeof value!=='string')throw new Error('Tombstone pagination stopped: Content-Range is missing.');
+    const m=/^(\\d+)-(\\d+)\\/(\\d+)$/.exec(value.trim());
+    if(!m)throw new Error('Tombstone pagination stopped: Content-Range is invalid or incomplete.');
+    const start=Number(m[1]),end=Number(m[2]),total=Number(m[3]);
+    if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||!Number.isSafeInteger(total)||start!==0||end<start||total<=end)
+      throw new Error('Tombstone pagination stopped: Content-Range is inconsistent.');
+    return {start,end,total};
+  }
+  function validateTombstone(row){
+    if(!row||typeof row.path!=='string'||!/^deleted\\/[0-9a-f]+$/.test(row.path)||row.path.slice(8).length%2)
+      throw new Error('Tombstone pagination stopped: an invalid deletion path was returned.');
+    const key=dec(row.path.slice(8)),data=row.data;
+    if(enc(key)!==row.path.slice(8)||!data||data.version!==1||data.key!==key||!Number.isFinite(data.deletedAt)||data.deletedAt<0)
+      throw new Error('Tombstone pagination stopped: a deletion record failed validation.');
+    return {path:row.path,key,deletedAt:data.deletedAt,version:1};
+  }
+  async function paginateTombstones(fetchPage,pageSize=500){
+    if(!Number.isSafeInteger(pageSize)||pageSize<1||pageSize>1000)throw new Error('Invalid tombstone page size.');
+    const all=[],seen=new Set();let cursor=null;
+    for(;;){
+      const page=await fetchPage(cursor,pageSize);
+      if(!page||!Array.isArray(page.rows))throw new Error('Tombstone pagination stopped: invalid page data.');
+      const range=parseContentRange(page.contentRange);
+      if(page.rows.length===0){
+        if(range.total!==0)throw new Error('Tombstone pagination stopped: an incomplete empty page was returned.');
+        break;
+      }
+      if(page.rows.length!==range.end-range.start+1||page.rows.length>range.total)
+        throw new Error('Tombstone pagination stopped: page length does not match Content-Range.');
+      let last=cursor;
+      for(const raw of page.rows){
+        const item=validateTombstone(raw);
+        if(last!==null&&item.path<=last)throw new Error('Tombstone pagination stopped: the cursor did not advance.');
+        if(seen.has(item.path))throw new Error('Tombstone pagination stopped: a duplicate deletion record was returned.');
+        seen.add(item.path);all.push(item);last=item.path;
+      }
+      if(page.rows.length===range.total)break;
+      if(!last||last===cursor)throw new Error('Tombstone pagination stopped: the cursor did not advance.');
+      cursor=last;
+    }
+    return all;
+  }
+  async function readTombstones(t){
+    return paginateTombstones(async(cursor,limit)=>{
+      const filter=cursor
+        ?'and=('+encodeURIComponent('path.like.deleted/*')+','+encodeURIComponent('path.gt.'+cursor)+')'
+        :'path=like.deleted/*';
+      const meta={};
+      const rows=await call('/rest/v1/shelf_docs?select=path,data&'+filter+'&order=path.asc&limit='+limit,
+        {token:t,prefer:'count=exact',responseMeta:meta});
+      return {rows,contentRange:meta.contentRange};
+    });
+  }
+
   const writeLib=items=>run('readwrite',o=>o.put({items},LIB));
 
   /* Covers live in Supabase Storage as covers/<user id>/<hex of key>. Picture-only covers are stored as real image files. */
@@ -162,6 +220,8 @@
     on('cl_out',()=>{put(SES,null);put(ADOPT,null);adoptionRequired=false;status='';draw_()});
   }
   window.cloudPanel=el=>{host=document.createElement('section');host.id='cl_box';el.appendChild(host);draw_()};
+
+  if(window.__SHELF_TEST__)window.__SHELF_TEST__.api={parseContentRange,paginateTombstones};
 
   addEventListener('load',sync);
   addEventListener('online',sync);
