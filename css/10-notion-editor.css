@@ -196,3 +196,38 @@ html[data-nx-density=spacious] #list{row-gap:30px!important}
 }
 
 @media(max-width:620px){#list{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+
+
+/* Website-wide control styling: presentation only; selectors preserve native behaviour. */
+:root{--nx-control-radius:var(--nx-radius);--nx-control-pad-y:7px;--nx-control-pad-x:11px;--nx-control-font:13px}
+body[data-nx-button-shape=square]{--nx-control-radius:3px}
+body[data-nx-button-shape=rounded]{--nx-control-radius:10px}
+body[data-nx-button-shape=pill]{--nx-control-radius:999px}
+body[data-nx-button-size=compact]{--nx-control-pad-y:5px;--nx-control-pad-x:8px;--nx-control-font:12px}
+body[data-nx-button-size=comfortable]{--nx-control-pad-y:7px;--nx-control-pad-x:11px;--nx-control-font:13px}
+body[data-nx-button-size=large]{--nx-control-pad-y:10px;--nx-control-pad-x:15px;--nx-control-font:14px}
+body[data-nx-button-style=subtle] button{box-shadow:none}
+body[data-nx-button-style=balanced] button:not(.nx-c-tab){transition:background-color .14s,border-color .14s,transform .14s}
+body[data-nx-button-style=solid] button:not(.nx-c-tab):not([data-nx-close]){border-color:color-mix(in srgb,var(--nx-accent) 45%,var(--line))}
+body[data-nx-button-style=solid] button.main{background:color-mix(in srgb,var(--nx-accent) 12%,transparent);color:var(--t1)}
+body[data-nx-button-style=solid] button.main:hover{background:color-mix(in srgb,var(--nx-accent) 22%,transparent)}
+body[data-nx-button-size] button:not(.nx-c-tab):not(.nx-x):not([data-nx-close]),body[data-nx-button-size] input:not([type=range]):not([type=checkbox]):not([type=color]),body[data-nx-button-size] select,body[data-nx-button-size] textarea{border-radius:var(--nx-control-radius);padding-block:var(--nx-control-pad-y);padding-inline:var(--nx-control-pad-x);font-size:var(--nx-control-font)}
+/* Avoid changing compact icon hit-targets and small fixed-action controls. */
+body[data-nx-button-size] #nav button,body[data-nx-button-size] .nx-q button,body[data-nx-button-size] .nx-menu button,body[data-nx-button-size] .nx-c-order button{padding:initial;font-size:initial}
+#nx_customizer .nx-c-demo-primary{background:var(--nx-accent);border-color:var(--nx-accent);color:#101820;font-weight:650}
+#nx_customizer .nx-c-demo-secondary{background:transparent;border-color:var(--line)}
+#nx_customizer .nx-c-insight-preview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#nx_customizer .nx-c-insight-preview i{display:block;height:58px;border:1px solid var(--line);border-radius:var(--nx-radius);background:linear-gradient(180deg,color-mix(in srgb,var(--nx-accent) 45%,var(--surf)),var(--well));position:relative;overflow:hidden}
+#nx_customizer .nx-c-insight-preview i:after{content:"";position:absolute;left:12%;right:12%;bottom:12px;height:var(--h,24px);border-radius:4px 4px 0 0;background:var(--nx-accent)}
+#nx_customizer .nx-c-insight-preview i:nth-child(2):after{--h:38px}
+#nx_customizer .nx-c-insight-preview i:nth-child(3):after{--h:17px}
+.vw .vg{grid-template-columns:var(--nx-insight-columns,repeat(auto-fit,minmax(min(100%,300px),1fr)))}
+body[data-nx-insight-density=compact] .vw .vg{gap:7px}
+body[data-nx-insight-density=compact] .vw .jd{padding:9px;margin-bottom:7px}
+body[data-nx-insight-density=compact] .vw .jd h4{margin-bottom:6px}
+body[data-nx-insight-density=compact] .vw .nums{gap:5px}
+body[data-nx-insight-density=compact] .vw .nums>div{padding:7px 9px}
+body[data-nx-insight-density=compact] .vw .tc{max-height:190px}
+#ins .jd,#ins .ins>div{border-radius:var(--nx-radius)}
+#stats .nums>div{border-radius:var(--nx-radius)}
+@media(max-width:700px){.vw .vg{grid-template-columns:1fr!important}body[data-nx-button-size=large] button{min-height:40px}}
