@@ -43,14 +43,14 @@ legacy_first(){
   wait_for_advisory_wait "reservation-blocked-${app}"
   wait "$legacy_pid"
   wait "$reserver_pid"
-  psql -X -v ON_ERROR_STOP=1 -c "DO $$ BEGIN
+  psql -X -v ON_ERROR_STOP=1 -c "DO \$\$ BEGIN
     IF NOT EXISTS(SELECT 1 FROM ${table} WHERE owner_id='${OWNER}' AND cover_key='${key}' AND payload='first-writer') THEN
       RAISE EXCEPTION 'first legacy write was not preserved';
     END IF;
     IF NOT EXISTS(SELECT 1 FROM cover_test_reservations WHERE owner_id='${OWNER}' AND cover_key='${key}') THEN
       RAISE EXCEPTION 'reservation was not created after legacy commit';
     END IF;
-  END $$;"
+  END \$\$;"
 }
 reservation_first cover_test_legacy_storage storage reservation-first-storage
 reservation_first cover_test_legacy_shelf_docs shelf reservation-first-shelf
@@ -83,21 +83,21 @@ fi
 
 # Pointer publication and marker release are atomic within the same transaction.
 psql -X -v ON_ERROR_STOP=1 -c "BEGIN; SELECT cover_test_publish('${OWNER}','legacy-first-storage','revision-1'); ROLLBACK;"
-psql -X -v ON_ERROR_STOP=1 -c "DO $$ BEGIN
+psql -X -v ON_ERROR_STOP=1 -c "DO \$\$ BEGIN
   IF NOT EXISTS(SELECT 1 FROM cover_test_reservations WHERE owner_id='${OWNER}' AND cover_key='legacy-first-storage') THEN
     RAISE EXCEPTION 'rollback did not preserve marker';
   END IF;
   IF EXISTS(SELECT 1 FROM cover_test_pointers WHERE owner_id='${OWNER}' AND cover_key='legacy-first-storage') THEN
     RAISE EXCEPTION 'rollback left a pointer';
   END IF;
-END $$;"
+END \$\$;"
 psql -X -v ON_ERROR_STOP=1 -c "SELECT cover_test_publish('${OWNER}','legacy-first-storage','revision-1');"
-psql -X -v ON_ERROR_STOP=1 -c "DO $$ BEGIN
+psql -X -v ON_ERROR_STOP=1 -c "DO \$\$ BEGIN
   IF EXISTS(SELECT 1 FROM cover_test_reservations WHERE owner_id='${OWNER}' AND cover_key='legacy-first-storage') THEN
     RAISE EXCEPTION 'successful publish did not clear marker';
   END IF;
   IF NOT EXISTS(SELECT 1 FROM cover_test_pointers WHERE owner_id='${OWNER}' AND cover_key='legacy-first-storage' AND revision='revision-1') THEN
     RAISE EXCEPTION 'successful publish did not retain pointer';
   END IF;
-END $$;"
+END \$\$;"
 echo "PostgreSQL cover reservation integration tests passed."
