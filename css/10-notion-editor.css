@@ -166,7 +166,7 @@ main{max-width:var(--nx-content-width)!important}body{font-size:calc(14px * var(
 .nx-c-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 20px;border-top:1px solid var(--line);background:var(--well)}
 .nx-c-foot span{font-size:11px;color:var(--t3)}
 .nx-c-foot button{font-size:12px}
-body.nx-hide-sc #sc,body.nx-hide-stats #stats,body.nx-hide-folders #tabs,body.nx-hide-filters #lib .find,body.nx-hide-sort #lib .bar,body.nx-hide-search #nav .sch{display:none!important}
+body.nx-hide-sc #sc,body.nx-hide-stats #stats,body.nx-hide-folders #tabs,body.nx-hide-filters #lib .find,body.nx-hide-sort #lib .bar,body.nx-hide-search #nav .sch,body.nx-hide-demo #io{display:none!important}
 html[data-nx-density=compact] #list{row-gap:10px!important}
 html[data-nx-density=spacious] #list{row-gap:30px!important}
 @media(max-width:620px){
