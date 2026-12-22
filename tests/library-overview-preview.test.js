@@ -61,3 +61,16 @@ test('filtered cards stay hidden in both grid and list modes and view handlers t
   assert.equal(preview.split("document.querySelectorAll('.view-toggle [data-view]')").length-1,2);
   assert.equal(preview.includes("document.querySelectorAll('[data-view]')"),false);
 });
+
+
+test('library preview inline behaviour parses and all in-page navigation targets exist',()=>{
+  const script=preview.split('<script>')[1]?.split('</script>')[0];
+  assert.ok(script,'inline preview script exists');
+  assert.doesNotThrow(()=>new Function(script));
+  const markup=preview.split('<script>')[0];
+  const ids=markup.split('id="').slice(1).map(part=>part.split('"')[0]);
+  assert.equal(new Set(ids).size,ids.length,'preview element IDs are unique');
+  const anchors=markup.split('href="#').slice(1).map(part=>part.split('"')[0]);
+  for(const target of anchors)assert.ok(ids.includes(target),'missing anchor target: '+target);
+  assert.ok(ids.includes('filters'),'advanced filter panel target exists');
+});
