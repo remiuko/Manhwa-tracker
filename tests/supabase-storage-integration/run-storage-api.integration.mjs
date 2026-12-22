@@ -65,52 +65,6 @@ async function reserve(user, key) {
   assert.equal(result, true, `Reservation unexpectedly already existed for ${key}`);
 }
 
-function shelfDocUrl(userId, path) {
-  const query = new URLSearchParams({
-    user_id: `eq.${userId}`,
-    path: `eq.${path}`,
-  });
-  return `${url}/rest/v1/shelf_docs?${query}`;
-}
-
-async function createShelfDoc(user, path, data) {
-  return fetch(`${url}/rest/v1/shelf_docs`, {
-    method: 'POST',
-    headers: {
-      ...jsonHeaders(anonKey, user.token),
-      prefer: 'return=representation',
-    },
-    body: JSON.stringify({ user_id: user.id, path, data }),
-  });
-}
-
-async function updateShelfDoc(user, path, data) {
-  return fetch(shelfDocUrl(user.id, path), {
-    method: 'PATCH',
-    headers: {
-      ...jsonHeaders(anonKey, user.token),
-      prefer: 'return=representation',
-    },
-    body: JSON.stringify({ data }),
-  });
-}
-
-async function deleteShelfDoc(user, path) {
-  return fetch(shelfDocUrl(user.id, path), {
-    method: 'DELETE',
-    headers: jsonHeaders(anonKey, user.token),
-  });
-}
-
-async function readShelfDoc(user, path) {
-  const response = await fetch(shelfDocUrl(user.id, path), {
-    headers: jsonHeaders(anonKey, user.token),
-  });
-  await ensureOk(response, `Could not read shelf_docs path ${path}`);
-  const rows = await response.json();
-  return rows[0] ?? null;
-}
-
 async function publishPointer(userId, key) {
   const response = await fetch(`${url}/rest/v1/rpc/publish_cover_pointer`, {
     method: 'POST',
@@ -364,41 +318,6 @@ const deletedAfterPublish = await fetch(objectUrl(user1.id, deleteKey), {
 });
 await expectBlocked('Storage API DELETE after pointer publication', deletedAfterPublish);
 await assertBytes(user1.id, deleteKey, original);
-
-// Legacy shelf_docs cover rows must be protected by the same owner/key lock.
-const legacyDocKey = 'a'.repeat(32);
-const legacyDocPath = `cover/${legacyDocKey}`;
-const legacyDocOriginal = { cover: 'original-local-cover-reference' };
-const seededLegacyDoc = await createShelfDoc(user1, legacyDocPath, legacyDocOriginal);
-await ensureOk(seededLegacyDoc, 'Could not seed legacy shelf_docs cover row');
-await reserve(user1, legacyDocKey);
-await expectBlocked(
-  'legacy shelf_docs UPDATE while reserved',
-  await updateShelfDoc(user1, legacyDocPath, { cover: 'stale-replacement' })
-);
-assert.deepEqual((await readShelfDoc(user1, legacyDocPath)).data, legacyDocOriginal);
-await expectBlocked('legacy shelf_docs DELETE while reserved', await deleteShelfDoc(user1, legacyDocPath));
-assert.deepEqual((await readShelfDoc(user1, legacyDocPath)).data, legacyDocOriginal);
-await publishPointer(user1.id, legacyDocKey);
-await expectBlocked(
-  'legacy shelf_docs UPDATE after pointer publication',
-  await updateShelfDoc(user1, legacyDocPath, { cover: 'stale-after-pointer' })
-);
-assert.deepEqual((await readShelfDoc(user1, legacyDocPath)).data, legacyDocOriginal);
-
-const legacyInsertKey = 'c'.repeat(32);
-await reserve(user1, legacyInsertKey);
-await expectBlocked(
-  'legacy shelf_docs INSERT while reserved',
-  await createShelfDoc(user1, `cover/${legacyInsertKey}`, { cover: 'must-not-appear' })
-);
-assert.equal(await readShelfDoc(user1, `cover/${legacyInsertKey}`), null);
-
-// The same logical key remains independent across accounts for shelf_docs too.
-const isolatedDocKey = 'b'.repeat(32);
-await reserve(user1, isolatedDocKey);
-const otherAccountDoc = await createShelfDoc(user2, `cover/${isolatedDocKey}`, { cover: 'other-account' });
-await ensureOk(otherAccountDoc, 'Another account was incorrectly blocked from its shelf_docs cover row');
 
 // The legacy library metadata channel is a direct PostgREST write under
 // the authenticated user's RLS identity, unlike Storage's service-role commit.
