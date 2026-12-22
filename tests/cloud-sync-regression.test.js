@@ -460,3 +460,31 @@ test('an unavailable local library does not turn the entire prior baseline into 
     'a missing local library must never be interpreted as an empty replacement');
   assert.equal(result.remote.data.items[0].title, 'Existing title');
 });
+
+
+test('an unconfirmed deletion marker prevents any cloud-library access or baseline advance', async () => {
+  const kept = { kind: 'Manga', title: 'Kept title', updated: 100 };
+  const removed = { kind: 'Manga', title: 'Removed title', updated: 90 };
+  const result = await runSync({
+    baselineItems: [kept, removed],
+    baselineKeys: ['Manga|kept title', 'Manga|removed title'],
+    localItems: [kept], remoteItems: [kept, removed],
+    tombstoneInsertMode: 'duplicate', existingTombstone: null
+  });
+  assert.equal(result.requests.some(x => x.url.includes('path=eq.library')), false);
+  assert.equal(result.requests.some(x => x.method === 'PATCH'), false);
+  assert.equal(JSON.parse(result.local.get(META)).hash, hash(JSON.stringify([kept, removed])));
+});
+
+test('a conditional library-write conflict leaves the deletion marker and prior baseline retryable', async () => {
+  const kept = { kind: 'Manga', title: 'Kept title', updated: 100 };
+  const removed = { kind: 'Manga', title: 'Removed title', updated: 90 };
+  const result = await runSync({
+    baselineItems: [kept, removed],
+    baselineKeys: ['Manga|kept title', 'Manga|removed title'],
+    localItems: [kept], remoteItems: [kept, removed], emptyPatch: true
+  });
+  assert.ok(result.storedTombstones.some(x => x.data.key === 'Manga|removed title'));
+  assert.equal(JSON.parse(result.local.get(META)).hash, hash(JSON.stringify([kept, removed])));
+  assert.deepEqual(JSON.parse(JSON.stringify(result.remote.data.items.map(x => x.title))), ['Kept title', 'Removed title']);
+});
