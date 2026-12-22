@@ -55,3 +55,11 @@ test('single-cover writes retain the existing public helper', () => {
 test('Showcase saves thumbnail, preview and original in one batch', () => {
   assert.match(showcase, /putCovers\(\[\[id\+'t',thumbOf\(im\)\],\[id\+'m',midOf\(im\)\],\[id,full\]\]\)/);
 });
+
+test('batched local cover writes invalidate derived thumbnails before one durable serialization', () => {
+  const match = storage.match(/async function putCovers\(entries\) \{([\s\S]*?)\n\}\nasync function putCover/);
+  assert.ok(match);
+  assert.match(match[1], /entries\.forEach\(\(\[k\]\) => invalidateThumbnails\(k,false\)\)/);
+  assert.ok(match[1].indexOf('invalidateThumbnails(k,false)') < match[1].indexOf("localStorage.setItem(KEY+'.c',JSON.stringify(covers))"));
+  assert.equal((match[1].match(/JSON\.stringify\(covers\)/g)||[]).length, 1);
+});
