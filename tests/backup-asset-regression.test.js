@@ -195,11 +195,13 @@ test('Showcase backup export refuses incomplete image records', () => {
 });
 
 test('backup import recognises Showcase metadata and restores image keys in the same batch', () => {
-  assert.ok(importSource.includes("o&&o._shelfBackup==='showcase-v1'"));
+  assert.ok(importSource.includes("raw.filter(o => o&&o._shelfBackup==='showcase-v1')"));
   assert.ok(importSource.includes("addBackupPicture(pics,seenPics,x.id,record.full)"));
   assert.ok(importSource.includes("addBackupPicture(pics,seenPics,x.id+'t',record.thumb)"));
   assert.ok(importSource.includes("imageWrites.push(['showcase',JSON.stringify(imp.showcase)])"));
   assert.ok(importSource.includes("const n=raw.filter(o => !(o&&o._shelfBackup==='showcase-v1')).map"));
+  assert.ok(importSource.includes('showcaseIds.has(x.id)'));
+  assert.ok(importSource.includes('A Showcase image is missing or invalid in this backup.'));
 });
 
 test('backup import batches image writes and leaves the library untouched on failure', () => {
