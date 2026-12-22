@@ -93,7 +93,7 @@ test('local cover-store parser preserves an empty store but rejects corrupt shap
   assert.deepEqual(JSON.parse(JSON.stringify(context.read(null))),{});
   assert.deepEqual(JSON.parse(JSON.stringify(context.read(''))),{});
   assert.deepEqual(JSON.parse(JSON.stringify(context.read('{"cover":"data:image/png;base64,AA=="}'))),{cover:'data:image/png;base64,AA=='});
-  for(const raw of ['not-json','[]','null','"text"','42'])
+  for(const raw of ['not-json','[]','null','"text"','42','{"cover":null}','{"cover":{"d":"data:image/png;base64,AA=="}}'])
     assert.throws(() => context.read(raw),undefined,raw);
 });
 
