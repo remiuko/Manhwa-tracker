@@ -339,25 +339,47 @@
       throw new Error('Cloud cover "'+key+'" is missing or invalid. Local cover data was not updated.');
     return value
   }
+  function validateStorageListPage(page,seen=new Set()){
+    if(!Array.isArray(page)||page.length>1000)
+      throw new Error('Cloud cover listing stopped: the server returned an invalid page.');
+    const names=[];
+    for(const row of page){
+      if(!row||typeof row.name!=='string'||!/^(?:[0-9a-f]{2})+$/.test(row.name))
+        throw new Error('Cloud cover listing stopped: an object name is malformed.');
+      const key=dec(row.name);
+      if(!key||enc(key)!==row.name||seen.has(key))
+        throw new Error('Cloud cover listing stopped: an object name is invalid or duplicated.');
+      seen.add(key);names.push(key);
+    }
+    return names
+  }
   async function covers(t,id){
     const range=IDBKeyRange.bound(COV,COV+'\\uffff');
     const local=(await run('readonly',o=>o.getAllKeys(range))).map(k=>k.slice(COV.length)).filter(k=>!k.includes('_th'));
-    const stored=[];
+    const stored=[],storedKeys=new Set();
     for(let offset=0;;offset+=1000){
       const page=await call('/storage/v1/object/list/covers',{method:'POST',token:t,body:{prefix:id,limit:1000,offset}});
-      stored.push(...page.map(o=>dec(o.name)));
+      stored.push(...validateStorageListPage(page,storedKeys));
       if(page.length<1000)break;
     }
     /* covers uploaded by the first version of sync are still rows in the table */
     const old=[];
     for(let from=0;;from+=1000){
       const page=await call(`/rest/v1/shelf_docs?select=path&path=like.cover/*&order=path&limit=1000&offset=${from}`,{token:t});
-      old.push(...page.map(r=>r.path.slice(6)));
+      if(!Array.isArray(page))throw new Error('Legacy cloud cover listing stopped: the server returned an invalid page.');
+      for(const row of page){
+        if(!row||typeof row.path!=='string'||!row.path.startsWith('cover/')||row.path.length<=6)
+          throw new Error('Legacy cloud cover listing stopped: an object path is malformed.');
+        const key=row.path.slice(6);
+        if(old.includes(key))throw new Error('Legacy cloud cover listing stopped: a duplicate object path was returned.');
+        old.push(key);
+      }
       if(page.length<1000)break;
     }
     for(const k of local.filter(k=>!stored.includes(k))){
       say('Uploading covers…');
       const value=await run('readonly',o=>o.get(COV+k));
+      validateDownloadedCover(value,k);
       const body=await pack(value);
       await file(`covers/${id}/${enc(k)}`,t,{method:'POST',headers:{'Content-Type':body.type,'x-upsert':'true'},body});
     }
@@ -534,7 +556,7 @@
   window.restoreCloudTitle=restoreCloudTitle;
   window.cloudPanel=el=>{host=document.createElement('section');host.id='cl_box';el.appendChild(host);draw_()};
 
-  if(window.__SHELF_TEST__)window.__SHELF_TEST__.status=()=>status;window.__SHELF_TEST__.api={parseContentRange,paginateTombstones,readTombstones,writeTombstone,filterTombstones,validateTitleState,resolveTitleStates,createTitleStateTransition,validateStateVersionBaseline,createStateVersionBaseline,planTitleStateTransitions,planTitleRestore,writeTitleState,paginateTitleStates,readTitleStates};
+  if(window.__SHELF_TEST__)window.__SHELF_TEST__.status=()=>status;window.__SHELF_TEST__.api={validateStorageListPage,parseContentRange,paginateTombstones,readTombstones,writeTombstone,filterTombstones,validateTitleState,resolveTitleStates,createTitleStateTransition,validateStateVersionBaseline,createStateVersionBaseline,planTitleStateTransitions,planTitleRestore,writeTitleState,paginateTitleStates,readTitleStates};
 
   addEventListener('load',sync);
   addEventListener('online',sync);
