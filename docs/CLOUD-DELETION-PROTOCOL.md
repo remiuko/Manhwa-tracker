@@ -410,7 +410,7 @@ copy and workflow should be reviewed on iPad Safari before deployment.
 
 ## 19. ACCOUNT-ADOPTION TEST EXPANSION
 
-The regression suite now includes seven executable scenarios. In addition to
+The regression suite now includes nine executable scenarios. In addition to
 the earlier cases, it checks that absent account metadata and malformed JSON
 metadata both pause before the remote library request, and that an explicit
 pending adoption for the currently signed-in account permits the initial
@@ -444,3 +444,22 @@ existing identity normalisation/deduplication semantics. The expanded test
 workflow must complete successfully before this milestone is considered
 verified. This change does not yet write, read, paginate or enforce tombstones,
 so it does not yet prevent deletion resurrection.
+
+
+## 21. IDENTITY-BASELINE CI VERIFICATION
+
+GitHub Actions run 12 completed successfully for the identity-baseline
+implementation and its expanded test file. The workflow ran the Node.js 22
+cloud-sync regression command and completed the test step successfully.
+
+The suite at this checkpoint has nine executable tests and eleven remaining
+TODO protocol scenarios. The nine tests cover the known resurrection
+reproduction, account mismatch, missing and malformed account markers,
+explicit adoption, conditional PATCH success/conflict behaviour, legacy
+baseline bootstrap, and identity normalisation/deduplication.
+
+Run: https://github.com/remiuko/Manhwa-tracker/actions/runs/51096178147
+
+This verifies the mocked code paths only. It does not verify tombstone
+propagation, live REST pagination, real second-account isolation, simultaneous
+devices or iPad Safari.
