@@ -300,7 +300,7 @@ test('legacy migration leaves an absent image absent',async()=>{
 test('legacy migration refuses to run when a versioned pointer already exists',async()=>{
   const h=harness();
   await assert.rejects(
-    h.api.migrateLegacyCover(key,{d:'data:image/png;base64,QUJD'},null,{version:1,revision:1,fingerprint,objectPath:accountId+'/'+encode(key)+'/1-'+'a'.repeat(64)+'.bin'},accountId,'token'),
+    h.api.migrateLegacyCover(key,{d:'data:image/png;base64,QUJD'},null,{version:1,revision:1,fingerprint,fingerprint:'sha256:'+'a'.repeat(64),objectPath:accountId+'/'+encode(key)+'/1-'+'a'.repeat(64)+'.bin'},accountId,'token'),
     /versioned pointer already exists/
   );
   assert.equal(h.uploads.length,0);
