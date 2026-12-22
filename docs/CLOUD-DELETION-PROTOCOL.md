@@ -584,3 +584,35 @@ Required failure behaviour:
 No restore UI or runtime behaviour has been changed in this review. This
 source inspection advances the restore milestone's design and acceptance
 criteria; it does not count as a tested restore implementation.
+## 25. LOCAL DELETION-ROUTE REVIEW — 2026-12-22
+
+Source review found the main direct library-removal paths in the current
+branch:
+
+- js/03-library-render.js: deleting the currently edited title with
+  list.splice(), followed by save().
+- js/03-library-render.js: bulk deletion of selected titles with
+  list.splice(), followed by save().
+- js/04-import-export.js: applying a full JSON/CSV backup or Comix import
+  replaces the list and calls save().
+- js/04-import-export.js: demo cleanup filters demo records from the list
+  and calls save().
+
+The app's common save() path in js/02-storage-sync.js persists the changed
+library to the local storage adapter (or queues the cloud-backed write where
+that adapter is active). This supports deriving deletion candidates from the
+previously confirmed identity baseline versus the current local identity set,
+rather than adding tombstone hooks to every individual delete button/import
+route. It also means import replacement must be treated as a potentially
+large batch of deletions and must not partially advance the baseline.
+
+Identity-based comparison will also treat a title rename or kind change as
+the old identity disappearing and a new identity appearing. That follows the
+existing keyOf identity model; a future rename-preservation feature would need
+an explicit identity migration rule rather than guessing from similar titles.
+
+This review covered the identified direct mutation sites in the inspected
+files, not every possible external script or browser storage mutation. The
+regression suite should include single delete, bulk delete, full-list import
+replacement, and rename/kind-change cases once tombstone recording is
+implemented. No delete handlers or runtime code were changed in this review.
