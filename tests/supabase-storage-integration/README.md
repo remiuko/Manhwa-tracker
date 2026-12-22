@@ -21,7 +21,7 @@ The fixture therefore uses an AFTER constraint trigger that is DEFERRABLE INITIA
 
 The TUS cleanup assertion accepts both `404 Not Found` and `410 Gone` for a removed upload URL, and requires that the response omit `Upload-Offset`. Both statuses are explicitly allowed by the TUS protocol; `410` is the response emitted by the hosted-matching Storage build after a guarded completion fails. The test also checks that no object was published.
 
-This is an important property of the candidate bridge design, not proof that the production trigger is ready. It must be revalidated against the exact hosted Storage release, managed-schema support, RLS roles, and the live project's trigger environment before any production change.
+This is an important property of the candidate bridge design, not proof that the production trigger is ready. The local stack now uses the exact Storage image tag observed in hosted logs, but hosted configuration equivalence, managed-schema lifecycle, RLS roles and the live project's trigger environment still need a final pre-production review.
 
 ## Scope and limitations
 
