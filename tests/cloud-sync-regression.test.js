@@ -171,16 +171,16 @@ test('single-title restore requires a previously observed state version', async 
   const result = await plan({ localItems: [], baselineItems: [], remoteItems: [] });
   const api = result.testApi.api;
   const item = { kind: 'Manga', title: 'Return of the Hero' };
-  assert.deepEqual(JSON.parse(JSON.stringify(api.planTitleRestore(item, [
-    { key: 'Manga|return of the hero', version: 4 }
-  ]))), {
+  const row = { path: 'state/' + Buffer.from('Manga|return of the hero').toString('hex'),
+    data: { key: 'Manga|return of the hero', version: 4, state: 'deleted' } };
+  assert.deepEqual(JSON.parse(JSON.stringify(api.planTitleRestore(item, [row]))), {
     key: 'Manga|return of the hero', expectedVersion: 4, item
   });
-  assert.throws(() => api.planTitleRestore(item, []), /no confirmed version/);
-  assert.throws(() => api.planTitleRestore(item, null), /baseline is invalid/);
-  assert.throws(() => api.planTitleRestore({ kind: 'Manga', title: ' ' }, [
-    { key: 'Manga|', version: 0 }
-  ]), /valid title payload/);
+  assert.equal(api.planTitleRestore(item, []).expectedVersion, 0,
+    'a complete read with no versioned row can safely start from version zero');
+  assert.throws(() => api.planTitleRestore(item, null), /complete server-state read/);
+  assert.throws(() => api.planTitleRestore({ kind: 'Manga', title: ' ' }, []), /valid title payload/);
+  assert.throws(() => api.planTitleRestore(item, [row, row]), /duplicate server states/);
 });
 
 test('a locally deleted baseline title is tombstoned before the cloud library is patched', async () => {
