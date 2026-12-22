@@ -23,7 +23,7 @@ function hash(s) {
   return h + ':' + s.length;
 }
 
-async function runSync({ localItems, baselineItems, remoteItems, tombstonePages = [], syncTombstones = [], syncTombstoneRange, syncTombstoneOnRead, syncTombstoneOnPatch, tombstoneInsertMode = 'insert', existingTombstone = null, failPatch = false, remoteAt = '2026-12-22T12:00:00.000Z', metaAccountId = 'account-a', metaAt = '2026-12-22T11:00:00.000Z', metaRaw, adoptionAccountId, baselineKeys, emptyPatch = false }) {
+async function runSync({ localItems, baselineItems, remoteItems, tombstonePages = [], syncTombstones = [], syncTombstoneRange, syncTombstoneOnRead, syncTombstoneOnPatch, sharedBackend = null, tombstoneInsertMode = 'insert', existingTombstone = null, failPatch = false, remoteAt = '2026-12-22T12:00:00.000Z', metaAccountId = 'account-a', metaAt = '2026-12-22T11:00:00.000Z', metaRaw, adoptionAccountId, baselineKeys, emptyPatch = false }) {
   const store = new Map([[LIB, { items: structuredClone(localItems) }]]);
   const local = new Map([
     [SES, JSON.stringify({ access: 'test-access-token', refresh: 'test-refresh-token', exp: Date.now() + 3600000, email: 'test@example.invalid', id: 'account-a' })],
@@ -31,11 +31,11 @@ async function runSync({ localItems, baselineItems, remoteItems, tombstonePages 
     ...(adoptionAccountId ? [[ADOPT, JSON.stringify(adoptionAccountId)]] : [])
   ]);
   const requests = [];
-  const storedTombstones = structuredClone(syncTombstones);
+  const storedTombstones = sharedBackend ? sharedBackend.tombstones : structuredClone(syncTombstones);
   let syncing = true;
   let syncTombstoneReads = 0;
   let localReads = 0;
-  let remote = { data: { items: structuredClone(remoteItems) }, updated_at: remoteAt };
+  let remote = sharedBackend ? sharedBackend.remote : { data: { items: structuredClone(remoteItems) }, updated_at: remoteAt };
   const listeners = {};
 
   const localStorage = {
@@ -91,7 +91,16 @@ async function runSync({ localItems, baselineItems, remoteItems, tombstonePages 
       if (syncTombstoneOnPatch && !storedTombstones.some(x => x.path === syncTombstoneOnPatch.path)) storedTombstones.push(syncTombstoneOnPatch);
       if (failPatch) throw new Error('simulated connection reset');
       if (emptyPatch) return response([]);
+      if (sharedBackend?.patchBarrier) await sharedBackend.patchBarrier();
+      const expectedMatch = /updated_at=eq.([^&]+)/.exec(String(url));
+      const expected = expectedMatch ? decodeURIComponent(expectedMatch[1]) : null;
+      const current = sharedBackend ? sharedBackend.remote : remote;
+      if (sharedBackend && expected !== current.updated_at) return response([]);
       remote = { data: options.body ? JSON.parse(options.body).data : remote.data, updated_at: '2026-12-22T12:01:00.000Z' };
+      if (sharedBackend) {
+        sharedBackend.remote = remote;
+        sharedBackend.successfulPatches = (sharedBackend.successfulPatches || 0) + 1;
+      }
       return response([remote]);
     }
     throw new Error('Unexpected mocked request: ' + url);
@@ -120,7 +129,7 @@ async function runSync({ localItems, baselineItems, remoteItems, tombstonePages 
   assert.equal(typeof listeners.load, 'function', 'cloud sync registers its load handler');
   await listeners.load();
   syncing = false;
-  return { store, local, requests, remote, localReads, testApi, storedTombstones };
+  return { store, local, requests, remote, localReads, testApi, storedTombstones, sharedBackend };
 }
 
 test('a locally deleted baseline title is tombstoned before the cloud library is patched', async () => {
@@ -574,4 +583,52 @@ test('a marker arriving after the final scan is enforced on the next full sync',
   });
   assert.ok(!second.remote.data.items.some(x => x.title === 'Deleted on device B'));
   assert.ok(!second.store.get(LIB).items.some(x => x.title === 'Deleted on device B'));
+});
+
+
+test('two simultaneous devices share one tombstone and only one conditional library write wins', async () => {
+  const kept = { kind: 'Manga', title: 'Kept title', updated: 100 };
+  const removed = { kind: 'Manga', title: 'Deleted on both devices', updated: 90 };
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  const backend = {
+    remote: { data: { items: [kept, removed] }, updated_at: '2026-12-22T12:00:00.000Z' },
+    tombstones: [], patchArrivals: 0, successfulPatches: 0,
+    async patchBarrier() {
+      this.patchArrivals++;
+      if (this.patchArrivals === 2) release();
+      await gate;
+    }
+  };
+  const options = {
+    baselineItems: [kept, removed],
+    baselineKeys: ['Manga|kept title', 'Manga|deleted on both devices'],
+    localItems: [kept],
+    remoteItems: [kept, removed],
+    remoteAt: '2026-12-22T12:00:00.000Z',
+    metaAt: '2026-12-22T11:00:00.000Z',
+    sharedBackend: backend
+  };
+  const [deviceA, deviceB] = await Promise.all([runSync({ ...options }), runSync({ ...options })]);
+  assert.equal(backend.tombstones.length, 1, 'the unique account/path key stores one shared marker');
+  assert.equal(backend.patchArrivals, 2, 'both devices attempted a write based on the same library version');
+  assert.equal(backend.successfulPatches, 1, 'only one conditional write can win');
+  assert.deepEqual(JSON.parse(JSON.stringify(backend.remote.data.items.map(x => x.title))), ['Kept title']);
+
+  const results = [deviceA, deviceB];
+  const losingIndex = results.findIndex(x => JSON.parse(x.local.get(META)).at === '2026-12-22T12:00:00.000Z');
+  assert.notEqual(losingIndex, -1, 'the losing device must retain its old baseline for retry');
+  const loser = results[losingIndex];
+  const oldMeta = JSON.parse(loser.local.get(META));
+  const retry = await runSync({
+    baselineItems: [kept, removed],
+    localItems: loser.store.get(LIB).items,
+    remoteItems: backend.remote.data.items,
+    remoteAt: backend.remote.updated_at,
+    metaAt: oldMeta.at,
+    metaRaw: loser.local.get(META),
+    sharedBackend: backend
+  });
+  assert.equal(JSON.parse(retry.local.get(META)).at, backend.remote.updated_at);
+  assert.deepEqual(JSON.parse(retry.local.get(META)).keys, ['Manga|kept title']);
 });
