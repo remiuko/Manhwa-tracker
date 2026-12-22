@@ -23,7 +23,7 @@ function hash(s) {
   return h + ':' + s.length;
 }
 
-async function runSync({ localItems, baselineItems, remoteItems, tombstonePages = [], syncTombstones = [], syncTombstoneRange, syncTombstoneOnRead, tombstoneInsertMode = 'insert', existingTombstone = null, failPatch = false, remoteAt = '2026-12-22T12:00:00.000Z', metaAccountId = 'account-a', metaAt = '2026-12-22T11:00:00.000Z', metaRaw, adoptionAccountId, baselineKeys, emptyPatch = false }) {
+async function runSync({ localItems, baselineItems, remoteItems, tombstonePages = [], syncTombstones = [], syncTombstoneRange, syncTombstoneOnRead, syncTombstoneOnPatch, tombstoneInsertMode = 'insert', existingTombstone = null, failPatch = false, remoteAt = '2026-12-22T12:00:00.000Z', metaAccountId = 'account-a', metaAt = '2026-12-22T11:00:00.000Z', metaRaw, adoptionAccountId, baselineKeys, emptyPatch = false }) {
   const store = new Map([[LIB, { items: structuredClone(localItems) }]]);
   const local = new Map([
     [SES, JSON.stringify({ access: 'test-access-token', refresh: 'test-refresh-token', exp: Date.now() + 3600000, email: 'test@example.invalid', id: 'account-a' })],
@@ -88,6 +88,7 @@ async function runSync({ localItems, baselineItems, remoteItems, tombstonePages 
     if (String(url).includes('/rest/v1/shelf_docs?select=path')) return response([]);
     if (String(url).includes('/rest/v1/shelf_docs?select=data,updated_at&path=eq.library')) return response(remote ? [remote] : []);
     if ((options.method || 'GET') === 'PATCH' && String(url).includes('/rest/v1/shelf_docs?path=eq.library')) {
+      if (syncTombstoneOnPatch && !storedTombstones.some(x => x.path === syncTombstoneOnPatch.path)) storedTombstones.push(syncTombstoneOnPatch);
       if (failPatch) throw new Error('simulated connection reset');
       if (emptyPatch) return response([]);
       remote = { data: options.body ? JSON.parse(options.body).data : remote.data, updated_at: '2026-12-22T12:01:00.000Z' };
@@ -538,4 +539,39 @@ test('a retry after a network failure reuses the durable tombstone and completes
   assert.deepEqual(JSON.parse(JSON.stringify(retry.remote.data.items.map(x => x.title))), ['Kept title']);
   assert.deepEqual(JSON.parse(JSON.stringify(retry.store.get(LIB).items.map(x => x.title))), ['Kept title']);
   assert.deepEqual(JSON.parse(retry.local.get(META)).keys, ['Manga|kept title']);
+});
+
+
+test('a marker arriving after the final scan is enforced on the next full sync', async () => {
+  const kept = { kind: 'Manga', title: 'Kept title', updated: 100 };
+  const removed = { kind: 'Manga', title: 'Deleted on device B', updated: 90 };
+  const localEdit = { kind: 'Manga', title: 'Kept title', updated: 120 };
+  const remoteAddition = { kind: 'Manga', title: 'Remote addition', updated: 110 };
+  const marker = {
+    path: 'deleted/' + Buffer.from('Manga|deleted on device b').toString('hex'),
+    data: { key: 'Manga|deleted on device b', deletedAt: 1766300000000, version: 1 }
+  };
+  const first = await runSync({
+    baselineItems: [kept, removed],
+    baselineKeys: ['Manga|kept title', 'Manga|deleted on device b'],
+    localItems: [localEdit, removed],
+    remoteItems: [kept, removed, remoteAddition],
+    syncTombstoneOnPatch: marker
+  });
+  assert.ok(first.storedTombstones.some(x => x.path === marker.path));
+  assert.ok(first.remote.data.items.some(x => x.title === 'Deleted on device B'),
+    'the marker arrived after the final scan, so this pass cannot yet filter it');
+
+  const firstMeta = JSON.parse(first.local.get(META));
+  const second = await runSync({
+    baselineItems: first.store.get(LIB).items,
+    baselineKeys: firstMeta.keys,
+    localItems: first.store.get(LIB).items,
+    remoteItems: first.remote.data.items,
+    syncTombstones: first.storedTombstones,
+    metaAt: firstMeta.at,
+    remoteAt: firstMeta.at
+  });
+  assert.ok(!second.remote.data.items.some(x => x.title === 'Deleted on device B'));
+  assert.ok(!second.store.get(LIB).items.some(x => x.title === 'Deleted on device B'));
 });
