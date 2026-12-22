@@ -93,7 +93,7 @@ test('title editor waits for all selected images before saving the title', () =>
 test('JSON backup parser retains per-title images for single-title recovery', () => {
   assert.match(importSource, /restoreItems=\[\]/);
   assert.match(importSource, /restoreItems\.push\(\{item:m,pics:titlePics\}\)/);
-  assert.match(importSource, /\$\('#ir'\)\.onclick=async\(\)=> \{/);
+  assert.match(importSource, /\$\('#ir'\)\.onclick=async\(\)=>\{/);
   assert.match(importSource, /window\.restoreCloudTitle\(item\)/);
   assert.match(importSource, /for\(const \[k,d\] of selected\.pics\)/);
   assert.match(importSource, /Restore one title/);
