@@ -105,3 +105,11 @@ test('backup import waits for every image before replacing the library', () => {
   assert.match(importSource, /for\(const \[k,d\] of imp\.pics\)\{\s*if\(!await putCover\(k,d\)\)/);
   assert.ok(importSource.indexOf('if(!await putCover(k,d))') < importSource.indexOf('list=imp.items'));
 });
+
+test('application JavaScript files parse before regression tests run', () => {
+  const dir = path.join(root, 'js');
+  for (const name of fs.readdirSync(dir).filter(name => name.endsWith('.js'))) {
+    const source = fs.readFileSync(path.join(dir, name), 'utf8');
+    assert.doesNotThrow(() => new vm.Script(source, { filename: name }), name + ' must parse');
+  }
+});
