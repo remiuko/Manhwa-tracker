@@ -734,7 +734,9 @@
           ?[...new Set([...meta.stateVersions.map(x=>x.key),...identities(next)])]
           :identities(next);
         const stateVersions=createStateVersionBaseline(stateKeys,states);
-        put(META,{id,at,hash:hash(JSON.stringify(next)),keys:identities(next),stateVersions});
+        const nextMeta={id,at,hash:hash(JSON.stringify(next)),keys:identities(next),stateVersions};
+        if(meta&&Object.prototype.hasOwnProperty.call(meta,'coverVersions'))nextMeta.coverVersions=meta.coverVersions;
+        put(META,nextMeta);
         put(ADOPT,null)
       }
       say('Synced '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}));
