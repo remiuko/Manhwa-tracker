@@ -1,0 +1,79 @@
+# Manhwa Shelf — UI/UX refinement plan
+
+Status: DISCOVERY COMPLETE — IMPLEMENTATION NOT STARTED
+Branch: feature/performance-architecture-v1-16
+Date: 22 December 2026
+
+## Guardrails
+
+- Keep UI refinement separate from cloud-data and storage-safety changes.
+- Do not deploy or merge layout changes directly to `main`.
+- Preserve the current file structure and the 11 numbered CSS files.
+- Build changes in a previewable branch and validate desktop, narrow mobile and iPad-sized layouts before release.
+- Keep keyboard access, visible focus, reduced-motion preferences, touch targets and safe-area insets as release criteria.
+- Avoid a wholesale CSS rewrite. The existing layered cascade contains intentional theme and component overrides; consolidate only after verifying computed styles.
+
+## Initial stylesheet audit
+
+The current page loads 11 numbered stylesheets in order:
+
+1. `01-base.css`
+2. `02-design-system.css`
+3. `03-arena-visibility-titlepage.css`
+4. `04-settings-nav.css`
+5. `05-dialogs-anilist-auth.css`
+6. `06-studio-trackers.css`
+7. `07-glass.css`
+8. `08-fx-layout-polish.css`
+9. `09-windows.css`
+10. `10-notion-editor.css`
+11. `11-ui-fixes.css`
+
+Together they contain approximately 143,755 characters of CSS. A selector-frequency scan shows repeated selectors such as `:root`, `body`, `main`, `#list`, `#stats`, `.find`, `.seg` and `.cv`. This is not automatically a defect: later files intentionally override earlier layers. It does mean future visual changes need cascade tracing rather than isolated edits.
+
+The later visual layers are especially override-heavy: `07-glass.css` contains 120 `!important` declarations and `11-ui-fixes.css` contains 85. These are audit targets for future consolidation, not an instruction to remove them blindly.
+
+Responsive and accessibility rules are distributed across the stack:
+- Breakpoints include 480px, 520px, 560px, 600px, 700px, 760px, 900px, 1280px and 2000px.
+- Reduced-motion rules appear in multiple files.
+- Coarse-pointer rules exist in the editor layer.
+- Safe-area padding is present in the base layer.
+- High-contrast support appears in the final UI-fixes layer.
+
+## Proposed implementation sequence
+
+### A. Navigation and library overview
+- Review information hierarchy, header density, search/filter discoverability and stats prominence.
+- Check how the library grid adapts between narrow phones, iPad portrait/landscape and desktop.
+- Keep common reading actions reachable without making the header consume excessive vertical space.
+
+### B. Title details and editing
+- Review title-page column alignment, image sizing, score controls, gallery/review access and editor navigation.
+- Check focus order, dialog dismissal, keyboard behaviour and touch hit areas.
+- Preserve existing title data and editor workflows.
+
+### C. Showcase and floating windows
+- Review Showcase controls for discoverability and grouping.
+- Check window drag/resize affordances, stacking, footer reachability and viewport rotation.
+- Validate actual iPad Safari behaviour before declaring gesture changes complete.
+
+### D. Visual-system consolidation
+- Trace repeated selectors and late overrides by component.
+- Replace brittle overrides only where computed-style and screenshot comparisons show no regression.
+- Keep theme variants and user customisation behaviour intact.
+
+## Validation required before release
+
+- Desktop wide and narrow viewports.
+- iPad portrait and landscape, including rotation while dialogs/windows are open.
+- Narrow mobile layout.
+- Keyboard-only navigation and visible focus.
+- VoiceOver-relevant labels and dialog focus management.
+- Reduced-motion and increased-contrast preferences.
+- Touch targets, scroll areas, pinch gestures and resize grips.
+- Screenshot comparison against the pre-change preview.
+- Full existing regression suite and a manual data-preservation check.
+
+## Deferred
+
+No layout or visual CSS has been changed as part of this discovery pass. The user requested multiple substantial development sessions before layout changes are applied to the live site. Implementation will remain preview-only and requires explicit approval before merge or deployment.
