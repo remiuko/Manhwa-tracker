@@ -70,11 +70,11 @@ This status combines the December 2026 audit findings with the v1.16 fixes and t
 
 ## Evidence and release gate
 
-The latest source/test milestone has **219 automated tests passing with zero failures** on the development branch at commit `80513cb2594135d281077af2774919276da02459`. See [development run 51145512750](https://github.com/remiuko/Manhwa-tracker/actions/runs/51145512750). The clean review branch is a separate earlier snapshot and has not yet been refreshed with this work.
+The latest source/test milestone has **219 automated tests passing with zero failures** on the development branch at commit `d250b97b965224f567563c534e14b1c0fd012e1c`. See [development run 51145705530](https://github.com/remiuko/Manhwa-tracker/actions/runs/51145705530). The clean review branch is a separate earlier snapshot and has not yet been refreshed with this work.
 
 Use `RELEASE-CHECKLIST.md` before any release. A passing CI run does not authorise merging, deployment, production database changes or Supabase policy changes. Those actions require explicit user approval.
 
 
 ## Review-branch history hygiene
 
-The original development branch accumulated 412 commits ahead of `main`, although its net change against `main` is limited to 30 files. To make later review easier, the same 30 changed file contents were copied onto `feature/v1-16-clean-review-base`, created directly from the current `main` head. Git blob hashes were checked for all 30 files and matched exactly. The clean review branch is 32 commits ahead of `main` (30 file snapshot commits, the CI trigger update and one status-document update); it has its own passing CI run. This is a review-friendly snapshot, not a merge or deployment. Continue to keep `main` untouched until explicit approval.
+The development branch has **493 commits ahead of `main`**, with a net diff of **36 changed files**. The separate `feature/v1-16-clean-review-base` branch remains an earlier 30-file snapshot created directly from `main`; it has not yet been refreshed with the latest cover-protocol tests, Settings accessibility fix and release documentation. It is a review-only branch, not a merge or deployment. A refreshed clean snapshot should be created after this foundation batch is complete. `main` remains untouched.
