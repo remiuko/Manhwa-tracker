@@ -2007,3 +2007,6 @@ Cover reconciliation now builds sets for local, Storage, and legacy table-backed
 ## CSV backup memory handling (v1.16)
 
 The CSV title export now builds a sequence of row strings and passes those parts to a Blob, instead of first constructing a large array of mapped rows and joining the entire export into one additional string. The UTF-8 BOM, CRLF row endings, column order, quote escaping, and review JSON fields remain unchanged. This reduces avoidable intermediate allocations for large libraries; no measured percentage improvement is claimed. CSV remains a title-data fallback and does not include cover or other image bytes.
+
+
+When the local image-store parser has failed, direct image-write attempts now give the same recovery distinction as the main save warning: CSV can preserve title details but not image bytes, and clearing site data is unsafe until the original image data has been recovered. The guard continues to reject writes rather than replacing the unreadable store.
