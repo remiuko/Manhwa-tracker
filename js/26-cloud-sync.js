@@ -130,16 +130,20 @@
       return {key:entry.key,version:entry.version};
     });
   }
-  function planTitleRestore(item,baseline){
+  function planTitleRestore(item,states){
     if(!item||typeof item!=='object'||Array.isArray(item)
       ||typeof item.title!=='string'||!item.title.trim())
       throw new Error('Title restore rejected: a valid title payload is required.');
-    const key=keyOf(item);
+    if(!Array.isArray(states))
+      throw new Error('Title restore stopped: a complete server-state read is required.');
+    const key=keyOf(item),current=new Map();
     if(!key||key==='|')throw new Error('Title restore rejected: the title identity is invalid.');
-    const observed=validateStateVersionBaseline(baseline);
-    const entry=observed.find(x=>x.key===key);
-    if(!entry)throw new Error('Title restore stopped: this device has no confirmed version for that title. Sync this device before restoring it.');
-    return {key,expectedVersion:entry.version,item};
+    for(const raw of states){
+      const state=validateTitleState(raw);
+      if(current.has(state.key))throw new Error('Title restore stopped: duplicate server states were returned.');
+      current.set(state.key,state);
+    }
+    return {key,expectedVersion:current.get(key)?.version||0,item};
   }
   function createStateVersionBaseline(keys,states){
     if(!Array.isArray(keys))throw new Error('Title-state baseline cannot be created without title identities.');
@@ -467,14 +471,17 @@
     const meta=get(META);
     if(!meta||meta.id!==session.id)
       throw new Error('Restore stopped: this device is not linked to the currently signed-in cloud account.');
-    const plan=planTitleRestore(item,meta.stateVersions);
     const local=await readLib();
-    if(Array.isArray(local)&&local.some(m=>keyOf(m)===plan.key))
+    if(Array.isArray(local)&&local.some(m=>keyOf(m)===keyOf(item)))
       throw new Error('Restore stopped: this title is already in the local library.');
     busy=true;
     try{
       const t=await token();
       if(get(SES)?.id!==session.id)throw new Error('The signed-in cloud account changed. Sign in again before restoring.');
+      /* An explicit restore may start from a legacy device with no version
+         baseline for this title. Read the complete current state, then let the
+         CAS writer reject any concurrent change between that read and write. */
+      const plan=planTitleRestore(item,await readTitleStates(t));
       await writeTitleState(plan.key,plan.expectedVersion,'restored',item,t);
       say('Restore safely recorded in the cloud. Syncing the restored title…');
     }finally{busy=false}
