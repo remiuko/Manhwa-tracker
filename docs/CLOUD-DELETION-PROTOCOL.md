@@ -1997,3 +1997,8 @@ Cloud Storage writes are still not transactional. If one remote upload fails aft
 Cloud library writes now use a bounded retry helper. Each queued write captures a shallow snapshot of the current title records before awaiting the remote operation, so later in-session edits cannot mutate the payload already being sent. A failed write is retried up to three times with short exponential delays (250ms, then 500ms). If all attempts fail, the application keeps the latest changes in memory, marks sync as failed, and explicitly tells the user to export a backup before reloading and retrying.
 
 The retry is safe for this whole-library set operation because repeating the same snapshot is idempotent. This is not a durable offline queue: a full page close/reload after all retries fail can still lose unsynced in-memory changes. The warning deliberately avoids implying those changes were saved.
+
+
+## Cloud cover reconciliation lookup efficiency (v1.16)
+
+Cover reconciliation now builds sets for local, Storage, and legacy table-backed keys. Membership checks and duplicate detection therefore avoid repeatedly scanning growing arrays as each page is processed. The change preserves the existing upload/download precedence and still stages and validates all downloads before the IndexedDB write. This is an algorithmic improvement for larger image collections; no percentage speed claim is made because a representative live-cloud benchmark has not been run.
