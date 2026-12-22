@@ -186,3 +186,38 @@ END;
 $publish$;
 REVOKE ALL ON FUNCTION public.publish_cover_pointer(uuid, text, uuid) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.publish_cover_pointer(uuid, text, uuid) TO service_role;
+
+
+-- A live worker may extend its lease only while its token is current and the
+-- lease has not already expired. Expired leases must use the takeover path.
+CREATE FUNCTION public.renew_cover_migration(p_cover_key text, p_reservation_token uuid)
+RETURNS boolean
+LANGUAGE plpgsql
+VOLATILE
+SECURITY INVOKER
+SET search_path = ''
+AS $renew$
+DECLARE
+  v_owner uuid := auth.uid();
+BEGIN
+  IF v_owner IS NULL OR p_cover_key IS NULL OR p_cover_key = '' OR p_reservation_token IS NULL THEN
+    RAISE EXCEPTION 'authenticated owner, cover key and reservation token are required';
+  END IF;
+
+  PERFORM pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended(v_owner::text || ':' || p_cover_key, 0)
+  );
+
+  UPDATE private.cover_migration_reservations
+  SET lease_expires_at = pg_catalog.now() + interval '5 minutes',
+      updated_at = pg_catalog.now()
+  WHERE owner_id = v_owner
+    AND cover_key = p_cover_key
+    AND reservation_token = p_reservation_token
+    AND lease_expires_at > pg_catalog.now();
+
+  RETURN FOUND;
+END;
+$renew$;
+REVOKE ALL ON FUNCTION public.renew_cover_migration(text, uuid) FROM PUBLIC, anon, service_role;
+GRANT EXECUTE ON FUNCTION public.renew_cover_migration(text, uuid) TO authenticated;
