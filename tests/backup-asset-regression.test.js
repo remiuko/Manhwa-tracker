@@ -226,8 +226,9 @@ test('failed cloud cover persistence rolls back the in-memory replacement', asyn
 
 test('title editor waits for all selected images before saving the title', () => {
   assert.match(editorSource, /\$\('#dlg'\)\.onclose=async\(\) => \{/);
-  assert.match(editorSource, /if\(!await putCover\(k,pic\[n\]\)\)/);
-  assert.ok(editorSource.indexOf('if(!await putCover(k,pic[n]))') < editorSource.indexOf('editing===null? list.push(m):list[editing]=m'));
+  assert.match(editorSource, /const entries=pic\.map\(\(data,n\)=>\[/);
+  assert.match(editorSource, /if\(!await putCovers\(entries\)\)/);
+  assert.ok(editorSource.indexOf('if(!await putCovers(entries))') < editorSource.indexOf('editing===null? list.push(m):list[editing]=m'));
 });
 
 test('JSON backup parser retains per-title images for single-title recovery', () => {
