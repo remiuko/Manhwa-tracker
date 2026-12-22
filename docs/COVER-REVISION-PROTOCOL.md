@@ -82,3 +82,195 @@ The legacy `covers()` path has two extra protections while the versioned protoco
 - Remote downloads are staged and validated first, then each target key is re-checked inside the single IndexedDB read/write transaction. If a user adds a local image while the remote download is in flight, the transaction leaves that new local value untouched.
 
 Both race windows have regression tests. They are source-level transaction tests, not live multi-device tests.
+
+
+## Read-only deployment preflight (22 Dec 2026)
+
+The connected Supabase project was re-inspected without changing schema, policies, storage objects or user data:
+
+- `public.shelf_docs` exists with `user_id uuid`, `path text`, `data jsonb`, and `updated_at timestamptz`; its primary key is `(user_id,path)`.
+- Row-level security is enabled. The authenticated `own rows` policy applies `auth.uid() = user_id` to both `USING` and `WITH CHECK`. RLS is not forced.
+- The `covers` Storage bucket is private. Read/insert/update policies restrict the first folder segment to the authenticated user's UUID.
+- The immutable object layout `<user-id>/<hex-key>/<revision>-<sha256>.bin` is compatible with that first-folder ownership check.
+- The `authenticated` database role has SELECT, INSERT and UPDATE privileges needed by pointer operations, but the grant inventory also reports DELETE and TRUNCATE. These are not needed by this client protocol; review least-privilege grants separately before release. No privilege or policy was changed.
+
+This verifies the current shape of the project, not live end-to-end PostgREST CAS behaviour or two-account isolation. Storage bucket file-size and MIME allowlists are currently unset; client-side validation remains necessary.
+
+## Stale-client compatibility gate
+
+The legacy client writes mutable objects at `covers/<user-id>/<hex-key>` (and older rows at `shelf_docs` paths `cover/<key>`). It does not read or update `cover-state/<hex-key>`. Therefore a new client must not simply switch to pointer-only reads/writes while an older client can still edit the legacy object.
+
+Before activating pointer reconciliation, implement and test one explicit rollout contract:
+
+1. **Compatibility bridge:** keep the legacy object readable by older clients. When a new client publishes a pointer-managed revision, define how the corresponding legacy object is kept in sync without allowing a stale listing to overwrite a concurrent update.
+2. **Stale-writer detection:** on every pointer-managed sync, compare the legacy compatibility object with the pointer's immutable object. If an older client has changed the legacy object, preserve both versions and stop with an actionable conflict; never silently reset the pointer or overwrite either copy.
+3. **Baseline discipline:** persist `coverVersions` only after pointer publication/download, integrity verification, and the required legacy-compatibility check all succeed. A failed local metadata write must be recoverable by an idempotent retry.
+4. **Migration discipline:** read the complete pointer set before migration. Migrate only when the pointer is absent and the complete packed local/legacy representations agree. Keep legacy objects; do not delete them as part of migration.
+5. **Rollout gate:** do not enable the metadata-only fast path until the bridge and stale-writer tests pass, a two-account/two-device test passes, and all supported clients have a documented compatibility path.
+
+The current code intentionally does **not** call `readCoverStates()`, `migrateLegacyCover()`, or `reconcileVersionedCover()` from active `covers()`. A regression test now protects this inactive boundary. This is deliberate: a partially integrated protocol is more dangerous than the existing slower byte-comparison path.
+
+## Additional migration-orchestration regression coverage
+
+A dedicated test suite now verifies that migration refuses an existing pointer, refuses divergent local/legacy packed fingerprints, permits only matching or one-sided legacy/local inputs, validates image records before fingerprinting, and performs no write when both copies are absent. These are isolated orchestration tests; they do not claim live cloud migration has been completed.
+
+
+## Reservation and stale-writer enforcement design (investigation, not deployed)
+
+Supabase's current Storage Upload FAQ explicitly documents database triggers on `storage.objects` as the supported way to block uploads and to prevent updates/deletions. It also documents that a standard upload is policy-checked at request start and completion, and that simultaneous upload/delete outcomes depend on which request finalizes last. An Edge Function alone is not a compatibility barrier: older clients call Storage and the Data API directly, so they would bypass a new function unless database-side enforcement also blocks their direct writes.
+
+A candidate bridge is therefore a database-enforced per-cover reservation, using the same transaction-scoped PostgreSQL advisory lock for all legacy write paths:
+
+1. Derive one stable lock key from the authenticated owner UUID and decoded logical cover key. Use the same derivation in every trigger and reservation/publish function. A 64-bit hash collision can cause harmless extra serialization; it must never change the owner/key values used for authorization.
+2. Add a narrowly scoped `BEFORE INSERT OR UPDATE OR DELETE` trigger on `storage.objects` for only the legacy `covers/<owner-uuid>/<hex-key>` paths. The trigger acquires `pg_advisory_xact_lock` for that owner/key, then rejects the write if a reservation marker or versioned pointer exists. Immutable revision paths are outside this legacy-path guard.
+3. Add equivalent protection for legacy `public.shelf_docs` rows whose path is `cover/<key>`. It must use the same lock key and must not interfere with `cover-state/` pointers or reservation records.
+4. A reservation RPC acquires the same transaction lock before inserting a per-user `cover-migration/<hex-key>` marker. If an older write already holds the lock, reservation waits for that transaction to finish; it then reserves the key and the migration reads the completed legacy value. If reservation wins first, the older write waits and then sees the marker and is rejected. This closes the check-then-write race that a plain `SELECT EXISTS` trigger would leave open.
+5. While the marker is active, the new client reads and fingerprints the legacy object, compares it with local bytes, uploads and verifies the immutable object, and publishes the pointer through a transaction that checks the reservation token and expected pointer revision. The final transaction publishes the pointer and clears the marker atomically. Any legacy Storage or legacy-row write after reservation is rejected.
+6. A failed or interrupted migration must leave the marker in a recoverable, fail-closed state. A lease may allow a later authenticated client to take over an expired reservation under the same lock, but expiry must not automatically make legacy writes permissible. Recovery must verify the current pointer and legacy object before resuming or releasing the marker.
+
+This design is a **candidate, not verified SQL**. Before writing a migration, validate the exact Storage trigger execution context, whether trigger queries against `shelf_docs` see the expected authenticated identity/RLS state, trigger behaviour for standard and resumable uploads, lock acquisition and release across Storage's transaction boundaries, and the supported way to add custom triggers to Supabase-managed `storage.objects`. Use a disposable Supabase project or isolated test environment; do not probe these behaviours by installing triggers in production.
+
+### Important limitation and fallback
+
+The lock only works if every legacy write path participates. The Storage trigger and the `shelf_docs` trigger must both take the same lock. A marker written without that shared lock is not race-safe. A trigger that checks only whether a pointer exists is also insufficient: an old write can race between the migration's read and pointer publication. A new Edge Function does not solve this by itself because it cannot intercept already-deployed clients' direct API calls.
+
+If the required Storage trigger behaviour or authenticated execution context cannot be proven in an isolated project, do not deploy this bridge. Keep the current byte-comparison sync active and choose a controlled all-clients-upgraded rollout only after a reliable server-side way to retire/block legacy writes has been established. Do not rely on users voluntarily updating every device as the sole protection for cloud data.
+
+### Evidence and test boundary
+
+Supabase Upload FAQ: https://supabase.com/docs/guides/storage/uploads/faq
+
+The FAQ documents triggers on `storage.objects` for blocking uploads and updates/deletions, and describes upload policy-check timing and concurrent upload/delete finalization. It does not document this project's proposed advisory-lock protocol, so the lock/marker design still requires an isolated integration test.
+
+Required integration tests include: legacy Storage insert/update/delete racing reservation in both lock orders; legacy `shelf_docs` insert/update/delete racing reservation; a reservation expiring during an upload; interrupted upload and retry; pointer publication and marker release atomicity; concurrent reservation takeover; two accounts using the same logical key; and standard plus resumable upload behaviour. Unit tests that simulate lock outcomes are useful planning tests but are not evidence that PostgreSQL or Supabase Storage actually enforces the lock.
+
+
+## PostgreSQL snapshot visibility requirement (22 Dec 2026)
+
+The advisory-lock bridge has an additional PostgreSQL correctness condition. Under the default READ COMMITTED isolation level, a statement sees rows committed before that statement began. A legacy write statement can therefore begin before a reservation commits, wait for the advisory lock inside its trigger, and still risk checking the reservation table using an older snapshot if the trigger's lock and marker check share that snapshot.
+
+The proposed trigger and reservation functions must therefore be explicitly declared VOLATILE, and lock acquisition and marker/pointer inspection must be separate SQL statements inside the function:
+
+1. Execute PERFORM pg_advisory_xact_lock(...) as one statement.
+2. In a subsequent statement, query the reservation marker and versioned pointer.
+3. Reject the legacy write if either is present.
+
+PostgreSQL documents that VOLATILE functions obtain a fresh snapshot at the start of each query they execute; STABLE and IMMUTABLE functions use the calling query's snapshot. Do not combine lock acquisition and the marker lookup into one SQL expression, and do not mark these functions STABLE or IMMUTABLE.
+
+This is a required implementation constraint, not proof that Supabase Storage invokes the trigger in a compatible transaction context. The real PostgreSQL integration test must specifically reproduce the difficult ordering: a legacy write statement begins, blocks while acquiring the lock, the reservation commits its marker, and the resumed trigger must see that marker and reject the write. Also test the reverse lock order. The JavaScript reservation model does not emulate MVCC snapshots and cannot validate this behaviour.
+
+References:
+- PostgreSQL function volatility and fresh snapshots: https://www.postgresql.org/docs/current/xfunc-volatility.html
+- PostgreSQL trigger data visibility: https://www.postgresql.org/docs/current/trigger-datachanges.html
+- PostgreSQL READ COMMITTED snapshots: https://www.postgresql.org/docs/current/transaction-iso.html
+
+
+## Disposable PostgreSQL integration result (22 Dec 2026)
+
+A GitHub Actions job ran the reservation harness against a fresh PostgreSQL 16 service database. The real database tests passed for both lock orders on both legacy write channels: a blocked stale write sees the committed marker and is rejected; a legacy write that obtains the lock first commits before reservation proceeds. The run also verified INSERT/UPDATE/DELETE guards, same-key isolation across two owners, fail-closed committed markers, and pointer publication/marker removal rollback and commit behaviour.
+
+This validates the PostgreSQL advisory-lock and VOLATILE fresh-snapshot mechanics in controlled tables. It does not validate Supabase's managed storage.objects trigger support, Storage service transaction boundaries, Storage service execution role, Supabase RLS/auth identity, or standard/resumable upload integration. Those remain mandatory gates before any production bridge. No Supabase project was changed.
+
+CI run: https://github.com/remiuko/Manhwa-tracker/actions/runs/51159492403 (run 676; PostgreSQL 16 integration job passed).
+
+
+## Supabase Storage trigger and execution-context findings (22 Dec 2026)
+
+### Documented trigger support
+
+The current Supabase Storage Upload FAQ explicitly recommends a database trigger on `storage.objects` that raises an error to block uploads, and says similar triggers can prevent updates and deletions. It also documents standard-upload policy checks at start and completion, and resumable-upload checks on each POST/PATCH/DELETE and at completion:
+https://supabase.com/docs/guides/storage/uploads/faq
+
+This confirms that a server-side `storage.objects` trigger is a documented mechanism for enforcing the legacy-write barrier. It does not mean the Storage schema or metadata rows should be modified directly. Supabase's Storage schema guide says to treat its records as read-only and use the Storage API for object operations:
+https://supabase.com/docs/guides/storage/schema/design
+
+### Critical execution-context distinction
+
+Inspection of the current public Supabase Storage implementation (source commit `e946eafc99cf568564a363997cdd8a87d705d49d`) found:
+
+- `src/storage/uploader.ts`: `completeUpload()` opens the metadata finalization transaction through `db.asSuperUser().withTransaction(...)`, performs a caller-policy check through `db.asCaller()`, then writes object metadata through `db.upsertObject(...)`.
+- `src/http/routes/tus/lifecycle.ts`: resumable upload completion calls the same `Uploader.completeUpload()` path.
+- `src/test/jwt-role.test.ts`: the Storage implementation tests that the superuser connection uses the configured service role and that RLS is inactive for that role.
+- `src/config.ts`: the default configured database service role is `service_role`.
+
+Source references:
+- https://github.com/supabase/storage/blob/e946eafc99cf568564a363997cdd8a87d705d49d/src/storage/uploader.ts
+- https://github.com/supabase/storage/blob/e946eafc99cf568564a363997cdd8a87d705d49d/src/http/routes/tus/lifecycle.ts
+- https://github.com/supabase/storage/blob/e946eafc99cf568564a363997cdd8a87d705d/src/test/jwt-role.test.ts
+- https://github.com/supabase/storage/blob/e946eafc99cf568564a363997cdd8a87d705d/src/config.ts
+
+Therefore a Storage metadata trigger must not rely on `auth.uid()` to identify the original uploader. In this project's live database, `service_role` has `BYPASSRLS`; the `storage.objects` metadata write is not running with the original authenticated user's JWT subject. The trigger should derive the owner and logical cover key from the `covers` object's path (the existing Storage RLS policies constrain the first folder segment to `auth.uid()` during caller authorization). It should fail closed for malformed paths and verify any available owner metadata agrees with the path.
+
+By contrast, writes to `public.shelf_docs` run under the authenticated caller context. Its guard can use the row's `user_id` and the caller-scoped RLS policy on the reservation table.
+
+### Live project, read-only observations
+
+The connected project was inspected without writes:
+
+- PostgreSQL is `17.12.0.010`.
+- `storage.objects` is owned by `supabase_storage_admin`; the `postgres` role currently has the table's `TRIGGER` privilege.
+- `service_role` has `BYPASSRLS` and the observed table trigger privilege.
+- Existing `storage.objects` triggers include Supabase's statement-level `protect_objects_delete` and row-level `update_objects_updated_at`. They must be preserved; the bridge would add a separate row-level guard, not replace or disable managed triggers.
+- The existing `covers` INSERT and UPDATE policies constrain `storage.foldername(name)[1]` to the authenticated user's ID.
+- The existing `protect_delete()` trigger requires the Storage API's `storage.allow_delete_query` transaction setting. A custom guard must coexist with this mechanism.
+
+### Trigger and reservation implementation constraints
+
+1. Keep reservation and pointer tables in a non-managed schema, preferably a private schema. Enable RLS; authenticated clients may create/read only their own reservation rows through the intended RPC and policies.
+2. Grant the Storage service role only the schema usage and SELECT access it needs to inspect reservation/pointer rows. The trigger function should remain SECURITY INVOKER; do not introduce a SECURITY DEFINER bypass merely to make the lookup work.
+3. Put the trigger function outside the managed `storage` schema and pin its `search_path`. Supabase's current `pg-delta` documentation says custom triggers on managed tables are captured when their trigger function lives outside the managed schema; confirm the project's actual diff engine before preparing the migration:
+https://supabase.com/docs/guides/local-development/declarative-database-schemas
+4. For Storage INSERT, lock and check the NEW path identity. For DELETE, lock and check OLD. For UPDATE/move/rename, lock both OLD and NEW owner/key identities in deterministic order, then check both; this prevents moving an object out of or into a reserved legacy path.
+5. Keep advisory-lock acquisition and marker/pointer reads as separate SQL statements in explicitly VOLATILE trigger/RPC functions, as required by the PostgreSQL snapshot-visibility finding above.
+6. The Storage API source contains cleanup handling when upload metadata finalization fails, including the resumable completion path. This is encouraging but is not a substitute for testing the deployed Storage service's actual object cleanup and error response.
+
+### Role-context regression harness
+
+Added `tests/postgres/cover-storage-role-context.sql` and `tests/postgres/cover-storage-role-context.integration.sh`. The disposable PostgreSQL 16 harness models the two relevant execution contexts:
+
+- Storage metadata trigger executes as `service_role`, with no authenticated JWT subject, but can inspect reservation rows using its narrowly granted SELECT privilege and RLS bypass.
+- `shelf_docs` trigger executes as `authenticated`, retains the user's JWT subject, and can see only that user's reservation rows through RLS.
+- Same logical key under another user remains independent.
+- The test fixtures use SECURITY INVOKER trigger functions and separate VOLATILE lock/check statements.
+
+The harness passed in GitHub Actions run 51161883525. The existing PostgreSQL lock-order suite also passed, and the JavaScript cloud-sync suite passed 267/267 tests.
+
+**Scope limit:** this role/RLS harness is a PostgreSQL simulation. A separate disposable Supabase CLI/Docker integration now exercises the actual local Storage HTTP service, TUS endpoints and legacy `shelf_docs` PostgREST writes. This validates the local service build only, not the hosted project's exact Storage build or managed-schema policy. No paid Supabase branch was created, and no production Supabase object, schema, policy, trigger, bucket or data was changed.
+
+
+## Deferred Storage guard and TUS permission-probe finding (22 Dec 2026)
+
+A first local Storage API attempt with a BEFORE trigger exposed an important interaction: Supabase Storage calls `Uploader.canUpload()` before accepting a write, and that function uses `Database.testPermission()`. The latter deliberately rolls back its permission-probe transaction. TUS calls the same upload check on incoming POST/PATCH/DELETE requests, including before terminating an unfinished session. A BEFORE trigger therefore rejects the permission probe itself, preventing the request from reaching the actual Storage operation.
+
+The local fixture now uses an AFTER constraint trigger declared `DEFERRABLE INITIALLY DEFERRED`. The guard runs at transaction commit, not during a permission probe that is deliberately rolled back. The real metadata write still reaches the deferred trigger, acquires the same transaction-scoped advisory lock, and checks the reservation/pointer state before commit. This preserves the serialization design while allowing the Storage permission probe and TUS termination flow to proceed.
+
+The relevant public Storage source paths inspected at commit `e946eafc99cf568564a363997cdd8a87d705d49d` are:
+- `src/storage/database/pg.ts`: `testPermission()` wraps the probe in a transaction and deliberately throws a rollback sentinel.
+- `src/storage/uploader.ts`: `authorizeUpload()` uses that permission-probe wrapper.
+- `src/http/routes/tus/lifecycle.ts`: `onIncomingRequest()` calls `canUpload()` for TUS requests other than OPTIONS/HEAD; finalization calls `completeUpload()` and attempts cleanup if metadata publication fails.
+- The TUS DELETE handler invokes `onIncomingRequest()` before removing the unfinished upload session.
+
+A disposable local Supabase CLI stack then passed the actual Storage HTTP API integration test (GitHub Actions run 51165692005): standard INSERT, UPDATE/upsert and DELETE are rejected for reserved paths; original bytes survive blocked mutations; TUS sessions created both before and after reservation cannot publish the legacy object; failed TUS finalization is cleaned up; and an unfinished TUS session can still be terminated while its cover key is reserved. The PostgreSQL lock-order and role-context suites and the JavaScript cloud-sync suite also passed in that run.
+
+This is stronger evidence than the PostgreSQL simulation because it exercises the local Supabase Auth, PostgREST, Storage and TUS services. It is still not proof that the hosted project's exact Storage build and managed-schema policy behave identically. The fixture is not a production migration. The current live project remains unchanged, and active `covers()` sync must remain on the legacy path until the hosted-version comparison, pointer guard, `shelf_docs` guard, recovery/takeover protocol, and full rollout gate are complete.
+
+CI run: https://github.com/remiuko/Manhwa-tracker/actions/runs/51165692005
+
+
+## Expanded local Supabase API coverage (22 Dec 2026)
+
+The local Storage integration was expanded beyond the initial reservation-only test. Its disposable schema now models both reservation markers and versioned pointers, plus the legacy `shelf_docs` row shape. Through the actual local HTTP APIs it verifies:
+
+- Storage INSERT, UPDATE/upsert and DELETE are blocked while a reservation exists.
+- The same Storage operations remain blocked after pointer publication atomically clears the reservation.
+- Existing Storage bytes remain unchanged after blocked update/delete attempts.
+- Legacy `shelf_docs` INSERT, UPDATE/upsert and DELETE are blocked by the authenticated PostgREST trigger while reserved and after pointer publication.
+- A second authenticated account can use the same logical key independently through both Storage and `shelf_docs`.
+- TUS sessions created after reservation and before reservation cannot publish a stale legacy object; failed completion is cleaned up, and unfinished sessions can be terminated.
+- The local fixture's service-role pointer publication writes the pointer and removes the marker in one transaction under the shared advisory lock.
+
+The expanded suite passed in GitHub Actions run 51166629858. The PostgreSQL 16 lock-order and role-context jobs and the JavaScript cloud-sync regression suite passed in the same workflow run.
+
+This closes the local HTTP integration gate for the candidate mechanism. It does not close the hosted compatibility gate: the live project uses PostgreSQL 17.12, while this local Supabase CLI stack has its own image versions; the hosted Storage service version and custom-trigger/declarative-schema compatibility have not yet been matched and proven. The candidate SQL remains test-only, the active cover sync remains legacy, and no hosted Supabase change is authorised or applied.
+
+CI run: https://github.com/remiuko/Manhwa-tracker/actions/runs/51166629858
