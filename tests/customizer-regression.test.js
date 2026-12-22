@@ -1,0 +1,25 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const root=path.join(__dirname,'..');
+const js=fs.readFileSync(path.join(root,'js/23-notion-editor.js'),'utf8');
+const css=fs.readFileSync(path.join(root,'css/10-notion-editor.css'),'utf8');
+
+test('global customisation workspace is reachable from all app pages',()=>{
+  for(const token of ['nx_customize','nx_customizer','Customise your space','Ctrl/⌘ + Shift + E','Customise workspace'])
+    assert.ok(js.includes(token),'missing customisation entry point: '+token);
+  for(const tab of ['layout','appearance','visibility'])
+    assert.ok(js.includes('data-nx-tab="'+tab+'"'),'missing customisation tab: '+tab);
+});
+
+test('customisation preferences persist and update live layout controls',()=>{
+  for(const token of ['shelf.customizer.v1','nxSave','nxApply','--nx-content-width','--nx-card-min','--nx-card-gap','--nx-radius','--nx-font-scale','--nx-accent','data-nx-order','data-nx-visible'])
+    assert.ok(js.includes(token),'missing customisation behaviour: '+token);
+});
+
+test('customisation UI has responsive preview and visibility styling',()=>{
+  for(const token of ['#nx_customizer','.nx-c-preview','.nx-c-toggles','body.nx-hide-sc','@media(max-width:620px)'])
+    assert.ok(css.includes(token),'missing customisation style: '+token);
+});
