@@ -428,3 +428,27 @@ test('CSV backup Blob parts preserve the existing BOM, quoting, fields and line 
   assert.equal(actual,expected);
   assert.match(importSource,/new Blob\(csvBackupParts\(\),\{type:'text\/csv;charset=utf-8'\}\)/);
 });
+
+
+test('malformed library JSON is rejected without discarding its original raw text', () => {
+  const helper=storageSource.match(/function parseLocalLibrary\(raw\) \{[\s\S]*?\n\}/);
+  assert.ok(helper,'strict local library parser exists');
+  const context={clean:item=>{if(!item||typeof item!=='object'||Array.isArray(item))throw new Error('invalid title');return item}};
+  vm.runInNewContext(helper[0]+';globalThis.parse=parseLocalLibrary;',context);
+  assert.deepEqual(JSON.parse(JSON.stringify(context.parse('[{"title":"A"}]'))),[{title:'A'}]);
+  for(const raw of ['not-json','{}','null','42','"text"','[null]','[1]'])
+    assert.throws(()=>context.parse(raw),undefined,raw);
+  const local=storageSource.slice(storageSource.indexOf('function local()'),storageSource.indexOf('/**\n * Loads the saved library'));
+  assert.match(local,/corruptLibraryRaw=s/);
+  assert.match(local,/canSave=false/);
+  assert.match(local,/rawButton\.hidden=false/);
+  assert.match(local,/['"]xj['"],['"]xc['"]/);
+  assert.match(local,/return\s*\}/);
+});
+
+test('raw recovery control exports the preserved source string without parsing or rewriting it', () => {
+  assert.match(htmlSource,/id="xr" hidden>Export raw recovery/);
+  assert.match(importSource,/const raw=window\.getCorruptLibraryRaw\?\.\(\)/);
+  assert.match(importSource,/manhwa-library-raw-recovery\.json/);
+  assert.match(importSource,/new Blob\(\[raw\],\{type:'application\/json'\}\)/);
+});
