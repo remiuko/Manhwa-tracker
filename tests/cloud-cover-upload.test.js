@@ -89,7 +89,7 @@ test('immutable upload retries once after a network interruption when no object 
   assert.equal(result.alreadyPresent,false);
   assert.equal(h.uploads.length,2,'the interrupted request is retried exactly once');
   assert.equal(h.objects.size,1);
-  assert.equal(h.reads.length,1,'the first failed attempt is checked before retrying');
+  assert.equal(h.reads.length,2,'the failed attempt is checked before retrying and the successful upload is verified before returning');
 });
 
 test('retry after an earlier successful upload reuses the immutable object only after verifying its hash',async()=>{
