@@ -66,7 +66,7 @@ function tone() {
   return ''
 }
 
-let onlyNew=false,trR=12,stOpen=false,tab='',rated=false,so='score',view='grid',insOn=false,selOn=false,onlySel=false,askDel=false,sel=new Set();
+let onlyNew=false,trR=12,stOpen=false,tab='',rated=false,so='score',view='grid',insOn=false,selOn=false,onlySel=false,askDel=false,sel=new Set(),searchNamesSource=null,searchNames=[];
 try {
   view=localStorage.getItem(KEY+'.v')||view
 } catch(e) { }
@@ -107,7 +107,8 @@ function draw(refreshInsights=true) {
   $('#fs').innerHTML='<option value="">Any</option>'+TABS.map(x => `<option value="${x}">${L(x)}</option>`).join('');
   $('#fs').value=tab;
 
-  const hits=fuzzy(q,() => list.map(m => m.title));
+  if(searchNamesSource!==list) { searchNamesSource=list; searchNames=list.map(m => m.title) }
+  const hits=fuzzy(q,() => searchNames);
   let v=FL.filter(x => (!tab||x.m.status===tab)&&(!onlyNew||behind(x.m))&&(!rated||x.a!==null)&&(!hits||hits.has(x.i))&&(!g||x.genres.includes(g))&&(!(selOn&&onlySel)||sel.has(x.i))&&(!nc||!src(x.m))&&(!min||(min==='none'? x.a===null:x.a!==null&&x.a>=+min)));
 
   const od=so,rem=m => {
