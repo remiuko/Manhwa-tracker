@@ -14,7 +14,7 @@ const context={validateDownloadedCover(value){if(!value||typeof value.d!=='strin
   assert.equal(algorithm,'SHA-256');
   assert.deepEqual(Array.from(new Uint8Array(bytes)),[9,8,7],'fingerprint must hash the exact packed Storage bytes');
   return Uint8Array.from({length:32},(_,i)=>i).buffer;
-}}},Uint8Array,Array,Number,String,Object,Error,Math};
+}}},TextEncoder,Uint8Array,Array,Number,String,Object,Error,Math};
 vm.runInNewContext(source.slice(start,end)+';globalThis.api={validateCoverRevision,fingerprintCover,planCoverRevision};',context);
 const api=context.api;
 const meta=(revision,fingerprint)=>({version:1,revision,fingerprint:'sha256:'+fingerprint.repeat(64).slice(0,64)});
