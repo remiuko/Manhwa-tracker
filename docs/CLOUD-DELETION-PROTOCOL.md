@@ -543,3 +543,44 @@ The existing single-account SQL preflight is not equivalent to those missing
 integration tests. Do not weaken RLS, create test users, or modify production
 schema as a shortcut. Continue with isolated mock tests and protocol review
 until the real-account/device tests can be performed safely.
+## 24. BACKUP AND RESTORE SOURCE REVIEW — 2026-12-22
+
+Current source review of js/04-import-export.js confirms two distinct backup
+formats:
+
+- The full title JSON backup preserves title records and embeds cover data,
+  gallery images, review attachments and review-draft attachments. It keeps
+  the existing title-array JSON format for compatibility.
+- The separate app-data backup stores an allowlisted set of preferences and
+  custom data. It intentionally excludes cloud sessions and sync-account
+  metadata. Restoring it does not modify the title library, covers or cloud
+  sign-in.
+
+The full title JSON import currently stages a complete replacement list and
+the user applies it with the Replace list action. It does not provide a
+single-title restore/merge action. The Comix import path has a merge flow,
+but it is not a safe substitute for restoring an exact title record from a
+full backup because it uses Comix-specific matching and update semantics.
+
+Therefore the future tombstone restore workflow needs a dedicated, reviewed
+single-title recovery path. It should parse and validate the selected backup
+record, restore its associated cover/gallery/review image assets, merge it
+with the current library using the existing identity and normalisation rules,
+and show a preview of any identity collision before committing. Only after
+the library write is confirmed may the matching tombstone be removed.
+
+Required failure behaviour:
+- Invalid or incomplete backup records leave the library and tombstone
+  untouched.
+- Asset restoration failure must be reported; do not silently claim a full
+  restore when images or review attachments are missing.
+- A failed library write must leave the tombstone in place.
+- A successful library write followed by a failed tombstone removal is a
+  recoverable partial state: the restored title remains protected from
+  accidental deletion, and the UI must report that cleanup is pending.
+- The operation must never clear unrelated tombstones or replace the whole
+  library as a side effect of restoring one title.
+
+No restore UI or runtime behaviour has been changed in this review. This
+source inspection advances the restore milestone's design and acceptance
+criteria; it does not count as a tested restore implementation.
