@@ -188,3 +188,52 @@ backend migration/configuration. The separate-row protocol is the least
 invasive compatibility design found in the inspected client code, but the RLS
 and concurrency gates are unresolved. Until verified, retain the current
 behaviour and warn that cross-device deletions are not guaranteed.
+
+
+## 11. BACKEND PREFLIGHT RESULTS — 2026-12-22
+
+Read-only inspection and temporary SQL transactions were run against the
+connected Supabase project. Every probe transaction was rolled back; no
+persistent test rows or production schema changes were left behind.
+
+**Passed in the available single-account test context:**
+
+- `shelf_docs` has RLS enabled. Its authenticated `own rows` policy checks
+  `auth.uid() = user_id` for both USING and WITH CHECK.
+- The current owner could insert a temporary `deleted/...` row, read it back
+  by exact path and through a `deleted/%` prefix query, and delete it.
+- Two different temporary deletion paths could coexist in the same transaction.
+- Updating only the `library` row did not remove a separate deletion row.
+- A simulated different JWT subject saw zero rows under the RLS policy.
+  This is a useful policy check, but it is not a substitute for testing with a
+  second real Supabase Auth account and its valid JWT.
+- The table has a composite primary key on `(user_id, path)`, which prevents
+  duplicate paths for the same owner while allowing distinct deletion keys.
+
+**Not yet verified:**
+
+- A second real Auth account cannot read, update or delete the first account's
+  deletion rows. The project currently contains only one Auth user.
+- Actual simultaneous requests from two devices. Sequential inserts of two
+  distinct paths passed, but that does not prove concurrent request behaviour.
+- Live authenticated REST pagination across multiple pages, including response
+  range/count headers and page-boundary behaviour. Supabase's Data REST API is
+  PostgREST-backed; the client implementation must still use deterministic
+  ordering and verify that every page was retrieved before merging.
+- End-to-end conditional-write races and recovery under real network failures.
+- A full backup restore using the deployed app.
+
+**Query planning note:** The table currently has 228 rows. PostgreSQL chose a
+sequential scan for the deletion-prefix query at this size, which is reasonable
+for this small table and is not evidence of a performance defect. Recheck the
+plan and latency if tombstone volume grows.
+
+**Separate security finding:** Supabase Security Advisor reports leaked-password
+protection disabled. This does not block tombstone storage, but it is a
+recommended Auth hardening task for the project owner:
+https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection
+
+**Decision:** The basic owner RLS CRUD and old-client row-separation checks pass.
+Do not enable deletion sync yet. Keep the second-real-account, live REST
+pagination, concurrent-device and end-to-end restore tests as release blockers.
+Do not weaken RLS to make any test pass.
