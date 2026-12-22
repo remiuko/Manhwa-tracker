@@ -237,3 +237,41 @@ https://supabase.com/docs/guides/auth/password-security#password-strength-and-le
 Do not enable deletion sync yet. Keep the second-real-account, live REST
 pagination, concurrent-device and end-to-end restore tests as release blockers.
 Do not weaken RLS to make any test pass.
+
+
+## 12. CLIENT-SOURCE REVIEW AND REGRESSION HARNESS — 2026-12-22
+
+Review of the current `js/26-cloud-sync.js` found an additional implementation
+requirement: the existing `shelf.cloud.meta` stores the account ID, remote
+`updated_at`, and a hash of the last synced local array, but it does not store
+the set of title identities present at that successful sync.
+
+A hash can detect that the local array changed; it cannot identify which title
+identity disappeared. Therefore the deletion-aware client needs a durable
+identity baseline (derived with the existing `keyOf` semantics) and a
+one-time bootstrap for existing clients. The bootstrap must not classify
+pre-upgrade local/remote differences as deletions. The baseline may only be
+advanced after the tombstone and library writes have been confirmed.
+
+A Node built-in test harness has been added at
+`tests/cloud-sync-regression.test.js`. It loads the actual
+`js/26-cloud-sync.js` from the repository, provides a mocked local IndexedDB
+adapter and mocked Supabase HTTP responses, and reproduces the current
+resurrection behaviour without connecting to the real database.
+
+Run from the repository root with Node.js:
+
+```sh
+node --test tests/cloud-sync-regression.test.js
+```
+
+Current baseline result: one executable test passes and explicitly confirms
+that the stale remote title is written back into the local library after a
+local removal. Ten future protocol scenarios are marked TODO, not counted as
+passing tests. They must be converted into executable assertions as the
+tombstone implementation is built. This harness is a deterministic logic test;
+it does not replace real iPad Safari, two-account, two-device, or REST API
+integration testing.
+
+No runtime JavaScript, CSS, HTML, service-worker, or Supabase schema was
+changed in this checkpoint.
