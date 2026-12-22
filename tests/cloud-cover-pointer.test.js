@@ -150,3 +150,11 @@ test('REST cover pointer reader requests complete ordered keyset pages',async()=
   assert.match(request.url,/limit=500/);
   assert.equal(request.prefer,'count=exact');
 });
+
+
+test('pointer CAS refuses to mutate a row without a valid updated_at concurrency token',async()=>{
+  const row=initialState();delete row.updated_at;
+  const h=harness({initial:[row]});
+  await assert.rejects(h.api.writeCoverState(key,1,otherFingerprint,accountId,'token'),/no valid concurrency timestamp/);
+  assert.equal(h.requests.some(x=>x.method==='PATCH'),false);
+});
