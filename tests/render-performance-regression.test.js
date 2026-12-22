@@ -107,3 +107,17 @@ test('Profile and Data left navigation rails render without enclosing tiles', ()
   assert.match(css, /#me aside\.snav,[\s\S]*?#dp_nav\.snav\{[\s\S]*?background:transparent!important[\s\S]*?border:0!important[\s\S]*?box-shadow:none!important/);
   assert.match(css, /#me aside\.snav button\.mi,[\s\S]*?#dp_nav\.snav button\.mi\{[\s\S]*?background:transparent!important[\s\S]*?border:0!important/);
 });
+
+
+test('title-page release status is displayed as a non-interactive pill', () => {
+  const journey = fs.readFileSync(path.join(root, 'js/05-reviews-insights.js'), 'utf8');
+  assert.match(journey, /class="rj-pill" data-release=/);
+  assert.doesNotMatch(journey, /<select class="jsel" data-f="rel"/);
+  assert.match(journey, /aria-label="Release status:/);
+});
+
+test('Settings text receives a solid contrast surface over matched showcase skies', () => {
+  const css = fs.readFileSync(path.join(root, 'css/11-ui-fixes.css'), 'utf8');
+  assert.match(css, /html\.pgm #um_dlg\[open\][\s\S]*?background:rgba\(12,16,23,\.97\)!important/);
+  assert.match(css, /html\.pgm #um_dlg :is\(h3,\.opt h4,\.um-row b,\.um-sec b,\.um-body>p\)[\s\S]*?color:#f8fafc!important/);
+});
