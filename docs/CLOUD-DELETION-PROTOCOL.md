@@ -1687,3 +1687,11 @@ that the new flag was passed by `draw()` but not yet checked inside `page()`.
 The page function was corrected to gate the refresh itself. Run 195 passed the
 full suite: 89 tests, 89 passed, 0 failed, 0 skipped, 0 TODO:
 https://github.com/remiuko/Manhwa-tracker/actions/runs/51121063690.
+
+Remaining score-cache call sites (22 Dec 2026): the Insights score distribution
+and individual review journeys now use `cachedAverage()` too, rather than bypassing
+the cache with direct `avg()` calls. This makes the per-object score cache apply
+consistently across library rows, summary statistics, Insights, review history,
+and title details. Run 197 passed 90 tests (90 passed, 0 failed, 0 skipped,
+0 TODO):
+https://github.com/remiuko/Manhwa-tracker/actions/runs/51121372467.
