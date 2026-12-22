@@ -24,7 +24,8 @@ ON private.cover_migration_reservations
 FOR INSERT TO authenticated
 WITH CHECK (owner_id = (SELECT auth.uid()));
 
--- Local mirror of the legacy library document table used by older clients.
+-- Local mirror of the live shelf_docs row shape. Both legacy cover/<key>
+-- rows and versioned cover-state/<hex-key> pointers live in this table.
 CREATE TABLE public.shelf_docs (
   user_id uuid NOT NULL,
   path text NOT NULL,
@@ -51,10 +52,13 @@ SET search_path = ''
 AS $func$
 DECLARE
   v_owner uuid := auth.uid();
+  v_pointer_path text;
 BEGIN
   IF v_owner IS NULL OR p_cover_key IS NULL OR p_cover_key = '' THEN
     RAISE EXCEPTION 'authenticated owner and cover key are required';
   END IF;
+
+  v_pointer_path := 'cover-state/' || pg_catalog.encode(pg_catalog.convert_to(p_cover_key, 'UTF8'), 'hex');
 
   PERFORM pg_catalog.pg_advisory_xact_lock(
     pg_catalog.hashtextextended(v_owner::text || ':' || p_cover_key, 0)
@@ -65,7 +69,7 @@ BEGIN
     WHERE owner_id = v_owner AND cover_key = p_cover_key
   ) OR EXISTS (
     SELECT 1 FROM public.shelf_docs
-    WHERE user_id = v_owner AND path = 'cover-state/' || p_cover_key
+    WHERE user_id = v_owner AND path = v_pointer_path
   ) THEN
     RETURN false;
   END IF;
@@ -77,8 +81,9 @@ END;
 $func$;
 GRANT EXECUTE ON FUNCTION public.reserve_cover_migration(text) TO authenticated;
 
--- Test-only service-role publication RPC: pointer insertion and reservation
--- release occur in one transaction while holding the same per-cover lock.
+-- Test-only service-role publication RPC. It writes the same
+-- cover-state/<hex-key> shelf_docs row used by the application and removes the
+-- reservation in one transaction under the same per-cover advisory lock.
 CREATE OR REPLACE FUNCTION public.publish_cover_pointer(p_owner uuid, p_cover_key text)
 RETURNS boolean
 LANGUAGE plpgsql
@@ -86,6 +91,10 @@ VOLATILE
 SECURITY DEFINER
 SET search_path = ''
 AS $publish$
+DECLARE
+  v_hex_key text;
+  v_fingerprint text := 'sha256:' || pg_catalog.repeat('a', 64);
+  v_object_path text;
 BEGIN
   PERFORM pg_catalog.pg_advisory_xact_lock(
     pg_catalog.hashtextextended(p_owner::text || ':' || p_cover_key, 0)
@@ -98,11 +107,21 @@ BEGIN
     RAISE EXCEPTION 'cover migration reservation is required';
   END IF;
 
-  INSERT INTO public.shelf_docs(user_id, path, data)
+  v_hex_key := pg_catalog.encode(pg_catalog.convert_to(p_cover_key, 'UTF8'), 'hex');
+  v_object_path := p_owner::text || '/' || v_hex_key || '/1-' || pg_catalog.substr(v_fingerprint, 8) || '.bin';
+
+  INSERT INTO public.shelf_docs(user_id, path, data, updated_at)
   VALUES (
     p_owner,
-    'cover-state/' || p_cover_key,
-    pg_catalog.jsonb_build_object('revision', pg_catalog.gen_random_uuid()::text)
+    'cover-state/' || v_hex_key,
+    pg_catalog.jsonb_build_object(
+      'version', 1,
+      'key', p_cover_key,
+      'revision', 1,
+      'fingerprint', v_fingerprint,
+      'objectPath', v_object_path
+    ),
+    pg_catalog.now()
   );
 
   DELETE FROM private.cover_migration_reservations
@@ -146,7 +165,6 @@ BEGIN
     new_lock := pg_catalog.hashtextextended(new_owner::text || ':' || new_key, 0);
   END IF;
 
-  -- Lock both identities in deterministic order for rename/move operations.
   IF old_lock IS NOT NULL AND new_lock IS NOT NULL AND old_lock <> new_lock THEN
     IF old_lock < new_lock THEN
       PERFORM pg_catalog.pg_advisory_xact_lock(old_lock);
@@ -161,15 +179,14 @@ BEGIN
     PERFORM pg_catalog.pg_advisory_xact_lock(new_lock);
   END IF;
 
-  -- Separate VOLATILE statements obtain a fresh READ COMMITTED snapshot
-  -- after any advisory-lock wait.
   IF old_owner IS NOT NULL AND (
     EXISTS (
       SELECT 1 FROM private.cover_migration_reservations
       WHERE owner_id = old_owner AND cover_key = old_key
     ) OR EXISTS (
       SELECT 1 FROM public.shelf_docs
-      WHERE user_id = old_owner AND path = 'cover-state/' || old_key
+      WHERE user_id = old_owner
+        AND path = 'cover-state/' || pg_catalog.encode(pg_catalog.convert_to(old_key, 'UTF8'), 'hex')
     )
   ) THEN
     RAISE EXCEPTION 'legacy cover path is reserved or versioned';
@@ -181,7 +198,8 @@ BEGIN
       WHERE owner_id = new_owner AND cover_key = new_key
     ) OR EXISTS (
       SELECT 1 FROM public.shelf_docs
-      WHERE user_id = new_owner AND path = 'cover-state/' || new_key
+      WHERE user_id = new_owner
+        AND path = 'cover-state/' || pg_catalog.encode(pg_catalog.convert_to(new_key, 'UTF8'), 'hex')
     )
   ) THEN
     RAISE EXCEPTION 'legacy cover path is reserved or versioned';
@@ -256,7 +274,8 @@ BEGIN
       WHERE owner_id = old_owner AND cover_key = old_key
     ) OR EXISTS (
       SELECT 1 FROM public.shelf_docs
-      WHERE user_id = old_owner AND path = 'cover-state/' || old_key
+      WHERE user_id = old_owner
+        AND path = 'cover-state/' || pg_catalog.encode(pg_catalog.convert_to(old_key, 'UTF8'), 'hex')
     )
   ) THEN
     RAISE EXCEPTION 'legacy cover path is reserved or versioned';
@@ -268,7 +287,8 @@ BEGIN
       WHERE owner_id = new_owner AND cover_key = new_key
     ) OR EXISTS (
       SELECT 1 FROM public.shelf_docs
-      WHERE user_id = new_owner AND path = 'cover-state/' || new_key
+      WHERE user_id = new_owner
+        AND path = 'cover-state/' || pg_catalog.encode(pg_catalog.convert_to(new_key, 'UTF8'), 'hex')
     )
   ) THEN
     RAISE EXCEPTION 'legacy cover path is reserved or versioned';
