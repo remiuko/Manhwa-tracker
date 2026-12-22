@@ -74,3 +74,23 @@ test('library preview inline behaviour parses and all in-page navigation targets
   for(const target of anchors)assert.ok(ids.includes(target),'missing anchor target: '+target);
   assert.ok(ids.includes('filters'),'advanced filter panel target exists');
 });
+
+test('saved views capture and restore library controls within the preview session',()=>{
+  for(const value of [
+    'id="saved-views" hidden',
+    'id="view-name"',
+    "savedViews.push({name,folder,query:search.value",
+    "feedback.textContent='Restored saved view: '+view.name",
+    "savedViews.splice(index,1)",
+    "getElementById('clear-filters')",
+    "document.getElementById('clear-filters').addEventListener('click'",
+    "if(e.key==='/'&&!typing",
+    "if(e.key==='Escape'&&target===search&&search.value)"
+  ])assert.ok(preview.includes(value),value);
+});
+test('empty search results provide a clear recovery message and saved-view controls are labelled',()=>{
+  assert.ok(preview.includes('id="empty-state" hidden'));
+  assert.ok(preview.includes('emptyState.hidden=visible!==0'));
+  assert.ok(preview.includes('aria-controls="saved-views"'));
+  assert.ok(preview.includes("setAttribute('aria-expanded',String(!savedPanel.hidden))"));
+});
