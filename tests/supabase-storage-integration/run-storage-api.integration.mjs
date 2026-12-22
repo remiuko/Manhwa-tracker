@@ -155,7 +155,7 @@ async function deleteShelfDoc(user, key) {
 
 async function readShelfDocPath(userId, path) {
   const endpoint = new URL(shelfDocEndpoint(userId, path));
-  endpoint.searchParams.set('select', 'data');
+  endpoint.searchParams.set('select', 'data,updated_at');
   const response = await fetch(endpoint, { headers: jsonHeaders(serviceKey) });
   await ensureOk(response, `Could not read shelf_docs path ${path}`);
   const rows = await response.json();
