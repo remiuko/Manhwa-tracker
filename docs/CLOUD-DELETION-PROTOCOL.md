@@ -1485,3 +1485,30 @@ Read-only inspection of the connected `shelf` project found:
 A real second-account isolation test is still impossible with only one Auth
 user. No user credentials or access tokens were requested or exposed, and no
 production schema, grants, policies or data were modified.
+
+
+## 56. Performance milestone v1.16 — first safe render optimisation
+
+The next branch, `feature/performance-architecture-v1-16`, is based on the
+tested v1.15 recovery checkpoint. It does not change the live site.
+
+The first performance pass found that `draw()` rebuilt the Insights aggregates
+even when the user only changed search text, filters, sort order, or grid/list
+view. Insights is based on the underlying library, not those presentation
+controls, so those repeated calculations were unnecessary.
+
+The renderer now accepts an optional `refreshInsights` flag. Data-changing
+redraws and navigation keep the default full refresh. Search, filter, sort,
+view and selection-only redraws skip the unchanged Insights calculation.
+This avoids reprocessing the review history and insight summaries on each
+search keystroke while preserving the normal data-update path.
+
+A focused regression test covers the split between presentation-only redraws
+and data-changing redraws. GitHub Actions run 156 passed: 72 tests, 72 passed,
+0 failed, 0 skipped, 0 TODO. Run:
+https://github.com/remiuko/Manhwa-tracker/actions/runs/51115634636.
+
+No percentage improvement is claimed yet: a browser benchmark against
+representative library sizes is still needed before quantifying the benefit.
+Next audit targets are library filtering/render cost, image decoding and
+floating-window layout, with iPad Safari checks before any live release.
