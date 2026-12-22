@@ -16,7 +16,7 @@ const accountId='123e4567-e89b-12d3-a456-426614174000';
 const key='Manga|Immutable';
 const encode=value=>Buffer.from(value,'utf8').toString('hex');
 
-function harness({seed=[],failUpload=false,failAfterUpload=false,corruptAfterUpload=false,pointerConflict=false,initialPointers=[],failDownloadOnce=false,truncateDownloadOnce=false}={}){
+function harness({seed=[],failUpload=false,failAfterUpload=false,corruptAfterUpload=false,pointerConflict=false,initialPointers=[],failDownloadOnce=false,truncateDownloadOnce=false,failUploadOnce=false}={}){
   const objects=new Map(seed);
   const uploads=[],reads=[],pointerRows=initialPointers.map(row=>structuredClone(row));
   const context={
@@ -53,6 +53,7 @@ function harness({seed=[],failUpload=false,failAfterUpload=false,corruptAfterUpl
       if(options.method==='POST'){
         uploads.push({path,body:options.body});
         if(failUpload)throw new Error('simulated upload network failure');
+        if(failUploadOnce&&uploads.length===1)throw new TypeError('Failed to fetch');
         if(objects.has(path))throw new Error('409 Asset Already Exists');
         objects.set(path,corruptAfterUpload?new Blob(['tampered'],{type:'image/png'}):options.body);
         if(failAfterUpload)throw new Error('simulated response lost after Storage committed the object');
@@ -80,6 +81,15 @@ test('immutable upload uses a new revision path and verifies the stored bytes be
   assert.equal(h.objects.size,1);
   assert.equal(h.uploads.length,1);
   assert.equal(h.uploads[0].path,'covers/'+result.objectPath);
+});
+
+test('immutable upload retries once after a network interruption when no object was committed',async()=>{
+  const h=harness({failUploadOnce:true});
+  const result=await h.api.uploadImmutableCover(key,{d:'data:image/png;base64,QUJD'},0,accountId,'token');
+  assert.equal(result.alreadyPresent,false);
+  assert.equal(h.uploads.length,2,'the interrupted request is retried exactly once');
+  assert.equal(h.objects.size,1);
+  assert.equal(h.reads.length,1,'the first failed attempt is checked before retrying');
 });
 
 test('retry after an earlier successful upload reuses the immutable object only after verifying its hash',async()=>{
