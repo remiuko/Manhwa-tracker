@@ -1,0 +1,172 @@
+'use strict';
+
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const vm=require('node:vm');
+
+const source=fs.readFileSync(path.join(__dirname,'..','js/26-cloud-sync.js'),'utf8');
+const nl=String.fromCharCode(10);
+
+test('cloud cover download validator rejects missing and malformed image records',()=>{
+  const start=source.indexOf('  function validateDownloadedCover(value,key){');
+  const end=source.indexOf(nl+'  async function covers(t,id){',start);
+  assert.ok(start>=0&&end>start,'download validator exists');
+  const context={};
+  vm.runInNewContext(source.slice(start,end)+';globalThis.validate=validateDownloadedCover;',context);
+  const valid={d:'data:image/png;base64,AA=='};
+  assert.equal(context.validate(valid,'cover-a'),valid);
+  for(const value of [null,undefined,[],{},'data:image/png;base64,AA==',{d:'not-an-image'},{d:''}])
+    assert.throws(()=>context.validate(value,'cover-a'),/missing or invalid/);
+});
+
+test('cloud cover downloads are staged before one IndexedDB write transaction',()=>{
+  const start=source.indexOf('  async function covers(t,id){');
+  const end=source.indexOf(nl+nl+'  async function sync(manual)',start);
+  assert.ok(start>=0&&end>start,'cloud cover synchroniser exists');
+  const fn=source.slice(start,end);
+  const stage=fn.indexOf('const downloads=[]');
+  const append=fn.indexOf('downloads.push([k,validateDownloadedCover(value,k)])');
+  const commit=fn.indexOf("await run('readwrite',o=>{");
+  assert.ok(stage>=0&&append>stage&&commit>append,'downloads are staged, validated, then committed');
+  assert.equal(fn.split("run('readwrite'").length-1,1,'only one local write transaction is used for the download batch');
+  assert.ok(fn.includes('const checks=downloads.map(([key,value])=>{'));
+  assert.ok(fn.includes('if(check.result===undefined)o.put(value,COV+key)'));
+  assert.ok(fn.includes('return downloads.length;'));
+});
+
+
+async function runCoverReconciliation({localData,remoteData}){
+  const start=source.indexOf('  function validateDownloadedCover(value,key){');
+  const end=source.indexOf('\n\n  async function sync(manual)',start);
+  assert.ok(start>=0&&end>start,'cover validation and reconciliation helpers exist');
+  const localKeys=['cover:shared'];
+  let localWrites=0,uploads=0,remoteReads=0;
+  const context={
+    COV:'cover:',
+    IDBKeyRange:{bound:()=>({})},
+    Buffer,
+    run:async(mode,fn)=>{
+      if(mode==='readwrite')localWrites++;
+      return fn({
+        getAllKeys:async()=>localKeys,
+        get:async()=>({d:localData}),
+        put:async()=>{}
+      })
+    },
+    call:async(url)=>{
+      if(url.includes('/storage/v1/object/list/covers'))return [{name:Buffer.from('shared').toString('hex')}];
+      if(url.includes('path=like.cover/*'))return [];
+      throw new Error('Unexpected test request: '+url)
+    },
+    file:async(path)=>{
+      remoteReads++;
+      if(path.startsWith('covers/'))uploads++;
+      return {blob:async()=>({})}
+    },
+    unpack:async()=>({d:remoteData}),
+    pack:async()=>({}),
+    enc:key=>Buffer.from(key,'utf8').toString('hex'),
+    dec:hex=>Buffer.from(hex,'hex').toString('utf8'),
+    say:()=>{},
+    Set,Array,Promise,Error,Number,String,Object,Math
+  };
+  vm.runInNewContext(source.slice(start,end)+';globalThis.reconcile=covers;',context);
+  let result,error;
+  try { result=await context.reconcile('token','account-a') } catch(e) { error=e }
+  return {result,error,localWrites,uploads,remoteReads}
+}
+
+test('same-key image mismatch stops reconciliation without uploading or changing IndexedDB',async()=>{
+  const result=await runCoverReconciliation({localData:'data:image/png;base64,LOCAL',remoteData:'data:image/png;base64,CLOUD'});
+  assert.match(result.error?.message||' ',/Image sync conflict.*Neither copy was overwritten/);
+  assert.equal(result.localWrites,0);
+  assert.equal(result.uploads,0);
+  assert.equal(result.remoteReads,1)
+});
+
+test('same-key identical image bytes pass reconciliation without redundant transfer or local write',async()=>{
+  const result=await runCoverReconciliation({localData:'data:image/png;base64,SAME',remoteData:'data:image/png;base64,SAME'});
+  assert.equal(result.result,0);
+  assert.equal(result.localWrites,0);
+  assert.equal(result.uploads,0);
+  assert.equal(result.remoteReads,1);
+});
+
+
+test('a stale cloud listing cannot overwrite a cover concurrently created by another device',async()=>{
+  const start=source.indexOf('  function validateDownloadedCover(value,key){');
+  const end=source.indexOf(nl+nl+'  async function sync(manual)',start);
+  assert.ok(start>=0&&end>start,'cover reconciliation function exists');
+  let uploadOptions=null,uploadAttempts=0;
+  const context={
+    COV:'cover:',IDBKeyRange:{bound:()=>({})},Set,Array,Promise,Error,Number,String,Object,Math,
+    run:async(mode,fn)=>fn({getAllKeys:async()=>['cover:shared'],get:async()=>({d:'data:image/png;base64,LOCAL'}),put:async()=>{}}),
+    call:async url=>{
+      if(url.includes('/storage/v1/object/list/covers'))return [];
+      if(url.includes('path=like.cover/*'))return [];
+      throw new Error('Unexpected test request: '+url);
+    },
+    file:async(path,token,options)=>{
+      uploadAttempts++;uploadOptions=options;
+      /* Another device wins after our list call but before this POST. */
+      throw new Error('409 Asset Already Exists');
+    },
+    pack:async()=>({type:'image/png'}),
+    validateDownloadedCover:value=>value,
+    enc:key=>Buffer.from(key,'utf8').toString('hex'),
+    dec:hex=>Buffer.from(hex,'hex').toString('utf8'),
+    say:()=>{}
+  };
+  vm.runInNewContext(source.slice(start,end)+';globalThis.reconcile=covers;',context);
+  await assert.rejects(context.reconcile('token','account-a'),/409 Asset Already Exists/);
+  assert.equal(uploadAttempts,1);
+  assert.equal(uploadOptions.headers['x-upsert'],undefined);
+});
+
+
+test('a cover added locally while a cloud download is in flight is not overwritten at commit',async()=>{
+  const start=source.indexOf('  function validateDownloadedCover(value,key){');
+  const end=source.indexOf(nl+nl+'  async function sync(manual)',start);
+  assert.ok(start>=0&&end>start,'cover reconciliation function exists');
+  let current,puts=0;
+  const context={
+    COV:'cover:',IDBKeyRange:{bound:()=>({})},Set,Array,Promise,Error,Number,String,Object,Math,
+    run:async(mode,fn)=>{
+      if(mode==='readonly')return fn({getAllKeys:async()=>[]});
+      const store={
+        get:key=>{
+          const req={result:current};
+          queueMicrotask(()=>req.onsuccess?.());
+          return req;
+        },
+        put:(value,key)=>{puts++;current=value;return {result:key}}
+      };
+      const request=fn(store);
+      await new Promise(resolve=>setTimeout(resolve,0));
+      return request?.result;
+    },
+    call:async url=>{
+      if(url.includes('/storage/v1/object/list/covers'))return [{name:Buffer.from('shared').toString('hex')}];
+      if(url.includes('path=like.cover/*'))return [];
+      throw new Error('Unexpected test request: '+url);
+    },
+    file:async()=>{
+      /* Simulate the user selecting a replacement after the initial local-key
+         snapshot but before the staged remote download is committed. */
+      current={d:'data:image/png;base64,LOCAL'};
+      return {blob:async()=>({})};
+    },
+    unpack:async()=>({d:'data:image/png;base64,CLOUD'}),
+    validateDownloadedCover:value=>value,
+    enc:key=>Buffer.from(key,'utf8').toString('hex'),
+    dec:hex=>Buffer.from(hex,'hex').toString('utf8'),
+    say:()=>{}
+  };
+  vm.runInNewContext(source.slice(start,end)+';globalThis.reconcile=covers;',context);
+  const result=await context.reconcile('token','account-a');
+  assert.equal(result,1);
+  assert.equal(puts,0);
+  assert.equal(current.d,'data:image/png;base64,LOCAL');
+});
