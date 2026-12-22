@@ -210,9 +210,10 @@ The connected project was inspected without writes:
 - PostgreSQL is `17.12.0.010`.
 - `storage.objects` is owned by `supabase_storage_admin`; the `postgres` role currently has the table's `TRIGGER` privilege.
 - `service_role` has `BYPASSRLS` and the observed table trigger privilege.
-- Existing `storage.objects` triggers include Supabase's statement-level `protect_objects_delete` and row-level `update_objects_updated_at`. They must be preserved; the bridge would add a separate row-level guard, not replace or disable managed triggers.
+- Existing `storage.objects` triggers are `protect_objects_delete` (statement-level BEFORE DELETE, calling `storage.protect_delete()`) and `update_objects_updated_at` (row-level BEFORE UPDATE). Existing `public.shelf_docs` has `shelf_touch` (row-level BEFORE UPDATE, setting `updated_at`). The read-only inventory found no other non-internal triggers on these two tables.
 - The existing `covers` INSERT and UPDATE policies constrain `storage.foldername(name)[1]` to the authenticated user's ID.
-- The existing `protect_delete()` trigger requires the Storage API's `storage.allow_delete_query` transaction setting. A custom guard must coexist with this mechanism.
+- The existing `protect_delete()` trigger requires the Storage API's `storage.allow_delete_query` transaction setting. Supabase Storage source at commit `e946eafc99cf568564a363997cdd8a87d705d49d`, `src/internal/database/postgres/scope.ts`, sets this flag to true for each Storage request scope. The valid local Storage DELETE tests returned PostgreSQL `P0001` from the candidate guard, proving the existing direct-delete protection did not pre-empt the API request.
+- The candidate Storage guard is an additional row-level AFTER constraint trigger, deferred until commit; it does not replace the statement-level delete guard or the row-level updated-at trigger. The candidate `shelf_docs` guard is named `manhwa_shelf_docs_cover_reservation_guard`, which sorts before `shelf_touch`; it returns NEW for allowed writes so the existing timestamp trigger still runs. The local fixture mirrors `shelf_touch` and verifies an unreserved update advances `updated_at`.
 
 ### Trigger and reservation implementation constraints
 
@@ -222,7 +223,7 @@ The connected project was inspected without writes:
 https://supabase.com/docs/guides/local-development/declarative-database-schemas
 4. For Storage INSERT, lock and check the NEW path identity. For DELETE, lock and check OLD. For UPDATE/move/rename, lock both OLD and NEW owner/key identities in deterministic order, then check both; this prevents moving an object out of or into a reserved legacy path.
 5. Keep advisory-lock acquisition and marker/pointer reads as separate SQL statements in explicitly VOLATILE trigger/RPC functions, as required by the PostgreSQL snapshot-visibility finding above.
-6. The Storage API source contains cleanup handling when upload metadata finalization fails, including the resumable completion path. This is encouraging but is not a substitute for testing the deployed Storage service's actual object cleanup and error response.
+6. The local Storage API integration confirms that failed TUS metadata finalization is rejected with PostgreSQL `P0001`, the unfinished upload is cleaned up (subsequent HEAD returns 404), and an unfinished TUS session can still be terminated while a reservation exists. This is local-build evidence only; hosted Storage-version compatibility remains open.
 
 ### Role-context regression harness
 
