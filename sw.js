@@ -58,14 +58,17 @@ const HOSTS=['cdnjs.cloudflare.com','fonts.googleapis.com','fonts.gstatic.com'];
 const PAGE_KEY='./index.html';
 
 
-/** Pre-caches the app shell and libraries. One failed file must not block the rest. */
+/* The HTML, styles and application scripts are essential: if any fail to cache,
+   installation must fail so the currently working service worker remains active. */
+const REQUIRED_SHELL = SHELL.filter(u => !/^\.\/IMG_/.test(u));
+const OPTIONAL_ASSETS = [ ...SHELL.filter(u => /^\.\/IMG_/.test(u)), ...LIBS ];
+
 self.addEventListener('install',e => {
   e.waitUntil((async () => {
     const c=await caches.open(VER);
-    await Promise.allSettled([
-      ...SHELL.map(u => c.add(new Request(u,{ cache: 'reload' }))),
-      ...LIBS.map(u => c.add(new Request(u,{ mode: 'cors',credentials: 'omit' })))
-    ]);
+    await Promise.all(REQUIRED_SHELL.map(u => c.add(new Request(u,{ cache: 'reload' }))));
+    /* Optional cover images / CDN libraries may be unavailable without breaking the app. */
+    await Promise.allSettled(OPTIONAL_ASSETS.map(u => c.add(new Request(u,{ mode: 'cors',credentials: 'omit', cache: 'reload' }))));
     await self.skipWaiting();
   })());
 });
