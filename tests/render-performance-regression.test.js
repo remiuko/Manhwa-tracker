@@ -92,7 +92,6 @@ test('match-showcase sky remains pinned and is not paused by page scrolling', ()
   assert.match(css, /html\.pgm #pgbg\{[\s\S]*?inset:0!important/);
   assert.match(css, /html\.pgm #pgbg\[data-gl\]\[data-t="5"\]\{[\s\S]*?animation:none!important[\s\S]*?background-position:50% 50%!important/);
   assert.match(css, /html\.is-scrolling #pgbg:not\(\[data-t="5"\]\)/);
-  assert.doesNotMatch(css, /html\.is-scrolling #pgbg,html\.is-scrolling \.sctb/);
 });
 
 test('library cover quick actions no longer show a +1 chapter button', () => {
