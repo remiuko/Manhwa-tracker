@@ -18,7 +18,7 @@ const encode=value=>Buffer.from(value,'utf8').toString('hex');
 
 function harness({seed=[],failUpload=false,corruptAfterUpload=false,pointerConflict=false,initialPointers=[]}={}){
   const objects=new Map(seed);
-  const uploads=[],pointerRows=initialPointers.map(row=>structuredClone(row));
+  const uploads=[],reads=[],pointerRows=initialPointers.map(row=>structuredClone(row));
   const context={
     call:async(url,options={})=>{
       if((options.method||'GET')==='GET')return pointerRows.map(row=>JSON.parse(JSON.stringify(row)));
@@ -51,6 +51,7 @@ function harness({seed=[],failUpload=false,corruptAfterUpload=false,pointerConfl
         objects.set(path,corruptAfterUpload?new Blob(['tampered'],{type:'image/png'}):options.body);
         return {ok:true};
       }
+      reads.push(path);
       const objectKey='covers/'+path.slice('authenticated/covers/'.length);
       if(!objects.has(objectKey))throw new Error('404 object not found');
       return {blob:async()=>objects.get(objectKey)};
@@ -58,7 +59,7 @@ function harness({seed=[],failUpload=false,corruptAfterUpload=false,pointerConfl
     crypto:webcrypto,Uint8Array,Array,Number,String,Object,Error,Math,Promise,Blob,Map,Set
   };
   vm.runInNewContext(source.slice(start,end)+';globalThis.api={fingerprintBlob,fingerprintCover,coverObjectPath,uploadImmutableCover,downloadImmutableCover,reconcileVersionedCover};',context);
-  return {api:context.api,objects,uploads,pointerRows};
+  return {api:context.api,objects,uploads,reads,pointerRows};
 }
 
 test('immutable upload uses a new revision path and verifies the stored bytes before returning',async()=>{
@@ -187,4 +188,65 @@ test('a successful immutable upload that loses pointer CAS remains an orphan wit
   assert.equal(h.pointerRows[0].data.revision,2);
   assert.equal(h.pointerRows[0].data.fingerprint,'sha256:'+'c'.repeat(64));
   assert.equal(h.pointerRows[0].data.fingerprint===baseline.fingerprint,false);
+});
+
+
+test('a local-only edit uploads revision two and advances the pointer by CAS',async()=>{
+  const h=harness();
+  const original={d:'data:image/png;base64,QUJD'},edited={d:'data:image/png;base64,REVG'};
+  const fingerprint=await h.api.fingerprintCover(original);
+  const remote={version:1,key,revision:1,fingerprint,
+    objectPath:accountId+'/'+encode(key)+'/1-'+fingerprint.slice(7)+'.bin'};
+  const row={path:'cover-state/'+encode(key),data:remote,updated_at:'2026-12-22T12:00:00.000Z'};
+  h.pointerRows.push(structuredClone(row));
+  const result=await h.api.reconcileVersionedCover(key,edited,remote,{version:1,revision:1,fingerprint},accountId,'token');
+  assert.equal(result.action,'upload');
+  assert.equal(result.baseline.revision,2);
+  assert.equal(h.pointerRows[0].data.revision,2);
+  assert.equal(h.uploads.length,1);
+});
+
+test('a remote-only edit downloads and verifies the new pointer without uploading',async()=>{
+  const hSeed=harness();
+  const original={d:'data:image/png;base64,QUJD'},edited={d:'data:image/png;base64,REVG'};
+  const baseFingerprint=await hSeed.api.fingerprintCover(original);
+  const nextFingerprint=await hSeed.api.fingerprintCover(edited);
+  const objectPath=hSeed.api.coverObjectPath(accountId,key,2,nextFingerprint);
+  const blob=await hSeed.api.fingerprintBlob(await hSeed.api.fingerprintCover(edited).then(async()=>new Blob([edited.d],{type:'image/png'})));
+  const packed=new Blob([edited.d],{type:'image/png'});
+  const h=harness({seed:[['covers/'+objectPath,packed]]});
+  const remote={version:1,key,revision:2,fingerprint:nextFingerprint,objectPath};
+  const result=await h.api.reconcileVersionedCover(key,original,remote,{version:1,revision:1,fingerprint:baseFingerprint},accountId,'token');
+  assert.equal(result.action,'download');
+  assert.equal(result.baseline.revision,2);
+  assert.equal(h.uploads.length,0);
+  assert.equal(h.reads.length,1);
+  assert.ok(result.value.d.startsWith('data:image/png;base64,'));
+});
+
+test('identical offline edits converge without downloading or publishing another object',async()=>{
+  const h=harness();
+  const original={d:'data:image/png;base64,QUJD'},edited={d:'data:image/png;base64,REVG'};
+  const baseFingerprint=await h.api.fingerprintCover(original);
+  const sameFingerprint=await h.api.fingerprintCover(edited);
+  const remote={version:1,key,revision:2,fingerprint:sameFingerprint,
+    objectPath:accountId+'/'+encode(key)+'/2-'+sameFingerprint.slice(7)+'.bin'};
+  const result=await h.api.reconcileVersionedCover(key,edited,remote,{version:1,revision:1,fingerprint:baseFingerprint},accountId,'token');
+  assert.equal(result.action,'same');
+  assert.equal(result.baseline.revision,2);
+  assert.equal(h.uploads.length,0);
+  assert.equal(h.reads.length,0);
+});
+
+test('metadata-less divergent cover data is byte-verified and never silently replaced',async()=>{
+  const hSeed=harness();
+  const local={d:'data:image/png;base64,QUJD'},remoteValue={d:'data:image/png;base64,REVG'};
+  const fingerprint=await hSeed.api.fingerprintCover(remoteValue);
+  const objectPath=hSeed.api.coverObjectPath(accountId,key,1,fingerprint);
+  const packed=new Blob([remoteValue.d],{type:'image/png'});
+  const h=harness({seed:[['covers/'+objectPath,packed]]});
+  const remote={version:1,key,revision:1,fingerprint,objectPath};
+  await assert.rejects(h.api.reconcileVersionedCover(key,local,remote,null,accountId,'token'),/Image sync conflict/);
+  assert.equal(h.uploads.length,0);
+  assert.equal(h.reads.length,1);
 });
