@@ -275,3 +275,32 @@ integration testing.
 
 No runtime JavaScript, CSS, HTML, service-worker, or Supabase schema was
 changed in this checkpoint.
+
+
+## 13. ADDITIONAL ACCOUNT-ISOLATION FINDING — 2026-12-22
+
+The current account guard is conditional on `meta?.id` being present:
+
+```js
+if(meta?.id && meta.id!==id) { /* pause */ }
+if(meta?.id!==id) meta={id};
+```
+
+This protects a device that already has a recorded cloud account marker. It
+does not prove ownership when the marker is absent or malformed. In that
+state, a non-empty local library can proceed into the normal first-sync merge
+for whichever account is currently signed in. That may be legitimate first
+account setup, but it is also ambiguous after metadata loss, browser storage
+clearing, or an older client that never wrote this marker.
+
+Before combining local data with a cloud account, the upgraded client must
+distinguish a genuinely new local library from an existing unbound library.
+A safe implementation should require an explicit first-account adoption
+confirmation when local titles exist but no valid account marker exists; it
+must not silently treat missing metadata as proof that the current account
+owns those local records. The confirmation must be account-specific and
+persisted only after the user accepts. A different account must not inherit
+the prior account's local data merely because the marker is missing.
+
+This is a separate guard from tombstones and must have its own regression
+tests. No runtime code was changed as part of this finding.
