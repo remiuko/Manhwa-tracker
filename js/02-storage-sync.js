@@ -67,14 +67,31 @@ function storageFailureMessage(e,action='save') {
     : 'The data could not be saved. Export a backup and check available device storage before retrying.';
 }
 
+function loadLocalCovers(raw) {
+  if(raw===null||raw==='') return {};
+  const value=JSON.parse(raw);
+  if(!value||typeof value!=='object'||Array.isArray(value))
+    throw new Error('The saved image store is not a valid object.');
+  return value
+}
+
 function local() {
+  let coverLoadFailed=false;
   try {
     const s=localStorage.getItem(KEY);
     if(s) list=JSON.parse(s).map(clean);
-    try { covers=JSON.parse(localStorage.getItem(KEY+'.c')||'{}') } catch(_) { covers={} }
-    if(!covers||typeof covers!=='object'||Array.isArray(covers)) covers={};
+    try {
+      covers=loadLocalCovers(localStorage.getItem(KEY+'.c'))
+    } catch(e) {
+      covers={};
+      canSave=false;
+      SYNC.pe=true;
+      coverLoadFailed=true
+    }
     ready=true;
-    warn('Saved on this device only.')
+    warn(coverLoadFailed
+      ? 'Saved images could not be read. Saving is paused to protect the original data; export a backup before retrying.'
+      : 'Saved on this device only.')
   } catch(e) {
     canSave=false;
     ready=true;
@@ -288,6 +305,10 @@ function nextThumb() {
 }
 
 async function putCovers(entries) {
+  if(!covRef&&!canSave) {
+    warn('Image saving is paused because the existing local image data could not be read. Export a backup before retrying.');
+    return false
+  }
   if(!Array.isArray(entries)||!entries.length||entries.some(x => !Array.isArray(x)||x.length!==2||typeof x[0]!=='string'||!x[0]||typeof x[1]!=='string')||new Set(entries.map(x => x[0])).size!==entries.length) {
     warn('Those covers couldn’t be saved.');
     return false
@@ -322,6 +343,10 @@ async function putCovers(entries) {
   return true
 }
 async function putCover(k,d) {
+  if(!covRef&&!canSave) {
+    warn('Image saving is paused because the existing local image data could not be read. Export a backup before retrying.');
+    return false
+  }
   const affected=[k,k+'_th600',k+'_th900'];
   const previous=new Map(affected.map(key => [key,covers[key]]));
   covers[k]=d;
