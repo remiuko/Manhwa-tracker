@@ -208,14 +208,13 @@
       const b = e.target.closest('.nx-q button'); if (!b) return;
       e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
       const c = b.closest('[data-open]'), i = +c.dataset.open, m = list[i];
-      if (b.dataset.k === 'more') { const r = b.getBoundingClientRect(); openMenu(i, r.left, r.bottom + 4); return }
-      if (m) { act.plus(m, 1); save(); toast('Ch. ' + m.read) }
+      if (b.dataset.k === 'more') { const r = b.getBoundingClientRect(); openMenu(i, r.left, r.bottom + 4) }
     }, true);
     const decorate = () => {
       $$('#list article[data-open]').forEach(a => {
         if (a.querySelector('.nx-q') || a.classList.contains('pick')) return;
         const q = document.createElement('div'); q.className = 'nx-q';
-        q.innerHTML = '<button type="button" data-k="plus" title="Add a chapter" aria-label="Add a chapter">+1</button><button type="button" data-k="more" title="More actions" aria-label="More actions">⋯</button>';
+        q.innerHTML = '<button type="button" data-k="more" title="More actions" aria-label="More actions">⋯</button>';
         a.append(q);
       });
     };
