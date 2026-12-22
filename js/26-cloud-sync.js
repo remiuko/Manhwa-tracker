@@ -194,7 +194,7 @@
          baseline deliberately bootstrap without inferring deletions. */
       const baselineKeys=Array.isArray(meta.keys)?meta.keys:null;
       const localKeys=new Set(identities(local));
-      if(baselineKeys){
+      if(baselineKeys&&Array.isArray(local)){
         for(const key of baselineKeys)if(!localKeys.has(key))await writeTombstone(key,t);
       }
       let tombstones=await readTombstones(t);
