@@ -41,7 +41,7 @@ test('service-worker shell lists every numbered application script and styleshee
   const shell=source.slice(source.indexOf('const SHELL=['),source.indexOf('];',source.indexOf('const SHELL=[')));
   for(const folder of ['js','css']){
     const dir=path.join(__dirname,'..',folder);
-    const files=fs.readdirSync(dir).filter(name=>/^\\d{2}-.*\\.css$/.test(name)||/^\\d{2}-.*\\.js$/.test(name));
+    const files=fs.readdirSync(dir).filter(name=>/^\d{2}-.*\.css$/.test(name)||/^\d{2}-.*\.js$/.test(name));
     assert.ok(files.length>0,folder+' files exist');
     for(const file of files)
       assert.ok(shell.includes("'./"+folder+"/"+file+"'"),'service-worker shell is missing '+folder+'/'+file);
