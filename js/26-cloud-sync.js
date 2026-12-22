@@ -123,7 +123,7 @@
     const candidate=createTitleStateTransition(current,expected,nextState,item,key);
     let saved;
     if(rows.length){
-      saved=await call('/rest/v1/shelf_docs?path=eq.'+encodeURIComponent(path)+'&updated_at=eq.'+encodeURIComponent(rows[0].updated_at),{
+      saved=await call('/rest/v1/shelf_docs?path=eq.'+encodeURIComponent(path)+'&updated_at=eq.'+encodeURIComponent(rows[0].updated_at)+'&'+encodeURIComponent('data->>version')+'=eq.'+expected,{
         method:'PATCH',token:t,prefer:'return=representation',
         body:{data:candidate.data}
       });
