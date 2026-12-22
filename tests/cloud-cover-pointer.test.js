@@ -91,7 +91,7 @@ test('stale cover writer is rejected before any pointer mutation',async()=>{
 });
 
 test('zero-row pointer CAS re-reads the winner and refuses to overwrite it',async()=>{
-  const h=harness({initial:[initialState()],patchConflict:true});
+  const h=harness({initial:[initialState()],patchConflict:true,conflictFingerprint:fingerprint});
   await assert.rejects(h.api.writeCoverState(key,1,otherFingerprint,accountId,'token'),/another device published a newer image/);
   assert.equal(h.requests.filter(x=>x.method==='GET').length,2);
   assert.equal(h.rows()[0].data.revision,2);
