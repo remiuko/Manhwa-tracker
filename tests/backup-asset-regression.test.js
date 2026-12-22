@@ -296,9 +296,11 @@ test('IndexedDB transaction failures preserve the request error for quota diagno
 });
 
 test('IndexedDB collection keys and values come from one consistent readonly transaction', () => {
-  assert.match(htmlSource, /const db=await idb;[\\s\\S]*?db\\.transaction\\('d','readonly'\\)[\\s\\S]*?o\\.getAllKeys\\(r\\),vals=o\\.getAll\\(r\\)/);
-  assert.match(htmlSource, /t\\.oncomplete=\\(\\) => ok\\(keys\\.result\\.map\\(\\(k,n\\) => \\(\\{id:k\\.slice\\(p\\.length\\+1\\),data:\\(\\) => vals\\.result\\[n\\]\\}\\)\\)\\)/);
-  assert.doesNotMatch(htmlSource, /keys=await run\\('readonly',o => o\\.getAllKeys\\(r\\)\\),vals=await run\\('readonly',o => o\\.getAll\\(r\\)\\)/);
+  assert.ok(htmlSource.includes("const db=await idb;"));
+  assert.ok(htmlSource.includes("const t=db.transaction('d','readonly'),o=t.objectStore('d'),r=IDBKeyRange.bound(p+'/',p+'/\\uffff');"));
+  assert.ok(htmlSource.includes("const keys=o.getAllKeys(r),vals=o.getAll(r);"));
+  assert.ok(htmlSource.includes("t.oncomplete=() => ok(keys.result.map((k,n) => ({id:k.slice(p.length+1),data:() => vals.result[n]})));"));
+  assert.doesNotMatch(htmlSource, /keys=await run\('readonly',o => o\.getAllKeys\(r\)\),vals=await run\('readonly',o => o\.getAll\(r\)\)/);
 });
 
 test('persistent-storage permission denial is handled as a normal browser outcome', () => {
