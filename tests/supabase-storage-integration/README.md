@@ -28,3 +28,8 @@ This is an important property of the candidate bridge design, not proof that the
 This integration test pins the local Storage image to the hosted project's observed Storage build, `v1.112.1-node-26.15.1`. The hosted `storage_logs.appVersion` was read-only inspected as `1.112.1-node-26.15.1`; the workflow uses the Supabase CLI's local service-version override and asserts the running Docker image tag. This closes the exact Storage image-tag comparison for the tested build, but it does not prove hosted configuration equivalence or that the managed-schema lifecycle preserves custom triggers. Review the migration against the live schema before any production use.
 
 The SQL is a test fixture, not a production migration. It models reservations separately and stores the published pointer at the real `shelf_docs` path (`cover-state/<hex-key>`), with a `shelf_docs` table matching the legacy row shape and both legacy-write guards. It models a minimal fail-closed reservation lease and token-takeover protocol, but does not implement lease renewal, full interrupted-migration resume/idempotent immutable uploads, orphan cleanup, or legacy client retirement.
+
+
+## Managed-schema migration capture probe
+
+After the Storage HTTP tests, CI creates a disposable probe trigger on storage.objects with its trigger function in public, then runs supabase db diff --use-pg-delta --schema public,storage. The job fails unless the generated diff includes both the function and trigger. This checks the documented Supabase CLI behaviour that custom triggers on managed tables are captured when their functions live outside the managed schema. The probe exists only in the disposable local database and is never part of the candidate production migration.
