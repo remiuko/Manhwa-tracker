@@ -82,7 +82,7 @@ test('saved views capture and restore library controls within the preview sessio
     "savedViews.push({name,folder,query:search.value",
     "feedback.textContent='Restored saved view: '+view.name",
     "savedViews.splice(index,1)",
-    "id='clear-filters'",
+    "getElementById('clear-filters')",
     "document.getElementById('clear-filters').addEventListener('click'",
     "if(e.key==='/'&&!typing",
     "if(e.key==='Escape'&&target===search&&search.value)"
