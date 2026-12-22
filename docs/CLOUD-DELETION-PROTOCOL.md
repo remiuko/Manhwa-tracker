@@ -1020,3 +1020,34 @@ The three remaining TODO gates are versioned multi-device restore intent,
 old-client compatibility with separate tombstones, and release/integration
 validation. The feature branch remains unmerged; production Supabase,
 main, and the live site remain unchanged.
+
+## 41. LEGACY-CLIENT COMPATIBILITY REVIEW — 2026-12-22
+
+The current deployed `main` version of `js/26-cloud-sync.js` was reviewed
+against the feature-branch protocol.
+
+Confirmed from the legacy source:
+- It reads and writes only the `path=library` row for title data.
+- Its library update is a conditional PATCH of that row.
+- It contains no DELETE request for `shelf_docs` rows and no operation that
+  replaces or truncates the table.
+- It does not know about the separate `deleted/<hex identity>` rows.
+
+Therefore an old client cannot erase the separate tombstone rows through its
+current sync implementation. However, its union merge can reintroduce a
+stale title into the shared library row if an old tab/device syncs after a
+deletion. A feature-branch client will read the still-present tombstone and
+filter that title out again on its next successful sync.
+
+This is eventual cleanup, not strict cross-version prevention. While an old
+client remains active, a deleted title may temporarily reappear in cloud or
+on that old device. Before treating deletion protection as fully active in a
+release, the deployment plan must account for already-open old tabs and
+stale service-worker clients (for example, require a reload/reopen before
+testing deletion safety). A server-side compatibility guard would require
+separate schema/trigger design and explicit approval before production use.
+
+The compatibility TODO is therefore narrowed: marker-row survival is
+supported by the inspected legacy code; temporary resurrection by an old
+client remains a known limitation. No code or production data was changed
+for this review.
