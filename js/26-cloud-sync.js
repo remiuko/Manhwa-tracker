@@ -39,7 +39,7 @@
   function parseContentRange(value){
     if(typeof value!=='string')throw new Error('Tombstone pagination stopped: Content-Range is missing.');
     if(value.trim()==='*/0')return {start:0,end:-1,total:0,empty:true};
-    const m=/^(\\d+)-(\\d+)\\/(\\d+)$/.exec(value.trim());
+    const m=/^(\d+)-(\d+)\/(\d+)$/.exec(value.trim());
     if(!m)throw new Error('Tombstone pagination stopped: Content-Range is invalid or incomplete.');
     const start=Number(m[1]),end=Number(m[2]),total=Number(m[3]);
     if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||!Number.isSafeInteger(total)||start!==0||end<start||total<=end)
@@ -47,7 +47,7 @@
     return {start,end,total};
   }
   function validateTombstone(row){
-    if(!row||typeof row.path!=='string'||!/^deleted\\/[0-9a-f]+$/.test(row.path)||row.path.slice(8).length%2)
+    if(!row||typeof row.path!=='string'||!/^deleted\/[0-9a-f]+$/.test(row.path)||row.path.slice(8).length%2)
       throw new Error('Tombstone pagination stopped: an invalid deletion path was returned.');
     const key=dec(row.path.slice(8)),data=row.data;
     if(enc(key)!==row.path.slice(8)||!data||data.version!==1||data.key!==key||!Number.isFinite(data.deletedAt)||data.deletedAt<0)
