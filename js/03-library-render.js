@@ -92,14 +92,14 @@ function scopedList() { return window.TRK? list.filter(TRK.ok):list }
 // Keep each title's average score with its original library index for one render pass.
 // The same values feed filtering, sorting and the summary stats below.
 function libraryRows(source,include=() => true) {
-  return source.map((m,i) => ({ m,i,a: avg(m) })).filter(x => include(x.m))
+  return source.map((m,i) => ({ m,i,a: avg(m),genres: GS(m) })).filter(x => include(x.m))
 }
 
 function draw(refreshInsights=true) {
   const FL=libraryRows(list,m => !window.TRK||TRK.ok(m));
   const q=$('#q').value.toLowerCase(),min=$('#min').value,nc=$('#nc').checked;
 
-  const genres=[...new Set(FL.flatMap(x => GS(x.m)))].sort(),g=genres.includes($('#fg').value)? $('#fg').value:'';
+  const genres=[...new Set(FL.flatMap(x => x.genres))].sort(),g=genres.includes($('#fg').value)? $('#fg').value:'';
 
   $('#fg').innerHTML='<option value="">Any</option>'+genres.map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join('');
   $('#fg').value=g;
@@ -108,7 +108,7 @@ function draw(refreshInsights=true) {
   $('#fs').value=tab;
 
   const hits=fuzzy(q,() => list.map(m => m.title));
-  let v=FL.filter(x => (!tab||x.m.status===tab)&&(!onlyNew||behind(x.m))&&(!rated||x.a!==null)&&(!hits||hits.has(x.i))&&(!g||GS(x.m).includes(g))&&(!(selOn&&onlySel)||sel.has(x.i))&&(!nc||!src(x.m))&&(!min||(min==='none'? x.a===null:x.a!==null&&x.a>=+min)));
+  let v=FL.filter(x => (!tab||x.m.status===tab)&&(!onlyNew||behind(x.m))&&(!rated||x.a!==null)&&(!hits||hits.has(x.i))&&(!g||x.genres.includes(g))&&(!(selOn&&onlySel)||sel.has(x.i))&&(!nc||!src(x.m))&&(!min||(min==='none'? x.a===null:x.a!==null&&x.a>=+min)));
 
   const od=so,rem=m => {
     const t=+m.latest>0? +m.latest:+m.total;
