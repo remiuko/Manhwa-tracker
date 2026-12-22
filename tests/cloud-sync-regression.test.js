@@ -736,7 +736,7 @@ test('versioned state transitions increment only from the expected current versi
   const api = result.testApi.api;
   const key = 'Manga|transition title';
   const item = { kind: 'Manga', title: 'Transition title', updated: 20 };
-  const first = api.createTitleStateTransition(null, 0, 'deleted');
+  const first = api.createTitleStateTransition(null, 0, 'deleted', undefined, key);
   assert.equal(first.data.version, 1);
   assert.equal(first.data.state, 'deleted');
   const restored = api.createTitleStateTransition(first, 1, 'restored', item);
