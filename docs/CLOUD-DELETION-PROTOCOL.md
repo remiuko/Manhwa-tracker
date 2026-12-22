@@ -113,6 +113,10 @@ must be an intentional user action that:
 
 A deleted title's full content should not be copied into a tombstone row. The
 current sync document may no longer contain its last version after deletion.
+Title backup records also validate every referenced cover, gallery and review
+image before export. A missing or invalid image now fails the backup rather than
+producing a file that appears complete but cannot restore all its references.
+
 Complete JSON backups now include a backward-compatible Showcase sentinel
 record. It contains each Showcase item's metadata, original image and display
 thumbnail; generated medium/soft derivatives are rebuilt as needed. Import
