@@ -54,6 +54,11 @@
       throw new Error('Tombstone pagination stopped: a deletion record failed validation.');
     return {path:row.path,key,deletedAt:data.deletedAt,version:1};
   }
+  function filterTombstones(items,tombstones){
+    if(!Array.isArray(items))return [];
+    const blocked=new Set((Array.isArray(tombstones)?tombstones:[]).map(x=>x?.key).filter(x=>typeof x==='string'));
+    return items.filter(item=>!blocked.has(keyOf(item)));
+  }
   async function paginateTombstones(fetchPage,pageSize=500){
     if(!Number.isSafeInteger(pageSize)||pageSize<1||pageSize>1000)throw new Error('Invalid tombstone page size.');
     const all=[],seen=new Set();let cursor=null;
@@ -239,7 +244,7 @@
   }
   window.cloudPanel=el=>{host=document.createElement('section');host.id='cl_box';el.appendChild(host);draw_()};
 
-  if(window.__SHELF_TEST__)window.__SHELF_TEST__.api={parseContentRange,paginateTombstones,readTombstones,writeTombstone};
+  if(window.__SHELF_TEST__)window.__SHELF_TEST__.api={parseContentRange,paginateTombstones,readTombstones,writeTombstone,filterTombstones};
 
   addEventListener('load',sync);
   addEventListener('online',sync);
