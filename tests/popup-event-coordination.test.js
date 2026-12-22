@@ -34,7 +34,7 @@ test('visual viewport keyboard variables are updated from the same viewport sour
   const windowManager=read('js/22-window-manager.js');
   assert.match(windowManager,/offsetLeft/);
   assert.match(windowManager,/offsetTop/);
-  assert.ok(windowManager.includes(\"vv.addEventListener('resize', scheduleReflow\"));
+  assert.ok(windowManager.includes("vv.addEventListener('resize', scheduleReflow"));
 });
 
 test('Settings Escape handling stops propagation before the global floating-panel Escape handler',()=>{
