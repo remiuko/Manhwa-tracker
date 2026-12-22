@@ -263,7 +263,7 @@ async function testTusCreatedAfterReservation(user, key, bytes) {
 async function testTusSessionOpenedBeforeReservation(user, key, bytes) {
   const location = await createTusSession(user, key, bytes);
   await reserve(user, key);
-  await publishPointer(user.id, key);
+  await publishPointer(user, key);
   await expectBlocked('TUS completion for a pre-reservation session after pointer publication', await patchTusSession(user, location, bytes));
   await assertNotListed(user.id, key);
   await assertTusSessionRemoved(user, location, 'Pre-reservation TUS completion failure');
