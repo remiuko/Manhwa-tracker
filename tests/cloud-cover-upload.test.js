@@ -21,9 +21,9 @@ function harness({seed=[],failUpload=false,corruptAfterUpload=false}={}){
   const uploads=[],pointerRows=[];
   const context={
     call:async(url,options={})=>{
-      if((options.method||'GET')==='GET')return pointerRows.map(row=>structuredClone(row));
+      if((options.method||'GET')==='GET')return pointerRows.map(row=>JSON.parse(JSON.stringify(row)));
       if(options.method==='POST'){
-        const row={...structuredClone(options.body),updated_at:'2026-12-22T12:00:00.000Z'};
+        const row={...JSON.parse(JSON.stringify(options.body)),updated_at:'2026-12-22T12:00:00.000Z'};
         pointerRows.push(row);return [structuredClone(row)];
       }
       if(options.method==='PATCH'){
