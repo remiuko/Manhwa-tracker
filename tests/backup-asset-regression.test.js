@@ -171,6 +171,15 @@ test('JSON backup parser retains per-title images for single-title recovery', ()
   assert.match(htmlSource, /Restore one title/);
 });
 
+test('title backup export refuses missing referenced image data', () => {
+  const start=importSource.indexOf('function titleBackupRecord(m) {');
+  const end=importSource.indexOf('/* A backup can repeat',start);
+  const context={covers:{},extra:m=>String(m.gallery||'').split(',')};
+  vm.runInNewContext(importSource.slice(start,end),context);
+  assert.throws(()=>context.titleBackupRecord({title:'Missing cover',cover:'gone',gallery:'',reviews:[]}),/referenced title image is missing/);
+  assert.throws(()=>context.titleBackupRecord({title:'Missing gallery',cover:'',gallery:'gone',reviews:[]}),/referenced title image is missing/);
+});
+
 test('Showcase images and metadata are included in complete backups', () => {
   const helper=importSource.match(/function showcaseBackupRecord\(\) \{[\s\S]*?\n\}/);
   assert.ok(helper, 'Showcase backup helper is present');
