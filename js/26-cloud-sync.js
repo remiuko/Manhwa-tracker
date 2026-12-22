@@ -405,7 +405,7 @@
     return userId+'/'+enc(key)+'/'+meta.revision+'-'+meta.fingerprint.slice(7)+'.bin';
   }
   function validateCoverState(row,expectedKey,userId){
-    if(!row||typeof row.path!=='string'||!/^cover-state\\/(?:[0-9a-f]{2})+$/.test(row.path))
+    if(!row||typeof row.path!=='string'||!/^cover-state\/(?:[0-9a-f]{2})+$/.test(row.path))
       throw new Error('Cover state is invalid: its path is malformed.');
     const encoded=row.path.slice('cover-state/'.length),key=dec(encoded),data=row.data;
     if(!key||enc(key)!==encoded||(expectedKey!==undefined&&key!==expectedKey)
