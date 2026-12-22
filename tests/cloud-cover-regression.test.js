@@ -92,3 +92,34 @@ test('same-key identical image bytes pass reconciliation without redundant trans
   assert.equal(result.uploads,0);
   assert.equal(result.remoteReads,1);
 });
+
+
+test('a stale cloud listing cannot overwrite a cover concurrently created by another device',async()=>{
+  const start=source.indexOf('  function validateDownloadedCover(value,key){');
+  const end=source.indexOf('\\n\\n  async function sync(manual)',start);
+  assert.ok(start>=0&&end>start,'cover reconciliation function exists');
+  let uploadOptions=null,uploadAttempts=0;
+  const context={
+    COV:'cover:',IDBKeyRange:{bound:()=>({})},Set,Array,Promise,Error,Number,String,Object,Math,
+    run:async(mode,fn)=>fn({getAllKeys:async()=>['cover:shared'],get:async()=>({d:'data:image/png;base64,LOCAL'}),put:async()=>{}}),
+    call:async url=>{
+      if(url.includes('/storage/v1/object/list/covers'))return [];
+      if(url.includes('path=like.cover/*'))return [];
+      throw new Error('Unexpected test request: '+url);
+    },
+    file:async(path,token,options)=>{
+      uploadAttempts++;uploadOptions=options;
+      /* Another device wins after our list call but before this POST. */
+      throw new Error('409 Asset Already Exists');
+    },
+    pack:async()=>({type:'image/png'}),
+    validateDownloadedCover:value=>value,
+    enc:key=>Buffer.from(key,'utf8').toString('hex'),
+    dec:hex=>Buffer.from(hex,'hex').toString('utf8'),
+    say:()=>{}
+  };
+  vm.runInNewContext(source.slice(start,end)+';globalThis.reconcile=covers;',context);
+  await assert.rejects(context.reconcile('token','account-a'),/409 Asset Already Exists/);
+  assert.equal(uploadAttempts,1);
+  assert.equal(uploadOptions.headers['x-upsert'],undefined);
+});
