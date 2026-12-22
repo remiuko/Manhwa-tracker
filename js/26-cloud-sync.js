@@ -188,22 +188,38 @@
       }
       adoptionRequired=false;
       if(!validOwner)meta={id};
+      /* A confirmed identity baseline lets us distinguish local deletions from
+         titles that were never present on this device. Record every missing
+         identity before any cloud-library write; legacy devices without a
+         baseline deliberately bootstrap without inferring deletions. */
+      const baselineKeys=Array.isArray(meta.keys)?meta.keys:null;
+      const localKeys=new Set(identities(local));
+      if(baselineKeys){
+        for(const key of baselineKeys)if(!localKeys.has(key))await writeTombstone(key,t);
+      }
+      let tombstones=await readTombstones(t);
       const [row]=await call('/rest/v1/shelf_docs?select=data,updated_at&path=eq.library',{token:t});
       const dirty=!!local&&hash(JSON.stringify(local))!==meta.hash;
       const changed=!!row&&row.updated_at!==meta.at;
       let next=local,pulled=false,at=row?.updated_at;
       if(changed){next=dirty?merge(row.data.items,local):row.data.items;pulled=true}
-      if(dirty&&(!changed||JSON.stringify(next)!==JSON.stringify(row.data.items))){
-        /* update only if nobody else wrote since we read */
+      next=filterTombstones(next,tombstones);
+      /* Re-read immediately before a possible library write. This catches
+         markers committed by another device during the merge window. */
+      const remoteItems=Array.isArray(row?.data?.items)?row.data.items:[];
+      if((row&&JSON.stringify(next)!==JSON.stringify(remoteItems))||(!row&&Array.isArray(next)&&next.length)){
+        tombstones=await readTombstones(t);
+        next=filterTombstones(next,tombstones);
         const res=row
           ?await call('/rest/v1/shelf_docs?path=eq.library&updated_at=eq.'+encodeURIComponent(row.updated_at),{method:'PATCH',token:t,prefer:'return=representation',body:{data:{items:next}}})
           :await call('/rest/v1/shelf_docs',{method:'POST',token:t,prefer:'return=representation',body:{path:'library',data:{items:next}}});
-        if(!res.length)return; /* try again next round */
+        if(!res.length)return; /* conditional-write conflict: retry from a fresh scan */
         at=res[0].updated_at;
       }
+      const applyLocal=JSON.stringify(next)!==JSON.stringify(local);
       const got=await covers(t,id);
-      if((pulled||got)&&manual!==true&&document.querySelector('dialog[open]'))return say('Changes found. Close this window to load them.');
-      if(pulled){
+      if((applyLocal||got)&&manual!==true&&document.querySelector('dialog[open]'))return say('Changes found. Close this window to load them.');
+      if(applyLocal){
         /* an edit made while we were syncing wins: leave it for the next round */
         if(JSON.stringify(await readLib())!==JSON.stringify(local))return;
         await writeLib(next);
@@ -212,7 +228,7 @@
       if(next&&JSON.stringify(await readLib())!==JSON.stringify(next))return;
       if(next){put(META,{id,at,hash:hash(JSON.stringify(next)),keys:identities(next)});put(ADOPT,null)}
       say('Synced '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}));
-      if((pulled&&JSON.stringify(next)!==JSON.stringify(local))||got)location.reload();
+      if((applyLocal)||got)location.reload();
     }catch(e){say('Sync failed: '+e.message)}
     finally{busy=false}
   }
