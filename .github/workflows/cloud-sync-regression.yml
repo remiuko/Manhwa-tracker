@@ -83,6 +83,7 @@ jobs:
           supabase init
           mkdir -p supabase/migrations
           cp cover-storage-guard.sql supabase/migrations/20261222000000_cover_storage_guard.sql
+          cp cover-migration-recovery.sql supabase/migrations/20261222000001_cover_migration_recovery.sql
       - name: Start local Supabase services and apply test migration
         working-directory: tests/supabase-storage-integration
         run: |
