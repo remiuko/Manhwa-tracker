@@ -118,13 +118,15 @@ function draw(refreshInsights=true) {
 
   if(hits&&od!=='manual') v.sort((x,y) => hits.get(x.i)-hits.get(y.i));
 
-  const all=FL.map(x => x.a).filter(a => a!==null),count=s => FL.filter(x => x.m.status===s).length;
-
-  const rr=FL.flatMap(({m}) => m.reviews.map(x => ({ t: +x.t,v: avg(x) }))).filter(r => r.v!==null),av12=MS(rr,'avg'),avC=av12.length>1&&av12[av12.length-1]<av12[0]? 'var(--rd)':'var(--g)';
-
-  const num=(n,l,sp='') => `<div><b>${n}</b><span>${l}</span>${sp}</div>`;
-
-  $('#stats').innerHTML=`<div class="nums">${num(FL.length,'Titles',spark(MS(FL.map(({m}) => ({ t: +m.added })),'cum'),{ c: 'var(--t2)',label: 'Titles added over the last 12 months' }))}${num(Math.round(FL.reduce((t,{m}) => t+(+m.read||0),0)).toLocaleString(),'Chapters read')}${num(all.length? (all.reduce((a,b) => a+b,0)/all.length).toFixed(2):'–','Average score',spark(av12,{ c: avC,label: 'Average review score by month' }))}${num(all.length+' / '+FL.length,'Rated',spark(MS(rr,'count'),{ c: 'var(--g)',label: 'Reviews logged per month' }))}</div>`;
+  if(refreshInsights) {
+    const all=FL.map(x => x.a).filter(a => a!==null),count=s => FL.filter(x => x.m.status===s).length;
+  
+    const rr=FL.flatMap(({m}) => m.reviews.map(x => ({ t: +x.t,v: avg(x) }))).filter(r => r.v!==null),av12=MS(rr,'avg'),avC=av12.length>1&&av12[av12.length-1]<av12[0]? 'var(--rd)':'var(--g)';
+  
+    const num=(n,l,sp='') => `<div><b>${n}</b><span>${l}</span>${sp}</div>`;
+  
+    $('#stats').innerHTML=`<div class="nums">${num(FL.length,'Titles',spark(MS(FL.map(({m}) => ({ t: +m.added })),'cum'),{ c: 'var(--t2)',label: 'Titles added over the last 12 months' }))}${num(Math.round(FL.reduce((t,{m}) => t+(+m.read||0),0)).toLocaleString(),'Chapters read')}${num(all.length? (all.reduce((a,b) => a+b,0)/all.length).toFixed(2):'–','Average score',spark(av12,{ c: avC,label: 'Average review score by month' }))}${num(all.length+' / '+FL.length,'Rated',spark(MS(rr,'count'),{ c: 'var(--g)',label: 'Reviews logged per month' }))}</div>`;
+  }
 
   $('#tabs').innerHTML=btn('t','',!tab,'All')+TABS.map(s => btn('t',s,tab===s,L(s))).join('')+`<button data-r="1" class="rt" aria-pressed="${rated}">★ Rated</button><button data-n="1" class="rt" aria-pressed="${onlyNew}" title="Titles with chapters you haven’t read">● New chapters${FL.some(x => behind(x.m))? ' ('+FL.filter(x => behind(x.m)).length+')':''}</button>`;
 
