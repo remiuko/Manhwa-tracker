@@ -397,7 +397,7 @@
   function planLocalCoverReconciliation(localFingerprint,remoteState,baseline){
     if(localFingerprint!==null&&(typeof localFingerprint!=='string'||!/^sha256:[0-9a-f]{64}$/.test(localFingerprint)))
       throw new Error('Cover reconciliation stopped: local fingerprint is invalid.');
-    const remote=remoteState?validateCoverRevision(remoteState):null;
+    const remote=remoteState?validateCoverRevision({version:1,revision:remoteState.revision,fingerprint:remoteState.fingerprint}):null;
     const prior=baseline?validateCoverRevision(baseline):null;
     let local=null;
     if(localFingerprint!==null){
