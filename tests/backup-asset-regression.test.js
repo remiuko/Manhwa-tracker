@@ -295,6 +295,12 @@ test('IndexedDB transaction failures preserve the request error for quota diagno
   assert.match(htmlSource, /if\(q\) q\.onerror=fail/);
 });
 
+test('IndexedDB collection keys and values come from one consistent readonly transaction', () => {
+  assert.match(htmlSource, /const db=await idb;[\\s\\S]*?db\\.transaction\\('d','readonly'\\)[\\s\\S]*?o\\.getAllKeys\\(r\\),vals=o\\.getAll\\(r\\)/);
+  assert.match(htmlSource, /t\\.oncomplete=\\(\\) => ok\\(keys\\.result\\.map\\(\\(k,n\\) => \\(\\{id:k\\.slice\\(p\\.length\\+1\\),data:\\(\\) => vals\\.result\\[n\\]\\}\\)\\)\\)/);
+  assert.doesNotMatch(htmlSource, /keys=await run\\('readonly',o => o\\.getAllKeys\\(r\\)\\),vals=await run\\('readonly',o => o\\.getAll\\(r\\)\\)/);
+});
+
 test('persistent-storage permission denial is handled as a normal browser outcome', () => {
   assert.match(htmlSource, /Promise\.resolve\(navigator\.storage\?\.persist\?\.\(\)\)\.catch\(\(\) => \{\}\)/);
 });
