@@ -1516,3 +1516,27 @@ No percentage improvement is claimed yet: a browser benchmark against
 representative library sizes is still needed before quantifying the benefit.
 Next audit targets are library filtering/render cost, image decoding and
 floating-window layout, with iPad Safari checks before any live release.
+
+
+## 57. Avoid repeated summary aggregation on filter redraws (22 December 2026)
+
+A second pass found that the first optimisation skipped the Insights panel
+rebuild but still recalculated the library-wide summary cards on every
+presentation-only redraw. Those calculations included review flattening,
+monthly score aggregation, chapter totals and rating counts.
+
+The summary-card aggregation and DOM update now share the same
+`refreshInsights` gate as the Insights panel. Search, filter, sort, view and
+selection redraws therefore leave both sets of library-wide summaries alone.
+Data-changing redraws retain the default full refresh. The focused regression
+test now asserts that the summary calculation and `#stats` update are inside
+the gate.
+
+GitHub Actions runs 161 and 162 both passed: 72 tests, 72 passed, 0 failed,
+0 skipped, 0 TODO.
+- Run 161: https://github.com/remiuko/Manhwa-tracker/actions/runs/51116493748
+- Run 162: https://github.com/remiuko/Manhwa-tracker/actions/runs/51116513164
+
+This is a reduction in repeated work, not a measured percentage speedup.
+Browser profiling on representative small, medium and large libraries and
+iPad Safari interaction checks remain outstanding.
