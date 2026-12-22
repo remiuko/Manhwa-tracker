@@ -59,6 +59,29 @@ function loadPutCovers({ initial = {}, storageWrite, cloudWrite } = {}) {
   return { putCovers: context.testPutCovers, covers, saved, warnings, get draws() { return draws; }, get invalidations() { return invalidations; } };
 }
 
+test('local cover-store parser preserves an empty store but rejects corrupt shapes', () => {
+  const helper=storageSource.match(/function loadLocalCovers\(raw\) \{[\s\S]*?\n\}/);
+  assert.ok(helper,'local cover-store parser exists');
+  const context={};
+  vm.runInNewContext(helper[0]+';globalThis.read=loadLocalCovers;',context);
+  assert.deepEqual(JSON.parse(JSON.stringify(context.read(null))),{});
+  assert.deepEqual(JSON.parse(JSON.stringify(context.read(''))),{});
+  assert.deepEqual(JSON.parse(JSON.stringify(context.read('{"cover":"data:image/png;base64,AA=="}'))),{cover:'data:image/png;base64,AA=='});
+  for(const raw of ['not-json','[]','null','"text"','42'])
+    assert.throws(() => context.read(raw),undefined,raw);
+});
+
+test('unreadable local cover store pauses subsequent local image writes', () => {
+  const local=storageSource.slice(storageSource.indexOf('function local()'),storageSource.indexOf('/**\n * Loads the saved library'));
+  assert.match(local,/covers=loadLocalCovers\(localStorage\.getItem\(KEY\+'\.c'\)\)/);
+  assert.match(local,/canSave=false/);
+  assert.match(local,/Saved images could not be read/);
+  const batch=storageSource.match(/async function putCovers\(entries\) \{([\s\S]*?)\n\}/);
+  const single=storageSource.match(/async function putCover\(k,d\) \{([\s\S]*?)\n\}/);
+  assert.match(batch[1],/if\(!covRef&&!canSave\)/);
+  assert.match(single[1],/if\(!covRef&&!canSave\)/);
+});
+
 test('batch cover persistence writes local storage once and invalidates derived thumbnails', async () => {
   const state = loadPutCovers({ initial: { 'a_th600': 'old-thumb' } });
   assert.equal(await state.putCovers([['a', 'image-a'], ['b', 'image-b']]), true);
