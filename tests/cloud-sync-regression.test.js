@@ -350,9 +350,10 @@ test('REST tombstone reader requests exact counts, ordered keyset pages, and rea
       { rows: [c], contentRange: '0-0/1' }
     ]
   });
+  const requestStart = result.requests.length;
   const got = await result.testApi.api.readTombstones('test-access-token');
   assert.deepEqual(JSON.parse(JSON.stringify(got.map(x => x.key))), ['Manga|alpha', 'Manga|beta', 'Manga|gamma']);
-  const pages = result.requests.filter(x => x.url.includes('select=path,data&'));
+  const pages = result.requests.slice(requestStart).filter(x => x.url.includes('select=path,data&'));
   assert.equal(pages.length, 2);
   assert.equal(pages[0].headers.Prefer, 'count=exact');
   assert.match(pages[0].url, /path=like\.deleted/);
