@@ -17,6 +17,10 @@ async function readError(response) {
   return `${response.status} ${body}`;
 }
 
+async function ensureOk(response, label) {
+  if (!response.ok) throw new Error(`${label}: ${await readError(response)}`);
+}
+
 async function createUser(label) {
   const email = `manhwa-storage-${label}-${randomUUID()}@example.com`;
   const password = `Local-Test-${randomUUID()}!A1`;
@@ -25,7 +29,7 @@ async function createUser(label) {
     headers: jsonHeaders(serviceKey),
     body: JSON.stringify({ email, password, email_confirm: true }),
   });
-  assert(created.ok, `Could not create local test user: ${await readError(created)}`);
+  await ensureOk(created, 'Could not create local test user');
   const user = await created.json();
 
   const signedIn = await fetch(`${url}/auth/v1/token?grant_type=password`, {
@@ -33,7 +37,7 @@ async function createUser(label) {
     headers: jsonHeaders(anonKey),
     body: JSON.stringify({ email, password }),
   });
-  assert(signedIn.ok, `Could not sign in local test user: ${await readError(signedIn)}`);
+  await ensureOk(signedIn, 'Could not sign in local test user');
   const session = await signedIn.json();
   return { id: user.id, token: session.access_token };
 }
@@ -56,7 +60,7 @@ async function reserve(user, key) {
     headers: jsonHeaders(anonKey, user.token),
     body: JSON.stringify({ p_cover_key: key }),
   });
-  assert(response.ok, `Could not reserve ${key}: ${await readError(response)}`);
+  await ensureOk(response, `Could not reserve ${key}`);
   const result = await response.json();
   assert.equal(result, true, `Reservation unexpectedly already existed for ${key}`);
 }
@@ -90,14 +94,14 @@ async function assertNotListed(userId, key) {
     headers: jsonHeaders(serviceKey),
     body: JSON.stringify({ prefix: `${userId}/`, limit: 100, offset: 0 }),
   });
-  assert(response.ok, `Could not list test bucket: ${await readError(response)}`);
+  await ensureOk(response, 'Could not list test bucket');
   const items = await response.json();
   assert(!items.some(item => item.name === key), `Blocked object unexpectedly exists: ${userId}/${key}`);
 }
 
 async function assertBytes(userId, key, expected) {
   const response = await download(userId, key);
-  assert(response.ok, `Expected existing object to remain available: ${await readError(response)}`);
+  await ensureOk(response, `Expected existing object to remain available for ${key}`);
   const actual = Buffer.from(await response.arrayBuffer());
   assert.deepEqual(actual, expected, `Existing object bytes changed for ${key}`);
 }
@@ -126,7 +130,7 @@ async function testTusBlocked(user, key, bytes) {
       'Upload-Metadata': metadata,
     },
   });
-  assert(started.ok, `TUS session did not start: ${await readError(started)}`);
+  await ensureOk(started, 'TUS session did not start');
   const location = started.headers.get('location');
   assert(location, 'TUS session did not return a Location header');
 
@@ -161,7 +165,7 @@ await assertNotListed(user1.id, insertKey);
 // UPDATE/upsert: a pre-existing object must remain byte-for-byte unchanged.
 const updateKey = 'blocked-update';
 const seededUpdate = await upload(user1, updateKey, original);
-assert(seededUpdate.ok, `Could not seed update fixture: ${await readError(seededUpdate)}`);
+await ensureOk(seededUpdate, 'Could not seed update fixture');
 await reserve(user1, updateKey);
 await expectBlocked('standard upload UPDATE/upsert', await upload(user1, updateKey, replacement, true));
 await assertBytes(user1.id, updateKey, original);
@@ -169,7 +173,7 @@ await assertBytes(user1.id, updateKey, original);
 // DELETE: the Storage API must not remove a legacy object after reservation.
 const deleteKey = 'blocked-delete';
 const seededDelete = await upload(user1, deleteKey, original);
-assert(seededDelete.ok, `Could not seed delete fixture: ${await readError(seededDelete)}`);
+await ensureOk(seededDelete, 'Could not seed delete fixture');
 await reserve(user1, deleteKey);
 const deleted = await fetch(objectUrl(user1.id, deleteKey), {
   method: 'DELETE',
@@ -189,7 +193,7 @@ await assertNotListed(user1.id, tusKey);
 const sharedKey = 'same-key-different-owner';
 await reserve(user1, sharedKey);
 const otherUserUpload = await upload(user2, sharedKey, original);
-assert(otherUserUpload.ok, `Another account was incorrectly blocked: ${await readError(otherUserUpload)}`);
+await ensureOk(otherUserUpload, 'Another account was incorrectly blocked');
 await assertBytes(user2.id, sharedKey, original);
 
 console.log('Local Supabase Storage API integration tests passed (INSERT, UPDATE/upsert, DELETE, TUS cleanup, account isolation).');
