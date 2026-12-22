@@ -259,18 +259,19 @@ CI run: https://github.com/remiuko/Manhwa-tracker/actions/runs/51165692005
 
 ## Expanded local Supabase API coverage (22 Dec 2026)
 
-The local Storage integration was expanded beyond the initial reservation-only test. Its disposable schema models reservation markers separately and stores published pointers at the app's actual `public.shelf_docs` path `cover-state/<hex-key>`, alongside legacy `cover/<key>` rows. Through the actual local HTTP APIs it verifies:
+The local Storage integration was expanded beyond the initial reservation-only test. Its disposable schema models reservation markers separately and stores published pointers at the app's actual `public.shelf_docs` path `cover-state/<hex-key>`, alongside legacy `cover/<key>` rows. Storage object names use the app's hex-encoded UTF-8 key; the Storage guard decodes that segment before looking up the original logical key and acquiring the shared lock. Through the actual local HTTP APIs it verifies:
 
 - Storage INSERT, UPDATE/upsert and DELETE are blocked while a reservation exists.
 - The same Storage operations remain blocked after pointer publication atomically clears the reservation.
-- Existing Storage bytes remain unchanged after blocked update/delete attempts.
+- Storage DELETE requests reach the actual delete route, are rejected with PostgreSQL `P0001`, and leave existing image bytes unchanged; blocked upserts also preserve original bytes.
+- The `shelf_docs` fixture mirrors the existing `shelf_touch` timestamp trigger. An unreserved update still advances `updated_at`, while the guard blocks reserved/published-pointer writes without changing the saved document.
 - Legacy `shelf_docs` INSERT, UPDATE/upsert and DELETE are blocked by the authenticated PostgREST trigger while reserved and after pointer publication.
 - A second authenticated account can use the same logical key independently through both Storage and `shelf_docs`.
 - TUS sessions created after reservation and before reservation cannot publish a stale legacy object; failed completion is cleaned up, and unfinished sessions can be terminated.
 - The local fixture's service-role pointer publication writes the pointer and removes the marker in one transaction under the shared advisory lock.
 
-The expanded suite, including the real `cover-state/<hex-key>` pointer path, passed in GitHub Actions run 51167070146. The PostgreSQL 16 lock-order and role-context jobs and the JavaScript cloud-sync regression suite passed in the same workflow run.
+The expanded suite, including the real `cover-state/<hex-key>` pointer path and the Storage-key decoding/lock identity, passed in GitHub Actions run 51170656237. The PostgreSQL 16 lock-order and role-context jobs and the JavaScript cloud-sync regression suite passed in the same workflow run.
 
 This closes the local HTTP integration gate for the candidate mechanism. The passing local stack used Supabase Storage API v1.112.4 and PostgreSQL 17.12.0.009. It does not close the hosted compatibility gate: the live project's exact Storage service version and custom-trigger/declarative-schema compatibility have not yet been matched and proven. The candidate SQL remains test-only, the active cover sync remains legacy, and no hosted Supabase change is authorised or applied.
 
-CI run: https://github.com/remiuko/Manhwa-tracker/actions/runs/51167070146
+CI run: https://github.com/remiuko/Manhwa-tracker/actions/runs/51170656237
