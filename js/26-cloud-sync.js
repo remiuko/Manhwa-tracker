@@ -967,7 +967,10 @@
   window.restoreCloudTitle=restoreCloudTitle;
   window.cloudPanel=el=>{host=document.createElement('section');host.id='cl_box';el.appendChild(host);draw_()};
 
-  if(window.__SHELF_TEST__)window.__SHELF_TEST__.status=()=>status;window.__SHELF_TEST__.api={assertSameCover,validateDownloadedCover,validateCoverRevision,fingerprintBlob,fingerprintCover,planCoverRevision,planLocalCoverReconciliation,coverObjectPath,uploadImmutableCover,downloadImmutableCover,reconcileVersionedCover,migrateLegacyCover,validateCoverState,validateCoverBaseline,readCoverBaseline,createCoverBaseline,updateCoverBaseline,createCoverStateTransition,paginateCoverStates,readCoverStates,writeCoverState,validateStorageListPage,parseContentRange,paginateTombstones,readTombstones,writeTombstone,filterTombstones,validateTitleState,resolveTitleStates,createTitleStateTransition,validateStateVersionBaseline,createStateVersionBaseline,planTitleStateTransitions,planTitleRestore,writeTitleState,paginateTitleStates,readTitleStates};
+  if(window.__SHELF_TEST__){
+    window.__SHELF_TEST__.status=()=>status;
+    window.__SHELF_TEST__.api={assertSameCover,validateDownloadedCover,validateCoverRevision,fingerprintBlob,fingerprintCover,planCoverRevision,planLocalCoverReconciliation,coverObjectPath,uploadImmutableCover,downloadImmutableCover,reconcileVersionedCover,migrateLegacyCover,validateCoverState,validateCoverBaseline,readCoverBaseline,createCoverBaseline,updateCoverBaseline,createCoverStateTransition,paginateCoverStates,readCoverStates,writeCoverState,validateStorageListPage,parseContentRange,paginateTombstones,readTombstones,writeTombstone,filterTombstones,validateTitleState,resolveTitleStates,createTitleStateTransition,validateStateVersionBaseline,createStateVersionBaseline,planTitleStateTransitions,planTitleRestore,writeTitleState,paginateTitleStates,readTitleStates};
+  }
 
   addEventListener('load',sync);
   addEventListener('online',sync);
