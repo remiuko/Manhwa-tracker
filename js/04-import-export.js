@@ -390,8 +390,8 @@ $('#file').onchange=async e => {
         }
         const m=clean(item);
         if(!/^[\w-]*$/.test(m.cover)) m.cover='';
-        if(m.cover&&/^data:image\\//.test(o.coverData)){const pair=[m.cover,o.coverData];pics.push(pair);titlePics.push(pair)}
-        for(const [k,d] of [...(Array.isArray(o.galleryData)? o.galleryData:[]),...(Array.isArray(o.reviewImageData)? o.reviewImageData:[])]) if(/^[\\w-]+$/.test(k)&&/^data:image\\//.test(d)){const pair=[k,d];pics.push(pair);titlePics.push(pair)}
+        if(m.cover&&/^data:image\//.test(o.coverData)){const pair=[m.cover,o.coverData];pics.push(pair);titlePics.push(pair)}
+        for(const [k,d] of [...(Array.isArray(o.galleryData)? o.galleryData:[]),...(Array.isArray(o.reviewImageData)? o.reviewImageData:[])]) if(/^[\w-]+$/.test(k)&&/^data:image\//.test(d)){const pair=[k,d];pics.push(pair);titlePics.push(pair)}
         if(m.title)restoreItems.push({item:m,pics:titlePics});
         return m
       }).filter(m => m.title);
@@ -399,7 +399,7 @@ $('#file').onchange=async e => {
       if(!n.length) throw 0;
       imp={ items: n,pics,restoreItems };
       $('#im').textContent=`Replace list with ${n.length} titles`;
-      $('#ir').hidden=!/\\.json$/i.test(file.name)||!restoreItems.length
+      $('#ir').hidden=!/\.json$/i.test(file.name)||!restoreItems.length
     }
   }
   catch(x) {
