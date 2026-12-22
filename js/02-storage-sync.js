@@ -117,7 +117,7 @@ function local() {
     }
     ready=true;
     warn(coverLoadFailed
-      ? 'Saved images could not be read. Saving is paused to protect the original data. Export the CSV backup for title details; it does not include images.'
+      ? 'Saved images could not be read. Saving is paused to protect the original data. Use Export raw recovery to preserve the original image store; CSV contains title details only, not images.'
       : 'Saved on this device only.')
   } catch(e) {
     canSave=false;
@@ -359,7 +359,7 @@ function nextThumb() {
 
 async function putCovers(entries) {
   if(!covRef&&!canSave) {
-    warn('Image saving is paused because the existing local image data could not be read. Export the CSV backup for title details; it does not include images. Do not clear site data until the original image data has been recovered.');
+    warn('Image saving is paused because the existing local image data could not be read. Use Export raw recovery to preserve the original image store; CSV contains title details only, not images. Do not clear site data until the original image data has been recovered.');
     return false
   }
   if(!Array.isArray(entries)||!entries.length||entries.some(x => !Array.isArray(x)||x.length!==2||typeof x[0]!=='string'||!x[0]||typeof x[1]!=='string')||new Set(entries.map(x => x[0])).size!==entries.length) {
@@ -397,7 +397,7 @@ async function putCovers(entries) {
 }
 async function putCover(k,d) {
   if(!covRef&&!canSave) {
-    warn('Image saving is paused because the existing local image data could not be read. Export the CSV backup for title details; it does not include images. Do not clear site data until the original image data has been recovered.');
+    warn('Image saving is paused because the existing local image data could not be read. Use Export raw recovery to preserve the original image store; CSV contains title details only, not images. Do not clear site data until the original image data has been recovered.');
     return false
   }
   const affected=[k,k+'_th600',k+'_th900'];
