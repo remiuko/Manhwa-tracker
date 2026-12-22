@@ -74,13 +74,14 @@ test('thumbnail invalidation clears both sizes and removes derived cloud records
   const context = {
     covers,
     thVersions: new Map(),
+    thInvalidations: new Map(),
     covRef: { doc: key => ({ delete: () => { deleted.push(key); return Promise.resolve(); } }) },
     KEY: 'shelf',
     localStorage: { setItem() { throw new Error('cloud cache should not write local storage'); } }
   };
   vm.runInNewContext(match[0] + '\nglobalThis.testInvalidate=invalidateThumbnails;', context);
   context.testInvalidate('cover-a');
-  await Promise.resolve();
+  await context.thInvalidations.get('cover-a');
   assert.equal(covers['cover-a_th600'], undefined);
   assert.equal(covers['cover-a_th900'], undefined);
   assert.equal(covers['cover-a'], 'new-image');
