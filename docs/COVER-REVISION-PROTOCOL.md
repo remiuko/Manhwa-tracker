@@ -259,7 +259,7 @@ CI run: https://github.com/remiuko/Manhwa-tracker/actions/runs/51165692005
 
 ## Expanded local Supabase API coverage (22 Dec 2026)
 
-The local Storage integration was expanded beyond the initial reservation-only test. Its disposable schema now models both reservation markers and versioned pointers, plus the legacy `shelf_docs` row shape. Through the actual local HTTP APIs it verifies:
+The local Storage integration was expanded beyond the initial reservation-only test. Its disposable schema models reservation markers separately and stores published pointers at the app's actual `public.shelf_docs` path `cover-state/<hex-key>`, alongside legacy `cover/<key>` rows. Through the actual local HTTP APIs it verifies:
 
 - Storage INSERT, UPDATE/upsert and DELETE are blocked while a reservation exists.
 - The same Storage operations remain blocked after pointer publication atomically clears the reservation.
@@ -269,8 +269,8 @@ The local Storage integration was expanded beyond the initial reservation-only t
 - TUS sessions created after reservation and before reservation cannot publish a stale legacy object; failed completion is cleaned up, and unfinished sessions can be terminated.
 - The local fixture's service-role pointer publication writes the pointer and removes the marker in one transaction under the shared advisory lock.
 
-The expanded suite passed in GitHub Actions run 51166629858. The PostgreSQL 16 lock-order and role-context jobs and the JavaScript cloud-sync regression suite passed in the same workflow run.
+The expanded suite, including the real `cover-state/<hex-key>` pointer path, passed in GitHub Actions run 51167070146. The PostgreSQL 16 lock-order and role-context jobs and the JavaScript cloud-sync regression suite passed in the same workflow run.
 
-This closes the local HTTP integration gate for the candidate mechanism. It does not close the hosted compatibility gate: the live project uses PostgreSQL 17.12, while this local Supabase CLI stack has its own image versions; the hosted Storage service version and custom-trigger/declarative-schema compatibility have not yet been matched and proven. The candidate SQL remains test-only, the active cover sync remains legacy, and no hosted Supabase change is authorised or applied.
+This closes the local HTTP integration gate for the candidate mechanism. The passing local stack used Supabase Storage API v1.112.4 and PostgreSQL 17.12.0.009. It does not close the hosted compatibility gate: the live project's exact Storage service version and custom-trigger/declarative-schema compatibility have not yet been matched and proven. The candidate SQL remains test-only, the active cover sync remains legacy, and no hosted Supabase change is authorised or applied.
 
-CI run: https://github.com/remiuko/Manhwa-tracker/actions/runs/51166629858
+CI run: https://github.com/remiuko/Manhwa-tracker/actions/runs/51167070146
