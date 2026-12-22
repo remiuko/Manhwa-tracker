@@ -23,7 +23,7 @@ function hash(s) {
   return h + ':' + s.length;
 }
 
-async function runSync({ localItems, baselineItems, remoteItems, tombstonePages = [], titleStatePages = [], initialStateRows = [], syncTombstones = [], syncTombstoneRange, syncTombstoneOnRead, syncTombstoneOnPatch, sharedBackend = null, tombstoneInsertMode = 'insert', existingTombstone = null, failPatch = false, remoteAt = '2026-12-22T12:00:00.000Z', metaAccountId = 'account-a', metaAt = '2026-12-22T11:00:00.000Z', metaRaw, adoptionAccountId, baselineKeys, emptyPatch = false, statePatchConflict = false }) {
+async function runSync({ localItems, baselineItems, remoteItems, tombstonePages = [], titleStatePages = [], initialStateRows = [], syncTombstones = [], syncTombstoneRange, syncTombstoneOnRead, syncTombstoneOnPatch, sharedBackend = null, tombstoneInsertMode = 'insert', existingTombstone = null, failPatch = false, remoteAt = '2026-12-22T12:00:00.000Z', metaAccountId = 'account-a', metaAt = '2026-12-22T11:00:00.000Z', metaRaw, adoptionAccountId, baselineKeys, emptyPatch = false, statePatchConflict = false, syncStateRange = null, syncStateRows = null }) {
   const store = new Map([[LIB, { items: structuredClone(localItems) }]]);
   const local = new Map([
     [SES, JSON.stringify({ access: 'test-access-token', refresh: 'test-refresh-token', exp: Date.now() + 3600000, email: 'test@example.invalid', id: 'account-a' })],
@@ -85,8 +85,9 @@ async function runSync({ localItems, baselineItems, remoteItems, tombstonePages 
     }
     if (String(url).includes('/rest/v1/shelf_docs?select=path,data,updated_at&') && String(url).includes('path=like.state')) {
       if (syncing) {
-        const rows = storedStates.slice().sort((a, b) => a.path.localeCompare(b.path));
-        return response(rows, { 'content-range': rows.length ? '0-' + (rows.length - 1) + '/' + rows.length : '*/0' });
+        const rows = (syncStateRows || storedStates).slice().sort((a, b) => String(a.path).localeCompare(String(b.path)));
+        const range = syncStateRange || (rows.length ? '0-' + (rows.length - 1) + '/' + rows.length : '*/0');
+        return response(rows, { 'content-range': range });
       }
       const page = titleStatePages.shift();
       if (!page) throw new Error('Unexpected title-state page request: ' + url);
@@ -765,6 +766,45 @@ test('two devices deleting different titles concurrently retain both deletion ma
   assert.deepEqual(JSON.parse(JSON.stringify(backend.remote.data.items.map(item => item.title))), ['Kept title']);
   assert.ok([deviceA, deviceB].some(device => JSON.parse(device.local.get(META)).at === '2026-12-22T11:00:00.000Z'),
     'a device that loses the shared library compare-and-swap retains its prior baseline for retry');
+});
+
+test('sync stops before library access when the complete title-state read is unavailable', async () => {
+  const item = { kind: 'Manga', title: 'Keep title', updated: 100 };
+  const prior = { id: 'account-a', at: '2026-12-22T11:00:00.000Z',
+    hash: hash(JSON.stringify([item])), keys: ['Manga|keep title'],
+    stateVersions: [{ key: 'Manga|keep title', version: 0 }] };
+  const result = await runSync({
+    baselineItems: [item], baselineKeys: prior.keys,
+    localItems: [item], remoteItems: [item],
+    metaRaw: JSON.stringify(prior), syncStateRange: '0-0/*',
+    syncStateRows: [{ path: 'state/4d616e67617c6b656570207469746c65',
+      data: { key: 'Manga|keep title', version: 1, state: 'deleted' } }]
+  });
+  assert.equal(result.requests.some(x => x.url.includes('path=eq.library')), false);
+  assert.equal(result.local.get(META), JSON.stringify(prior));
+});
+
+test('sync stops before library access when a title-state record is malformed', async () => {
+  const item = { kind: 'Manga', title: 'Keep title', updated: 100 };
+  const result = await runSync({
+    baselineItems: [item], baselineKeys: ['Manga|keep title'],
+    localItems: [item], remoteItems: [item],
+    syncStateRows: [{ path: 'state/abc', data: { key: 'Manga|keep title', version: 1, state: 'deleted' } }]
+  });
+  assert.equal(result.requests.some(x => x.url.includes('path=eq.library')), false);
+  assert.equal(result.store.get(LIB).items[0].title, 'Keep title');
+});
+
+test('a malformed saved title-state baseline pauses before any cloud request', async () => {
+  const item = { kind: 'Manga', title: 'Keep title', updated: 100 };
+  const prior = { id: 'account-a', at: '2026-12-22T11:00:00.000Z',
+    hash: hash(JSON.stringify([item])), keys: ['Manga|keep title'], stateVersions: 'damaged' };
+  const result = await runSync({
+    baselineItems: [item], baselineKeys: prior.keys,
+    localItems: [item], remoteItems: [item], metaRaw: JSON.stringify(prior)
+  });
+  assert.equal(result.requests.some(x => x.url.includes('/rest/v1/shelf_docs')), false);
+  assert.equal(result.local.get(META), JSON.stringify(prior));
 });
 
 test('live sync publishes a versioned deletion only from the device-observed state version', async () => {
