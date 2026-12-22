@@ -1289,3 +1289,61 @@ The first CI attempt for the legacy-row test exposed an over-broad assertion:
 the test rejected the harmless exact-row GET used to verify an existing
 tombstone, not a mutation of that row. The assertion has been narrowed to
 reject only PATCH/DELETE operations against `deleted/*`. The corrected full suite passed in GitHub Actions run 111: 55 tests, 55 passed, 0 failed, and 0 TODO. The run tested branch commit `dcca03e2d4998b03aa43110d181aff51dab28d6b`: https://github.com/remiuko/Manhwa-tracker/actions/runs/51110457019.
+
+
+## 50. Versioned title-state integration into normal sync (22 December 2026)
+
+The versioned state protocol is now connected to the normal cloud-sync routine
+on the feature branch. This is a development-branch implementation, not a
+production release.
+
+### Sync behaviour
+
+- Every sync performs a complete, exact-count read of state/* records as
+  well as the legacy deleted/* markers. An unavailable, malformed or
+  incomplete read stops the pass before the shared library is read or changed.
+- A device with a valid stateVersions metadata baseline compares each
+  locally missing title against the exact version it previously observed.
+  A newer server version is a conflict: sync stops before writing either a
+  versioned deletion or a legacy tombstone.
+- When the observed version still matches, the device publishes the next
+  deleted state using the existing compare-and-swap writer, then confirms
+  the legacy tombstone for older clients. A partial failure is retryable:
+  the durable state remains authoritative for upgraded clients, and a later
+  pass can complete the legacy marker.
+- A device without stateVersions follows the legacy tombstone migration path
+  for its existing identity baseline. It does not infer versioned deletion
+  permission from a newly read server state.
+- Versioned state is authoritative during merge: deleted removes stale
+  copies; restored contributes its stored title payload and overrides a
+  matching legacy tombstone for upgraded clients.
+- Before a required library-row write, sync re-reads both state and tombstone
+  authorities and resolves the candidate again. Library updates remain
+  conditional on the previously read updated_at; empty representations
+  remain conflicts.
+- After local reconciliation is confirmed, the device stores a sorted
+  stateVersions baseline alongside the existing identity baseline. During
+  first migration it seeds only identities present in the reconciled library,
+  so a pre-upgrade local absence cannot be assigned a newly observed version
+  and mistaken for permission to delete.
+
+### Regression coverage and boundary
+
+Three end-to-end sync-harness scenarios now cover: publishing a versioned
+deletion from the exact device-observed version while retaining the legacy
+marker; pausing a stale device before it can write a deletion marker; and
+reconstructing a restored title from its authoritative state payload despite
+a legacy tombstone.
+
+GitHub Actions run 119 completed successfully: 58 tests, 58 passed, 0 failed,
+0 TODO. Run: https://github.com/remiuko/Manhwa-tracker/actions/runs/51111531205.
+
+The state protocol is now active in the feature-branch sync routine, but this
+does not mean a user-facing restore workflow is released. There is no
+restore UI, backup-picker integration, or image-asset recovery flow yet.
+Restored state payloads can be reconciled by sync when such a record already
+exists, but creating a safe restore still requires the dedicated workflow
+and asset verification. Older clients still do not understand state/*;
+update all devices before relying on restoration across them. Real Supabase
+and two-authenticated-device testing remain pending. No production database,
+main branch, or live website was changed.
