@@ -18,7 +18,7 @@ async function dl(name,text) {
 function titleBackupRecord(m) {
   const image=k => {
     const d=covers[k];
-    if(!/^data:image\\//.test(d||'')) throw new Error('A referenced title image is missing. Save the image again before creating a complete backup.');
+    if(!(typeof d==='string'&&d.startsWith('data:image/'))) throw new Error('A referenced title image is missing. Save the image again before creating a complete backup.');
     return d
   };
   const gallery=[...new Set(extra(m))].filter(k => k!==m.cover);
