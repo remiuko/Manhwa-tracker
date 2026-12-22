@@ -104,6 +104,16 @@ async function takeoverReservation(user, key, expectedToken) {
   return response.json();
 }
 
+async function renewReservation(user, key, token) {
+  const response = await fetch(`${url}/rest/v1/rpc/renew_cover_migration`, {
+    method: 'POST',
+    headers: jsonHeaders(anonKey, user.token),
+    body: JSON.stringify({ p_cover_key: key, p_reservation_token: token }),
+  });
+  await ensureOk(response, `Could not attempt reservation renewal for ${key}`);
+  return response.json();
+}
+
 async function publishPointerWithToken(userId, key, token) {
   const response = await fetch(`${url}/rest/v1/rpc/publish_cover_pointer`, {
     method: 'POST',
@@ -415,6 +425,7 @@ await assertBytes(user2.id, sharedPointerKey, original);
 // An active lease cannot be taken over early and continues to block old clients.
 const activeLeaseKey = 'active-lease-no-takeover';
 const activeLeaseToken = await reserve(user1, activeLeaseKey);
+assert.equal(await renewReservation(user1, activeLeaseKey, activeLeaseToken), true, 'Current worker could not renew an active lease');
 assert.equal(await takeoverReservation(user1, activeLeaseKey, activeLeaseToken), null, 'Active reservation lease was taken over prematurely');
 await expectBlocked('Storage API INSERT during active reservation lease', await upload(user1, activeLeaseKey, blockedBytes));
 await assertNotListed(user1.id, activeLeaseKey);
@@ -423,6 +434,7 @@ await assertNotListed(user1.id, activeLeaseKey);
 const recoveryKey = 'expired-reservation-recovery';
 const staleToken = await reserve(user1, recoveryKey);
 await expireReservation(user1.id, recoveryKey);
+assert.equal(await renewReservation(user1, recoveryKey, staleToken), false, 'Expired lease was renewed instead of requiring takeover');
 await expectBlocked('Storage API INSERT after reservation lease expiry', await upload(user1, recoveryKey, blockedBytes));
 await assertNotListed(user1.id, recoveryKey);
 await expectBlocked('shelf_docs INSERT after reservation lease expiry', await upsertShelfDoc(user1, recoveryKey, { cover: 'expired-lease-write' }));
@@ -436,6 +448,8 @@ const winningTokens = [takeoverOne, takeoverTwo].filter(Boolean);
 assert.equal(winningTokens.length, 1, 'Exactly one concurrent takeover should acquire the expired reservation');
 const replacementToken = winningTokens[0];
 assert.notEqual(replacementToken, staleToken, 'Takeover must rotate the reservation token');
+assert.equal(await renewReservation(user1, recoveryKey, staleToken), false, 'Stale worker token unexpectedly renewed the lease');
+assert.equal(await renewReservation(user1, recoveryKey, replacementToken), true, 'Replacement worker could not renew its lease');
 assert.equal(await publishPointerWithToken(user1.id, recoveryKey, staleToken), false, 'Stale worker token unexpectedly published a pointer');
 await assertPointerAbsent(user1.id, recoveryKey);
 await expectBlocked('Storage API INSERT after reservation takeover', await upload(user1, recoveryKey, blockedBytes));
