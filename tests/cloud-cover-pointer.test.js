@@ -7,7 +7,7 @@ const path=require('node:path');
 const vm=require('node:vm');
 
 const source=fs.readFileSync(path.join(__dirname,'..','js/26-cloud-sync.js'),'utf8');
-const start=source.indexOf('  function coverObjectPath(');
+const start=source.indexOf('  function validateCoverRevision(');
 const end=source.indexOf('  function validateStorageListPage(',start);
 assert.ok(start>=0&&end>start,'cover pointer helpers exist');
 
