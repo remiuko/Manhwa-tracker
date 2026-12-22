@@ -703,10 +703,18 @@
       downloads.push([k,validateDownloadedCover(value,k)])
     }
     if(downloads.length){
+      /* A cover may be added locally while remote downloads are in flight.
+         Re-check each key inside the write transaction and only fill a still-
+         missing slot; never replace a newer local edit with a staged download. */
       await run('readwrite',o=>{
-        let last;
-        downloads.forEach(([key,value])=>{last=o.put(value,COV+key)});
-        return last
+        const checks=downloads.map(([key,value])=>{
+          const check=o.get(COV+key);
+          check.onsuccess=()=>{
+            if(check.result===undefined)o.put(value,COV+key);
+          };
+          return check;
+        });
+        return checks[0]
       })
     }
     return downloads.length;
