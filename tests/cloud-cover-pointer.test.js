@@ -79,6 +79,7 @@ test('existing cover pointer advances with revision and updated_at compare-and-s
   assert.ok(patch);
   assert.match(patch.url,/updated_at=eq.2026-12-22T12%3A00%3A00.000Z/);
   assert.match(decodeURIComponent(patch.url),/data->>revision=eq.1/);
+  assert.match(decodeURIComponent(patch.url),/data->>fingerprint=eq.sha256:/);
 });
 
 test('stale cover writer is rejected before any pointer mutation',async()=>{
