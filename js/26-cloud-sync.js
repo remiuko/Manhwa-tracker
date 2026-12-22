@@ -375,28 +375,41 @@
         ||meta.keys.some((key,i)=>typeof key!=='string'||!key.length||(i>0&&meta.keys[i-1]>=key)))){
         return say('Sync paused: this device’s saved deletion baseline is damaged. Your local and cloud libraries have not been changed. Restore a valid backup before syncing again.');
       }
-      /* A confirmed identity baseline lets us distinguish local deletions from
-         titles that were never present on this device. Record every missing
-         identity before any cloud-library write; legacy devices without a
-         baseline deliberately bootstrap without inferring deletions. */
+      const hasStateVersionBaseline=!!meta&&Object.prototype.hasOwnProperty.call(meta,'stateVersions');
+      if(hasStateVersionBaseline){
+        try{validateStateVersionBaseline(meta.stateVersions)}
+        catch(_){return say('Sync paused: this device’s saved title-state baseline is damaged. Your local and cloud libraries have not been changed. Restore a valid backup before syncing again.')}
+      }
+      /* Publish versioned deletions only from versions this device previously
+         confirmed. Legacy devices keep using tombstones until safely upgraded. */
       const baselineKeys=hasIdentityBaseline?meta.keys:null;
-      const localKeys=new Set(identities(local));
-      if(baselineKeys&&Array.isArray(local)){
+      if(hasStateVersionBaseline&&Array.isArray(local)){
+        const plan=planTitleStateTransitions(meta.stateVersions,local,await readTitleStates(t));
+        if(plan.some(x=>x.action==='conflict'))
+          return say('Sync paused: a title changed on another device since this device last synced. Refresh and sync again before retrying.');
+        for(const change of plan){
+          if(change.action==='delete')await writeTitleState(change.key,change.expectedVersion,'deleted',undefined,t);
+          if(change.action==='delete'||change.action==='already-deleted')await writeTombstone(change.key,t);
+        }
+      }else if(baselineKeys&&Array.isArray(local)){
+        const localKeys=new Set(identities(local));
         for(const key of baselineKeys)if(!localKeys.has(key))await writeTombstone(key,t);
       }
+      /* Re-read both authorities after any writes; incomplete reads stop sync. */
+      let states=await readTitleStates(t);
       let tombstones=await readTombstones(t);
       const [row]=await call('/rest/v1/shelf_docs?select=data,updated_at&path=eq.library',{token:t});
       const dirty=!!local&&hash(JSON.stringify(local))!==meta.hash;
       const changed=!!row&&row.updated_at!==meta.at;
       let next=local,pulled=false,at=row?.updated_at;
       if(changed){next=dirty?merge(row.data.items,local):row.data.items;pulled=true}
-      if(Array.isArray(next))next=filterTombstones(next,tombstones);
-      /* Re-read immediately before a possible library write. This catches
-         markers committed by another device during the merge window. */
+      if(Array.isArray(next))next=resolveTitleStates(next,states,tombstones);
+      /* Re-read both authorities immediately before a possible library write. */
       const remoteItems=Array.isArray(row?.data?.items)?row.data.items:[];
       if(Array.isArray(next)&&((row&&JSON.stringify(next)!==JSON.stringify(remoteItems))||(!row&&next.length))){
+        states=await readTitleStates(t);
         tombstones=await readTombstones(t);
-        if(Array.isArray(next))next=filterTombstones(next,tombstones);
+        if(Array.isArray(next))next=resolveTitleStates(next,states,tombstones);
         const res=row
           ?await call('/rest/v1/shelf_docs?path=eq.library&updated_at=eq.'+encodeURIComponent(row.updated_at),{method:'PATCH',token:t,prefer:'return=representation',body:{data:{items:next}}})
           :await call('/rest/v1/shelf_docs',{method:'POST',token:t,prefer:'return=representation',body:{path:'library',data:{items:next}}});
@@ -413,7 +426,16 @@
       }
       /* Do not advance either baseline if the local library changed mid-sync. */
       if(next&&JSON.stringify(await readLib())!==JSON.stringify(next))return;
-      if(next){put(META,{id,at,hash:hash(JSON.stringify(next)),keys:identities(next)});put(ADOPT,null)}
+      if(next){
+        /* Bootstrap only reconciled identities, never pre-upgrade local absences.
+           Preserve prior observed identities for future deletion detection. */
+        const stateKeys=hasStateVersionBaseline
+          ?[...new Set([...meta.stateVersions.map(x=>x.key),...identities(next)])]
+          :identities(next);
+        const stateVersions=createStateVersionBaseline(stateKeys,states);
+        put(META,{id,at,hash:hash(JSON.stringify(next)),keys:identities(next),stateVersions});
+        put(ADOPT,null)
+      }
       say('Synced '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}));
       if((applyLocal)||got)location.reload();
     }catch(e){say('Sync failed: '+e.message)}
