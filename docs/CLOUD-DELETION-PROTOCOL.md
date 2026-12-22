@@ -1777,3 +1777,32 @@ batch.
 The expanded suite includes the AniList batch-ordering regression. Run 205
 passed 102 tests (102 passed, 0 failed, 0 skipped, 0 TODO):
 https://github.com/remiuko/Manhwa-tracker/actions/runs/51123351224.
+
+## Cover-write caller audit: review attachments and derived previews (22 Dec 2026)
+
+A repository-wide scan of the 26 numbered application scripts found two
+additional persistence-contract gaps:
+
+- Review attachment upload appended the generated key to a draft even when
+  `putCover()` returned false. It now appends only after a successful save;
+  failed attachments are reported and never become dangling review references.
+- AniList bulk metadata sync ignored a failed cover save and could assign its
+  key to a title anyway. It now treats a failed persistence result as a failed
+  cover fetch and leaves the title unlinked.
+
+Showcase's on-demand medium and soft preview generators also retained their
+per-image "pending" locks after a save attempt, preventing another attempt if
+storage failed. Both now release their locks in `finally`; image decode errors
+also release them. This allows a later render to retry instead of leaving a
+permanently missing derivative.
+
+The remaining direct cover-save call sites were checked: backup replacement
+and single-title restore already stop before changing the library on a failed
+image save; title editor, AniList add, novel search/sync and Showcase import
+already check the result; Showcase manifest saves already return their result
+to callers. No global cleanup of unreferenced cloud assets was added.
+
+Regression coverage now includes failed review attachment saves, failed
+AniList bulk-sync cover saves, and Showcase derivative retry-lock cleanup.
+Run 207 passed 104 tests (104 passed, 0 failed, 0 skipped, 0 TODO):
+https://github.com/remiuko/Manhwa-tracker/actions/runs/51124125928.
