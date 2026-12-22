@@ -113,7 +113,7 @@ async function expectBlocked(label, response) {
   return body;
 }
 
-async function testTusBlocked(user, key, bytes) {
+async function startTusSession(user, key, bytes) {
   const metadata = [
     `bucketName ${Buffer.from('covers').toString('base64')}`,
     `objectName ${Buffer.from(`${user.id}/${key}`).toString('base64')}`,
@@ -130,11 +130,11 @@ async function testTusBlocked(user, key, bytes) {
       'Upload-Metadata': metadata,
     },
   });
-  await ensureOk(started, 'TUS session did not start');
-  const location = started.headers.get('location');
-  assert(location, 'TUS session did not return a Location header');
+  return started;
+}
 
-  const completed = await fetch(new URL(location, url), {
+async function patchTusSession(user, location, bytes) {
+  return fetch(new URL(location, url), {
     method: 'PATCH',
     headers: {
       apikey: anonKey,
@@ -145,7 +145,62 @@ async function testTusBlocked(user, key, bytes) {
     },
     body: bytes,
   });
-  await expectBlocked('resumable upload finalisation', completed);
+}
+
+async function testTusBlockedBeforeSession(user, key, bytes) {
+  await reserve(user, key);
+  const started = await startTusSession(user, key, bytes);
+  await expectBlocked('TUS POST permission probe for already-reserved key', started);
+  await assertNotListed(user.id, key);
+}
+
+async function testTusSessionAfterReservation(user, key, bytes) {
+  // A session opened before migration may still exist when its key is reserved.
+  const started = await startTusSession(user, key, bytes);
+  await ensureOk(started, 'Could not start pre-existing TUS session');
+  const location = started.headers.get('location');
+  assert(location, 'TUS session did not return a Location header');
+  const expires = started.headers.get('upload-expires');
+
+  await reserve(user, key);
+  const completed = await patchTusSession(user, location, bytes);
+  await expectBlocked('TUS PATCH permission probe after reservation', completed);
+  await assertNotListed(user.id, key);
+
+  // HEAD is permitted without upload authorization. Check whether the rejected
+  // session is still present, then attempt the TUS termination extension.
+  const head = await fetch(new URL(location, url), {
+    method: 'HEAD',
+    headers: {
+      apikey: anonKey,
+      authorization: `Bearer ${user.token}`,
+      'Tus-Resumable': '1.0.0',
+    },
+  });
+  if (head.ok) {
+    const aborted = await fetch(new URL(location, url), {
+      method: 'DELETE',
+      headers: {
+        apikey: anonKey,
+        authorization: `Bearer ${user.token}`,
+        'Tus-Resumable': '1.0.0',
+      },
+    });
+    const afterAbort = await fetch(new URL(location, url), {
+      method: 'HEAD',
+      headers: {
+        apikey: anonKey,
+        authorization: `Bearer ${user.token}`,
+        'Tus-Resumable': '1.0.0',
+      },
+    });
+    console.log(
+      `TUS in-flight session after reservation: Upload-Expires=${expires ?? 'not supplied'}, ` +
+      `DELETE=${aborted.status}, HEAD-after-DELETE=${afterAbort.status}`
+    );
+  } else {
+    console.log(`TUS in-flight session was already removed after rejected PATCH (HEAD ${head.status}).`);
+  }
 }
 
 await createBucket();
@@ -185,9 +240,10 @@ await assertBytes(user1.id, deleteKey, original);
 // TUS: the resumable session may accept chunks, but final metadata publication
 // must fail closed and leave no visible object.
 const tusKey = 'blocked-tus';
-await reserve(user1, tusKey);
-await testTusBlocked(user1, tusKey, blockedBytes);
-await assertNotListed(user1.id, tusKey);
+await testTusBlockedBeforeSession(user1, tusKey, blockedBytes);
+
+const inFlightTusKey = 'blocked-tus-in-flight';
+await testTusSessionAfterReservation(user1, inFlightTusKey, blockedBytes);
 
 // Account isolation: the same logical key under another user's folder remains valid.
 const sharedKey = 'same-key-different-owner';
