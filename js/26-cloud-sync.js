@@ -173,8 +173,15 @@
     return observed.filter(entry=>!localKeys.has(entry.key)).map(entry=>{
       const state=current.get(entry.key)||null;
       const actualVersion=state?.version||0;
-      if(actualVersion!==entry.version)
+      if(actualVersion!==entry.version){
+        /* A newer restored state is an explicit remote recovery decision.
+           Pull it; never reinterpret its absence on this device as a deletion. */
+        if(state?.state==='restored')
+          return {key:entry.key,expectedVersion:entry.version,actualVersion,action:'restore'};
+        if(state?.state==='deleted')
+          return {key:entry.key,expectedVersion:entry.version,actualVersion,action:'already-deleted'};
         return {key:entry.key,expectedVersion:entry.version,actualVersion,action:'conflict'};
+      }
       if(state?.state==='deleted')
         return {key:entry.key,expectedVersion:entry.version,actualVersion,action:'already-deleted'};
       return {key:entry.key,expectedVersion:entry.version,actualVersion,action:'delete'};
