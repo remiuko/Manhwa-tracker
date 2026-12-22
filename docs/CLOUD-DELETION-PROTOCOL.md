@@ -361,3 +361,20 @@ and absent/invalid metadata. The last state must require an explicit,
 account-specific adoption decision when local library data already exists.
 The test documents the present defect; it does not claim the runtime fix has
 been implemented.
+
+
+## 17. FIRST VERIFIED GITHUB ACTIONS RUN — 2026-12-22
+
+GitHub Actions run 3 executed the cloud-sync regression workflow against
+commit `9459cdd91a17b120629a56c1a4df610d0eaeeb59`. The job completed with
+`success`; checkout, Node.js 22 setup and the Node test command all completed
+successfully.
+
+The harness at that commit contains six executable tests and eleven TODO
+protocol scenarios. A successful Node test run means the six executable
+assertions passed and the TODO entries were reported as not implemented; it
+does not mean the future deletion protocol is tested or that the application
+has been fixed. The run is a mock-based regression check, not a live Supabase,
+multi-account, multi-device or iPad Safari test.
+
+Run: https://github.com/remiuko/Manhwa-tracker/actions/runs/51095111677
