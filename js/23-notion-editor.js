@@ -233,7 +233,7 @@
   function nxApply(){
     const r=document.documentElement,b=document.body,c=nxCfg;
     [['--nx-content-width',c.width+'px'],['--nx-card-min',c.card+'px'],['--nx-card-gap',c.gap+'px'],['--nx-cover-ratio',c.cover||NX_DEFAULT.cover],['--nx-grid-template',c.columns&&c.columns!=='auto'?'repeat('+Math.max(2,Math.min(6,Number(c.columns)))+',minmax(0,1fr))':'repeat(auto-fill,minmax(var(--nx-card-min),1fr))'],['--nx-radius',c.radius+'px'],['--nx-font-scale',c.font/100],['--nx-accent',c.accent||'var(--acc)']].forEach(([k,v])=>r.style.setProperty(k,v));if(c.accent)r.style.setProperty('--acc',c.accent,'important');else r.style.removeProperty('--acc');
-    r.dataset.nxDensity=c.density;r.dataset.nxButtonShape=c.buttonShape;r.dataset.nxButtonSize=c.buttonSize;r.dataset.nxButtonStyle=c.buttonStyle;r.dataset.nxInsightDensity=c.insightDensity;r.style.setProperty('--nx-insight-columns',c.insightColumns==='auto'?'repeat(auto-fit,minmax(min(100%,300px),1fr))':'repeat('+Math.max(1,Math.min(3,Number(c.insightColumns)))+',minmax(0,1fr))');
+    r.dataset.nxDensity=c.density;b.dataset.nxButtonShape=c.buttonShape;b.dataset.nxButtonSize=c.buttonSize;b.dataset.nxButtonStyle=c.buttonStyle;b.dataset.nxInsightDensity=c.insightDensity;r.style.setProperty('--nx-insight-columns',c.insightColumns==='auto'?'repeat(auto-fit,minmax(min(100%,300px),1fr))':'repeat('+Math.max(1,Math.min(3,Number(c.insightColumns)))+',minmax(0,1fr))');
     ['sc','stats','folders','filters','sort','search','demo'].forEach(k=>b.classList.toggle('nx-hide-'+k,c.hidden.includes(k)));
     const lib=$('#lib');if(lib)c.order.forEach(k=>(nxNodes[k]||[]).forEach(sel=> $$(sel,lib).forEach(el=>{if(el.parentElement===lib)lib.append(el)})));
   }
