@@ -892,3 +892,25 @@ https://github.com/remiuko/Manhwa-tracker/actions/runs/51100433730
 Milestone 4 has advanced from design into executable concurrent-client
 regression coverage. Real two-device, real-account and live REST tests remain
 release gates.
+## 36. POST-SCAN INSERT AND NEXT-PASS CONVERGENCE — 2026-12-22
+
+A second concurrency test now models the unavoidable case where another
+device commits a tombstone after this device's final pre-write scan. The
+current pass may write the stale title because the marker did not exist at
+the time of its last read. The test then runs a fresh full sync and verifies
+that the durable marker removes the title from both cloud and local copies.
+This makes the limitation explicit and demonstrates retry convergence; it
+does not claim a cross-table transaction or zero-duration resurrection.
+
+GitHub Actions run 53 passed this scenario as part of the 41-test suite
+(30 passed, 0 failed, 11 TODO). Run:
+https://github.com/remiuko/Manhwa-tracker/actions/runs/51100079641
+
+Current latest test checkpoint: run 55, 42 tests, 31 passed, 0 failed,
+11 TODO. The two-client shared-backend simulation also confirms that
+simultaneous conditional updates cannot both win from the same old library
+version and that the losing client can retry from the retained baseline.
+
+These checks materially strengthen the mock concurrency evidence. They do
+not replace live Supabase REST validation, two authenticated devices, a real
+second account/RLS isolation test, or iPad Safari testing.
