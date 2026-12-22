@@ -1227,3 +1227,27 @@ Additional concurrent-deletion regression: two devices deleting different titles
 
 
 Concurrent-deletion regression checkpoint: GitHub Actions run 51109486023 completed successfully with 55 tests, 53 passed, 0 failed, and 2 TODO. The previously deferred two-device/different-title deletion scenario is now an executable passing regression test. Remaining TODOs concern versioned restore coordination and legacy-client interaction. Run: https://github.com/remiuko/Manhwa-tracker/actions/runs/51109486023
+
+
+
+## 48. Fail-closed handling for unavailable title-state reads (22 December 2026)
+
+A focused audit of the new per-device baseline helpers found that both
+`createStateVersionBaseline(keys, states)` and
+`planTitleStateTransitions(baseline, localItems, states)` treated a
+non-array `states` argument as an empty successful read. That could turn a
+failed or missing state-read result into version-zero assumptions and,
+in a future sync integration, incorrectly make a deletion appear eligible.
+
+Both helpers now require an actual array. An empty array remains valid only
+when the caller has completed a state read and confirmed that no state rows
+exist. Null, undefined, or other non-array values stop the operation before
+a baseline or transition plan can be produced.
+
+Regression coverage now explicitly checks null and undefined inputs for both
+helpers. This is a defensive correctness fix to the restore-safety foundation;
+it does not change the active sync routine, legacy tombstone behaviour, or
+production data.
+
+The change is awaiting its GitHub Actions regression run. No production
+Supabase schema/data or live website was changed.
