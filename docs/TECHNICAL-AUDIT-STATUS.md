@@ -27,9 +27,12 @@ This status combines the December 2026 audit findings with the v1.16 fixes and t
 - Failed cloud library writes retry the same deep snapshot up to three times; this is not a durable offline queue.
 
 ### Image revision/fingerprint groundwork
-- Added pure SHA-256 fingerprint generation, strict revision-metadata validation and a conservative reconciliation planner.
-- The planner distinguishes local-only changes, cloud-only changes, converged identical edits, divergent concurrent edits and legacy records that still require byte verification.
-- This is preparatory groundwork only: live cover sync still uses the existing byte-comparison guard. Revision metadata is not yet persisted or used to skip downloads. A follow-up must implement immutable/versioned object writes and conditional metadata compare-and-swap before enabling the fast path.
+- Added SHA-256 fingerprint generation over the exact packed Storage Blob, strict revision metadata validation and a conservative reconciliation planner.
+- Added canonical per-account immutable object paths, strict cover-state pointer validation and expected-revision transition planning.
+- Added a conditional PostgREST pointer writer using observed `updated_at` and expected revision filters; zero-row CAS and concurrent first-insert cases re-read the winner and fail closed.
+- Added immutable Storage upload/read-back verification. A retry can reuse an existing object only after its bytes match the fingerprint; divergent or corrupted objects are rejected.
+- Regression tests cover stale writers, CAS races, duplicate first inserts, interrupted upload retries and object-integrity mismatches.
+- These remain isolated, unit-tested helpers. Active cover sync still uses the existing byte-comparison guard; local acknowledged baselines, legacy migration, stale-client enforcement and end-to-end integration remain open.
 
 ### Cloud deletion and restore
 - Account ownership/adoption guards, tombstones, versioned title states, conditional writes and single-title restore safeguards are implemented on the v1.15/v1.16 development branches.
@@ -62,7 +65,7 @@ This status combines the December 2026 audit findings with the v1.16 fixes and t
 
 ## Evidence and release gate
 
-The latest source/test milestone has **160 automated tests passing with zero failures** on both the development and clean review branches. See [development run 51139856820](https://github.com/remiuko/Manhwa-tracker/actions/runs/51139856820) and [clean review run 51139868687](https://github.com/remiuko/Manhwa-tracker/actions/runs/51139868687).
+The latest source/test milestone has **187 automated tests passing with zero failures** on the development branch at commit `ed69286bc8b1830407c65097e0942c10cc028b86`. See [development run 51143141857](https://github.com/remiuko/Manhwa-tracker/actions/runs/51143141857). The clean review branch is a separate earlier snapshot and has not yet been refreshed with this work.
 
 Use `RELEASE-CHECKLIST.md` before any release. A passing CI run does not authorise merging, deployment, production database changes or Supabase policy changes. Those actions require explicit user approval.
 
