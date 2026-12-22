@@ -76,18 +76,20 @@ jobs:
       - name: Set up Supabase CLI
         uses: supabase/setup-cli@v3
         with:
-          version: ^3
+          version: 3.7.0
       - name: Initialise isolated local Supabase project
         working-directory: tests/supabase-storage-integration
         run: |
           supabase init
-          mkdir -p supabase/migrations
+          mkdir -p supabase/.temp supabase/migrations
+          printf '%s\n' '1.112.1-node-26.15.1' > supabase/.temp/storage-version
           cp cover-storage-guard.sql supabase/migrations/20261222000000_cover_storage_guard.sql
           cp cover-migration-recovery.sql supabase/migrations/20261222000001_cover_migration_recovery.sql
       - name: Start local Supabase services and apply test migration
         working-directory: tests/supabase-storage-integration
         run: |
           supabase start -x realtime,imgproxy,mailpit,studio,edge-runtime,logflare,vector,postgres-meta,supavisor
+          docker ps --format '{{.Image}}' | grep -F 'storage-api:v1.112.1-node-26.15.1'
           supabase db reset
       - name: Export local-only API credentials
         working-directory: tests/supabase-storage-integration
