@@ -8,7 +8,7 @@ const path = require('node:path');
 const css = fs.readFileSync(path.join(__dirname, '..', 'css/11-ui-fixes.css'), 'utf8');
 
 test('navigation controls expose a visible keyboard focus indicator', () => {
-    assert.match(css, /#nav :is\\(\\.nl button,\\.wm,#trk button,\\.um button,\\.sch input,\\.sch button\\):focus-visible/);
+  assert.match(css, /#nav :is\(\.nl button,\.wm,#trk button,\.um button,\.sch input,\.sch button\):focus-visible/);
   assert.match(css, /outline:2px solid var\(--acc,#60a5fa\)!important/);
   assert.match(css, /outline-offset:3px!important/);
 });
