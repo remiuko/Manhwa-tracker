@@ -6,6 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const css = fs.readFileSync(path.join(__dirname, '..', 'css/11-ui-fixes.css'), 'utf8');
+const settingsCss = fs.readFileSync(path.join(__dirname, '..', 'css/04-settings-nav.css'), 'utf8');
 
 test('navigation controls expose a visible keyboard focus indicator', () => {
   assert.match(css, /html #nav :is\(\.nl button,\.wm,\.sch input,\.sch button\):focus-visible/);
@@ -33,8 +34,8 @@ test('wide navigation rules target the current brand, search and section markup'
 
 
 test('Settings and Data shortcut rows remain visibly interactive and keyboard accessible', () => {
-  assert.match(css, /\.opt \.um-row:hover\{/);
-  assert.match(css, /\.opt \.um-row:focus-visible\{/);
-  assert.match(css, /outline:2px solid var\(--acc,#66e3f5\)/);
-  assert.match(css, /\.opt \.um-row\{[\s\S]*?cursor:pointer/);
+  assert.match(settingsCss, /\.opt \.um-row:hover\{/);
+  assert.match(settingsCss, /\.opt \.um-row:focus-visible\{/);
+  assert.match(settingsCss, /outline:2px solid var\(--acc,#66e3f5\)/);
+  assert.match(settingsCss, /\.opt \.um-row\{[\s\S]*?cursor:pointer/);
 });
