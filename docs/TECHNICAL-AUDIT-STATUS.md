@@ -31,8 +31,12 @@ This status combines the December 2026 audit findings with the v1.16 fixes and t
 - Added canonical per-account immutable object paths, strict cover-state pointer validation and expected-revision transition planning.
 - Added a conditional PostgREST pointer writer using observed `updated_at` and expected revision filters; zero-row CAS and concurrent first-insert cases re-read the winner and fail closed.
 - Added immutable Storage upload/read-back verification. A retry can reuse an existing object only after its bytes match the fingerprint; divergent or corrupted objects are rejected.
-- Regression tests cover stale writers, CAS races, duplicate first inserts, interrupted upload retries and object-integrity mismatches.
-- These remain isolated, unit-tested helpers. Active cover sync still uses the existing byte-comparison guard; local acknowledged baselines, legacy migration, stale-client enforcement and end-to-end integration remain open.
+- Added complete paginated pointer reads and a per-cover orchestration helper: upload immutable bytes before pointer publication; download only after fingerprint verification; leave failed-CAS uploads as recoverable orphans rather than deleting or overwriting a winner.
+- Pointer CAS checks the observed revision, fingerprint and `updated_at`; stale writers, concurrent first inserts, same-revision tampering and regressed pointers fail closed.
+- Local `coverVersions` metadata is validated fail-closed and preserved through ordinary library sync updates. It is not yet advanced by active cover reconciliation.
+- Legacy cover uploads no longer use Storage upsert, so a stale listing cannot overwrite a same-key object uploaded concurrently. Staged downloads re-check IndexedDB inside the write transaction and only fill keys that remain absent.
+- Regression tests cover pointer pagination, stale writers, CAS races, immutable upload/download verification, interrupted retries, orphan safety and divergent concurrent edits.
+- The new protocol helpers remain isolated from active cover sync. The live path still uses legacy object paths and byte-comparison guards; migration, live baseline advancement, stale-client compatibility and real two-device verification remain open.
 
 ### Cloud deletion and restore
 - Account ownership/adoption guards, tombstones, versioned title states, conditional writes and single-title restore safeguards are implemented on the v1.15/v1.16 development branches.
@@ -42,6 +46,7 @@ This status combines the December 2026 audit findings with the v1.16 fixes and t
 ### UI and accessibility
 - Current navigation markup selectors are used for wide layout, focus and reduced-motion rules.
 - A standalone navigation preview exists; it is not connected to production markup.
+- Settings now moves focus into its modeless dialog, closes on Escape and restores focus to its opener when still present; source-level tests cover these keyboard behaviours.
 - Floating windows use visual-viewport offsets and reflow on resize/scroll, preserve preferred geometry during temporary viewport constraints, and share a recency-ordered stacking system.
 - Resize grip target is reduced to 18px to reduce overlap with footer actions.
 - Source-level regression tests cover pinch exclusions, drag suppression, viewport reflow and stacking.
