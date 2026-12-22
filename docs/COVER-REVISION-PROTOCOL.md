@@ -265,13 +265,14 @@ The local Storage integration was expanded beyond the initial reservation-only t
 - The same Storage operations remain blocked after pointer publication atomically clears the reservation.
 - Storage DELETE requests reach the actual delete route, are rejected with PostgreSQL `P0001`, and leave existing image bytes unchanged; blocked upserts also preserve original bytes.
 - The `shelf_docs` fixture mirrors the existing `shelf_touch` timestamp trigger. An unreserved update still advances `updated_at`, while the guard blocks reserved/published-pointer writes without changing the saved document.
+- Pointer publication clears the reservation atomically, prevents a second reservation for the same owner/key, and remains isolated by owner: another account can use the same logical key.
 - Legacy `shelf_docs` INSERT, UPDATE/upsert and DELETE are blocked by the authenticated PostgREST trigger while reserved and after pointer publication.
 - A second authenticated account can use the same logical key independently through both Storage and `shelf_docs`.
 - TUS sessions created after reservation and before reservation cannot publish a stale legacy object; failed completion is cleaned up, and unfinished sessions can be terminated.
 - The local fixture's service-role pointer publication writes the pointer and removes the marker in one transaction under the shared advisory lock.
 
-The expanded suite, including the real `cover-state/<hex-key>` pointer path and the Storage-key decoding/lock identity, passed in GitHub Actions run 51170656237. The PostgreSQL 16 lock-order and role-context jobs and the JavaScript cloud-sync regression suite passed in the same workflow run.
+The expanded suite, including the real `cover-state/<hex-key>` pointer path and the Storage-key decoding/lock identity, passed in GitHub Actions run 51171489013. The PostgreSQL 16 lock-order and role-context jobs and the JavaScript cloud-sync regression suite passed in the same workflow run.
 
 This closes the local HTTP integration gate for the candidate mechanism. The passing local stack used Supabase Storage API v1.112.4 and PostgreSQL 17.12.0.009. It does not close the hosted compatibility gate: the live project's exact Storage service version and custom-trigger/declarative-schema compatibility have not yet been matched and proven. The candidate SQL remains test-only, the active cover sync remains legacy, and no hosted Supabase change is authorised or applied.
 
-CI run: https://github.com/remiuko/Manhwa-tracker/actions/runs/51170656237
+CI run: https://github.com/remiuko/Manhwa-tracker/actions/runs/51171489013
