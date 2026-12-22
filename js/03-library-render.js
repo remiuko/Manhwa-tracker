@@ -38,7 +38,7 @@ async function shrink(file,o={}) {
       x.fillRect(0,0,c.width,c.height);
       x.imageSmoothingQuality='high';
       x.drawImage(im,0,0,c.width,c.height);
-      out=c.toDataURL('image/jpeg',q);
+      out=await canvasDataURL(c,q);
       if(out.length<=LIM||max<500) break;
       if(q>.81) q-=.04; else max*=.9
     }
