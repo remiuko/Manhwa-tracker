@@ -15,7 +15,7 @@ const context={enc:value=>Buffer.from(value,'utf8').toString('hex'),dec:value=>B
   assert.deepEqual(Array.from(new Uint8Array(bytes)),[9,8,7],'fingerprint must hash the exact packed Storage bytes');
   return Uint8Array.from({length:32},(_,i)=>i).buffer;
 }}},TextEncoder,Uint8Array,Array,Number,String,Object,Error,Math};
-vm.runInNewContext(source.slice(start,end)+';globalThis.api={validateCoverRevision,fingerprintCover,planCoverRevision,coverObjectPath,validateCoverState,createCoverStateTransition,validateCoverBaseline,readCoverBaseline,createCoverBaseline};',context);
+vm.runInNewContext(source.slice(start,end)+';globalThis.api={validateCoverRevision,fingerprintCover,planCoverRevision,planLocalCoverReconciliation,coverObjectPath,validateCoverState,createCoverStateTransition,validateCoverBaseline,readCoverBaseline,createCoverBaseline};',context);
 const api=context.api;
 const meta=(revision,fingerprint)=>({version:1,revision,fingerprint:'sha256:'+fingerprint.repeat(64).slice(0,64)});
 
@@ -124,4 +124,40 @@ test('cover baseline updates preserve other keys and require a valid next revisi
   assert.equal(next['Manga|a'].revision,2);
   assert.equal(next['Manga|b'].revision,1);
   assert.throws(()=>api.createCoverBaseline(current,'Manga|b',0,'sha256:'+'b'.repeat(64)),/Cover revision metadata is invalid/);
+});
+
+
+test('local reconciliation planner derives safe upload, download and converged actions from acknowledged baselines',()=>{
+  const base=meta(4,'a'),remoteChanged=meta(5,'b');
+  const unchanged=api.planLocalCoverReconciliation(base.fingerprint,remoteChanged,base);
+  assert.equal(unchanged.action,'download');
+  assert.equal(unchanged.local.revision,4);
+  const changed=api.planLocalCoverReconciliation('sha256:'+'c'.repeat(64),base,base);
+  assert.equal(changed.action,'upload');
+  assert.equal(changed.local.revision,5);
+  const converged=api.planLocalCoverReconciliation(remoteChanged.fingerprint,remoteChanged,base);
+  assert.equal(converged.action,'same');
+  assert.equal(converged.local.revision,5);
+});
+
+test('local reconciliation planner requires byte verification without a legacy baseline',()=>{
+  const remote=meta(3,'a');
+  assert.equal(api.planLocalCoverReconciliation('sha256:'+'b'.repeat(64),remote,null).action,'verify-bytes');
+  assert.equal(api.planLocalCoverReconciliation(remote.fingerprint,remote,null).action,'same');
+  assert.equal(api.planLocalCoverReconciliation('sha256:'+'b'.repeat(64),null,null).action,'upload');
+  assert.equal(api.planLocalCoverReconciliation(null,remote,null).action,'download');
+});
+
+test('local reconciliation planner detects two-device divergent changes regardless of revision ordering',()=>{
+  const base=meta(2,'a'),remote=meta(50,'c');
+  const plan=api.planLocalCoverReconciliation('sha256:'+'b'.repeat(64),remote,base);
+  assert.equal(plan.action,'conflict');
+  assert.equal(plan.local.revision,3);
+  assert.equal(plan.remote.revision,50);
+});
+
+test('local reconciliation planner rejects malformed local fingerprints and unsafe revision overflow',()=>{
+  assert.throws(()=>api.planLocalCoverReconciliation('invalid',meta(1,'a'),null),/local fingerprint is invalid/);
+  const max=meta(Number.MAX_SAFE_INTEGER,'a');
+  assert.throws(()=>api.planLocalCoverReconciliation('sha256:'+'b'.repeat(64),max,max),/safe integer range/);
 });
