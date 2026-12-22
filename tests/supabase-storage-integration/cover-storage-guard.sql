@@ -141,26 +141,42 @@ SET search_path = ''
 AS $storage_guard$
 DECLARE
   old_owner uuid;
+  old_path_key text;
   old_key text;
   new_owner uuid;
+  new_path_key text;
   new_key text;
   old_lock bigint;
   new_lock bigint;
 BEGIN
+  -- Storage object names carry hex(UTF-8 logical key). Decode before taking
+  -- the lock or checking the reservation; pointer paths retain the hex form.
   IF TG_OP IN ('UPDATE', 'DELETE') AND OLD.bucket_id = 'covers' THEN
     old_owner := pg_catalog.split_part(OLD.name, '/', 1)::uuid;
-    old_key := pg_catalog.split_part(OLD.name, '/', 2);
-    IF old_key = '' OR pg_catalog.split_part(OLD.name, '/', 3) <> '' THEN
+    old_path_key := pg_catalog.split_part(OLD.name, '/', 2);
+    IF old_path_key = ''
+       OR pg_catalog.split_part(OLD.name, '/', 3) <> ''
+       OR old_path_key !~ '^(?:[0-9a-f]{2})+$' THEN
       RAISE EXCEPTION 'unexpected legacy cover object path';
+    END IF;
+    old_key := pg_catalog.convert_from(pg_catalog.decode(old_path_key, 'hex'), 'UTF8');
+    IF old_key = '' THEN
+      RAISE EXCEPTION 'empty legacy cover key';
     END IF;
     old_lock := pg_catalog.hashtextextended(old_owner::text || ':' || old_key, 0);
   END IF;
 
   IF TG_OP IN ('INSERT', 'UPDATE') AND NEW.bucket_id = 'covers' THEN
     new_owner := pg_catalog.split_part(NEW.name, '/', 1)::uuid;
-    new_key := pg_catalog.split_part(NEW.name, '/', 2);
-    IF new_key = '' OR pg_catalog.split_part(NEW.name, '/', 3) <> '' THEN
+    new_path_key := pg_catalog.split_part(NEW.name, '/', 2);
+    IF new_path_key = ''
+       OR pg_catalog.split_part(NEW.name, '/', 3) <> ''
+       OR new_path_key !~ '^(?:[0-9a-f]{2})+$' THEN
       RAISE EXCEPTION 'unexpected legacy cover object path';
+    END IF;
+    new_key := pg_catalog.convert_from(pg_catalog.decode(new_path_key, 'hex'), 'UTF8');
+    IF new_key = '' THEN
+      RAISE EXCEPTION 'empty legacy cover key';
     END IF;
     new_lock := pg_catalog.hashtextextended(new_owner::text || ':' || new_key, 0);
   END IF;
@@ -185,8 +201,7 @@ BEGIN
       WHERE owner_id = old_owner AND cover_key = old_key
     ) OR EXISTS (
       SELECT 1 FROM public.shelf_docs
-      WHERE user_id = old_owner
-        AND path = 'cover-state/' || pg_catalog.encode(pg_catalog.convert_to(old_key, 'UTF8'), 'hex')
+      WHERE user_id = old_owner AND path = 'cover-state/' || old_path_key
     )
   ) THEN
     RAISE EXCEPTION 'legacy cover path is reserved or versioned';
@@ -198,8 +213,7 @@ BEGIN
       WHERE owner_id = new_owner AND cover_key = new_key
     ) OR EXISTS (
       SELECT 1 FROM public.shelf_docs
-      WHERE user_id = new_owner
-        AND path = 'cover-state/' || pg_catalog.encode(pg_catalog.convert_to(new_key, 'UTF8'), 'hex')
+      WHERE user_id = new_owner AND path = 'cover-state/' || new_path_key
     )
   ) THEN
     RAISE EXCEPTION 'legacy cover path is reserved or versioned';
@@ -210,7 +224,6 @@ BEGIN
 END;
 $storage_guard$;
 GRANT EXECUTE ON FUNCTION public.guard_legacy_cover_storage_write() TO service_role;
-
 -- Storage permission probes use a transaction that is deliberately rolled
 -- back. A BEFORE trigger would reject the probe itself. Deferring this guard
 -- lets probes roll back, while real metadata writes are checked at commit.
