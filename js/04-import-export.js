@@ -112,7 +112,15 @@ $('#xj').onclick=async() => {
   } catch(e) { warn('Couldn’t create the backup. Check available storage and try again.') }
 };
 
-$('#xc').onclick=() => dl('manhwa-backup.csv','\ufeff'+[FIELDS,...list.map(m => FIELDS.map(k => ['reviews','reviewDraft'].includes(k)? JSON.stringify(m[k]??(k==='reviews'? []:null)):m[k]))].map(r => r.map(v => '"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n'),'text/csv');
+function csvBackupParts(items=list) {
+  const cell=v=>'"'+String(v).replace(/"/g,'""')+'"';
+  const parts=['\\ufeff'+FIELDS.map(cell).join(',')+'\\r\\n'];
+  for(const m of items) {
+    parts.push(FIELDS.map(k=>cell(['reviews','reviewDraft'].includes(k)?JSON.stringify(m[k]??(k==='reviews'? []:null)):m[k])).join(',')+'\\r\\n')
+  }
+  return parts
+}
+$('#xc').onclick=() => dl('manhwa-backup.csv',new Blob(csvBackupParts(),{type:'text/csv;charset=utf-8'}));
 
 /* App-data backup is separate from the title backup so the existing, widely
    compatible title-array JSON format remains unchanged. Never export auth,
