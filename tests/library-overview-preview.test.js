@@ -24,6 +24,8 @@ test('library overview preview preserves responsive navigation and safe-area beh
     '.folder-tabs button{flex:0 0 auto;min-height:44px',
     '.filter-btn{min-height:44px',
     'grid-template-columns:repeat(2,minmax(0,1fr))',
+    '.stats{grid-template-columns:repeat(4,minmax(105px,1fr));gap:8px;overflow-x:auto',
+    '.library-head{align-items:center;flex-direction:row}',
     'grid-template-columns:repeat(auto-fill,minmax(165px,1fr))'
   ])assert.ok(preview.includes(value),value);
 });
