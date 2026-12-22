@@ -1283,3 +1283,10 @@ automatically enforceable server-side check.
 These changes strengthen helper semantics and regression coverage only.
 The active sync routine still uses the legacy tombstone protocol; versioned
 restore remains unintegrated. No production database or live website changed.
+
+
+The first CI attempt for the legacy-row test exposed an over-broad assertion:
+the test rejected the harmless exact-row GET used to verify an existing
+tombstone, not a mutation of that row. The assertion has been narrowed to
+reject only PATCH/DELETE operations against `deleted/*`. The full suite is
+being rerun against the corrected test.
