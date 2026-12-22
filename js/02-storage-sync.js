@@ -56,6 +56,16 @@ addEventListener('online',() => { SYNC.ae=false; syncUI() });
 addEventListener('offline',syncUI);
 
 const warn=t => $('#warn').textContent=t;
+function storageFailureMessage(e,action='save') {
+  const name=e?.name||'';
+  if(name==='QuotaExceededError'||e?.code===22||e?.code===1014)
+    return 'Browser storage is full. Free some device storage, then export a backup before retrying.';
+  if(name==='SecurityError'||name==='NotAllowedError')
+    return 'Browser storage access was blocked. Check this site’s storage permissions before retrying.';
+  return action==='import'
+    ? 'The images could not all be saved. Your library was not replaced; check storage and retry.'
+    : 'The data could not be saved. Export a backup and check available device storage before retrying.';
+}
 
 function local() {
   try {
@@ -300,7 +310,7 @@ async function putCovers(entries) {
       const old=previous.get(k);
       if(old===undefined) delete covers[k]; else covers[k]=old
     });
-    warn('One or more covers couldn’t be saved.');
+    warn(storageFailureMessage(e));
     return false
   }
   if(covRef) entries.forEach(([k]) => invalidateThumbnails(k));
@@ -314,7 +324,7 @@ async function putCover(k,d) {
     if(covRef) await covRef.doc(k).set({ d }); else localStorage.setItem(KEY+'.c',JSON.stringify(covers))
   } catch(e) {
     if(previous===undefined) delete covers[k]; else covers[k]=previous;
-    warn('That cover couldn’t be saved.');
+    warn(storageFailureMessage(e));
     return false
   }
   invalidateThumbnails(k);
