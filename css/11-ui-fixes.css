@@ -364,3 +364,61 @@ html #nav :is(.nl button,.wm,.sch input,.sch button):focus-visible{
     animation-iteration-count:1!important;
   }
 }
+
+
+/* ---- first visual refresh: stable match-showcase sky + lighter page rails ---- */
+/* Keep the matched page background pinned to the viewport. Avoid paint containment,
+   overscan sizing and forced transforms that can trigger Safari layer churn while scrolling. */
+html.pgm #pgbg{
+  inset:0!important;
+  top:0!important;
+  right:0!important;
+  bottom:0!important;
+  left:0!important;
+  min-height:0!important;
+  transform:none!important;
+  -webkit-transform:none!important;
+  will-change:auto!important;
+  -webkit-backface-visibility:visible!important;
+  backface-visibility:visible!important;
+  contain:layout style!important;
+  background-color:var(--bg-base,#0b0d11)!important;
+}
+/* The page's baked Sky image should not pan as the viewport scrolls. */
+html.pgm #pgbg[data-gl][data-t="5"]{
+  animation:none!important;
+  background-position:50% 50%!important;
+}
+/* Pause showcase motion while scrolling, but don't repeatedly pause/resume the
+   fixed page background; that can cause visible flashes on mobile Safari. */
+html.is-scrolling #pgbg:not([data-t="5"]),
+html.is-scrolling .sctb:not(#pgbg),
+html.is-scrolling .sctb:not(#pgbg)>.wisp{
+  animation-play-state:paused!important;
+}
+
+/* Left-side Profile and Data navigation: remove the enclosing rail and button tiles. */
+#me aside.snav,
+#dp_nav.snav{
+  background:transparent!important;
+  border:0!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+  padding:0!important;
+}
+#me aside.snav button.mi,
+#dp_nav.snav button.mi{
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+  border-radius:8px!important;
+  padding:10px 8px!important;
+}
+#me aside.snav button.mi:hover,
+#dp_nav.snav button.mi:hover,
+#me aside.snav button.mi.on,
+#dp_nav.snav button.mi.on{
+  background:rgba(255,255,255,.09)!important;
+}
