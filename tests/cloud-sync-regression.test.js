@@ -259,7 +259,7 @@ test('keyset pagination continues when the server caps pages below the requested
     const page = rows.slice(index, index + 2);
     index += page.length;
     if (cursor !== null) assert.ok(rows.findIndex(x => x.path === cursor) < start);
-    return { rows: page, contentRange: '0-' + (page.length - 1) + '/' + page.length };
+    return { rows: page, contentRange: '0-' + (page.length - 1) + '/' + (rows.length - start) };
   }, 5);
   assert.equal(got.length, 5);
   assert.equal(index, 5);
@@ -285,7 +285,7 @@ test('a tombstone inserted after the cursor is found; a later full scan finds on
   const all = [a, before, b, c].sort((x, y) => x.path.localeCompare(y.path));
   const second = await api.paginateTombstones(async (cursor) => {
     const page = all.filter(x => cursor === null || x.path > cursor).slice(0, 2);
-    return { rows: page, contentRange: '0-' + (page.length - 1) + '/' + page.length };
+    return { rows: page, contentRange: '0-' + (page.length - 1) + '/' + all.filter(x => cursor === null || x.path > cursor).length };
   }, 2);
   assert.ok(second.some(x => x.path === before.path), 'a new full scan observes the marker inserted behind the prior cursor');
 });
