@@ -123,3 +123,49 @@ test('a stale cloud listing cannot overwrite a cover concurrently created by ano
   assert.equal(uploadAttempts,1);
   assert.equal(uploadOptions.headers['x-upsert'],undefined);
 });
+
+
+test('a cover added locally while a cloud download is in flight is not overwritten at commit',async()=>{
+  const start=source.indexOf('  function validateDownloadedCover(value,key){');
+  const end=source.indexOf(nl+nl+'  async function sync(manual)',start);
+  assert.ok(start>=0&&end>start,'cover reconciliation function exists');
+  let current,puts=0;
+  const context={
+    COV:'cover:',IDBKeyRange:{bound:()=>({})},Set,Array,Promise,Error,Number,String,Object,Math,
+    run:async(mode,fn)=>{
+      if(mode==='readonly')return fn({getAllKeys:async()=>[]});
+      const store={
+        get:key=>{
+          const req={result:current};
+          queueMicrotask(()=>req.onsuccess?.());
+          return req;
+        },
+        put:(value,key)=>{puts++;current=value;return {result:key}}
+      };
+      const request=fn(store);
+      await new Promise(resolve=>setTimeout(resolve,0));
+      return request?.result;
+    },
+    call:async url=>{
+      if(url.includes('/storage/v1/object/list/covers'))return [{name:Buffer.from('shared').toString('hex')}];
+      if(url.includes('path=like.cover/*'))return [];
+      throw new Error('Unexpected test request: '+url);
+    },
+    file:async()=>{
+      /* Simulate the user selecting a replacement after the initial local-key
+         snapshot but before the staged remote download is committed. */
+      current={d:'data:image/png;base64,LOCAL'};
+      return {blob:async()=>({})};
+    },
+    unpack:async()=>({d:'data:image/png;base64,CLOUD'}),
+    validateDownloadedCover:value=>value,
+    enc:key=>Buffer.from(key,'utf8').toString('hex'),
+    dec:hex=>Buffer.from(hex,'hex').toString('utf8'),
+    say:()=>{}
+  };
+  vm.runInNewContext(source.slice(start,end)+';globalThis.reconcile=covers;',context);
+  const result=await context.reconcile('token','account-a');
+  assert.equal(result,1);
+  assert.equal(puts,0);
+  assert.equal(current.d,'data:image/png;base64,LOCAL');
+});
