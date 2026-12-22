@@ -782,7 +782,7 @@ test('versioned title-state pagination validates and follows ordered keyset page
     cursors.push(cursor);
     return pages.shift();
   }, 1);
-  assert.deepEqual(rows.map(x => x.key), [first.data.key, second.data.key]);
+  assert.deepEqual(JSON.parse(JSON.stringify(rows.map(x => x.key))), [first.data.key, second.data.key]);
   assert.deepEqual(cursors, [null, first.path]);
 });
 
