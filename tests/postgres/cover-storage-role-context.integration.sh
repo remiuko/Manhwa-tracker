@@ -14,7 +14,7 @@ expect_rejected(){
 }
 expect_rejected "Storage write for reserved owner/key" \
   "SET ROLE service_role; INSERT INTO storage_sim.objects(bucket_id,name,owner,owner_id)
-   VALUES('covers','00000000-0000-0000-0000-000000000001/reserved-key',
+   VALUES('covers','00000000-0000-0000-0000-000000000001/72657365727665642d6b6579',
    '00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001')"
 
 # Storage role bypasses marker-table RLS, so it can see the reservation even
