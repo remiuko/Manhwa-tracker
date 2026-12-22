@@ -154,6 +154,7 @@ test('an empty conditional PATCH response does not advance sync metadata', async
     'the previous successful baseline is retained');
 });
 
+test.todo('missing or malformed account metadata requires explicit adoption before remote merge');
 test.todo('new-client bootstrap unions existing local and remote titles without inferring historic deletions');
 test.todo('a post-bootstrap local deletion writes and confirms its tombstone before the library row');
 test.todo('a remote tombstone filters a stale local title before any library write');
