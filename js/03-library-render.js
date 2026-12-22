@@ -72,6 +72,17 @@ function cachedGenres(m) {
   return value
 }
 
+// Cache averages by object and category values; edits invalidate the entry.
+const averageCache=new WeakMap();
+function cachedAverage(m) {
+  const signature=JSON.stringify(CATS.map(k => m[k]));
+  const hit=averageCache.get(m);
+  if(hit&&hit.signature===signature) return hit.value;
+  const value=avg(m);
+  averageCache.set(m,{signature,value});
+  return value
+}
+
 function tone() {
   return ''
 }
@@ -102,7 +113,7 @@ function scopedList() { return window.TRK? list.filter(TRK.ok):list }
 // Keep each title's average score with its original library index for one render pass.
 // The same values feed filtering, sorting and the summary stats below.
 function libraryRows(source,include=() => true) {
-  return source.map((m,i) => ({ m,i,a: avg(m),genres: cachedGenres(m) })).filter(x => include(x.m))
+  return source.map((m,i) => ({ m,i,a: cachedAverage(m),genres: cachedGenres(m) })).filter(x => include(x.m))
 }
 
 function draw(refreshInsights=true) {
@@ -132,7 +143,7 @@ function draw(refreshInsights=true) {
   if(refreshInsights) {
     const all=FL.map(x => x.a).filter(a => a!==null),count=s => FL.filter(x => x.m.status===s).length;
   
-    const rr=FL.flatMap(({m}) => m.reviews.map(x => ({ t: +x.t,v: avg(x) }))).filter(r => r.v!==null),av12=MS(rr,'avg'),avC=av12.length>1&&av12[av12.length-1]<av12[0]? 'var(--rd)':'var(--g)';
+    const rr=FL.flatMap(({m}) => m.reviews.map(x => ({ t: +x.t,v: cachedAverage(x) }))).filter(r => r.v!==null),av12=MS(rr,'avg'),avC=av12.length>1&&av12[av12.length-1]<av12[0]? 'var(--rd)':'var(--g)';
   
     const num=(n,l,sp='') => `<div><b>${n}</b><span>${l}</span>${sp}</div>`;
   
@@ -193,9 +204,9 @@ function insights() {
   const br=(l,x,mx,c,t) => `<div class="br"><span>${esc(l)}</span><div class="t"><i style="width:${mx? Math.min(100,x/mx*100):0}%;background:${c}"></i></div><b>${t??x}</b></div>`,sc=list.map(avg).filter(a => a!==null),cnt=s => list.filter(m => m.status===s).length;
 
   const hist=Array.from({ length: 10 },(_,k) => sc.filter(a => Math.min(9,Math.floor(a))===k).length),hm=Math.max(1,...hist),G={};
-  list.forEach(m => GS(m).forEach(g => G[g]=(G[g]||0)+1));
+  list.forEach(m => cachedGenres(m).forEach(g => G[g]=(G[g]||0)+1));
 
-  const top=Object.entries(G).sort((a,b) => b[1]-a[1]).slice(0,6),read=list.reduce((t,m) => t+(+m.read||0),0),kn=list.filter(m => +m.total>0),kr=kn.reduce((t,m) => t+Math.min(+m.read||0,+m.total),0),kt=kn.reduce((t,m) => t+ +m.total,0),best=list.map((m,i) => ({ m,a: avg(m) })).filter(x => x.a!==null).sort((x,y) => y.a-x.a)[0];
+  const top=Object.entries(G).sort((a,b) => b[1]-a[1]).slice(0,6),read=list.reduce((t,m) => t+(+m.read||0),0),kn=list.filter(m => +m.total>0),kr=kn.reduce((t,m) => t+Math.min(+m.read||0,+m.total),0),kt=kn.reduce((t,m) => t+ +m.total,0),best=list.map((m,i) => ({ m,a: cachedAverage(m) })).filter(x => x.a!==null).sort((x,y) => y.a-x.a)[0];
 
   el.innerHTML=`<div data-g="i"><h3>Status</h3><div class="stack">${TABS.map(s => `<i style="flex:${cnt(s)};background:${HUE[s]}"></i>`).join('')}</div>${TABS.map(s => br(L(s),cnt(s),n,HUE[s])).join('')}</div>
 <div data-g="a"><h3>Score spread</h3><div class="hist">${hist.map((c,k) => `<div><i style="height:${c/hm*70}px"></i>${k}</div>`).join('')}</div><p class="cap">${sc.length} rated${sc.length? ` · average ${(sc.reduce((a,b) => a+b,0)/sc.length).toFixed(2)}`:''}</p></div>
@@ -230,7 +241,7 @@ const descBox=m => {
 
 function dash(m) {
 
-  const P=m.reviews.filter(x => avg(x)!==null).sort((a,b) => a.t-b.t||(+a.ch||0)-(+b.ch||0));
+  const P=m.reviews.filter(x => cachedAverage(x)!==null).sort((a,b) => a.t-b.t||(+a.ch||0)-(+b.ch||0));
 
   if(!P.length) return '<section class="jd jslim"><p class="empty">Log a review to see this title’s rating journey.</p></section>';
 
@@ -282,7 +293,7 @@ function page() {
   $('#page').hidden=!m;
   if(!m) return;
 
-  const a=avg(m),c=split(m.notes),N={ characters: 'Characters',art: 'Art',story: 'Story',world: 'Worldbuilding' },day=t => +t? new Date(+t).toLocaleDateString('en-GB'):'–';
+  const a=cachedAverage(m),c=split(m.notes),N={ characters: 'Characters',art: 'Art',story: 'Story',world: 'Worldbuilding' },day=t => +t? new Date(+t).toLocaleDateString('en-GB'):'–';
 
   const row=(k,l,x='type="number" min="0" step="any" inputmode="decimal"',st='') => `<label>${l}<input data-f="${k}" value="${esc(m[k])}" placeholder="–" ${x} ${st}></label>`;
 
