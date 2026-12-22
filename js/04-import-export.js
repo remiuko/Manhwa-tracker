@@ -15,9 +15,125 @@ async function dl(name,text) {
   }
 }
 
-$('#xj').onclick=() => dl('manhwa-backup.json',JSON.stringify(list.map(m => ({ ...m,coverData: covers[m.cover]||'',galleryData: extra(m).map(k => [k,covers[k]||'']),reviewImageData: [...new Set([...(m.reviews||[]).flatMap(r => r.attachments||[]),...(m.reviewDraft?.attachments||[])])].map(k => [k,covers[k]||'']) })),null,2),'application/json');
+function titleBackupRecord(m) {
+  const image=k => {
+    const d=covers[k];
+    if(!(typeof d==='string'&&d.startsWith('data:image/'))) throw new Error('A referenced title image is missing. Save the image again before creating a complete backup.');
+    return d
+  };
+  const gallery=[...new Set(extra(m))].filter(k => k!==m.cover);
+  const review=[...new Set([...(m.reviews||[]).flatMap(r => r.attachments||[]),...(m.reviewDraft?.attachments||[])])].filter(k => k!==m.cover&&!gallery.includes(k));
+  return { ...m,
+    coverData: m.cover?image(m.cover):'',
+    galleryData: gallery.map(k => [k,image(k)]),
+    reviewImageData: review.map(k => [k,image(k)])
+  }
+}
+/* A backup can repeat one image key across title/gallery/review fields.
+   Keep one persistence operation per key and reject conflicting payloads. */
+function showcaseBackupRecord() {
+  let items=[];
+  try { items=JSON.parse(covers.showcase||'[]') } catch(e) { throw new Error('Showcase metadata could not be read.'); }
+  if(!Array.isArray(items)) throw new Error('Showcase metadata is invalid.');
+  const records=items.map(x => {
+    if(!x||! /^[\w-]+$/.test(x.id)||!Number.isFinite(+x.w)||+x.w<=0||!Number.isFinite(+x.h)||+x.h<=0)
+      throw new Error('A Showcase entry is invalid.');
+    const full=covers[x.id],thumb=covers[x.id+'t'];
+    if(!/^data:image\//.test(full||'')||!/^data:image\//.test(thumb||''))
+      throw new Error('A Showcase image is missing. Save it again before creating a complete backup.');
+    return { item:{id:x.id,w:x.w,h:x.h,k:x.k||''},full,thumb };
+  });
+  return { _shelfBackup:'showcase-v1',showcaseData:records };
+}
 
-$('#xc').onclick=() => dl('manhwa-backup.csv','\ufeff'+[FIELDS,...list.map(m => FIELDS.map(k => ['reviews','reviewDraft'].includes(k)? JSON.stringify(m[k]??(k==='reviews'? []:null)):m[k]))].map(r => r.map(v => '"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n'),'text/csv');
+/* Imported backup keys may already exist in the cloud with older bytes.
+   Re-key every imported image and rewrite all references so sync treats the
+   restored payloads as new immutable objects instead of silently skipping them. */
+function rekeyBackupImages(items,pics,restoreItems,showcase) {
+  const keys=new Map(),used=new Set();
+  let serial=0;
+  const fresh=() => {
+    let key;
+    do { key='c'+Date.now().toString(36)+(serial++).toString(36)+Math.random().toString(36).slice(2,7) }
+    while(used.has(key));
+    used.add(key);
+    return key
+  };
+  /* Showcase thumbnails use the established base-key + "t" convention. */
+  for(const item of showcase||[]) {
+    const id=fresh();
+    keys.set(item.id,id);
+    keys.set(item.id+'t',id+'t');
+    used.add(id+'t');
+  }
+  for(const [key] of pics) if(!keys.has(key)) keys.set(key,fresh());
+  const remap=key=>keys.get(key)||key;
+  const mapItem=item=>{
+    if(item.cover) item.cover=remap(item.cover);
+    if(typeof item.gallery==='string')
+      item.gallery=item.gallery.split(',').map(remap).join(',');
+    for(const review of item.reviews||[])
+      if(Array.isArray(review.attachments)) review.attachments=review.attachments.map(remap);
+    if(Array.isArray(item.reviewDraft?.attachments))
+      item.reviewDraft.attachments=item.reviewDraft.attachments.map(remap)
+  };
+  items.forEach(mapItem);
+  restoreItems.forEach(entry=>{
+    entry.pics=entry.pics.map(([key,data])=>[remap(key),data])
+  });
+  return {
+    pics:pics.map(([key,data])=>[remap(key),data]),
+    showcase:Array.isArray(showcase)?showcase.map(item=>({...item,id:remap(item.id)})):showcase
+  }
+}
+
+function addBackupPicture(entries,seen,k,d) {
+  if(!/^[\w-]+$/.test(k)||!/^data:image\//.test(d||'')) return false;
+  if(seen.has(k)) {
+    if(seen.get(k)!==d) throw new Error('The backup contains conflicting image data for the same image key.');
+    return false;
+  }
+  seen.set(k,d);
+  entries.push([k,d]);
+  return true;
+}
+$('#xj').onclick=async() => {
+  try {
+    // Serialise one title at a time. The Blob preserves the existing title-array
+    // JSON format without constructing a second full array of expanded objects.
+    const parts=['['];
+    for(let i=0;i<list.length;i++) {
+      if(i) parts.push(',');
+      parts.push(JSON.stringify(titleBackupRecord(list[i])))
+    }
+    parts.push(','+JSON.stringify(showcaseBackupRecord()));
+    parts.push(']');
+    await dl('manhwa-backup.json',new Blob(parts,{type:'application/json'}),'application/json')
+  } catch(e) { warn('Couldn’t create the backup. Check available storage and try again.') }
+};
+
+function csvBackupParts(items=list) {
+  const cell=v=>'"'+String(v).replace(/"/g,'""')+'"';
+  const parts=['\ufeff'+FIELDS.map(cell).join(',')+'\r\n'];
+  for(const m of items) {
+    parts.push(FIELDS.map(k=>cell(['reviews','reviewDraft'].includes(k)?JSON.stringify(m[k]??(k==='reviews'? []:null)):m[k])).join(',')+'\r\n')
+  }
+  return parts
+}
+$('#xc').onclick=() => dl('manhwa-backup.csv',new Blob(csvBackupParts(),{type:'text/csv;charset=utf-8'}));
+$('#xr').onclick=async()=>{
+  const library=window.getCorruptLibraryRaw?.(),images=window.getCorruptCoversRaw?.();
+  let exported=0;
+  if(typeof library==='string'){
+    await dl('manhwa-library-raw-recovery.json',new Blob([library],{type:'application/json'}));
+    exported++
+  }
+  if(typeof images==='string'){
+    await dl('manhwa-covers-raw-recovery.json',new Blob([images],{type:'application/json'}));
+    exported++
+  }
+  if(!exported) warn('The original raw storage data is no longer available in this session.')
+};
 
 /* App-data backup is separate from the title backup so the existing, widely
    compatible title-array JSON format remains unchanged. Never export auth,
@@ -304,25 +420,59 @@ $('#gb').onclick=() => {
 };
 const IM='Import Comix / backup';
 
-$('#im').onclick=() => {
+$('#im').onclick=async() => {
   if(!imp) return $('#file').click();
   if(!ready) return;
   const before=JSON.stringify(list),has=m => avg(m)!==null||(m.reviews||[]).length>0,lost=list.filter(has).length,kept=imp.items.filter(has).length;
   if(lost>kept&&!confirm('This replaces your library, and '+(lost-kept)+' rated or reviewed title'+(lost-kept>1? 's':'')+' would lose their ratings or reviews. Replace anyway?')) return;
+  const imageWrites=[...imp.pics];
+  if(Array.isArray(imp.showcase)) imageWrites.push(['showcase',JSON.stringify(imp.showcase)]);
+  if(imageWrites.length&&!await putCovers(imageWrites)){
+    warn('The backup images could not all be saved. Your library was not replaced. Check available storage, then tap Apply to retry.');
+    return
+  }
   list=imp.items;
-  imp.pics.forEach(([k,d]) => putCover(k,d));
   imp=null;
   $('#gb').hidden=true;
+  $('#ir').hidden=true;
   $('#im').textContent=IM;
   $('#note').textContent='';
   save();
   if(window.shelfUndo&&before!==JSON.stringify(list)) window.shelfUndo(0,'Library updated. Undo restores your previous list.',before)
 };
 
+$('#ir').onclick=async()=>{
+  if(!ready||!imp?.restoreItems?.length)return;
+  const title=prompt('Enter the exact title to restore from this backup:');
+  if(!title)return;
+  let matches=imp.restoreItems.filter(x=>x.item.title.trim().toLowerCase()===title.trim().toLowerCase());
+  if(matches.length>1){
+    const kind=prompt('More than one title has that name. Enter its exact type (for example Manga or Manhwa):');
+    if(!kind)return;
+    matches=matches.filter(x=>String(x.item.kind||'').toLowerCase()===kind.trim().toLowerCase());
+  }
+  if(matches.length!==1)return warn(matches.length?'That title is still ambiguous. Include its exact type.':'That title was not found in the selected backup.');
+  const selected=matches[0],item=selected.item;
+  if(list.some(m=>(m.kind||'')+'|'+String(m.title||'').trim().toLowerCase()===(item.kind||'')+'|'+String(item.title||'').trim().toLowerCase()))
+    return warn('That title is already in your library. The existing entry has not been changed.');
+  if(typeof window.restoreCloudTitle!=='function')
+    return warn('Cloud restore is unavailable. Sign in to cloud sync and reload this page before restoring.');
+  if(!confirm('Restore “'+item.title+'” and publish its restored state to your signed-in cloud account? Save its images first. Make sure every device using this library has been updated before restoring.'))return;
+  warn('Saving title images…');
+  for(const [k,d] of selected.pics){
+    if(!await putCover(k,d))return warn('An image could not be saved. The title was not restored. Retry after checking your storage connection.');
+  }
+  try{
+    await window.restoreCloudTitle(item);
+    warn('Restore recorded. The title will appear after cloud sync completes. If sync reports a conflict, sync this device and retry.');
+  }catch(e){warn('Restore stopped: '+e.message)}
+};
+
 $('#file').onchange=async e => {
   const file=e.target.files[0];
   if(!file) return;
   $('#gb').hidden=true;
+  $('#ir').hidden=true;
   try {
     const x=/\.xlsx$/i.test(file.name),s=x? await file.arrayBuffer():await file.text();
     if(!ready) throw 0;
@@ -346,9 +496,30 @@ $('#file').onchange=async e => {
       if(r.gone.length) askRemove(r)
     }
     else {
-      const raw=rawj,pics=[];
-      const n=raw.map(o => {
-        const item={ ...o };
+      const raw=rawj,pics=[],restoreItems=[],seenPics=new Map();
+      if(!Array.isArray(raw)) throw new Error('Backup must contain a title array.');
+      const showcaseRecords=raw.filter(o => o&&o._shelfBackup==='showcase-v1');
+      if(showcaseRecords.length>1) throw new Error('The backup contains duplicate Showcase records.');
+      const showcaseRecord=showcaseRecords[0];
+      let showcase=null;
+      if(showcaseRecord) {
+        if(!Array.isArray(showcaseRecord.showcaseData)) throw new Error('Showcase backup data is invalid.');
+        showcase=[];
+        const showcaseIds=new Set();
+        for(const record of showcaseRecord.showcaseData) {
+          const x=record?.item;
+          if(!x||!/^[\w-]+$/.test(x.id)||showcaseIds.has(x.id)||!Number.isFinite(+x.w)||+x.w<=0||!Number.isFinite(+x.h)||+x.h<=0)
+            throw new Error('A Showcase backup entry is invalid.');
+          if(!/^data:image\//.test(record.full||'')||!/^data:image\//.test(record.thumb||''))
+            throw new Error('A Showcase image is missing or invalid in this backup.');
+          showcaseIds.add(x.id);
+          addBackupPicture(pics,seenPics,x.id,record.full);
+          addBackupPicture(pics,seenPics,x.id+'t',record.thumb);
+          showcase.push({id:x.id,w:+x.w,h:+x.h,k:typeof x.k==='string'?x.k:''});
+        }
+      }
+      const n=raw.filter(o => !(o&&o._shelfBackup==='showcase-v1')).map(o => {
+        const item={ ...o },titlePics=[],titleSeen=new Map();
         if(/\.csv$/i.test(file.name)) {
           for(const k of ['reviews','reviewDraft']) if(typeof item[k]==='string') {
             try { item[k]=JSON.parse(item[k]) } catch(_) { if(k==='reviewDraft') item[k]=null }
@@ -356,14 +527,23 @@ $('#file').onchange=async e => {
         }
         const m=clean(item);
         if(!/^[\w-]*$/.test(m.cover)) m.cover='';
-        if(m.cover&&/^data:image\//.test(o.coverData)) pics.push([m.cover,o.coverData]);
-        for(const [k,d] of [...(Array.isArray(o.galleryData)? o.galleryData:[]),...(Array.isArray(o.reviewImageData)? o.reviewImageData:[])]) if(/^[\w-]+$/.test(k)&&/^data:image\//.test(d)) pics.push([k,d]);
+        if(m.cover) {
+          addBackupPicture(pics,seenPics,m.cover,o.coverData);
+          addBackupPicture(titlePics,titleSeen,m.cover,o.coverData)
+        }
+        for(const [k,d] of [...(Array.isArray(o.galleryData)? o.galleryData:[]),...(Array.isArray(o.reviewImageData)? o.reviewImageData:[])]) {
+          addBackupPicture(pics,seenPics,k,d);
+          addBackupPicture(titlePics,titleSeen,k,d)
+        }
+        if(m.title)restoreItems.push({item:m,pics:titlePics});
         return m
       }).filter(m => m.title);
 
       if(!n.length) throw 0;
-      imp={ items: n,pics };
-      $('#im').textContent=`Replace list with ${n.length} titles`
+      const rekeyed=rekeyBackupImages(n,pics,restoreItems,showcase);
+      imp={ items: n,pics:rekeyed.pics,restoreItems,showcase:rekeyed.showcase };
+      $('#im').textContent=`Replace list with ${n.length} titles`;
+      $('#ir').hidden=!/\.json$/i.test(file.name)||!restoreItems.length
     }
   }
   catch(x) {
