@@ -82,7 +82,7 @@ test('local save failure pauses future writes but preserves in-memory changes fo
   assert.equal(context.drawn,undefined);
   context.runSave();
   assert.equal(writes.length,1,'subsequent save attempts must not overwrite or repeatedly retry');
-  assert.match(warnings.at(-1),/do not reload/);
+  assert.match(warnings.at(-1),/Do not reload/);
 });
 
 test('local cover-store parser preserves an empty store but rejects corrupt shapes', () => {
