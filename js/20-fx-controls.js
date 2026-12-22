@@ -240,7 +240,7 @@ void main(){
     if(cw>2000) { ch=Math.round(ch*2000/cw); cw=2000 }
     if(ch>2000) { cw=Math.round(cw*2000/ch); ch=2000 }
     cw=Math.max(2,cw); ch=Math.max(2,ch);
-    if(cv.width!==cw||cv.height!==ch) { cv.width=cw; cv.height=ch; gl.viewport(0,0,cw,ch) }
+    if(cv.width!==cw||cv.height!==ch) { cv.width=cw; cv.height=ch; gl.viewport(0,0,cw,ch); if(U&&cs) draw(cur()) }
   }
   function draw(v) {
     gl.uniform2f(U.uRes,cv.width,cv.height); gl.uniform1f(U.uTime,T+7.5);

@@ -125,3 +125,19 @@ test('Settings text receives a solid contrast surface over matched showcase skie
   assert.match(css, /html\.pgm #um_dlg\[open\][\s\S]*?background:rgba\(12,16,23,\.97\)!important/);
   assert.match(css, /html\.pgm #um_dlg :is\(h3,\.opt h4,\.um-row b,\.um-sec b,\.um-body>p\)[\s\S]*?color:#f8fafc!important/);
 });
+
+
+test('live Sky redraws immediately after a canvas resize, including during scroll', () => {
+  const fx = fs.readFileSync(path.join(root, 'js/20-fx-controls.js'), 'utf8');
+  const fit = fx.match(/function fit\(\)\s*\{[\s\S]*?\n  \}/);
+  assert.ok(fit, 'live effect canvas sizing function exists');
+  assert.match(fit[0], /cv\.width=cw;\s*cv\.height=ch;\s*gl\.viewport\(0,0,cw,ch\);\s*if\(U&&cs\) draw\(cur\(\)\)/);
+  assert.match(fx, /root\.classList\.contains\('is-scrolling'\)/);
+});
+
+test('live Sky keeps its static CSS background as a fallback beneath WebGL', () => {
+  const css = fs.readFileSync(path.join(root, 'css/08-fx-layout-polish.css'), 'utf8');
+  assert.match(css, /\.sctb\[data-live\]\{isolation:isolate\}/);
+  assert.doesNotMatch(css, /data-live[^{}]*\{[^}]*background-image\s*:\s*none/i);
+  assert.doesNotMatch(css, /\.sctb\[data-live\]\{[^}]*background-image\s*:\s*none/i);
+});
