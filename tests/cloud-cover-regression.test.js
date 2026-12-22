@@ -34,3 +34,59 @@ test('cloud cover downloads are staged before one IndexedDB write transaction',(
   assert.ok(fn.includes('downloads.forEach(([key,value])=>{last=o.put(value,COV+key)})'));
   assert.ok(fn.includes('return downloads.length;'));
 });
+
+
+async function runCoverReconciliation({localData,remoteData}){
+  const start=source.indexOf('  function validateDownloadedCover(value,key){');
+  const end=source.indexOf('\n\n  async function sync(manual)',start);
+  assert.ok(start>=0&&end>start,'cover validation and reconciliation helpers exist');
+  const localKeys=['cover:shared'];
+  let localWrites=0,uploads=0,remoteReads=0;
+  const context={
+    COV:'cover:',
+    IDBKeyRange:{bound:()=>({})},
+    Buffer,
+    run:async(mode,fn)=>{
+      if(mode==='readwrite')localWrites++;
+      return fn({
+        getAllKeys:async()=>localKeys,
+        get:async()=>({d:localData}),
+        put:async()=>{}
+      })
+    },
+    call:async(url)=>{
+      if(url.includes('/storage/v1/object/list/covers'))return [{name:Buffer.from('shared').toString('hex')}];
+      if(url.includes('path=like.cover/*'))return [];
+      throw new Error('Unexpected test request: '+url)
+    },
+    file:async(path)=>{
+      remoteReads++;
+      if(path.startsWith('covers/'))uploads++;
+      return {blob:async()=>({})}
+    },
+    unpack:async()=>({d:remoteData}),
+    pack:async()=>({}),
+    enc:key=>Buffer.from(key,'utf8').toString('hex'),
+    dec:hex=>Buffer.from(hex,'hex').toString('utf8'),
+    say:()=>{},
+    Set,Array,Promise,Error,Number,String,Object,Math
+  };
+  vm.runInNewContext(source.slice(start,end)+';globalThis.reconcile=covers;',context);
+  return {result:await context.reconcile('token','account-a'),localWrites,uploads,remoteReads}
+}
+
+test('same-key image mismatch stops reconciliation without uploading, downloading or changing IndexedDB',async()=>{
+  let result;
+  await assert.rejects(async()=>{
+    result=await runCoverReconciliation({localData:'data:image/png;base64,LOCAL',remoteData:'data:image/png;base64,CLOUD'})
+  },/Image sync conflict.*Neither copy was overwritten/);
+  assert.equal(result,undefined);
+});
+
+test('same-key identical image bytes pass reconciliation without redundant transfer or local write',async()=>{
+  const result=await runCoverReconciliation({localData:'data:image/png;base64,SAME',remoteData:'data:image/png;base64,SAME'});
+  assert.equal(result.result,0);
+  assert.equal(result.localWrites,0);
+  assert.equal(result.uploads,0);
+  assert.equal(result.remoteReads,1);
+});
