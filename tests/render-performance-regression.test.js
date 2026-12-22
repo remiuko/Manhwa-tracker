@@ -141,3 +141,13 @@ test('live Sky keeps its static CSS background as a fallback beneath WebGL', () 
   assert.doesNotMatch(css, /data-live[^{}]*\{[^}]*background-image\s*:\s*none/i);
   assert.doesNotMatch(css, /\.sctb\[data-live\]\{[^}]*background-image\s*:\s*none/i);
 });
+
+
+test('matched Showcase background uses a stable large viewport height on mobile Safari', () => {
+  const css = fs.readFileSync(path.join(root, 'css/11-ui-fixes.css'), 'utf8');
+  const rule = css.match(/html\.pgm #pgbg\{[\s\S]*?\n\}/);
+  assert.ok(rule, 'matched Showcase background rule exists');
+  assert.match(rule[0], /bottom:auto!important/);
+  assert.match(rule[0], /height:100vh!important;\s*height:100lvh!important/);
+  assert.match(rule[0], /min-height:100lvh!important/);
+});
