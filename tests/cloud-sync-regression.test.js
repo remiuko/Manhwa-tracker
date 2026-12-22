@@ -23,7 +23,7 @@ function hash(s) {
   return h + ':' + s.length;
 }
 
-async function runSync({ localItems, baselineItems, remoteItems, tombstonePages = [], syncTombstones = [], syncTombstoneRange, tombstoneInsertMode = 'insert', existingTombstone = null, remoteAt = '2026-12-22T12:00:00.000Z', metaAccountId = 'account-a', metaAt = '2026-12-22T11:00:00.000Z', metaRaw, adoptionAccountId, baselineKeys, emptyPatch = false }) {
+async function runSync({ localItems, baselineItems, remoteItems, tombstonePages = [], syncTombstones = [], syncTombstoneRange, syncTombstoneOnRead, tombstoneInsertMode = 'insert', existingTombstone = null, remoteAt = '2026-12-22T12:00:00.000Z', metaAccountId = 'account-a', metaAt = '2026-12-22T11:00:00.000Z', metaRaw, adoptionAccountId, baselineKeys, emptyPatch = false }) {
   const store = new Map([[LIB, { items: structuredClone(localItems) }]]);
   const local = new Map([
     [SES, JSON.stringify({ access: 'test-access-token', refresh: 'test-refresh-token', exp: Date.now() + 3600000, email: 'test@example.invalid', id: 'account-a' })],
@@ -33,6 +33,7 @@ async function runSync({ localItems, baselineItems, remoteItems, tombstonePages 
   const requests = [];
   const storedTombstones = structuredClone(syncTombstones);
   let syncing = true;
+  let syncTombstoneReads = 0;
   let localReads = 0;
   let remote = { data: { items: structuredClone(remoteItems) }, updated_at: remoteAt };
   const listeners = {};
@@ -75,6 +76,8 @@ async function runSync({ localItems, baselineItems, remoteItems, tombstonePages 
         if (!page) throw new Error('Unexpected tombstone page request: ' + url);
         return response(page.rows, { 'content-range': page.contentRange });
       }
+      syncTombstoneReads++;
+      if (syncTombstoneOnRead && syncTombstoneReads === syncTombstoneOnRead.read) storedTombstones.push(syncTombstoneOnRead.row);
       const cursorMatch = /path\\.gt\\.([^,)]+)/.exec(decodeURIComponent(String(url)));
       const cursor = cursorMatch ? decodeURIComponent(cursorMatch[1]) : null;
       const remaining = storedTombstones.filter(x => !cursor || x.path > cursor).sort((a,b) => a.path.localeCompare(b.path));
@@ -487,4 +490,26 @@ test('a conditional library-write conflict leaves the deletion marker and prior 
   assert.ok(result.storedTombstones.some(x => x.data.key === 'Manga|removed title'));
   assert.equal(JSON.parse(result.local.get(META)).hash, hash(JSON.stringify([kept, removed])));
   assert.deepEqual(JSON.parse(JSON.stringify(result.remote.data.items.map(x => x.title))), ['Kept title', 'Removed title']);
+});
+
+
+test('a deletion committed by another device between scans is applied before this device writes the library', async () => {
+  const kept = { kind: 'Manga', title: 'Kept title', updated: 100 };
+  const removed = { kind: 'Manga', title: 'Deleted on device B', updated: 90 };
+  const remoteAddition = { kind: 'Manga', title: 'Remote addition', updated: 110 };
+  const marker = {
+    path: 'deleted/' + Buffer.from('Manga|deleted on device b').toString('hex'),
+    data: { key: 'Manga|deleted on device b', deletedAt: 1766300000000, version: 1 }
+  };
+  const result = await runSync({
+    baselineItems: [kept, removed],
+    baselineKeys: ['Manga|kept title', 'Manga|deleted on device b'],
+    localItems: [kept, removed],
+    remoteItems: [kept, removed, remoteAddition],
+    syncTombstoneOnRead: { read: 2, row: marker }
+  });
+  assert.ok(result.requests.filter(x => x.url.includes('select=path,data&')).length >= 2,
+    'sync must perform the initial and pre-write tombstone scans');
+  assert.deepEqual(JSON.parse(JSON.stringify(result.remote.data.items.map(x => x.title))), ['Kept title', 'Remote addition']);
+  assert.deepEqual(JSON.parse(JSON.stringify(result.store.get(LIB).items.map(x => x.title))), ['Kept title', 'Remote addition']);
 });
