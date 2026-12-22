@@ -70,7 +70,8 @@ async function runSync({ localItems, baselineItems, remoteItems, remoteAt = '202
     getElementById() { return null; },
     querySelector() { return null; }
   };
-  const window = {};
+  const testApi = {};
+  const window = { __SHELF_TEST__: testApi };
   const sandbox = {
     window, document, localStorage, run, fetch,
     navigator: { onLine: true },
@@ -85,7 +86,7 @@ async function runSync({ localItems, baselineItems, remoteItems, remoteAt = '202
   vm.runInNewContext(SOURCE, sandbox, { filename: 'js/26-cloud-sync.js' });
   assert.equal(typeof listeners.load, 'function', 'cloud sync registers its load handler');
   await listeners.load();
-  return { store, local, requests, remote, localReads };
+  return { store, local, requests, remote, localReads, testApi };
 }
 
 test('baseline reproduction: a stale remote title is currently merged back after local removal', async () => {
@@ -217,3 +218,93 @@ test.todo('two simultaneous distinct deletions are both retained');
 test.todo('restore writes the recovered title before removing its tombstone');
 test.todo('account mismatch is checked before local library and tombstone access');
 test.todo('an old client library-row update cannot erase separate deletion rows');
+
+function tombstone(key, deletedAt = 1766400000000) {
+  const hex = Buffer.from(key, 'utf8').toString('hex');
+  return { path: 'deleted/' + hex, data: { key, deletedAt, version: 1 } };
+}
+
+test('Content-Range parser accepts exact pages and the exact empty-set form', async () => {
+  const result = await runSync({ baselineItems: [], localItems: [], remoteItems: [] });
+  const parse = result.testApi.api.parseContentRange;
+  assert.deepEqual(JSON.parse(JSON.stringify(parse('0-499/1234'))), { start: 0, end: 499, total: 1234 });
+  assert.deepEqual(JSON.parse(JSON.stringify(parse('*/0'))), { start: 0, end: -1, total: 0, empty: true });
+  for (const bad of [null, '', '0-499/*', '0-500/500', '1-10/20', '*/12', 'bad']) {
+    assert.throws(() => parse(bad), /Content-Range/);
+  }
+});
+
+test('tombstone keyset pagination reads multiple pages in strict path order', async () => {
+  const result = await runSync({ baselineItems: [], localItems: [], remoteItems: [] });
+  const api = result.testApi.api;
+  const rows = ['Manga|alpha', 'Manga|beta', 'Manga|gamma'].map(k => tombstone(k));
+  const cursors = [];
+  const got = await api.paginateTombstones(async (cursor, limit) => {
+    cursors.push(cursor);
+    assert.equal(limit, 2);
+    if (cursor === null) return { rows: rows.slice(0, 2), contentRange: '0-1/2' };
+    return { rows: rows.slice(2), contentRange: '0-0/1' };
+  }, 2);
+  assert.deepEqual(got.map(x => x.key), ['Manga|alpha', 'Manga|beta', 'Manga|gamma']);
+  assert.deepEqual(cursors, [null, rows[1].path]);
+});
+
+test('keyset pagination continues when the server caps pages below the requested size', async () => {
+  const result = await runSync({ baselineItems: [], localItems: [], remoteItems: [] });
+  const api = result.testApi.api;
+  const rows = ['a', 'b', 'c', 'd', 'e'].map(k => tombstone('Manga|' + k));
+  let index = 0;
+  const got = await api.paginateTombstones(async cursor => {
+    const start = index;
+    const page = rows.slice(index, index + 2);
+    index += page.length;
+    if (cursor !== null) assert.ok(rows.findIndex(x => x.path === cursor) < start);
+    return { rows: page, contentRange: '0-' + (page.length - 1) + '/' + page.length };
+  }, 5);
+  assert.equal(got.length, 5);
+  assert.equal(index, 5);
+});
+
+test('an exact empty tombstone result is accepted', async () => {
+  const result = await runSync({ baselineItems: [], localItems: [], remoteItems: [] });
+  assert.deepEqual(result.testApi.api.paginateTombstones(async () => ({ rows: [], contentRange: '*/0' })), []);
+});
+
+test('a tombstone inserted after the cursor is found; a later full scan finds one inserted before it', async () => {
+  const result = await runSync({ baselineItems: [], localItems: [], remoteItems: [] });
+  const api = result.testApi.api;
+  const a = tombstone('Manga|a'), b = tombstone('Manga|b'), c = tombstone('Manga|c');
+  const before = tombstone('Manga|aa');
+  let inserted = false;
+  const first = await api.paginateTombstones(async cursor => {
+    if (cursor === null) return { rows: [a, b], contentRange: '0-1/2' };
+    if (!inserted) inserted = true;
+    return { rows: [c], contentRange: '0-0/1' };
+  }, 2);
+  assert.deepEqual(first.map(x => x.key), ['Manga|a', 'Manga|b', 'Manga|c']);
+  const all = [a, before, b, c].sort((x, y) => x.path.localeCompare(y.path));
+  const second = await api.paginateTombstones(async (cursor) => {
+    const page = all.filter(x => cursor === null || x.path > cursor).slice(0, 2);
+    return { rows: page, contentRange: '0-' + (page.length - 1) + '/' + page.length };
+  }, 2);
+  assert.ok(second.some(x => x.path === before.path), 'a new full scan observes the marker inserted behind the prior cursor');
+});
+
+test('missing, wildcard, inconsistent and incomplete pagination headers fail closed', async () => {
+  const result = await runSync({ baselineItems: [], localItems: [], remoteItems: [] });
+  const api = result.testApi.api;
+  const row = tombstone('Manga|alpha');
+  for (const header of [null, '0-0/*', '0-1/1', '1-1/2']) {
+    await assert.rejects(api.paginateTombstones(async () => ({ rows: [row], contentRange: header })), /Content-Range/);
+  }
+  await assert.rejects(api.paginateTombstones(async () => ({ rows: [row], contentRange: '0-1/2' })), /page length/);
+});
+
+test('duplicate, non-advancing and malformed tombstone records fail closed', async () => {
+  const result = await runSync({ baselineItems: [], localItems: [], remoteItems: [] });
+  const api = result.testApi.api;
+  const a = tombstone('Manga|alpha'), b = tombstone('Manga|beta');
+  await assert.rejects(api.paginateTombstones(async () => ({ rows: [a, a], contentRange: '0-1/2' })), /cursor did not advance|duplicate/);
+  await assert.rejects(api.paginateTombstones(async () => ({ rows: [{ path: a.path, data: { ...a.data, key: 'wrong' } }], contentRange: '0-0/1' })), /failed validation/);
+  await assert.rejects(api.paginateTombstones(async () => ({ rows: [b, a], contentRange: '0-1/2' })), /cursor did not advance/);
+});
