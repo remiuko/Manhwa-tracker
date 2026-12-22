@@ -993,3 +993,30 @@ library update.
 These changes are on the feature branch only. CI results are pending; test
 counts must not be updated until the corresponding Actions run completes.
 No production database, main branch, or live deployment has changed.
+
+## 40. DAMAGED-BASELINE AND MULTIPLE-DELETION REGRESSIONS VERIFIED — 2026-12-22
+
+GitHub Actions run 64 completed successfully against commit
+2a426284f633890c8d1729b33502ce95faf35fdf.
+
+The suite now reports 37 tests: 34 passed, 0 failed, and 3 intentional TODO
+gates. The passing additions verify:
+- Two distinct deleted identities both receive durable tombstones before the
+  shared library row is updated.
+- A present but non-array identity baseline stops sync before any Supabase
+  REST request and preserves local data and the damaged metadata.
+- A present but unsorted/non-canonical baseline also stops before cloud access.
+
+Runs 61–63 exposed a test-fixture issue after the new canonical-baseline guard
+was introduced: three pre-existing concurrency fixtures supplied identity
+keys in an order that the production baseline writer does not generate.
+Those fixtures were corrected to match the sorted identity format, and run 64
+passed. The guard itself remains in place.
+
+Run 64:
+https://github.com/remiuko/Manhwa-tracker/actions/runs/51101680114
+
+The three remaining TODO gates are versioned multi-device restore intent,
+old-client compatibility with separate tombstones, and release/integration
+validation. The feature branch remains unmerged; production Supabase,
+main, and the live site remain unchanged.
