@@ -38,7 +38,7 @@ async function shrink(file,o={}) {
       x.fillRect(0,0,c.width,c.height);
       x.imageSmoothingQuality='high';
       x.drawImage(im,0,0,c.width,c.height);
-      out=c.toDataURL('image/jpeg',q);
+      out=await canvasDataURL(c,q);
       if(out.length<=LIM||max<500) break;
       if(q>.81) q-=.04; else max*=.9
     }
@@ -62,11 +62,32 @@ const avg=m => {
   return a.length? a.reduce((x,y) => x+y,0)/a.length:null
 };
 
+// Reuse parsed genres while a title's genre text is unchanged.
+const genreCache=new WeakMap();
+function cachedGenres(m) {
+  const raw=String(m.genre||''),hit=genreCache.get(m);
+  if(hit&&hit.raw===raw) return hit.value;
+  const value=GS(m);
+  genreCache.set(m,{raw,value});
+  return value
+}
+
+// Cache averages by object and category values; edits invalidate the entry.
+const averageCache=new WeakMap();
+function cachedAverage(m) {
+  const signature=JSON.stringify(CATS.map(k => m[k]));
+  const hit=averageCache.get(m);
+  if(hit&&hit.signature===signature) return hit.value;
+  const value=avg(m);
+  averageCache.set(m,{signature,value});
+  return value
+}
+
 function tone() {
   return ''
 }
 
-let onlyNew=false,trR=12,stOpen=false,tab='',rated=false,so='score',view='grid',insOn=false,selOn=false,onlySel=false,askDel=false,sel=new Set();
+let onlyNew=false,trR=12,stOpen=false,tab='',rated=false,so='score',view='grid',insOn=false,selOn=false,onlySel=false,askDel=false,sel=new Set(),searchNamesSource=null,searchNames=[];
 try {
   view=localStorage.getItem(KEY+'.v')||view
 } catch(e) { }
@@ -92,14 +113,14 @@ function scopedList() { return window.TRK? list.filter(TRK.ok):list }
 // Keep each title's average score with its original library index for one render pass.
 // The same values feed filtering, sorting and the summary stats below.
 function libraryRows(source,include=() => true) {
-  return source.map((m,i) => ({ m,i,a: avg(m) })).filter(x => include(x.m))
+  return source.map((m,i) => ({ m,i,a: cachedAverage(m),genres: cachedGenres(m) })).filter(x => include(x.m))
 }
 
-function draw() {
+function draw(refreshInsights=true) {
   const FL=libraryRows(list,m => !window.TRK||TRK.ok(m));
   const q=$('#q').value.toLowerCase(),min=$('#min').value,nc=$('#nc').checked;
 
-  const genres=[...new Set(FL.flatMap(x => GS(x.m)))].sort(),g=genres.includes($('#fg').value)? $('#fg').value:'';
+  const genres=[...new Set(FL.flatMap(x => x.genres))].sort(),g=genres.includes($('#fg').value)? $('#fg').value:'';
 
   $('#fg').innerHTML='<option value="">Any</option>'+genres.map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join('');
   $('#fg').value=g;
@@ -107,8 +128,9 @@ function draw() {
   $('#fs').innerHTML='<option value="">Any</option>'+TABS.map(x => `<option value="${x}">${L(x)}</option>`).join('');
   $('#fs').value=tab;
 
-  const hits=fuzzy(q,() => list.map(m => m.title));
-  let v=FL.filter(x => (!tab||x.m.status===tab)&&(!onlyNew||behind(x.m))&&(!rated||x.a!==null)&&(!hits||hits.has(x.i))&&(!g||GS(x.m).includes(g))&&(!(selOn&&onlySel)||sel.has(x.i))&&(!nc||!src(x.m))&&(!min||(min==='none'? x.a===null:x.a!==null&&x.a>=+min)));
+  if(refreshInsights||searchNamesSource!==list) { searchNamesSource=list; searchNames=list.map(m => m.title) }
+  const hits=fuzzy(q,() => searchNames);
+  let v=FL.filter(x => (!tab||x.m.status===tab)&&(!onlyNew||behind(x.m))&&(!rated||x.a!==null)&&(!hits||hits.has(x.i))&&(!g||x.genres.includes(g))&&(!(selOn&&onlySel)||sel.has(x.i))&&(!nc||!src(x.m))&&(!min||(min==='none'? x.a===null:x.a!==null&&x.a>=+min)));
 
   const od=so,rem=m => {
     const t=+m.latest>0? +m.latest:+m.total;
@@ -118,13 +140,15 @@ function draw() {
 
   if(hits&&od!=='manual') v.sort((x,y) => hits.get(x.i)-hits.get(y.i));
 
-  const all=FL.map(x => x.a).filter(a => a!==null),count=s => FL.filter(x => x.m.status===s).length;
-
-  const rr=FL.flatMap(({m}) => m.reviews.map(x => ({ t: +x.t,v: avg(x) }))).filter(r => r.v!==null),av12=MS(rr,'avg'),avC=av12.length>1&&av12[av12.length-1]<av12[0]? 'var(--rd)':'var(--g)';
-
-  const num=(n,l,sp='') => `<div><b>${n}</b><span>${l}</span>${sp}</div>`;
-
-  $('#stats').innerHTML=`<div class="nums">${num(FL.length,'Titles',spark(MS(FL.map(({m}) => ({ t: +m.added })),'cum'),{ c: 'var(--t2)',label: 'Titles added over the last 12 months' }))}${num(Math.round(FL.reduce((t,{m}) => t+(+m.read||0),0)).toLocaleString(),'Chapters read')}${num(all.length? (all.reduce((a,b) => a+b,0)/all.length).toFixed(2):'–','Average score',spark(av12,{ c: avC,label: 'Average review score by month' }))}${num(all.length+' / '+FL.length,'Rated',spark(MS(rr,'count'),{ c: 'var(--g)',label: 'Reviews logged per month' }))}</div>`;
+  if(refreshInsights) {
+    const all=FL.map(x => x.a).filter(a => a!==null),count=s => FL.filter(x => x.m.status===s).length;
+  
+    const rr=FL.flatMap(({m}) => m.reviews.map(x => ({ t: +x.t,v: cachedAverage(x) }))).filter(r => r.v!==null),av12=MS(rr,'avg'),avC=av12.length>1&&av12[av12.length-1]<av12[0]? 'var(--rd)':'var(--g)';
+  
+    const num=(n,l,sp='') => `<div><b>${n}</b><span>${l}</span>${sp}</div>`;
+  
+    $('#stats').innerHTML=`<div class="nums">${num(FL.length,'Titles',spark(MS(FL.map(({m}) => ({ t: +m.added })),'cum'),{ c: 'var(--t2)',label: 'Titles added over the last 12 months' }))}${num(Math.round(FL.reduce((t,{m}) => t+(+m.read||0),0)).toLocaleString(),'Chapters read')}${num(all.length? (all.reduce((a,b) => a+b,0)/all.length).toFixed(2):'–','Average score',spark(av12,{ c: avC,label: 'Average review score by month' }))}${num(all.length+' / '+FL.length,'Rated',spark(MS(rr,'count'),{ c: 'var(--g)',label: 'Reviews logged per month' }))}</div>`;
+  }
 
   $('#tabs').innerHTML=btn('t','',!tab,'All')+TABS.map(s => btn('t',s,tab===s,L(s))).join('')+`<button data-r="1" class="rt" aria-pressed="${rated}">★ Rated</button><button data-n="1" class="rt" aria-pressed="${onlyNew}" title="Titles with chapters you haven’t read">● New chapters${FL.some(x => behind(x.m))? ' ('+FL.filter(x => behind(x.m)).length+')':''}</button>`;
 
@@ -147,8 +171,8 @@ function draw() {
   }).join('')||'<p>No titles match. Clear the filters or add one.</p>';
 
   setupSort();
-  insights();
-  page();
+  if(refreshInsights) insights();
+  page(refreshInsights);
   selbar()
 }
 
@@ -177,12 +201,12 @@ function insights() {
     return
   }
 
-  const br=(l,x,mx,c,t) => `<div class="br"><span>${esc(l)}</span><div class="t"><i style="width:${mx? Math.min(100,x/mx*100):0}%;background:${c}"></i></div><b>${t??x}</b></div>`,sc=list.map(avg).filter(a => a!==null),cnt=s => list.filter(m => m.status===s).length;
+  const br=(l,x,mx,c,t) => `<div class="br"><span>${esc(l)}</span><div class="t"><i style="width:${mx? Math.min(100,x/mx*100):0}%;background:${c}"></i></div><b>${t??x}</b></div>`,sc=list.map(cachedAverage).filter(a => a!==null),cnt=s => list.filter(m => m.status===s).length;
 
   const hist=Array.from({ length: 10 },(_,k) => sc.filter(a => Math.min(9,Math.floor(a))===k).length),hm=Math.max(1,...hist),G={};
-  list.forEach(m => GS(m).forEach(g => G[g]=(G[g]||0)+1));
+  list.forEach(m => cachedGenres(m).forEach(g => G[g]=(G[g]||0)+1));
 
-  const top=Object.entries(G).sort((a,b) => b[1]-a[1]).slice(0,6),read=list.reduce((t,m) => t+(+m.read||0),0),kn=list.filter(m => +m.total>0),kr=kn.reduce((t,m) => t+Math.min(+m.read||0,+m.total),0),kt=kn.reduce((t,m) => t+ +m.total,0),best=list.map((m,i) => ({ m,a: avg(m) })).filter(x => x.a!==null).sort((x,y) => y.a-x.a)[0];
+  const top=Object.entries(G).sort((a,b) => b[1]-a[1]).slice(0,6),read=list.reduce((t,m) => t+(+m.read||0),0),kn=list.filter(m => +m.total>0),kr=kn.reduce((t,m) => t+Math.min(+m.read||0,+m.total),0),kt=kn.reduce((t,m) => t+ +m.total,0),best=list.map((m,i) => ({ m,a: cachedAverage(m) })).filter(x => x.a!==null).sort((x,y) => y.a-x.a)[0];
 
   el.innerHTML=`<div data-g="i"><h3>Status</h3><div class="stack">${TABS.map(s => `<i style="flex:${cnt(s)};background:${HUE[s]}"></i>`).join('')}</div>${TABS.map(s => br(L(s),cnt(s),n,HUE[s])).join('')}</div>
 <div data-g="a"><h3>Score spread</h3><div class="hist">${hist.map((c,k) => `<div><i style="height:${c/hm*70}px"></i>${k}</div>`).join('')}</div><p class="cap">${sc.length} rated${sc.length? ` · average ${(sc.reduce((a,b) => a+b,0)/sc.length).toFixed(2)}`:''}</p></div>
@@ -217,11 +241,11 @@ const descBox=m => {
 
 function dash(m) {
 
-  const P=m.reviews.filter(x => avg(x)!==null).sort((a,b) => a.t-b.t||(+a.ch||0)-(+b.ch||0));
+  const P=m.reviews.filter(x => cachedAverage(x)!==null).sort((a,b) => a.t-b.t||(+a.ch||0)-(+b.ch||0));
 
   if(!P.length) return '<section class="jd jslim"><p class="empty">Log a review to see this title’s rating journey.</p></section>';
 
-  const o=P.map(avg),F=o[0],La=o[o.length-1],net=La-F,sg=v => (v>=0? '+':'−')+f1(Math.abs(v)),cl=v => Math.abs(v)<.05? 'eq':v>0? 'up':'dn';
+  const o=P.map(cachedAverage),F=o[0],La=o[o.length-1],net=La-F,sg=v => (v>=0? '+':'−')+f1(Math.abs(v)),cl=v => Math.abs(v)<.05? 'eq':v>0? 'up':'dn';
 
   const arch=P.length>1? archetype(o,P.map(x => x.ch)):'First impression';
 
@@ -254,8 +278,8 @@ function dash(m) {
 /**
  * Shows the page that matches the address: a title, trends, profile or library.
  */
-function page() {
-  window.renderShowcase&&renderShowcase();
+function page(refreshShowcase=true) {
+  if(refreshShowcase) window.renderShowcase&&renderShowcase();
   const rt=/^#(trends|profile)$/.exec(location.hash);
   $('#trends').hidden=!rt||rt[1]!=='trends';
   $('#profile').hidden=!rt||rt[1]!=='profile';
@@ -269,7 +293,7 @@ function page() {
   $('#page').hidden=!m;
   if(!m) return;
 
-  const a=avg(m),c=split(m.notes),N={ characters: 'Characters',art: 'Art',story: 'Story',world: 'Worldbuilding' },day=t => +t? new Date(+t).toLocaleDateString('en-GB'):'–';
+  const a=cachedAverage(m),c=split(m.notes),N={ characters: 'Characters',art: 'Art',story: 'Story',world: 'Worldbuilding' },day=t => +t? new Date(+t).toLocaleDateString('en-GB'):'–';
 
   const row=(k,l,x='type="number" min="0" step="any" inputmode="decimal"',st='') => `<label>${l}<input data-f="${k}" value="${esc(m[k])}" placeholder="–" ${x} ${st}></label>`;
 
@@ -376,7 +400,7 @@ function open_(i) {
   $('#dlg').showModal()
 }
 
-$('#dlg').onclose=() => {
+$('#dlg').onclose=async() => {
   if($('#dlg').returnValue!=='save') return;
   const fd=Object.fromEntries(new FormData($('#f'))),join=(k,mark) => {
     const a=String(fd[k]||'').split('\n').map(t => t.trim()).filter(Boolean);
@@ -390,11 +414,14 @@ $('#dlg').onclose=() => {
   m.gallery=prior.gallery||'';
 
   if(pic&&pic.length&&ready) {
-    pic.forEach((d,n) => {
-      const k='c'+Date.now().toString(36)+n+Math.random().toString(36).slice(2,6);
-      keys.push(k);
-      putCover(k,d)
-    });
+    const entries=pic.map((data,n)=>[
+      'c'+Date.now().toString(36)+n+Math.random().toString(36).slice(2,6),data
+    ]);
+    if(!await putCovers(entries)){
+      warn('One or more images could not be saved. The title was not changed. Reopen the editor and add the images again.');
+      return
+    }
+    keys.push(...entries.map(([key])=>key));
     m.cover=keys[0];
     m.gallery=keys.slice(1).join(',')
   }
@@ -462,7 +489,7 @@ $('#list').onclick=e => {
     if(selOn) {
       const k=+c.dataset.open,on=!sel.has(k);
       on? sel.add(k):sel.delete(k);
-      if(onlySel) draw();
+      if(onlySel) draw(false);
       else {
         c.classList.toggle('on',on);
         const ck=c.querySelector('.ck');
@@ -652,7 +679,7 @@ async function syncRun() {
         const r=await fetch(u);
         if(!r.ok) throw 0;
         const data=await shrink(await r.blob()),k='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-        await putCover(k,data);
+        if(!await putCover(k,data)) throw new Error('cover save failed');
         if(!m.cover) {
           m.cover=k;
           cv++
@@ -683,25 +710,25 @@ syncUI();
 $('#add').onclick=() => open_(null);
 $('#fs').onchange=e => {
   tab=e.target.value;
-  draw()
+  draw(false)
 };
-['q','min','nc','fg'].forEach(id => $('#'+id).oninput=draw);
+['q','min','nc','fg'].forEach(id => $('#'+id).oninput=() => draw(false));
 
 $('#tabs').onclick=e => {
   if(e.target.closest('[data-n]')) {
     onlyNew=!onlyNew;
-    draw();
+    draw(false);
     return
   }
   if(e.target.closest('[data-r]')) {
     rated=!rated;
-    draw();
+    draw(false);
     return
   }
   const b=e.target.closest('[data-t]');
   if(b) {
     tab=b.dataset.t;
-    draw()
+    draw(false)
   }
 };
 
@@ -709,7 +736,7 @@ $('#sorts').onclick=e => {
   const b=e.target.closest('[data-s]');
   if(b) {
     so=b.dataset.s;
-    draw()
+    draw(false)
   }
 };
 
@@ -720,7 +747,7 @@ $('#views').onclick=e => {
     try {
       localStorage.setItem(KEY+'.v',view)
     } catch(x) { }
-    draw()
+    draw(false)
   }
 };
 
