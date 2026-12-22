@@ -36,6 +36,11 @@ function clean(o) {
 
 let ready=false,ref=null,dl_=null,pending=false,writing=false,corruptLibraryRaw=null;
 window.getCorruptLibraryRaw=()=>corruptLibraryRaw;
+function parseLocalLibrary(raw) {
+  const value=JSON.parse(raw);
+  if(!Array.isArray(value)) throw new Error('The saved library is not an array.');
+  return value.map(clean)
+}
 /* sync status: p = saving to the cloud, pe = a save/load failed, al = checking AniList, ae = AniList failed */
 const SYNC={ p: 0,pe: false,al: 0,ae: false };
 function syncUI() {
@@ -82,9 +87,7 @@ function local() {
     const s=localStorage.getItem(KEY);
     if(s) {
       try {
-        const parsed=JSON.parse(s);
-        if(!Array.isArray(parsed)) throw new Error('The saved library is not an array.');
-        list=parsed.map(clean)
+        list=parseLocalLibrary(s)
       } catch(e) {
         corruptLibraryRaw=s;
         canSave=false;
