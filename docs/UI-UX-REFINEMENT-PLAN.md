@@ -1,6 +1,6 @@
 # Manhwa Shelf — UI/UX refinement plan
 
-Status: DISCOVERY COMPLETE — IMPLEMENTATION NOT STARTED
+Status: FIRST ACCESSIBILITY FIX IMPLEMENTED — VISUAL LAYOUT WORK NOT STARTED
 Branch: feature/performance-architecture-v1-16
 Date: 22 December 2026
 
@@ -39,6 +39,23 @@ Responsive and accessibility rules are distributed across the stack:
 - Coarse-pointer rules exist in the editor layer.
 - Safe-area padding is present in the base layer.
 - High-contrast support appears in the final UI-fixes layer.
+
+## First implementation: keyboard focus visibility
+
+The first UI/UX change is deliberately small and isolated. The final stylesheet
+previously removed the focus outline from dialog close buttons and several
+other dialog header/close controls for both pointer and keyboard focus. That
+also suppressed the visible indicator when a keyboard user tabbed to those
+controls.
+
+The rule now suppresses the extra ring only for focus that is not
+`:focus-visible`. Keyboard-visible focus falls through to the shared design
+system indicator. The tap-highlight styling remains unchanged.
+
+Regression coverage verifies every affected close-control selector uses the
+mouse-only suppression and that the shared focus-visible outline remains
+available. This is a source-level CSS regression check; manual keyboard and
+VoiceOver testing is still required.
 
 ## Proposed implementation sequence
 
