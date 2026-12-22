@@ -208,10 +208,10 @@
     class="seg" id="io" role="group" aria-label="Import and export"><button
     id="im">Import Comix / backup</button><button
     id="gb" hidden></button><button
-    id="ij">Import JSON</button><input
+    id="ij">Import JSON</button><button id="ir" hidden>Restore one title…</button><input
     id="jf" type="file" hidden><button
     id="xj">Export JSON</button><button
-    id="xc">Export CSV</button><button
+    id="xc">Export CSV</button><button id="xr" hidden>Export raw recovery</button><button
     id="xa">Export app data</button><button
     id="ia">Import app data</button><input
     id="af" type="file" accept=".json,application/json" hidden><button
@@ -251,17 +251,27 @@ const run=async (mode,f) => {
   return new Promise((ok,no) => {
     const t=db.transaction('d',mode),q=f(t.objectStore('d'));
     t.oncomplete=() => ok(q.result);
-    t.onerror=t.onabort=() => no(t.error)
+    const fail=() => no(t.error||q?.error||new DOMException('IndexedDB transaction failed','UnknownError'));
+    t.onerror=t.onabort=fail;
+    if(q) q.onerror=fail
   })
 };
 
 const doc=p => ({ set: v => run('readwrite',o => o.put(v,p)),delete: () => run('readwrite',o => o.delete(p)),onSnapshot: (cb,err) => run('readonly',o => o.get(p)).then(v => cb({ exists: !!v,data: () => v,metadata: { fromCache: false } }),err) });
 
-const collection=p => ({  
+const collection=p => ({
 doc: k => doc(p+'/'+k),onSnapshot: async (cb,err) => {
     try {
-      const r=IDBKeyRange.bound(p+'/',p+'/\uffff'),keys=await run('readonly',o => o.getAllKeys(r)),vals=await run('readonly',o => o.getAll(r));
-      cb({ docs: keys.map((k,n) => ({ id: k.slice(p.length+1),data: () => vals[n] })) })
+      const db=await idb;
+      const docs=await new Promise((ok,no) => {
+        const t=db.transaction('d','readonly'),o=t.objectStore('d'),r=IDBKeyRange.bound(p+'/',p+'/\uffff');
+        const keys=o.getAllKeys(r),vals=o.getAll(r);
+        const fail=() => no(t.error||keys.error||vals.error||new DOMException('IndexedDB collection read failed','UnknownError'));
+        t.oncomplete=() => ok(keys.result.map((k,n) => ({id:k.slice(p.length+1),data:() => vals.result[n]})));
+        t.onerror=t.onabort=fail;
+        keys.onerror=vals.onerror=fail
+      });
+      cb({docs})
     } catch(e) {
       err(e)
     }
@@ -273,15 +283,17 @@ use: async n => ({
 db: { doc,collection },user: { id: async () => 'me' },downloads: {      
 save: async ({ filename,data }) => {
         const a=document.createElement('a');
-        a.href=URL.createObjectURL(new Blob([data]));
+        const url=URL.createObjectURL(data instanceof Blob?data:new Blob([data]));
+        a.href=url;
         a.download=filename;
-        a.click()
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url),60000)
       }    
 }  
 }[n])
 };
 
-navigator.storage?.persist?.();
+Promise.resolve(navigator.storage?.persist?.()).catch(() => {});
 if('serviceWorker' in navigator) addEventListener('load',() => {
   const had=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js').catch(() => { });
