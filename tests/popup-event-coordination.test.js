@@ -43,7 +43,7 @@ test('Settings Escape handling stops propagation before the global floating-pane
   assert.match(handler,/e\.stopPropagation\(\)/);
   assert.match(handler,/dlg\.close\(\)/);
   const globalEscape=ui.slice(ui.indexOf("document.addEventListener('keydown'"));
-  assert.match(globalEscape,/if\(e\.key!=='Escape'\)return/);
+  assert.match(globalEscape,/if\(e\.key!=='Escape'\)\s*return/);
   assert.match(globalEscape,/closeMore\(\)/);
 });
 
