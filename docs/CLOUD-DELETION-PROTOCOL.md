@@ -914,3 +914,28 @@ version and that the losing client can retry from the retained baseline.
 These checks materially strengthen the mock concurrency evidence. They do
 not replace live Supabase REST validation, two authenticated devices, a real
 second account/RLS isolation test, or iPad Safari testing.
+## 37. RESTORE ORDERING HAZARD — DESIGN GATE BEFORE IMPLEMENTATION
+
+Further review of the integrated filter sequence identifies an ordering issue
+that the initial restore notes in section 24 did not fully account for:
+
+- Writing a restored title to the library while its deletion tombstone remains
+  active is unsafe: another sync can read the tombstone and filter the restored
+  title back out before the restore action removes the marker.
+- Removing the tombstone first is also unsafe as a simple implementation:
+  another device can merge an old copy into the library before the backup
+  record has been successfully restored.
+
+Therefore the restore operation must not be implemented as only
+`write-library-then-delete-tombstone` or `delete-tombstone-then-write-library`.
+The protocol needs a versioned restore state/intent that all updated clients
+understand, with explicit retry behaviour if the restore is interrupted. The
+state must distinguish an intentional user restore from an ordinary stale
+copy, and must not depend on clock timestamps alone. The exact payload and
+asset strategy must be reviewed before runtime code is added.
+
+Decision: keep the existing tombstone active and do not expose a single-title
+restore action until the restore-state protocol has its own regression cases
+for two devices, interrupted restore, missing assets, conditional-write
+conflict and retry. This is a newly identified Milestone 5 design gate; no
+restore runtime code or UI has been changed.
