@@ -276,7 +276,7 @@ test('keyset pagination continues when the server caps pages below the requested
 
 test('an exact empty tombstone result is accepted', async () => {
   const result = await runSync({ baselineItems: [], localItems: [], remoteItems: [] });
-  assert.deepEqual(await result.testApi.api.paginateTombstones(async () => ({ rows: [], contentRange: '*/0' })), []);
+  assert.equal((await result.testApi.api.paginateTombstones(async () => ({ rows: [], contentRange: '*/0' }))).length, 0);
 });
 
 test('a tombstone inserted after the cursor is found; a later full scan finds one inserted before it', async () => {
@@ -290,7 +290,7 @@ test('a tombstone inserted after the cursor is found; a later full scan finds on
     if (!inserted) inserted = true;
     return { rows: [c], contentRange: '0-0/1' };
   }, 2);
-  assert.deepEqual(first.map(x => x.key), ['Manga|a', 'Manga|b', 'Manga|c']);
+  assert.deepEqual(JSON.parse(JSON.stringify(first.map(x => x.key))), ['Manga|a', 'Manga|b', 'Manga|c']);
   const all = [a, before, b, c].sort((x, y) => x.path.localeCompare(y.path));
   const second = await api.paginateTombstones(async (cursor) => {
     const page = all.filter(x => cursor === null || x.path > cursor).slice(0, 2);
@@ -328,7 +328,7 @@ test('REST tombstone reader requests exact counts, ordered keyset pages, and rea
     ]
   });
   const got = await result.testApi.api.readTombstones('test-access-token');
-  assert.deepEqual(got.map(x => x.key), ['Manga|alpha', 'Manga|beta', 'Manga|gamma']);
+  assert.deepEqual(JSON.parse(JSON.stringify(got.map(x => x.key))), ['Manga|alpha', 'Manga|beta', 'Manga|gamma']);
   const pages = result.requests.filter(x => x.url.includes('select=path,data&'));
   assert.equal(pages.length, 2);
   assert.equal(pages[0].headers.Prefer, 'count=exact');
