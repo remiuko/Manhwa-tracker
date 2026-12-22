@@ -1160,3 +1160,14 @@ CI run 71 exposed a test-fixture/API mismatch: the first deletion transition had
 **Boundary:** these helpers are not yet connected to live sync. They do not yet read or write `state/*` rows, coordinate library writes, upload/verify assets, or persist per-device state-version baselines. Do not describe restore as implemented until those integration steps and their interruption/concurrency tests pass.
 
 The Actions workflow also emits a Node.js 20 deprecation warning for `actions/checkout@v4` and `actions/setup-node@v4`. This is CI maintenance, not a test failure; review action upgrades separately after the restore protocol is integrated.
+
+
+## 44. Versioned state pagination and reader foundation (22 December 2026)
+
+The runtime now includes `paginateTitleStates(fetchPage, pageSize)` and `readTitleStates(token)`.
+
+The pagination helper applies the same fail-closed rules as tombstone pagination: exact Content-Range validation, bounded page size, ordered keyset cursor advancement, strict record validation, duplicate rejection, and exact empty-result handling. The REST reader requests `state/*` rows in ascending path order with exact counts and keyset pagination.
+
+Regression tests cover ordered multi-page retrieval, exact empty results, missing/incomplete Content-Range, and duplicate/non-advancing records.
+
+**Boundary:** the reader is not yet called by `sync()`; versioned states therefore do not yet influence actual cloud merges. The next integration step must add safe conditional state writes and ensure legacy tombstones cannot override a newer state. Live PostgREST filter/CORS behaviour remains unverified.
