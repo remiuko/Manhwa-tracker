@@ -121,6 +121,55 @@ async function publishPointer(userId, key) {
   assert.equal(await response.json(), true, `Pointer publication failed for ${key}`);
 }
 
+async function upsertShelfDoc(user, key, data) {
+  return fetch(`${url}/rest/v1/shelf_docs?on_conflict=user_id,path`, {
+    method: 'POST',
+    headers: {
+      ...jsonHeaders(anonKey, user.token),
+      Prefer: 'resolution=merge-duplicates,return=representation',
+    },
+    body: JSON.stringify({
+      user_id: user.id,
+      path: `cover/${key}`,
+      data,
+    }),
+  });
+}
+
+async function deleteShelfDoc(user, key) {
+  const endpoint = new URL(`${url}/rest/v1/shelf_docs`);
+  endpoint.searchParams.set('user_id', `eq.${user.id}`);
+  endpoint.searchParams.set('path', `eq.cover/${key}`);
+  return fetch(endpoint, {
+    method: 'DELETE',
+    headers: {
+      ...jsonHeaders(anonKey, user.token),
+      Prefer: 'return=representation',
+    },
+  });
+}
+
+async function readShelfDoc(userId, key) {
+  const endpoint = new URL(`${url}/rest/v1/shelf_docs`);
+  endpoint.searchParams.set('select', 'data');
+  endpoint.searchParams.set('user_id', `eq.${userId}`);
+  endpoint.searchParams.set('path', `eq.cover/${key}`);
+  const response = await fetch(endpoint, { headers: jsonHeaders(serviceKey) });
+  await ensureOk(response, `Could not read shelf_docs fixture for ${key}`);
+  return response.json();
+}
+
+async function assertShelfDoc(userId, key, expectedData) {
+  const rows = await readShelfDoc(userId, key);
+  assert.equal(rows.length, 1, `Expected one legacy shelf_docs row for ${key}`);
+  assert.deepEqual(rows[0].data, expectedData, `Legacy shelf_docs data changed for ${key}`);
+}
+
+async function assertShelfDocAbsent(userId, key) {
+  const rows = await readShelfDoc(userId, key);
+  assert.equal(rows.length, 0, `Blocked shelf_docs row unexpectedly exists for ${key}`);
+}
+
 function objectUrl(userId, key) {
   return `${url}/storage/v1/object/covers/${userId}/${key}`;
 }
@@ -342,6 +391,38 @@ const isolatedDocKey = 'b'.repeat(32);
 await reserve(user1, isolatedDocKey);
 const otherAccountDoc = await createShelfDoc(user2, `cover/${isolatedDocKey}`, { cover: 'other-account' });
 await ensureOk(otherAccountDoc, 'Another account was incorrectly blocked from its shelf_docs cover row');
+
+// The legacy library metadata channel is a direct PostgREST write under
+// the authenticated user's RLS identity, unlike Storage's service-role commit.
+const shelfInsertKey = 'blocked-shelf-insert';
+await reserve(user1, shelfInsertKey);
+await expectBlocked('shelf_docs INSERT after reservation', await upsertShelfDoc(user1, shelfInsertKey, { cover: 'stale' }));
+await assertShelfDocAbsent(user1.id, shelfInsertKey);
+
+const shelfUpdateKey = 'blocked-shelf-update';
+const shelfOriginal = { cover: 'original-shelf-data' };
+const shelfReplacement = { cover: 'replacement-shelf-data' };
+await ensureOk(await upsertShelfDoc(user1, shelfUpdateKey, shelfOriginal), 'Could not seed shelf_docs update fixture');
+await reserve(user1, shelfUpdateKey);
+await expectBlocked('shelf_docs UPDATE/upsert after reservation', await upsertShelfDoc(user1, shelfUpdateKey, shelfReplacement));
+await assertShelfDoc(user1.id, shelfUpdateKey, shelfOriginal);
+await publishPointer(user1.id, shelfUpdateKey);
+await expectBlocked('shelf_docs UPDATE/upsert after pointer publication', await upsertShelfDoc(user1, shelfUpdateKey, shelfReplacement));
+await assertShelfDoc(user1.id, shelfUpdateKey, shelfOriginal);
+
+const shelfDeleteKey = 'blocked-shelf-delete';
+await ensureOk(await upsertShelfDoc(user1, shelfDeleteKey, shelfOriginal), 'Could not seed shelf_docs delete fixture');
+await reserve(user1, shelfDeleteKey);
+await expectBlocked('shelf_docs DELETE after reservation', await deleteShelfDoc(user1, shelfDeleteKey));
+await assertShelfDoc(user1.id, shelfDeleteKey, shelfOriginal);
+await publishPointer(user1.id, shelfDeleteKey);
+await expectBlocked('shelf_docs DELETE after pointer publication', await deleteShelfDoc(user1, shelfDeleteKey));
+await assertShelfDoc(user1.id, shelfDeleteKey, shelfOriginal);
+
+const sameShelfKey = 'same-key-different-owner';
+await reserve(user1, sameShelfKey);
+await ensureOk(await upsertShelfDoc(user2, sameShelfKey, { cover: 'other-account' }), 'Other account shelf_docs write was incorrectly blocked');
+await assertShelfDoc(user2.id, sameShelfKey, { cover: 'other-account' });
 
 // TUS permission probes must roll back without tripping the deferred guard.
 // Real metadata publication must fail closed, clean up its completed session,
