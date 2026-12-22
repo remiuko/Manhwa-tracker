@@ -156,3 +156,10 @@ This is a branch-only correction. The static prototype remains separate, and the
 Expanded source-level tests now protect the current mobile visual-viewport origin handling, reflow on visual-viewport resize/scroll (including keyboard movement), and the shared recency-ordered stacking system for dialogs and nested floating panels. The compact 18px resize target remains guarded separately because the older 26px target could overlap footer actions.
 
 These tests verify source contracts, not real rendering. iPad Safari checks are still required for keyboard focus, drag/tap interaction, two-finger scrolling, pinch resizing, footer hit targets and rotation. No live layout change is authorised by this prototype or test work.
+
+
+## Settings dialog keyboard and focus baseline (v1.16)
+
+A targeted accessibility audit found that Settings is a modeless dialog opened with `show()`, so the browser's native Escape-to-close behaviour for modal dialogs did not apply. Opening Settings also did not deliberately move keyboard focus into the dialog or return it to the opener when closed.
+
+The development branch now moves focus to the Settings close control on open, closes the dialog on Escape, and restores focus to the original trigger when it still exists. Regression tests cover all three behaviours. This is an accessibility and interaction-reliability fix, not a visual redesign. Real keyboard and VoiceOver verification remains part of the manual release gate.
