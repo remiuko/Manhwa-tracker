@@ -458,3 +458,38 @@ html.pgm #um_dlg :is(small,.um-row small,.um-body .um-hint){
 html.pgm #um_dlg :is(.opt label,.um-row em,.um-sec span){
   color:#e2e8f0!important;
 }
+
+
+/* Reading status on a title page is informational; editing remains in the Library table. */
+#page .rj-status-pill{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:28px;
+  box-sizing:border-box;
+  padding:5px 11px;
+  border:1px solid var(--guard-border,rgba(241,245,249,.2));
+  border-radius:999px;
+  background:var(--guard-surface,rgba(15,19,26,.72));
+  color:var(--guard-text,#f8fafc);
+  font-size:12px;
+  font-weight:650;
+  line-height:1;
+  white-space:nowrap;
+}
+#page .rj-status-pill[data-reading-status="completed"]{
+  border-color:rgba(196,162,255,.4);
+  background:rgba(196,162,255,.14);
+  color:#e5d5ff;
+}
+#page .rj-status-pill[data-reading-status="reading"],
+#page .rj-status-pill[data-reading-status="ongoing"]{
+  border-color:rgba(74,222,128,.35);
+  background:rgba(74,222,128,.12);
+  color:#bbf7d0;
+}
+#page .rj-status-pill[data-reading-status="dropped"]{
+  border-color:rgba(248,113,113,.35);
+  background:rgba(248,113,113,.12);
+  color:#fecaca;
+}
