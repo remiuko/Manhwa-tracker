@@ -52,5 +52,5 @@ test('service-worker shell lists every numbered application script and styleshee
 
 
 test('v1.16 asset changes use a fresh offline cache namespace',()=>{
-  assert.match(source,/const VER='shelf-v37'/);
+  assert.match(source,/const VER='shelf-v38'/);
 });
