@@ -18,8 +18,9 @@ const otherFingerprint='sha256:'+'b'.repeat(64);
 const encode=value=>Buffer.from(value,'utf8').toString('hex');
 const decode=value=>Buffer.from(value,'hex').toString('utf8');
 
-function harness({initial=[],patchConflict=false,insertConflict=false,invalidSaved=false,conflictFingerprint=otherFingerprint}={}){
+function harness({initial=[],patchConflict=false,insertConflict=false,invalidSaved=false,conflictFingerprint=otherFingerprint,failAfterCommit=false}={}){
   let rows=initial.map(row=>structuredClone(row));
+  let loseNextResponse=failAfterCommit;
   const requests=[];
   const context={
     parseContentRange:value=>{if(value==='*/0')return {start:0,end:-1,total:0,empty:true};const m=/^(\d+)-(\d+)\/(\d+)$/.exec(value||'');if(!m)throw new Error('Content-Range is invalid');return {start:+m[1],end:+m[2],total:+m[3]};},
@@ -37,6 +38,7 @@ function harness({initial=[],patchConflict=false,insertConflict=false,invalidSav
         }
         const saved={path:rows[0].path,data:options.body.data,updated_at:'2026-12-22T19:00:00.000Z'};
         rows=[saved];
+        if(loseNextResponse){loseNextResponse=false;throw new Error('simulated response lost after pointer commit');}
         return [invalidSaved?{...saved,data:{...saved.data,revision:99}}:structuredClone(saved)];
       }
       if(method==='POST'){
@@ -46,6 +48,7 @@ function harness({initial=[],patchConflict=false,insertConflict=false,invalidSav
         }
         const saved={...structuredClone(options.body),updated_at:'2026-12-22T19:00:00.000Z'};
         rows=[saved];
+        if(loseNextResponse){loseNextResponse=false;throw new Error('simulated response lost after pointer commit');}
         return [invalidSaved?{...saved,data:{...saved.data,revision:99}}:structuredClone(saved)];
       }
       throw new Error('Unexpected mock request: '+method+' '+url);
@@ -113,6 +116,22 @@ test('concurrent first-pointer insert is re-read and treated as a conflict',asyn
   assert.equal(h.requests.filter(x=>x.method==='POST').length,1);
   assert.equal(h.requests.filter(x=>x.method==='GET').length,2);
   assert.equal(h.rows()[0].data.fingerprint,otherFingerprint);
+});
+
+test('pointer retries recover after either an insert or CAS commits but its response is lost',async()=>{
+  for(const initial of [[],[initialState()]]){
+    const expectedRevision=initial.length?1:0;
+    const h=harness({initial,failAfterCommit:true});
+    await assert.rejects(
+      h.api.writeCoverState(key,expectedRevision,otherFingerprint,accountId,'token'),
+      /simulated response lost after pointer commit/
+    );
+    const recovered=await h.api.writeCoverState(key,expectedRevision,otherFingerprint,accountId,'token');
+    assert.equal(recovered.revision,expectedRevision+1);
+    assert.equal(recovered.fingerprint,otherFingerprint);
+    assert.equal(h.requests.filter(x=>x.method==='POST'||x.method==='PATCH').length,1,
+      'retry must recognise the committed pointer instead of publishing a second revision');
+  }
 });
 
 test('pointer writes reject a server response that does not match the requested revision',async()=>{
