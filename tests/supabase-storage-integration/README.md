@@ -19,6 +19,8 @@ Supabase Storage checks upload permission by performing a temporary database wri
 
 The fixture therefore uses an AFTER constraint trigger that is DEFERRABLE INITIALLY DEFERRED. It runs only when the surrounding transaction commits. Rolled-back permission probes never reach the deferred trigger; real Storage metadata writes do. The shared advisory lock is acquired by the deferred trigger at commit, so it still serializes the final legacy write against reservation creation. If the reservation wins the lock, the stale write is rejected and rolled back; if the legacy write wins, the reservation waits and is created only after the legacy write commits.
 
+The TUS cleanup assertion accepts both `404 Not Found` and `410 Gone` for a removed upload URL, and requires that the response omit `Upload-Offset`. Both statuses are explicitly allowed by the TUS protocol; `410` is the response emitted by the hosted-matching Storage build after a guarded completion fails. The test also checks that no object was published.
+
 This is an important property of the candidate bridge design, not proof that the production trigger is ready. It must be revalidated against the exact hosted Storage release, managed-schema support, RLS roles, and the live project's trigger environment before any production change.
 
 ## Scope and limitations
