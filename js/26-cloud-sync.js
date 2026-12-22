@@ -359,7 +359,13 @@
     validateDownloadedCover(value,'fingerprint');
     if(!globalThis.crypto?.subtle||typeof TextEncoder!=='function')
       throw new Error('Secure image fingerprinting is unavailable in this browser.');
-    const bytes=new TextEncoder().encode(value.d);
+    /* Hash the exact bytes produced by the Storage upload packer, not the
+       data-URL text or a resized thumbnail. This keeps metadata fingerprints
+       tied to the immutable object representation. */
+    const packed=await pack(value);
+    if(!packed||typeof packed.arrayBuffer!=='function')
+      throw new Error('The saved image could not be fingerprinted safely.');
+    const bytes=await packed.arrayBuffer();
     const digest=await globalThis.crypto.subtle.digest('SHA-256',bytes);
     return 'sha256:'+Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('')
   }
