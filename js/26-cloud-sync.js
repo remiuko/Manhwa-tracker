@@ -394,6 +394,39 @@
     if(l.fingerprint===r.fingerprint)return {action:'same',revision:Math.max(l.revision,r.revision)};
     return {action:'conflict'};
   }
+  /* Pure cover-state helpers define the immutable-object pointer contract.
+     They remain inactive until the live migration, CAS and legacy-client gates exist. */
+  function coverObjectPath(userId,key,revision,fingerprint){
+    if(typeof userId!=='string'||! /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(userId))
+      throw new Error('Cover object path rejected: account identity is invalid.');
+    if(typeof key!=='string'||!key.length||!Number.isSafeInteger(revision)||revision<1)
+      throw new Error('Cover object path rejected: image identity or revision is invalid.');
+    const meta=validateCoverRevision({version:1,revision,fingerprint});
+    return userId+'/'+enc(key)+'/'+meta.revision+'-'+meta.fingerprint.slice(7)+'.bin';
+  }
+  function validateCoverState(row,expectedKey,userId){
+    if(!row||typeof row.path!=='string'||!/^cover-state\\/(?:[0-9a-f]{2})+$/.test(row.path))
+      throw new Error('Cover state is invalid: its path is malformed.');
+    const encoded=row.path.slice('cover-state/'.length),key=dec(encoded),data=row.data;
+    if(!key||enc(key)!==encoded||(expectedKey!==undefined&&key!==expectedKey)
+      ||!data||data.version!==1||data.key!==key
+      ||!Number.isSafeInteger(data.revision)||data.revision<1
+      ||typeof data.fingerprint!=='string'||!/^sha256:[0-9a-f]{64}$/.test(data.fingerprint))
+      throw new Error('Cover state is invalid: its identity, revision or fingerprint is malformed.');
+    const objectPath=coverObjectPath(userId,key,data.revision,data.fingerprint);
+    if(data.objectPath!==objectPath)
+      throw new Error('Cover state is invalid: its immutable object path does not match its metadata.');
+    return {path:row.path,key,revision:data.revision,fingerprint:data.fingerprint,objectPath};
+  }
+  function createCoverStateTransition(current,expectedRevision,key,userId,fingerprint){
+    if(typeof key!=='string'||!key.length||!Number.isSafeInteger(expectedRevision)||expectedRevision<0)
+      throw new Error('Cover state transition rejected: identity or expected revision is invalid.');
+    const prior=current?validateCoverState(current,key,userId):null,actual=prior?.revision||0;
+    if(actual!==expectedRevision)
+      throw new Error('Cover state conflict: the image changed on another device.');
+    const revision=actual+1,objectPath=coverObjectPath(userId,key,revision,fingerprint);
+    return {path:'cover-state/'+enc(key),data:{version:1,key,revision,fingerprint,objectPath}};
+  }
   function validateStorageListPage(page,seen=new Set()){
     if(!Array.isArray(page)||page.length>1000)
       throw new Error('Cloud cover listing stopped: the server returned an invalid page.');
@@ -628,7 +661,7 @@
   window.restoreCloudTitle=restoreCloudTitle;
   window.cloudPanel=el=>{host=document.createElement('section');host.id='cl_box';el.appendChild(host);draw_()};
 
-  if(window.__SHELF_TEST__)window.__SHELF_TEST__.status=()=>status;window.__SHELF_TEST__.api={assertSameCover,validateDownloadedCover,validateCoverRevision,fingerprintCover,planCoverRevision,validateStorageListPage,parseContentRange,paginateTombstones,readTombstones,writeTombstone,filterTombstones,validateTitleState,resolveTitleStates,createTitleStateTransition,validateStateVersionBaseline,createStateVersionBaseline,planTitleStateTransitions,planTitleRestore,writeTitleState,paginateTitleStates,readTitleStates};
+  if(window.__SHELF_TEST__)window.__SHELF_TEST__.status=()=>status;window.__SHELF_TEST__.api={assertSameCover,validateDownloadedCover,validateCoverRevision,fingerprintCover,planCoverRevision,coverObjectPath,validateCoverState,createCoverStateTransition,validateStorageListPage,parseContentRange,paginateTombstones,readTombstones,writeTombstone,filterTombstones,validateTitleState,resolveTitleStates,createTitleStateTransition,validateStateVersionBaseline,createStateVersionBaseline,planTitleStateTransitions,planTitleRestore,writeTitleState,paginateTitleStates,readTitleStates};
 
   addEventListener('load',sync);
   addEventListener('online',sync);
