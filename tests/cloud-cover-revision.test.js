@@ -56,3 +56,13 @@ test('legacy image records require byte verification when metadata is absent or 
   assert.equal(api.planCoverRevision(meta(1,'a'),meta(1,'b'),meta(1,'c')).action,'conflict');
   assert.equal(api.planCoverRevision(null,null,null).action,'missing');
 });
+
+test('revision numbers alone never choose a winner for concurrent edits',()=>{
+  const base=meta(1,'a');
+  assert.equal(api.planCoverRevision(meta(99,'b'),meta(2,'c'),base).action,'conflict');
+  assert.equal(api.planCoverRevision(meta(2,'a'),meta(50,'c'),base).action,'download');
+});
+
+test('revision planner fails closed when the recorded baseline is malformed',()=>{
+  assert.throws(()=>api.planCoverRevision(meta(2,'b'),meta(1,'a'),{version:1,revision:0,fingerprint:'sha256:'+'a'.repeat(64)}),/metadata is invalid/);
+});
