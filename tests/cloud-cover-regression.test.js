@@ -31,7 +31,8 @@ test('cloud cover downloads are staged before one IndexedDB write transaction',(
   const commit=fn.indexOf("await run('readwrite',o=>{");
   assert.ok(stage>=0&&append>stage&&commit>append,'downloads are staged, validated, then committed');
   assert.equal(fn.split("run('readwrite'").length-1,1,'only one local write transaction is used for the download batch');
-  assert.match(fn,/const checks=downloads\\.map\\(\\(\\[key,value\\]\\)=>\\{/);\n  assert.match(fn,/if\\(check\\.result===undefined\\)o\\.put\\(value,COV\\+key\\)/);
+  assert.match(fn,/const checks=downloads\.map\(\(\[key,value\]\)=>\{/);
+  assert.match(fn,/if\(check\.result===undefined\)o\.put\(value,COV\+key\)/);
   assert.ok(fn.includes('return downloads.length;'));
 });
 
