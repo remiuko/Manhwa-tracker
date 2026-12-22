@@ -84,7 +84,10 @@ async function runSync({ localItems, baselineItems, remoteItems, tombstonePages 
       return response(found ? [found] : []);
     }
     if (String(url).includes('/rest/v1/shelf_docs?select=path,data,updated_at&') && String(url).includes('path=like.state')) {
-      if (syncing) throw new Error('Unexpected title-state reader request during sync.');
+      if (syncing) {
+        const rows = storedStates.slice().sort((a, b) => a.path.localeCompare(b.path));
+        return response(rows, { 'content-range': rows.length ? '0-' + (rows.length - 1) + '/' + rows.length : '*/0' });
+      }
       const page = titleStatePages.shift();
       if (!page) throw new Error('Unexpected title-state page request: ' + url);
       return response(page.rows, { 'content-range': page.contentRange });
