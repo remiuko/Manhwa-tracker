@@ -1051,3 +1051,95 @@ The compatibility TODO is therefore narrowed: marker-row survival is
 supported by the inspected legacy code; temporary resurrection by an old
 client remains a known limitation. No code or production data was changed
 for this review.
+
+## 42. VERSIONED PER-TITLE STATE — RESTORE PROTOCOL PROPOSAL
+
+The restore ordering hazard is best handled by making one small per-title
+state record authoritative, rather than trying to coordinate a library-row
+write and tombstone deletion as two independent operations.
+
+### Record shape
+
+Keep the existing `library` row and legacy `deleted/<hex>` markers for
+compatibility. Introduce one deterministic row per title:
+
+- `path = state/<UTF-8-hex-encoded-title-key>`
+- `data = { key, version, state, item? }`
+- `version` is a positive integer incremented only by a successful
+  compare-and-swap update.
+- `state` is either `deleted` or `restored`.
+- A `restored` record carries the restored title JSON (not image bytes).
+  Referenced cover, gallery and review images must be uploaded and verified
+  before the restored state is published.
+
+The state row is the current decision for that identity. A state row takes
+precedence over a legacy `deleted/<hex>` marker. If no state row exists, a
+legacy deletion marker continues to mean deleted. This permits gradual
+adoption without asking old clients to understand the new path.
+
+### Compare-and-swap rules
+
+Every successful sync stores the version observed for each relevant title in
+its local metadata (for example, a `states` map alongside `keys`).
+
+- When a device notices a local deletion, it may publish `deleted` only if
+  the current state version still equals the version that device last
+  confirmed. It then increments the version using a conditional PATCH against
+  the row's `updated_at` and validates the returned row.
+- If the version has advanced since that device's baseline, the device is
+  stale. It must not overwrite the newer decision with a deletion inferred
+  from its old local copy; it refreshes from the current state and library.
+- An explicit restore reads the current state version, uploads and verifies
+  all referenced assets, then conditionally publishes `restored` at the next
+  version with the title payload. A concurrent state change makes the
+  conditional update fail; the restore remains pending for a fresh read and
+  user retry rather than silently winning.
+- If a device loses connectivity after publishing the restore state but before
+  updating the shared library row, the next sync can reconstruct the title
+  from the durable `item` payload and finish the library update. It does not
+  need to guess whether the tombstone should be removed.
+- If a stale device later reconnects with the title absent locally, its older
+  recorded version prevents it from turning the newer restored state back
+  into a deletion. A deliberate later deletion is allowed only after that
+  device has synced and confirmed the restored version.
+
+### Sync precedence
+
+For each identity, resolve the effective state before merging:
+
+1. A valid `state/<hex>` row wins over a legacy deletion marker.
+2. `state=deleted` filters the identity from local and remote library copies.
+3. `state=restored` contributes its durable title payload to the merge and
+   does not filter that identity.
+4. A missing or malformed state row, version regression, mismatched encoded
+   key, or failed conditional update stops the pass before the library
+   baseline advances.
+5. After the library write and local apply are confirmed, save the current
+   state versions with the identity baseline.
+
+The version is an application-level sequence, not a wall-clock timestamp.
+`updated_at` is used only as the server-side compare-and-swap predicate;
+clock skew between devices does not decide whether a restore or deletion wins.
+
+### Practical boundaries
+
+- This adds one small JSON row per title whose deletion/restore state has
+  changed. It reuses `shelf_docs`, its existing owner RLS policy and primary
+  key; no new table or SQL function is needed in the first implementation.
+- The title payload must be size-checked. Image data stays in Storage and
+  must be verified before publishing a restore.
+- Keep state records indefinitely initially. Safe compaction would require
+  acknowledgement from devices or a minimum supported client version.
+- A restore is available only when a valid title record can be recovered from
+  a local copy or backup. If the title JSON or any required image is missing,
+  leave the deletion state unchanged and explain what is missing.
+- This protocol is a proposal, not implemented or live-tested. Before coding,
+  add deterministic tests for restore-vs-stale-delete, two restores racing,
+  delete-vs-restore conflict, interrupted restore after state publication,
+  missing/failed image upload, library conditional-write conflict and retry.
+  Then verify the same sequence against real PostgREST with two authenticated
+  sessions. Do not add a SQL trigger or weaken RLS as a shortcut.
+
+Decision: use versioned per-title state as the design direction for Milestone
+5. It is more work than simply deleting a tombstone, but it avoids depending
+on client clocks and gives interrupted restores a durable recovery point.
