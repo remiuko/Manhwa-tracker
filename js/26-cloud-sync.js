@@ -356,14 +356,14 @@
   async function covers(t,id){
     const range=IDBKeyRange.bound(COV,COV+'\\uffff');
     const local=(await run('readonly',o=>o.getAllKeys(range))).map(k=>k.slice(COV.length)).filter(k=>!k.includes('_th'));
-    const stored=[],storedKeys=new Set();
+    const localKeys=new Set(local),stored=[],storedKeys=new Set();
     for(let offset=0;;offset+=1000){
       const page=await call('/storage/v1/object/list/covers',{method:'POST',token:t,body:{prefix:id,limit:1000,offset}});
       stored.push(...validateStorageListPage(page,storedKeys));
       if(page.length<1000)break;
     }
     /* covers uploaded by the first version of sync are still rows in the table */
-    const old=[];
+    const old=[],oldKeys=new Set();
     for(let from=0;;from+=1000){
       const page=await call(`/rest/v1/shelf_docs?select=path&path=like.cover/*&order=path&limit=1000&offset=${from}`,{token:t});
       if(!Array.isArray(page))throw new Error('Legacy cloud cover listing stopped: the server returned an invalid page.');
@@ -371,12 +371,14 @@
         if(!row||typeof row.path!=='string'||!row.path.startsWith('cover/')||row.path.length<=6)
           throw new Error('Legacy cloud cover listing stopped: an object path is malformed.');
         const key=row.path.slice(6);
-        if(old.includes(key))throw new Error('Legacy cloud cover listing stopped: a duplicate object path was returned.');
-        old.push(key);
+        if(oldKeys.has(key))throw new Error('Legacy cloud cover listing stopped: a duplicate object path was returned.');
+        oldKeys.add(key);old.push(key);
       }
       if(page.length<1000)break;
     }
-    for(const k of local.filter(k=>!stored.includes(k))){
+    const storedSet=new Set(stored);
+    for(const k of local){
+      if(storedSet.has(k))continue;
       say('Uploading covers…');
       const value=await run('readonly',o=>o.get(COV+k));
       validateDownloadedCover(value,k);
@@ -386,10 +388,11 @@
     /* Stage and validate every download before touching IndexedDB. A failed
        transfer must not leave a half-refreshed local image collection. */
     const downloads=[];
-    for(const k of new Set([...stored,...old].filter(k=>!local.includes(k)))){
+    for(const k of new Set([...stored,...old])){
+      if(localKeys.has(k))continue;
       say('Downloading covers…');
       let value;
-      if(stored.includes(k))value=await unpack(await(await file(`authenticated/covers/${id}/${enc(k)}`,t)).blob());
+      if(storedSet.has(k))value=await unpack(await(await file(`authenticated/covers/${id}/${enc(k)}`,t)).blob());
       else value=(await call('/rest/v1/shelf_docs?select=data&path=eq.'+encodeURIComponent('cover/'+k),{token:t}))[0]?.data;
       downloads.push([k,validateDownloadedCover(value,k)])
     }
