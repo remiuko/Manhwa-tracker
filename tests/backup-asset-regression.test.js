@@ -204,8 +204,8 @@ test('backup import recognises Showcase metadata and restores image keys in the 
 
 test('backup import batches image writes and leaves the library untouched on failure', () => {
   assert.match(importSource, /\$\('#im'\)\.onclick=async\(\) => \{/);
-  assert.match(importSource, /if\(imp\.pics\.length&&!await putCovers\(imp\.pics\)\)/);
-  assert.ok(importSource.indexOf('if(imp.pics.length&&!await putCovers(imp.pics))') < importSource.indexOf('list=imp.items'));
+  assert.match(importSource, /if\(imageWrites\.length&&!await putCovers\(imageWrites\)\)/);
+  assert.ok(importSource.indexOf('if(imageWrites.length&&!await putCovers(imageWrites))') < importSource.indexOf('list=imp.items'));
   assert.match(importSource, /Your library was not replaced/);
 });
 
