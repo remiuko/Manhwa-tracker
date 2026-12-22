@@ -43,8 +43,12 @@ function harness({seed=[],failUpload=false,corruptAfterUpload=false,pointerConfl
     validateDownloadedCover(value){if(!value||typeof value.d!=='string'||!value.d.startsWith('data:image/'))throw new Error('Cloud cover is missing or invalid');return value;},
     assertSameCover(local,remote,key){if(!local||!remote||local.d!==remote.d)throw new Error('Image sync conflict for '+key+': Neither copy was overwritten.');return true;},
     assertSameCover(local,remote,coverKey){if(local.d!==remote.d)throw new Error('Image sync conflict for '+coverKey);return true;},
-    pack:async value=>new Blob([value.d],{type:'image/png'}),
-    unpack:async blob=>({d:'data:image/png;base64,'+Buffer.from(await blob.text()).toString('base64')}),
+    pack:async value=>Object.keys(value).length===1
+      ?new Blob([value.d],{type:'image/png'})
+      :new Blob([JSON.stringify(value)],{type:'application/json'}),
+    unpack:async blob=>blob.type.startsWith('image/')
+      ?{d:'data:image/png;base64,'+Buffer.from(await blob.text()).toString('base64')}
+      :JSON.parse(await blob.text()),
     file:async(path,token,options={})=>{
       if(options.method==='POST'){
         uploads.push({path,body:options.body});
@@ -60,7 +64,7 @@ function harness({seed=[],failUpload=false,corruptAfterUpload=false,pointerConfl
     },
     crypto:webcrypto,Uint8Array,Array,Number,String,Object,Error,Math,Promise,Blob,Map,Set
   };
-  vm.runInNewContext(source.slice(start,end)+';globalThis.api={fingerprintBlob,fingerprintCover,coverObjectPath,uploadImmutableCover,downloadImmutableCover,reconcileVersionedCover};',context);
+  vm.runInNewContext(source.slice(start,end)+';globalThis.api={fingerprintBlob,fingerprintCover,coverObjectPath,uploadImmutableCover,downloadImmutableCover,reconcileVersionedCover,migrateLegacyCover};',context);
   return {api:context.api,objects,uploads,reads,pointerRows};
 }
 
@@ -250,4 +254,66 @@ test('metadata-less divergent cover data is byte-verified and never silently rep
   await assert.rejects(h.api.reconcileVersionedCover(key,local,remote,null,accountId,'token'),/Image sync conflict/);
   assert.equal(h.uploads.length,0);
   assert.equal(h.reads.length,1);
+});
+
+
+test('legacy-only cover migration verifies and republishes the legacy bytes without deleting the old object',async()=>{
+  const h=harness(),legacy={d:'data:image/png;base64,QUJD'};
+  const result=await h.api.migrateLegacyCover(key,null,legacy,null,accountId,'token');
+  assert.equal(result.action,'migrate');
+  assert.equal(result.legacyVerified,true);
+  assert.deepEqual(JSON.parse(JSON.stringify(result.value)),legacy);
+  assert.equal(result.baseline.revision,1);
+  assert.equal(h.pointerRows[0].data.revision,1);
+  assert.equal(h.uploads.length,1);
+});
+
+test('local and legacy covers migrate only when their bytes match',async()=>{
+  const h=harness(),value={d:'data:image/png;base64,QUJD'};
+  const result=await h.api.migrateLegacyCover(key,value,{d:value.d},null,accountId,'token');
+  assert.equal(result.action,'migrate');
+  assert.equal(result.legacyVerified,true);
+  assert.equal(result.baseline.revision,1);
+  assert.equal(h.uploads.length,1);
+});
+
+test('divergent local and legacy images stop migration before any immutable upload or pointer write',async()=>{
+  const h=harness();
+  await assert.rejects(
+    h.api.migrateLegacyCover(key,{d:'data:image/png;base64,QUJD'},{d:'data:image/png;base64,REVG'},null,accountId,'token'),
+    /Image sync conflict/
+  );
+  assert.equal(h.uploads.length,0);
+  assert.equal(h.objects.size,0);
+  assert.equal(h.pointerRows.length,0);
+});
+
+test('legacy migration leaves an absent image absent',async()=>{
+  const h=harness();
+  const result=await h.api.migrateLegacyCover(key,null,null,null,accountId,'token');
+  assert.equal(result.action,'missing');
+  assert.equal(result.baseline,null);
+  assert.equal(h.uploads.length,0);
+});
+
+
+test('legacy migration refuses to run when a versioned pointer already exists',async()=>{
+  const h=harness();
+  await assert.rejects(
+    h.api.migrateLegacyCover(key,{d:'data:image/png;base64,QUJD'},null,{version:1,revision:1,fingerprint:'sha256:'+'a'.repeat(64),objectPath:accountId+'/'+encode(key)+'/1-'+'a'.repeat(64)+'.bin'},accountId,'token'),
+    /versioned pointer already exists/
+  );
+  assert.equal(h.uploads.length,0);
+  assert.equal(h.objects.size,0);
+});
+
+
+test('legacy migration compares the complete persisted cover record, not only the image data URL',async()=>{
+  const h=harness();
+  await assert.rejects(
+    h.api.migrateLegacyCover(key,{d:'data:image/png;base64,QUJD',note:'local'},{d:'data:image/png;base64,QUJD',note:'cloud'},null,accountId,'token'),
+    /local and legacy records differ/
+  );
+  assert.equal(h.uploads.length,0);
+  assert.equal(h.objects.size,0);
 });
