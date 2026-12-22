@@ -23,7 +23,7 @@ function hash(s) {
   return h + ':' + s.length;
 }
 
-async function runSync({ localItems, baselineItems, remoteItems, remoteAt = '2026-12-22T12:00:00.000Z', metaAccountId = 'account-a', metaAt = '2026-12-22T11:00:00.000Z', metaRaw, adoptionAccountId, baselineKeys, emptyPatch = false }) {
+async function runSync({ localItems, baselineItems, remoteItems, tombstonePages = [], remoteAt = '2026-12-22T12:00:00.000Z', metaAccountId = 'account-a', metaAt = '2026-12-22T11:00:00.000Z', metaRaw, adoptionAccountId, baselineKeys, emptyPatch = false }) {
   const store = new Map([[LIB, { items: structuredClone(localItems) }]]);
   const local = new Map([
     [SES, JSON.stringify({ access: 'test-access-token', refresh: 'test-refresh-token', exp: Date.now() + 3600000, email: 'test@example.invalid', id: 'account-a' })],
@@ -50,10 +50,15 @@ async function runSync({ localItems, baselineItems, remoteItems, remoteAt = '202
     return operation(objectStore).result;
   }
 
-  const response = value => ({ ok: true, status: 200, text: async () => JSON.stringify(value) });
+  const response = (value, headers = {}) => ({ ok: true, status: 200, headers: { get: name => headers[String(name).toLowerCase()] ?? null }, text: async () => JSON.stringify(value) });
   async function fetch(url, options = {}) {
-    requests.push({ url: String(url), method: options.method || 'GET', body: options.body ? JSON.parse(options.body) : undefined });
+    requests.push({ url: String(url), method: options.method || 'GET', headers: options.headers || {}, body: options.body ? JSON.parse(options.body) : undefined });
     if (String(url).includes('/storage/v1/object/list/covers')) return response([]);
+    if (String(url).includes('/rest/v1/shelf_docs?select=path,data&')) {
+      const page = tombstonePages.shift();
+      if (!page) throw new Error('Unexpected tombstone page request: ' + url);
+      return response(page.rows, { 'content-range': page.contentRange });
+    }
     if (String(url).includes('/rest/v1/shelf_docs?select=path')) return response([]);
     if (String(url).includes('/rest/v1/shelf_docs?select=data,updated_at&path=eq.library')) return response(remote ? [remote] : []);
     if ((options.method || 'GET') === 'PATCH' && String(url).includes('/rest/v1/shelf_docs?path=eq.library')) {
@@ -307,4 +312,24 @@ test('duplicate, non-advancing and malformed tombstone records fail closed', asy
   await assert.rejects(api.paginateTombstones(async () => ({ rows: [a, a], contentRange: '0-1/2' })), /cursor did not advance|duplicate/);
   await assert.rejects(api.paginateTombstones(async () => ({ rows: [{ path: a.path, data: { ...a.data, key: 'wrong' } }], contentRange: '0-0/1' })), /failed validation/);
   await assert.rejects(api.paginateTombstones(async () => ({ rows: [b, a], contentRange: '0-1/2' })), /cursor did not advance/);
+});
+
+test('REST tombstone reader requests exact counts, ordered keyset pages, and reads Content-Range headers', async () => {
+  const a = tombstone('Manga|alpha'), b = tombstone('Manga|beta'), c = tombstone('Manga|gamma');
+  const result = await runSync({
+    baselineItems: [], localItems: [], remoteItems: [],
+    tombstonePages: [
+      { rows: [a, b], contentRange: '0-1/3' },
+      { rows: [c], contentRange: '0-0/1' }
+    ]
+  });
+  const got = await result.testApi.api.readTombstones('test-access-token');
+  assert.deepEqual(got.map(x => x.key), ['Manga|alpha', 'Manga|beta', 'Manga|gamma']);
+  const pages = result.requests.filter(x => x.url.includes('select=path,data&'));
+  assert.equal(pages.length, 2);
+  assert.equal(pages[0].headers.Prefer, 'count=exact');
+  assert.match(pages[0].url, /path=like\.deleted/);
+  assert.match(pages[0].url, /order=path\.asc/);
+  assert.match(pages[0].url, /limit=500/);
+  assert.match(pages[1].url, /path\.gt/);
 });
