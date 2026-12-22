@@ -190,6 +190,20 @@ function queueDraw() {
  * Returns:
  *   string: The thumbnail if ready, otherwise the original image.
  */
+async function canvasDataURL(canvas,quality=.86) {
+  if(typeof canvas.toBlob!=='function') return canvas.toDataURL('image/jpeg',quality);
+  const blob=await new Promise((resolve,reject) => {
+    try { canvas.toBlob(b => b? resolve(b):reject(new Error('thumbnail encoding failed')),'image/jpeg',quality) }
+    catch(e) { reject(e) }
+  });
+  return await new Promise((resolve,reject) => {
+    const r=new FileReader();
+    r.onload=() => resolve(r.result);
+    r.onerror=() => reject(r.error||new Error('thumbnail read failed'));
+    r.readAsDataURL(blob)
+  });
+}
+
 const thQueue=new Set();
 const thSize=() => { try { return localStorage.getItem('shelf.ui.q')==='600'? 600:900 } catch(e) { return 900 } };
 let thBusy=false;
@@ -224,7 +238,7 @@ function nextThumb() {
       x.fillRect(0,0,c.width,c.height);
       x.imageSmoothingQuality='high';
       x.drawImage(im,0,0,c.width,c.height);
-      const out=c.toDataURL('image/jpeg',.86);
+      const out=await canvasDataURL(c,.86);
       covers[k+'_th'+size]=out;
       // Compare the data attribute directly: cover keys need not be CSS-escaped.
       document.querySelectorAll('img[data-th]').forEach(e => { if(e.dataset.th===k) e.src=out });
