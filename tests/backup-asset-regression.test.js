@@ -121,3 +121,8 @@ test('full JSON backup serializes one expanded title record at a time into a Blo
   assert.match(importSource, /new Blob\(parts,\{type:'application\/json'\}\)/);
   assert.doesNotMatch(importSource, /JSON\.stringify\(list\.map\(m => \(\{ \.\.\.m,coverData:/);
 });
+
+test('download adapter reuses Blob payloads and releases object URLs', () => {
+  assert.match(htmlSource, /data instanceof Blob\?data:new Blob\(\[data\]\)/);
+  assert.match(htmlSource, /URL\.revokeObjectURL\(url\)/);
+});
