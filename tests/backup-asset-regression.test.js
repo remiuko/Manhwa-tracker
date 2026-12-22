@@ -124,8 +124,10 @@ test('full JSON backup serializes one expanded title record at a time into a Blo
 
 
 test('JSON backup stores a shared image payload once per title while preserving every reference', () => {
-  const helper = importSource.match(/function titleBackupRecord\\(m\\) \\{[\\s\\S]*?\\n\\}/);
-  assert.ok(helper, 'title backup record builder is present');
+  const start = importSource.indexOf('function titleBackupRecord(m) {');
+  const end = importSource.indexOf('/* A backup can repeat', start);
+  assert.ok(start >= 0 && end > start, 'title backup record builder is present');
+  const helper = importSource.slice(start, end);
   const context = {
     covers: {
       cover: 'data:image/png;base64,COVER',
@@ -134,7 +136,7 @@ test('JSON backup stores a shared image payload once per title while preserving 
     },
     extra: m => String(m.gallery || '').split(',').filter(k => /^[\\w-]+$/.test(k))
   };
-  vm.runInNewContext(helper[0] + '\\nglobalThis.buildBackupRecord=titleBackupRecord;', context);
+  vm.runInNewContext(helper + '\\nglobalThis.buildBackupRecord=titleBackupRecord;', context);
   const record = context.buildBackupRecord({
     title: 'Example',
     cover: 'cover',
