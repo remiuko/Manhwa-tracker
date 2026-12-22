@@ -452,3 +452,16 @@ test('raw recovery control exports the preserved source string without parsing o
   assert.match(importSource,/manhwa-library-raw-recovery\.json/);
   assert.match(importSource,/new Blob\(\[raw\],\{type:'application\/json'\}\)/);
 });
+
+
+test('unreadable local image-store data is preserved and included in raw recovery export',()=>{
+  const local=storageSource.slice(storageSource.indexOf('function local()'),storageSource.indexOf('/**\n * Loads the saved library'));
+  assert.match(storageSource,/corruptCoversRaw=null/);
+  assert.match(storageSource,/window\.getCorruptCoversRaw=\(\)=>corruptCoversRaw/);
+  assert.match(local,/const rawCovers=localStorage\.getItem\(KEY\+'\.c'\)/);
+  assert.match(local,/corruptCoversRaw=rawCovers/);
+  assert.match(local,/if\(rawButton\) rawButton\.hidden=false/);
+  assert.match(importSource,/const library=window\.getCorruptLibraryRaw\?\.\(\),images=window\.getCorruptCoversRaw\?\.\(\)/);
+  assert.match(importSource,/manhwa-covers-raw-recovery\.json/);
+  assert.match(importSource,/manhwa-library-raw-recovery\.json/);
+});
