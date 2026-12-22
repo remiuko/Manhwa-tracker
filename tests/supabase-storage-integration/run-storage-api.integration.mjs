@@ -307,14 +307,14 @@ await ensureOk(await upload(user1, deleteKey, original), 'Could not seed Storage
 await reserve(user1, deleteKey);
 await expectBlocked('Storage API DELETE', await fetch(objectUrl(user1.id, deleteKey), {
   method: 'DELETE',
-  headers: jsonHeaders(anonKey, user1.token),
+  headers: { apikey: anonKey, authorization: `Bearer ${user1.token}` },
 }));
 await assertBytes(user1.id, deleteKey, original);
 await publishPointer(user1.id, deleteKey);
 await assertPointerPublished(user1.id, deleteKey);
 await expectBlocked('Storage API DELETE after pointer publication', await fetch(objectUrl(user1.id, deleteKey), {
   method: 'DELETE',
-  headers: jsonHeaders(anonKey, user1.token),
+  headers: { apikey: anonKey, authorization: `Bearer ${user1.token}` },
 }));
 await assertBytes(user1.id, deleteKey, original);
 
