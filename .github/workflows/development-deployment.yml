@@ -15,35 +15,13 @@ concurrency:
 
 jobs:
   register:
-    name: Register development deployment
+    name: Publish development deployment record
     runs-on: ubuntu-latest
     environment:
       name: development
       url: https://vercel.com/wsd59180-4748/manhwa-shelf-dev
     steps:
-      - name: Create GitHub deployment record
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const { owner, repo } = context.repo;
-            const deployment = await github.rest.repos.createDeployment({
-              owner,
-              repo,
-              ref: context.sha,
-              environment: 'development',
-              description: 'Development build — Vercel Git integration deploys this branch automatically.',
-              auto_merge: false,
-              required_contexts: []
-            });
-            if (deployment.status !== 201) {
-              core.setFailed('GitHub did not create the development deployment record.');
-              return;
-            }
-            await github.rest.repos.createDeploymentStatus({
-              owner,
-              repo,
-              deployment_id: deployment.data.id,
-              state: 'in_progress',
-              description: 'Vercel development build is being tracked. Open the environment link to follow the deployment.'
-            });
-            core.info(`Created GitHub development deployment #${deployment.data.id} for ${context.sha}.`);
+      - name: Confirm development build reference
+        run: |
+          echo "Development deployment recorded for commit ${GITHUB_SHA}."
+          echo "Vercel automatically builds this development branch."
