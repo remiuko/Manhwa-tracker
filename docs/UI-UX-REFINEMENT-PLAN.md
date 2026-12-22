@@ -140,3 +140,12 @@ This is a narrow accessibility improvement, not a layout redesign. It preserves 
 Added `docs/navigation-preview.html` as an isolated responsive prototype. The preview explores a compact brand/search row plus horizontally scrollable section navigation on narrow screens, changing to a single-row arrangement from 701px. It includes safe-area padding, visible keyboard focus, reduced-motion handling and touch-friendly navigation controls.
 
 The page is intentionally self-contained: it has no production stylesheet or JavaScript dependencies and is not linked into `index.html`. It does not change the live site's appearance. A source-level regression test verifies the prototype remains standalone and retains its responsive/accessibility guardrails. Real browser screenshots and iPad Safari interaction testing remain outstanding.
+
+
+## Navigation selector audit correction (v1.16)
+
+A source-to-markup comparison found that the final wide-navigation CSS still referenced legacy selectors `#trk` and `.um`, while the current `index.html` navigation actually contains `.wm` (brand link), `.sch` (search), and `.nl` (section links). Those old selectors could not arrange the current navigation elements as intended.
+
+The v1.16 branch now targets the actual markup for the 701px-and-up layout: brand first, search flexible in the middle, and section links at the end. The reduced-motion rule also covers the current brand and section controls. A regression test guards against reintroducing the obsolete selectors.
+
+This is a branch-only correction. The static prototype remains separate, and the live site is unchanged. Real browser/iPad layout verification is still required before release.
