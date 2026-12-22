@@ -71,15 +71,26 @@ async function reserve(user, key) {
   assert.equal(await response.json(), true, `Reservation unexpectedly already existed for ${key}`);
 }
 
-async function publishPointer(userId, key) {
+async function assertReservationRefused(user, key) {
+  const response = await fetch(`${url}/rest/v1/rpc/reserve_cover_migration`, {
+    method: 'POST',
+    headers: jsonHeaders(anonKey, user.token),
+    body: JSON.stringify({ p_cover_key: key }),
+  });
+  await ensureOk(response, `Could not check pointer reservation for ${key}`);
+  assert.equal(await response.json(), false, `A published pointer did not prevent re-reservation for ${key}`);
+}
+
+async function publishPointer(user, key) {
   const response = await fetch(`${url}/rest/v1/rpc/publish_cover_pointer`, {
     method: 'POST',
     headers: jsonHeaders(serviceKey),
-    body: JSON.stringify({ p_owner: userId, p_cover_key: key }),
+    body: JSON.stringify({ p_owner: user.id, p_cover_key: key }),
   });
   await ensureOk(response, `Could not publish pointer for ${key}`);
   assert.equal(await response.json(), true, `Pointer publication failed for ${key}`);
-  await assertPointerPublished(userId, key);
+  await assertPointerPublished(user.id, key);
+  await assertReservationRefused(user, key);
 }
 
 function hexKey(key) {
@@ -286,7 +297,7 @@ await assertNotListed(user1.id, insertKey);
 // A published pointer continues to block legacy Storage writes after marker release.
 const pointerOnlyKey = 'blocked-by-pointer';
 await reserve(user1, pointerOnlyKey);
-await publishPointer(user1.id, pointerOnlyKey);
+await publishPointer(user1, pointerOnlyKey);
 await assertPointerPublished(user1.id, pointerOnlyKey);
 await expectBlocked('Storage API INSERT after pointer publication', await upload(user1, pointerOnlyKey, blockedBytes));
 await assertNotListed(user1.id, pointerOnlyKey);
@@ -297,7 +308,7 @@ await ensureOk(await upload(user1, updateKey, original), 'Could not seed Storage
 await reserve(user1, updateKey);
 await expectBlocked('Storage API UPDATE/upsert', await upload(user1, updateKey, replacement, true));
 await assertBytes(user1.id, updateKey, original);
-await publishPointer(user1.id, updateKey);
+await publishPointer(user1, updateKey);
 await assertPointerPublished(user1.id, updateKey);
 await expectBlocked('Storage API UPDATE/upsert after pointer publication', await upload(user1, updateKey, replacement, true));
 await assertBytes(user1.id, updateKey, original);
@@ -312,7 +323,7 @@ const deleteError = await expectBlocked('Storage API DELETE', await fetch(object
 }));
 assert(deleteError.includes('P0001'), `Storage DELETE did not reach the cover guard: ${deleteError}`);
 await assertBytes(user1.id, deleteKey, original);
-await publishPointer(user1.id, deleteKey);
+await publishPointer(user1, deleteKey);
 await assertPointerPublished(user1.id, deleteKey);
 const deleteAfterPointerError = await expectBlocked('Storage API DELETE after pointer publication', await fetch(objectUrl(user1.id, deleteKey), {
   method: 'DELETE',
@@ -337,7 +348,7 @@ await expectBlocked('shelf_docs UPDATE/upsert', await upsertShelfDoc(user1, docU
 await assertShelfDoc(user1.id, docUpdateKey, docBeforeReservation);
 await expectBlocked('shelf_docs DELETE', await deleteShelfDoc(user1, docUpdateKey));
 await assertShelfDoc(user1.id, docUpdateKey, docBeforeReservation);
-await publishPointer(user1.id, docUpdateKey);
+await publishPointer(user1, docUpdateKey);
 await assertPointerPublished(user1.id, docUpdateKey);
 await expectBlocked('shelf_docs UPDATE/upsert after pointer publication', await upsertShelfDoc(user1, docUpdateKey, docReplacement));
 await assertShelfDoc(user1.id, docUpdateKey, docBeforeReservation);
@@ -356,6 +367,14 @@ await ensureOk(await upsertShelfDoc(user2, sharedKey, { cover: 'other-account' }
 await assertShelfDoc(user2.id, sharedKey, { cover: 'other-account' });
 await ensureOk(await upload(user2, sharedKey, original), 'Other account Storage upload was incorrectly blocked');
 await assertBytes(user2.id, sharedKey, original);
+
+const sharedPointerKey = 'same-key-different-owner-pointer';
+await reserve(user1, sharedPointerKey);
+await publishPointer(user1, sharedPointerKey);
+await ensureOk(await upsertShelfDoc(user2, sharedPointerKey, { cover: 'other-account-pointer' }), 'Other account shelf_docs write was blocked by another account pointer');
+await assertShelfDoc(user2.id, sharedPointerKey, { cover: 'other-account-pointer' });
+await ensureOk(await upload(user2, sharedPointerKey, original), 'Other account Storage upload was blocked by another account pointer');
+await assertBytes(user2.id, sharedPointerKey, original);
 
 // TUS permission probes roll back without firing the deferred trigger. Actual
 // completion remains guarded; failed completion is cleaned up; termination works.
