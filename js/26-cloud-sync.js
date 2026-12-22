@@ -532,6 +532,8 @@
     if(!Array.isArray(rows)||rows.length>1)
       throw new Error('Cover state write stopped: the current pointer is ambiguous.');
     const current=rows.length?rows[0]:null;
+    if(current&&(typeof current.updated_at!=='string'||!Number.isFinite(Date.parse(current.updated_at))))
+      throw new Error('Cover state write stopped: the current pointer has no valid concurrency timestamp.');
     const actual=current?validateCoverState(current,key,userId).revision:0;
     if(actual!==expectedRevision)
       throw new Error('Cover state conflict: this device has an outdated image revision. Sync again before retrying.');
