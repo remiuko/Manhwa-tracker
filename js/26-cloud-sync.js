@@ -322,7 +322,7 @@
   const dec=h=>new TextDecoder().decode(new Uint8Array((h.match(/../g)||[]).map(x=>parseInt(x,16))));
   async function file(path,t,opt={}){
     const r=await fetch(URL_+'/storage/v1/object/'+path,{...opt,headers:{apikey:PUB,Authorization:'Bearer '+t,...opt.headers}});
-    if(!r.ok)throw new Error('Cover transfer failed ('+r.status+')');
+    if(!r.ok){const error=new Error('Cover transfer failed ('+r.status+')');error.status=r.status;throw error}
     return r;
   }
   async function pack(v){
@@ -463,13 +463,28 @@
     const expectedPath=coverObjectPath(userId,state.key,meta.revision,meta.fingerprint);
     if(state.objectPath!==expectedPath)
       throw new Error('Immutable cover download rejected: pointer path does not match its revision metadata.');
-    const response=await file('authenticated/covers/'+expectedPath,t);
-    const blob=await response.blob(),actual=await fingerprintBlob(blob);
-    if(actual!==meta.fingerprint){
-      const error=new Error('Immutable cover integrity check failed: downloaded bytes do not match the published fingerprint.');
-      error.code='COVER_INTEGRITY';
-      throw error;
+    let blob=null,lastError=null;
+    for(let attempt=0;attempt<2;attempt++){
+      try{
+        const response=await file('authenticated/covers/'+expectedPath,t);
+        const candidate=await response.blob(),actual=await fingerprintBlob(candidate);
+        if(actual!==meta.fingerprint){
+          const error=new Error('Immutable cover integrity check failed: downloaded bytes do not match the published fingerprint.');
+          error.code='COVER_INTEGRITY';
+          throw error;
+        }
+        blob=candidate;break;
+      }catch(error){
+        lastError=error;
+        const retryable=error?.code==='COVER_INTEGRITY'
+          ||error?.status===408||error?.status===429
+          ||(Number.isInteger(error?.status)&&error.status>=500&&error.status<=599)
+          ||error?.name==='TypeError'
+          ||/network|connection reset|connection lost|load failed|failed to fetch|incomplete|interrupted/i.test(String(error?.message||''));
+        if(attempt===1||!retryable)throw error;
+      }
     }
+    if(!blob)throw lastError||new Error('Immutable cover download failed.');
     const value=validateDownloadedCover(await unpack(blob),state.key);
     return {value,revision:meta.revision,fingerprint:meta.fingerprint,objectPath:expectedPath}
   }
