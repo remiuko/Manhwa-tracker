@@ -22,7 +22,7 @@ A small pointer record lives in the existing `public.shelf_docs` table at a per-
 
 The local IndexedDB store keeps the last acknowledged cloud baseline (revision and fingerprint) separately from the current cover bytes. This baseline is essential: it tells us whether the local copy changed since the last successful sync. A cached fingerprint without a baseline cannot distinguish an offline edit from an old copy.
 
-No new table is required for the first implementation. The existing `shelf_docs` primary key `(user_id,path)` and owner RLS policy can scope pointer records. Before implementation, verify the live schema, grants, RLS and PostgREST behaviour again; do not infer permissions from this proposal.
+No new table is required for the first implementation. A read-only inspection of the connected project on 22 Dec 2026 confirmed `shelf_docs` has `(user_id,path)` as its primary key, `data jsonb`, `updated_at timestamptz`, RLS enabled, and an owner policy applying `auth.uid() = user_id` in both `USING` and `WITH CHECK`. The `authenticated` role currently has SELECT/INSERT/UPDATE privileges needed for pointer operations. This is schema evidence, not proof that the proposed conditional PostgREST filters have been exercised. Verify live grants, RLS and PostgREST behaviour again immediately before implementation; do not infer permissions from this proposal.
 
 ## Sync protocol
 
