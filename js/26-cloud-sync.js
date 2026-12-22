@@ -394,6 +394,22 @@
     if(l.fingerprint===r.fingerprint)return {action:'same',revision:Math.max(l.revision,r.revision)};
     return {action:'conflict'};
   }
+  function planLocalCoverReconciliation(localFingerprint,remoteState,baseline){
+    if(localFingerprint!==null&&(typeof localFingerprint!=='string'||!/^sha256:[0-9a-f]{64}$/.test(localFingerprint)))
+      throw new Error('Cover reconciliation stopped: local fingerprint is invalid.');
+    const remote=remoteState?validateCoverRevision(remoteState):null;
+    const prior=baseline?validateCoverRevision(baseline):null;
+    let local=null;
+    if(localFingerprint!==null){
+      const revision=prior
+        ?(localFingerprint===prior.fingerprint?prior.revision:prior.revision+1)
+        :(remote?remote.revision:1);
+      if(!Number.isSafeInteger(revision)||revision<1)
+        throw new Error('Cover reconciliation stopped: local revision would exceed the safe integer range.');
+      local={version:1,revision,fingerprint:localFingerprint};
+    }
+    return {local,remote,baseline:prior,...planCoverRevision(local,remote,prior)}
+  }
   /* Pure cover-state helpers define the immutable-object pointer contract.
      They remain inactive until the live migration, CAS and legacy-client gates exist. */
   function coverObjectPath(userId,key,revision,fingerprint){
@@ -825,7 +841,7 @@
   window.restoreCloudTitle=restoreCloudTitle;
   window.cloudPanel=el=>{host=document.createElement('section');host.id='cl_box';el.appendChild(host);draw_()};
 
-  if(window.__SHELF_TEST__)window.__SHELF_TEST__.status=()=>status;window.__SHELF_TEST__.api={assertSameCover,validateDownloadedCover,validateCoverRevision,fingerprintBlob,fingerprintCover,planCoverRevision,coverObjectPath,uploadImmutableCover,downloadImmutableCover,validateCoverState,validateCoverBaseline,readCoverBaseline,createCoverBaseline,createCoverStateTransition,paginateCoverStates,readCoverStates,writeCoverState,validateStorageListPage,parseContentRange,paginateTombstones,readTombstones,writeTombstone,filterTombstones,validateTitleState,resolveTitleStates,createTitleStateTransition,validateStateVersionBaseline,createStateVersionBaseline,planTitleStateTransitions,planTitleRestore,writeTitleState,paginateTitleStates,readTitleStates};
+  if(window.__SHELF_TEST__)window.__SHELF_TEST__.status=()=>status;window.__SHELF_TEST__.api={assertSameCover,validateDownloadedCover,validateCoverRevision,fingerprintBlob,fingerprintCover,planCoverRevision,planLocalCoverReconciliation,coverObjectPath,uploadImmutableCover,downloadImmutableCover,validateCoverState,validateCoverBaseline,readCoverBaseline,createCoverBaseline,createCoverStateTransition,paginateCoverStates,readCoverStates,writeCoverState,validateStorageListPage,parseContentRange,paginateTombstones,readTombstones,writeTombstone,filterTombstones,validateTitleState,resolveTitleStates,createTitleStateTransition,validateStateVersionBaseline,createStateVersionBaseline,planTitleStateTransitions,planTitleRestore,writeTitleState,paginateTitleStates,readTitleStates};
 
   addEventListener('load',sync);
   addEventListener('online',sync);
