@@ -305,17 +305,19 @@ await assertBytes(user1.id, updateKey, original);
 const deleteKey = 'blocked-delete';
 await ensureOk(await upload(user1, deleteKey, original), 'Could not seed Storage delete fixture');
 await reserve(user1, deleteKey);
-await expectBlocked('Storage API DELETE', await fetch(objectUrl(user1.id, deleteKey), {
+const deleteError = await expectBlocked('Storage API DELETE', await fetch(objectUrl(user1.id, deleteKey), {
   method: 'DELETE',
   headers: { apikey: anonKey, authorization: `Bearer ${user1.token}` },
 }));
+assert(deleteError.includes('P0001'), `Storage DELETE did not reach the cover guard: ${deleteError}`);
 await assertBytes(user1.id, deleteKey, original);
 await publishPointer(user1.id, deleteKey);
 await assertPointerPublished(user1.id, deleteKey);
-await expectBlocked('Storage API DELETE after pointer publication', await fetch(objectUrl(user1.id, deleteKey), {
+const deleteAfterPointerError = await expectBlocked('Storage API DELETE after pointer publication', await fetch(objectUrl(user1.id, deleteKey), {
   method: 'DELETE',
   headers: { apikey: anonKey, authorization: `Bearer ${user1.token}` },
 }));
+assert(deleteAfterPointerError.includes('P0001'), `Storage DELETE after pointer publication did not reach the cover guard: ${deleteAfterPointerError}`);
 await assertBytes(user1.id, deleteKey, original);
 
 // Older clients write cover/<key> rows directly through PostgREST.
