@@ -1540,3 +1540,27 @@ GitHub Actions runs 161 and 162 both passed: 72 tests, 72 passed, 0 failed,
 This is a reduction in repeated work, not a measured percentage speedup.
 Browser profiling on representative small, medium and large libraries and
 iPad Safari interaction checks remain outstanding.
+
+
+## 58. Reuse fuzzy-search title index between keystrokes (22 December 2026)
+
+A further search-path audit found two avoidable costs on each search input:
+the renderer recreated the full title-name array, and the fuzzy-search helper
+rebuilt its Fuse index key by joining every title into one large string.
+That key generation was O(number of titles) even when the library had not
+changed.
+
+The renderer now retains the title-name array between presentation-only
+redraws. The fuzzy helper reuses its Fuse index when it receives the same
+array object, instead of joining and comparing the entire catalogue on every
+keystroke. On data-changing redraws the renderer deliberately rebuilds the
+array, including when the library was mutated in place, so changed titles
+cannot leave a stale search index.
+
+Regression assertions cover both reuse and invalidation. GitHub Actions run
+167 passed: 72 tests, 72 passed, 0 failed, 0 skipped, 0 TODO.
+https://github.com/remiuko/Manhwa-tracker/actions/runs/51117015277.
+
+This removes repeated array construction and Fuse-index key construction;
+the substring/fuzzy matching work itself still scales with library size.
+No browser speed percentage is claimed without profiling.
