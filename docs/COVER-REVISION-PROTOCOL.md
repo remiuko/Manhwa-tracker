@@ -235,7 +235,7 @@ Added `tests/postgres/cover-storage-role-context.sql` and `tests/postgres/cover-
 
 The harness passed in GitHub Actions run 51161883525. The existing PostgreSQL lock-order suite also passed, and the JavaScript cloud-sync suite passed 267/267 tests.
 
-**Scope limit:** this is a PostgreSQL role/RLS simulation informed by Supabase's current source code, not an end-to-end test against the Supabase Storage HTTP service. We still need a local Supabase Storage stack test for standard upload, upsert/update, delete, resumable completion, failed-upload cleanup and actual trigger error propagation. No paid Supabase branch was created, and no production Supabase object, schema, policy, trigger, bucket or data was changed.
+**Scope limit:** this role/RLS harness is a PostgreSQL simulation. A separate disposable Supabase CLI/Docker integration now exercises the actual local Storage HTTP service, TUS endpoints and legacy `shelf_docs` PostgREST writes. This validates the local service build only, not the hosted project's exact Storage build or managed-schema policy. No paid Supabase branch was created, and no production Supabase object, schema, policy, trigger, bucket or data was changed.
 
 
 ## Deferred Storage guard and TUS permission-probe finding (22 Dec 2026)
@@ -255,3 +255,22 @@ A disposable local Supabase CLI stack then passed the actual Storage HTTP API in
 This is stronger evidence than the PostgreSQL simulation because it exercises the local Supabase Auth, PostgREST, Storage and TUS services. It is still not proof that the hosted project's exact Storage build and managed-schema policy behave identically. The fixture is not a production migration. The current live project remains unchanged, and active `covers()` sync must remain on the legacy path until the hosted-version comparison, pointer guard, `shelf_docs` guard, recovery/takeover protocol, and full rollout gate are complete.
 
 CI run: https://github.com/remiuko/Manhwa-tracker/actions/runs/51165692005
+
+
+## Expanded local Supabase API coverage (22 Dec 2026)
+
+The local Storage integration was expanded beyond the initial reservation-only test. Its disposable schema now models both reservation markers and versioned pointers, plus the legacy `shelf_docs` row shape. Through the actual local HTTP APIs it verifies:
+
+- Storage INSERT, UPDATE/upsert and DELETE are blocked while a reservation exists.
+- The same Storage operations remain blocked after pointer publication atomically clears the reservation.
+- Existing Storage bytes remain unchanged after blocked update/delete attempts.
+- Legacy `shelf_docs` INSERT, UPDATE/upsert and DELETE are blocked by the authenticated PostgREST trigger while reserved and after pointer publication.
+- A second authenticated account can use the same logical key independently through both Storage and `shelf_docs`.
+- TUS sessions created after reservation and before reservation cannot publish a stale legacy object; failed completion is cleaned up, and unfinished sessions can be terminated.
+- The local fixture's service-role pointer publication writes the pointer and removes the marker in one transaction under the shared advisory lock.
+
+The expanded suite passed in GitHub Actions run 51166629858. The PostgreSQL 16 lock-order and role-context jobs and the JavaScript cloud-sync regression suite passed in the same workflow run.
+
+This closes the local HTTP integration gate for the candidate mechanism. It does not close the hosted compatibility gate: the live project uses PostgreSQL 17.12, while this local Supabase CLI stack has its own image versions; the hosted Storage service version and custom-trigger/declarative-schema compatibility have not yet been matched and proven. The candidate SQL remains test-only, the active cover sync remains legacy, and no hosted Supabase change is authorised or applied.
+
+CI run: https://github.com/remiuko/Manhwa-tracker/actions/runs/51166629858
