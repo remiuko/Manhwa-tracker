@@ -108,11 +108,16 @@ test('Profile and Data left navigation rails render without enclosing tiles', ()
 });
 
 
-test('title-page release status is displayed as a non-interactive pill', () => {
+test('title-page release and reading statuses are informational pills', () => {
   const journey = fs.readFileSync(path.join(root, 'js/05-reviews-insights.js'), 'utf8');
   assert.match(journey, /class="rj-pill" data-release=/);
-  assert.doesNotMatch(journey, /<select class="jsel" data-f="rel"/);
+  assert.match(journey, /class="rj-status-pill" data-reading-status=/);
+  assert.doesNotMatch(journey, /<select class="jsel" data-f="status"/);
+  assert.match(journey, /aria-label="Reading status:/);
   assert.match(journey, /aria-label="Release status:/);
+  const css = fs.readFileSync(path.join(root, 'css/11-ui-fixes.css'), 'utf8');
+  assert.match(css, /#page \.rj-status-pill\{/);
+  assert.match(css, /data-reading-status="completed"/);
 });
 
 test('Settings text receives a solid contrast surface over matched showcase skies', () => {
