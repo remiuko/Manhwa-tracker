@@ -15,7 +15,26 @@ async function dl(name,text) {
   }
 }
 
-$('#xj').onclick=() => dl('manhwa-backup.json',JSON.stringify(list.map(m => ({ ...m,coverData: covers[m.cover]||'',galleryData: extra(m).map(k => [k,covers[k]||'']),reviewImageData: [...new Set([...(m.reviews||[]).flatMap(r => r.attachments||[]),...(m.reviewDraft?.attachments||[])])].map(k => [k,covers[k]||'']) })),null,2),'application/json');
+function titleBackupRecord(m) {
+  return { ...m,
+    coverData: covers[m.cover]||'',
+    galleryData: extra(m).map(k => [k,covers[k]||'']),
+    reviewImageData: [...new Set([...(m.reviews||[]).flatMap(r => r.attachments||[]),...(m.reviewDraft?.attachments||[])])].map(k => [k,covers[k]||''])
+  }
+}
+$('#xj').onclick=async() => {
+  try {
+    // Serialise one title at a time. The Blob preserves the existing title-array
+    // JSON format without constructing a second full array of expanded objects.
+    const parts=['['];
+    for(let i=0;i<list.length;i++) {
+      if(i) parts.push(',');
+      parts.push(JSON.stringify(titleBackupRecord(list[i])))
+    }
+    parts.push(']');
+    await dl('manhwa-backup.json',new Blob(parts,{type:'application/json'}),'application/json')
+  } catch(e) { warn('Couldn’t create the backup. Check available storage and try again.') }
+};
 
 $('#xc').onclick=() => dl('manhwa-backup.csv','\ufeff'+[FIELDS,...list.map(m => FIELDS.map(k => ['reviews','reviewDraft'].includes(k)? JSON.stringify(m[k]??(k==='reviews'? []:null)):m[k]))].map(r => r.map(v => '"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n'),'text/csv');
 
