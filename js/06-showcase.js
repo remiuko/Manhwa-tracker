@@ -257,7 +257,10 @@ function ensureMid(x) {
   if(!/^data:image\//.test(d||'')) return;
   scMidPend.add(x.id);
   const im=new Image();
-  im.onload=() => putCover(x.id+'m',midOf(im));
+  im.onload=async() => {
+    try { await putCover(x.id+'m',midOf(im)) }
+    finally { scMidPend.delete(x.id) }
+  };
   im.onerror=() => scMidPend.delete(x.id);
   im.src=d
 }
@@ -266,7 +269,11 @@ function ensureSoft(x) {
   if(covers[x.id+'s']||scPend.has(x.id)) return;
   scPend.add(x.id);
   const im=new Image();
-  im.onload=() => putCover(x.id+'s',softOf(im));
+  im.onload=async() => {
+    try { await putCover(x.id+'s',softOf(im)) }
+    finally { scPend.delete(x.id) }
+  };
+  im.onerror=() => scPend.delete(x.id);
   im.src=covers[x.id+'t']
 }
 
@@ -1564,8 +1571,10 @@ draggable: 'figure',animation: 150,delay: 150,delayOnTouchOnly: true,forceFallba
 
     for(const f of fs) {
       b.textContent='…';b.title=`Adding ${++k} of ${fs.length}`;
+      let im=null;
       try {
-        const im=await createImageBitmap(f),mx=Math.max(im.width,im.height),mn=Math.min(im.width,im.height),id='s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),
+        im=await createImageBitmap(f);
+        const mx=Math.max(im.width,im.height),mn=Math.min(im.width,im.height),id='s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),
           full=f.type==='image/gif'
             // GIFs are stored untouched: compressing would keep only the first frame.
             ? await new Promise((ok,no) => {
@@ -1576,16 +1585,16 @@ draggable: 'figure',animation: 150,delay: 150,delayOnTouchOnly: true,forceFallba
               r.readAsDataURL(f)
             })
             : await shrink(f,{ lim: 800000,maxd: Math.min(mx,Math.max(2200,1100*mx/mn)) });
-        await putCover(id+'t',thumbOf(im));
-        await putCover(id+'m',midOf(im));
-        await putCover(id,full);
+        if(!await putCovers([[id+'t',thumbOf(im)],[id+'m',midOf(im)],[id,full]])) throw new Error('image save failed');
         man.push({ id,w: im.width,h: im.height })
       } catch(x) {
         warn('One image couldn’t be added. GIFs must be under 15 MB.')
+      } finally {
+        if(im&&typeof im.close==='function') im.close()
       }
     }
 
-    await scSave(man);
+    if(!await scSave(man)) warn('The showcase list couldn’t be saved. Any successfully stored images are still in storage; retry saving the showcase.');
     b.disabled=false;
     b.textContent='+'
   };
@@ -1600,16 +1609,20 @@ draggable: 'figure',animation: 150,delay: 150,delayOnTouchOnly: true,forceFallba
     const a=e.target.closest('[data-sm]')?.dataset.sm;
     if(!a||!SC.n) return;
     const man=scMan(),j=SC.i%SC.n;
-    let gone=[];
+    let gone=[],removed=new Map();
 
     if(a==='del') {
       if(!confirm('Remove this image from the showcase?')) return;
       const [r]=man.splice(j,1);
       gone=[r.id,r.id+'t',r.id+'s',r.id+'m'];
-      for(const k of gone) delete covers[k]
+      for(const k of gone) { removed.set(k,covers[k]); delete covers[k] }
     }
 
-    await scSave(man);
+    if(!await scSave(man)) {
+      removed.forEach((v,k) => { if(v!==undefined) covers[k]=v });
+      warn('The Showcase could not be updated; the image has not been removed.');
+      return
+    }
 
     if(covRef) for(const k of gone) {
       try {
