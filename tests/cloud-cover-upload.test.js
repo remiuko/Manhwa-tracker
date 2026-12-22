@@ -212,7 +212,6 @@ test('a remote-only edit downloads and verifies the new pointer without uploadin
   const baseFingerprint=await hSeed.api.fingerprintCover(original);
   const nextFingerprint=await hSeed.api.fingerprintCover(edited);
   const objectPath=hSeed.api.coverObjectPath(accountId,key,2,nextFingerprint);
-  const blob=await hSeed.api.fingerprintBlob(await hSeed.api.fingerprintCover(edited).then(async()=>new Blob([edited.d],{type:'image/png'})));
   const packed=new Blob([edited.d],{type:'image/png'});
   const h=harness({seed:[['covers/'+objectPath,packed]]});
   const remote={version:1,key,revision:2,fingerprint:nextFingerprint,objectPath};
