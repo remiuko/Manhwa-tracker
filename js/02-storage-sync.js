@@ -206,12 +206,19 @@ async function canvasDataURL(canvas,quality=.86) {
 
 const thQueue=new Set();
 const thVersions=new Map();
+const thInvalidations=new Map();
 function invalidateThumbnails(k) {
   thVersions.set(k,(thVersions.get(k)||0)+1);
   delete covers[k+'_th600'];
   delete covers[k+'_th900'];
   if(!covRef) try { localStorage.setItem(KEY+'.c',JSON.stringify(covers)) } catch(e) { }
-  if(covRef) ['600','900'].forEach(size => covRef.doc(k+'_th'+size).delete().catch(() => {}));
+  if(covRef) {
+    // Serialize invalidations for one key so an older delete cannot erase a newer thumbnail.
+    const previous=thInvalidations.get(k)||Promise.resolve();
+    const task=previous.then(() => Promise.allSettled(['600','900'].map(size => covRef.doc(k+'_th'+size).delete())));
+    thInvalidations.set(k,task);
+    task.then(() => { if(thInvalidations.get(k)===task) thInvalidations.delete(k) });
+  }
 }
 const thSize=() => { try { return localStorage.getItem('shelf.ui.q')==='600'? 600:900 } catch(e) { return 900 } };
 let thBusy=false;
@@ -252,7 +259,12 @@ function nextThumb() {
       covers[k+'_th'+size]=out;
       // Compare the data attribute directly: cover keys need not be CSS-escaped.
       document.querySelectorAll('img[data-th]').forEach(e => { if(e.dataset.th===k) e.src=out });
-      if(covRef) await covRef.doc(k+'_th'+size).set({ d: out })
+      if(covRef) {
+        const invalidation=thInvalidations.get(k);
+        if(invalidation) await invalidation;
+        if((thVersions.get(k)||0)!==version||covers[k]!==source) return;
+        await covRef.doc(k+'_th'+size).set({ d: out })
+      }
     } catch(e) { }
     finally {
       if(im) im.src='';
