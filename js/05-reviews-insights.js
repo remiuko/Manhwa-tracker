@@ -93,7 +93,7 @@ function journey(m) {
   const gn=GS(m).map(g => `<span style="--h:${hue(g)}">${esc(g)}</span>`).join('');
 
   const releaseLabel=m.rel||'Unknown',releaseKey=releaseLabel.toLowerCase().replace(/[^a-z0-9]+/g,'-');
-  const rs=`<span class="rj-pill" data-release="${esc(releaseKey)}" aria-label="Release status: ${esc(releaseLabel)}">${esc(releaseLabel)}</span>`,ss=`<select class="jsel" data-f="status" aria-label="Reading status">${TABS.map(x => `<option value="${x}" ${x===m.status? 'selected':''}>${L(x)}</option>`).join('')}</select>`;
+  const rs=`<span class="rj-pill" data-release="${esc(releaseKey)}" aria-label="Release status: ${esc(releaseLabel)}">${esc(releaseLabel)}</span>`,ss=`<span class="rj-status-pill" data-reading-status="${esc(String(m.status||'').toLowerCase().replace(/[^a-z0-9]+/g,'-'))}" aria-label="Reading status: ${esc(m.status||'Unknown')}">${esc(m.status||'Unknown')}</span>`;
 
   return `<div class="jr jctl">${rs}${ss}</div>${b? `<div class="jr"><span>${esc(b)}</span></div>`:''}${gn? `<div class="gn">${gn}</div>`:''}`
 }
