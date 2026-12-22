@@ -23,4 +23,4 @@ This is an important property of the candidate bridge design, not proof that the
 
 This is an integration test of the Supabase CLI's local Storage service version. It is stronger than the PostgreSQL role simulation, but it still does not prove the hosted service is running an identical build/configuration. Before production use, compare the local Storage service version with the hosted project's release/migration state and review the migration against the live schema.
 
-The SQL is a test fixture, not a production migration. It models minimal reservation and pointer tables, a `shelf_docs` table matching the legacy row shape, and both legacy-write guards, but does not implement the complete cover revision protocol, recovery/takeover logic, or legacy client retirement process.
+The SQL is a test fixture, not a production migration. It models reservations separately and stores the published pointer at the real `shelf_docs` path (`cover-state/<key>`), with a `shelf_docs` table matching the legacy row shape and both legacy-write guards. It does not implement the complete cover revision protocol, recovery/takeover logic, or legacy client retirement process.
