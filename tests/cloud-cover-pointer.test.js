@@ -91,11 +91,20 @@ test('stale cover writer is rejected before any pointer mutation',async()=>{
 });
 
 test('zero-row pointer CAS re-reads the winner and refuses to overwrite it',async()=>{
-  const h=harness({initial:[initialState()],patchConflict:true,conflictFingerprint:fingerprint});
+  const h=harness({initial:[initialState()],patchConflict:true,conflictFingerprint:otherFingerprint});
   await assert.rejects(h.api.writeCoverState(key,1,fingerprint,accountId,'token'),/another device published a newer image/);
   assert.equal(h.requests.filter(x=>x.method==='GET').length,2);
   assert.equal(h.rows()[0].data.revision,2);
-  assert.equal(h.rows()[0].data.fingerprint,otherFingerprint);
+  assert.equal(h.rows()[0].data.fingerprint,fingerprint);
+});
+
+test('zero-row pointer CAS converges when another device already published identical bytes',async()=>{
+  const h=harness({initial:[initialState()],patchConflict:true,conflictFingerprint:fingerprint});
+  const saved=await h.api.writeCoverState(key,1,fingerprint,accountId,'token');
+  assert.equal(saved.revision,2);
+  assert.equal(saved.fingerprint,fingerprint);
+  assert.equal(h.requests.filter(x=>x.method==='GET').length,2);
+  assert.equal(h.requests.filter(x=>x.method==='PATCH').length,1);
 });
 
 test('concurrent first-pointer insert is re-read and treated as a conflict',async()=>{
