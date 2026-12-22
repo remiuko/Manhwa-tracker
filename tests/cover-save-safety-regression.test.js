@@ -9,6 +9,7 @@ const root = path.join(__dirname, '..');
 const read = name => fs.readFileSync(path.join(root, 'js', name), 'utf8');
 const anilist = read('08-anilist-backup-reminder.js');
 const reviews = read('05-reviews-insights.js');
+const libraryRender = read('03-library-render.js');
 const novelCovers = read('15-covers-find-dialog.js');
 const showcase = read('06-showcase.js');
 
@@ -86,4 +87,8 @@ test('Showcase derivative generation clears pending locks after save attempts', 
   assert.match(showcase, /im\.onload=async\(\) => \{\s*try \{ await putCover\(x\.id\+'m',midOf\(im\)\) \}\s*finally \{ scMidPend\.delete\(x\.id\) \}/);
   assert.match(showcase, /im\.onload=async\(\) => \{\s*try \{ await putCover\(x\.id\+'s',softOf\(im\)\) \}\s*finally \{ scPend\.delete\(x\.id\) \}/);
   assert.match(showcase, /im\.onerror=\(\) => scPend\.delete\(x\.id\)/);
+});
+
+test('AniList bulk cover sync does not link a cover after a failed save', () => {
+  assert.match(libraryRender, /if\(!await putCover\(k,data\)\) throw new Error\('cover save failed'\);\s*if\(!m\.cover\) \{\s*m\.cover=k;/);
 });
