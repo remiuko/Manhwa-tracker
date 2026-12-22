@@ -98,10 +98,10 @@ No layout or visual CSS has been changed as part of this discovery pass. The use
 
 ## Navigation and library overview: first preview slice
 
-The first layout slice is scoped to the existing navigation shell rather than a redesign of the whole library. The relevant controls already exist in `#nav`: tracker/folder navigation (`#trk`), search (`.sch` / `#q`) and account/action controls (`.um`). The current visual stack deliberately changes their order by viewport:
+The first layout slice is scoped to the existing navigation shell rather than a redesign of the whole library. The relevant controls already exist in `#nav`: the Shelf link (`.wm`), search (`.sch` / `#q`) and section navigation (`.nl`). The current visual stack deliberately changes their order by viewport:
 
-- The glass layer allows the navigation to wrap and places search on its own row.
-- The final UI-fixes layer switches to a single-row arrangement at 701px and above.
+- The glass layer allows the navigation to wrap; the current markup places the brand and search before the section-navigation row.
+- The final UI-fixes layer currently switches to a single-row arrangement at 701px and above.
 - The navigation is sticky and accounts for the top safe-area inset.
 - Theme variants `.g1`, `.g2` and `.g3` are excluded from several default-theme layout selectors.
 
@@ -125,7 +125,7 @@ This means a future change must preserve the separate theme paths and test the 7
 | 1024 × 768 | iPad landscape: navigation density and sticky space |
 | 1366 × 900 | Desktop single-row alignment and library content width |
 
-No CSS has been changed for this preview slice yet. The next implementation should be isolated from the deployed app, compare screenshots at these sizes, and retain the current 11-file CSS structure when eventually integrated.
+An isolated static prototype now lives at `docs/navigation-preview.html`. It uses its own embedded CSS, does not load production assets, and is not linked from the live application. Its regression test checks the 701px layout boundary, narrow-screen horizontal navigation, touch target sizing, reduced-motion handling and standalone status. It is a layout exploration, not a screenshot-verified reproduction; compare it with the real app at the listed sizes before adopting any rules.
 
 
 ## First accessibility implementation (v1.16 preview branch)
@@ -133,3 +133,10 @@ No CSS has been changed for this preview slice yet. The next implementation shou
 The navigation shell now has an explicit `:focus-visible` treatment for tracker buttons, account buttons, and search controls. The indicator uses the active accent variable, a visible offset, and a contrasting halo so keyboard focus is not dependent on hover styling. A reduced-motion rule suppresses navigation-control transitions and animations when the operating-system preference requests reduced motion.
 
 This is a narrow accessibility improvement, not a layout redesign. It preserves the existing navigation order, 701px breakpoint, sticky positioning, and theme-specific layout rules. Automated source-level regression tests cover the focus selector, outline and reduced-motion rule. Visual contrast and keyboard traversal still require browser and VoiceOver testing.
+
+
+## Standalone navigation prototype (v1.16)
+
+Added `docs/navigation-preview.html` as an isolated responsive prototype. The preview explores a compact brand/search row plus horizontally scrollable section navigation on narrow screens, changing to a single-row arrangement from 701px. It includes safe-area padding, visible keyboard focus, reduced-motion handling and touch-friendly navigation controls.
+
+The page is intentionally self-contained: it has no production stylesheet or JavaScript dependencies and is not linked into `index.html`. It does not change the live site's appearance. A source-level regression test verifies the prototype remains standalone and retains its responsive/accessibility guardrails. Real browser screenshots and iPad Safari interaction testing remain outstanding.
