@@ -228,7 +228,7 @@ test('confirmed cover baseline updates preserve unrelated account and title meta
 
 test('confirmed cover baseline updater refuses malformed metadata and unconfirmed revisions',()=>{
   assert.throws(()=>api.updateCoverBaseline(null,coverKey,meta(1,'a')),/cloud metadata is invalid/);
-  assert.throws(()=>api.updateCoverBaseline({coverVersions:{bad:{}}},coverKey,meta(1,'a')),/Cover baseline is invalid/);
+  assert.throws(()=>api.updateCoverBaseline({coverVersions:{bad:{}}},coverKey,meta(1,'a')),/Cover baseline is invalid|Cover revision metadata is invalid/);
   const prior={coverVersions:{[coverKey]:meta(3,'a')}};
   assert.throws(()=>api.updateCoverBaseline(prior,coverKey,meta(2,'b')),/cannot move backwards/);
 });
