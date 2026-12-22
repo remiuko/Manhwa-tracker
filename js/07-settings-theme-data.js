@@ -66,15 +66,28 @@ if(p==='vis')return window.VIS?VIS.panel(true):'';
 if(p==='sections'){const o=order(),h=hidden();return'<p>Drag or use arrows. Hidden sections are skipped.</p><div id="um_secs">'+o.map((k,i)=>`<div class="um-sec" data-k="${k}"><span class="um-grip">⠿</span><b>${SECS[k][0]}</b><button data-mv="${k}:-1" aria-label="Move up" ${i?'':'disabled'}>⌃</button><button data-mv="${k}:1" aria-label="Move down" ${i<o.length-1?'':'disabled'}>⌄</button><button data-eye="${k}" aria-label="Show or hide" aria-pressed="${!h.includes(k)}" ${k==='list'?'disabled':''}>${h.includes(k)?EYEOFF:EYE}</button></div>`).join('')+'</div>'}
 return'<h4>Display</h4>'+row('data-pg="theme"','Theme','Colours and mode',get('theme',DEF),ICN.theme)+row('data-pg="sections"','Home sections','Reorder or hide sections',hidden().length?hidden().length+' hidden':'All shown',ICN.sections)+row('data-pg="vis"','Buttons &amp; features','Show or hide buttons',window.VIS&&VIS.count()?VIS.count()+' hidden':'All shown',ICN.sections)+'<h4>Showcase mode</h4>'+seg('showcase',get('showcase','off'),[['off','Off'],['on','On']])+'<p class="um-hint">Hides every button and list under the top bar and enlarges the showcase to fill the screen. Switch it off here to bring everything back.</p><h4>Effects</h4>'+seg('anim',get('anim',(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)?'off':'on'),[['on','Animated'],['off','Still']])+'<p class="um-hint">Animated adds a slow, gentle drift to the showcase and page background effects. Tune speed, intensity and dim in Palette &amp; backgrounds.</p><h4>Data</h4>'+row('data-dt','Insights, analytics &amp; trends','Library overview, scores and score changes','',ICN.chart)+'<h4>Tools</h4>'+row('data-dup','Find duplicates','Merge titles that appear twice','',ICN.check)+row('data-alu','Update from AniList','Link titles and fill in blanks','',ICN.refresh)+'<h4>Layout</h4>'+seg('view',view,[['grid',ICN.grid+' Grid'],['rows',ICN.list+' List']])+'<h4>Covers</h4>'+seg('q',get('q','900'),[['900',ICN.sharp+' Sharp'],['600',ICN.feather+' Light']])}
 const dlg=el('dialog','um_dlg');dlg.setAttribute('aria-labelledby','um_title');document.body.append(dlg);const ov=el('div','um_ov');document.body.append(ov);
-let pg='main';
+let pg='main',returnFocus=null;
 const note=()=>{const n=$('#um_note');if(n)n.textContent=['#warn','#note'].map(q=>document.querySelector(q)?.textContent||'').filter(Boolean).join(' ')};
 ['#warn','#note'].forEach(q=>{const e=document.querySelector(q);if(e)new MutationObserver(note).observe(e,{childList:true,subtree:true,characterData:true})});
 /** Opens or refreshes the centred pop-up. p is main, theme, sections or io. */
-function modal(p){pg=p;const io=p==='io',sub=p==='theme'||p==='sections'||p==='vis',y=dlg.querySelector('.um-body')?.scrollTop||0;if(box.parentNode&&dlg.contains(box))hold.append(box);
+function modal(p){
+const opening=!dlg.open;
+if(opening)returnFocus=document.activeElement;
+pg=p;
+const io=p==='io',sub=p==='theme'||p==='sections'||p==='vis',y=dlg.querySelector('.um-body')?.scrollTop||0;
+if(box.parentNode&&dlg.contains(box))hold.append(box);
 const T={main:['Settings','Saved on this device'],theme:['Theme','Pick a look or make your own'],sections:['Home sections','Reorder or hide'],vis:['Buttons & features','Show or hide buttons'],io:['Upload / Import','Bring in or back up your library']}[p];
 dlg.innerHTML=`<header>${sub?'<button data-pg="main" aria-label="Back">‹</button>':''}<h3 id="um_title">${T[0]}<small>${T[1]}</small></h3><button data-x aria-label="Close">×</button></header><div class="um-body opt">${io?'<p id="um_note" role="status"></p>':options(p)}</div><footer>${sub&&p!=='vis'?`<button data-reset="${p}">Reset ${p}</button>`:'<span></span>'}<button class="main" data-x>Done</button></footer>`;
-if(io){$('#um_note').before(box)}if(!dlg.open)dlg.show();ov.classList.add('on');dlg.querySelector('.um-body').scrollTop=y;
-if(p==='sections'&&window.Sortable)Sortable.create($('#um_secs'),{handle:'.um-grip',animation:150,onEnd:()=>{put('order',[...$('#um_secs').children].map(e=>e.dataset.k).join(','));look_();modal('sections')}})}
+if(io){$('#um_note').before(box)}
+if(opening){
+  dlg.show();
+  const target=dlg.querySelector('[data-x]')||dlg.querySelector('button');
+  if(target)target.focus({preventScroll:true});
+}
+ov.classList.add('on');
+dlg.querySelector('.um-body').scrollTop=y;
+if(p==='sections'&&window.Sortable)Sortable.create($('#um_secs'),{handle:'.um-grip',animation:150,onEnd:()=>{put('order',[...$('#um_secs').children].map(e=>e.dataset.k).join(','));look_();modal('sections')}})
+}
 const refresh=()=>{look_();if(dlg.open)modal(pg);show()};
 /** Lists titles as links to their pages. */
 const links=a=>a.map(m=>`<div class="rowc"><a href="#t-${list.indexOf(m)}">${esc(m.title)}</a> <small>${m.status} · Ch. ${esc(String(m.read||'–'))}</small></div>`).join('')||'<p>Nothing here yet.</p>';
@@ -123,7 +136,18 @@ if('new'in d){const n=prompt('Collection name');if(n&&n.trim()){saveCols([...col
 if(d.del||d.rm){const c=cols();if(d.rm)c[d.rm].t=c[d.rm].t.filter(x=>x!==d.t);else if(confirm('Delete this collection?'))c.splice(d.del,1);saveCols(c);show()}},true);
 dlg.addEventListener('change',e=>{const i=e.target.dataset.col;if(i==null)return;const c=get('custom','#0F131A,#161B24,#66e3f5').split(',');c[i]=e.target.value;put('custom',c.join(','));refresh()});
 dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
-dlg.addEventListener('close',()=>{ov.classList.remove('on');if(dlg.contains(box))hold.append(box);show()});
+dlg.addEventListener('keydown',e=>{
+if(e.key!=='Escape'||!dlg.open)return;
+e.preventDefault();e.stopPropagation();dlg.close()
+});
+dlg.addEventListener('close',()=>{
+ov.classList.remove('on');
+if(dlg.contains(box))hold.append(box);
+show();
+const target=returnFocus;returnFocus=null;
+if(target&&target.isConnected&&typeof target.focus==='function')
+  setTimeout(()=>{try{target.focus({preventScroll:true})}catch(_){target.focus()}},0)
+});
 me.addEventListener('change',e=>{if(e.target.id==='um_name'){put('name',e.target.value);look_()}if(e.target.dataset.add){const c=cols();c[e.target.dataset.add].t.push(e.target.value);saveCols(c);show()}});
 addEventListener('hashchange',()=>{pop.hidden=true;dlg.close();if(/^#data\//.test(location.hash)){insOn=true;dpOn=true}else if(dpOn){insOn=false;dpOn=false}draw();show();if(/^#(trends|profile|me\/|t-)/.test(location.hash))scrollTo(0,0)});
 const orig=page;page=function(){orig();if(/^#me\//.test(location.hash))['#lib','#page','#trends'].forEach(s=>$(s).hidden=true);if(/^#data\//.test(location.hash)){$('#lib').hidden=$('#page').hidden=true;$('#trends').hidden=!/^#data\/trends/.test(location.hash)}};
