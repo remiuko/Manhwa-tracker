@@ -4,6 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const vm = require('node:vm');
 
 const root = path.join(__dirname, '..');
 const source = fs.readFileSync(path.join(root, 'js/22-window-manager.js'), 'utf8');
@@ -64,4 +65,25 @@ test('window stacking is managed by one recency-ordered owner stack',()=>{
   assert.match(source,/function removeFromStack\(el\)[\s\S]*?stack\.forEach\(\(node, n\)/);
   assert.match(source,/if \(el === scOwner \|\| el === moreOwner\) return el/);
   assert.match(source,/if \(el\.matches && el\.matches\('\.scsb'\)\) return scOwner \|\| el/);
+});
+
+
+function clampFor(viewport){
+  const start=source.indexOf('const clampRect =');
+  const end=source.indexOf('const validGeometry',start);
+  assert.ok(start>=0&&end>start,'viewport clamp helper exists');
+  const context={view:()=>viewport};
+  vm.runInNewContext(source.slice(start,end)+';globalThis.clampRect=clampRect;',context);
+  return context.clampRect;
+}
+
+test('window geometry clamps against visual viewport offsets and available dimensions',()=>{
+  const clamp=clampFor({L:20,T:30,W:300,H:400});
+  assert.deepEqual(JSON.parse(JSON.stringify(clamp(-100,-100,500,500))),{L:28,T:38,W:284,H:384});
+  assert.deepEqual(JSON.parse(JSON.stringify(clamp(200,300,260,160))),{L:52,T:262,W:260,H:160});
+});
+
+test('very small visible viewports reduce minimum window dimensions instead of overflowing',()=>{
+  const clamp=clampFor({L:12,T:18,W:180,H:140});
+  assert.deepEqual(JSON.parse(JSON.stringify(clamp(0,0,260,160))),{L:20,T:26,W:164,H:124});
 });
