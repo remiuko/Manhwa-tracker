@@ -26,6 +26,21 @@ function titleBackupRecord(m) {
 }
 /* A backup can repeat one image key across title/gallery/review fields.
    Keep one persistence operation per key and reject conflicting payloads. */
+function showcaseBackupRecord() {
+  let items=[];
+  try { items=JSON.parse(covers.showcase||'[]') } catch(e) { throw new Error('Showcase metadata could not be read.'); }
+  if(!Array.isArray(items)) throw new Error('Showcase metadata is invalid.');
+  const records=items.map(x => {
+    if(!x||! /^[\w-]+$/.test(x.id)||!Number.isFinite(+x.w)||+x.w<=0||!Number.isFinite(+x.h)||+x.h<=0)
+      throw new Error('A Showcase entry is invalid.');
+    const full=covers[x.id],thumb=covers[x.id+'t'];
+    if(!/^data:image\//.test(full||'')||!/^data:image\//.test(thumb||''))
+      throw new Error('A Showcase image is missing. Save it again before creating a complete backup.');
+    return { item:{id:x.id,w:x.w,h:x.h,k:x.k||''},full,thumb };
+  });
+  return { _shelfBackup:'showcase-v1',showcaseData:records };
+}
+
 function addBackupPicture(entries,seen,k,d) {
   if(!/^[\w-]+$/.test(k)||!/^data:image\//.test(d||'')) return false;
   if(seen.has(k)) {
@@ -45,6 +60,7 @@ $('#xj').onclick=async() => {
       if(i) parts.push(',');
       parts.push(JSON.stringify(titleBackupRecord(list[i])))
     }
+    parts.push(','+JSON.stringify(showcaseBackupRecord()));
     parts.push(']');
     await dl('manhwa-backup.json',new Blob(parts,{type:'application/json'}),'application/json')
   } catch(e) { warn('Couldn’t create the backup. Check available storage and try again.') }
