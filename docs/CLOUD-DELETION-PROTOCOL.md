@@ -113,6 +113,13 @@ must be an intentional user action that:
 
 A deleted title's full content should not be copied into a tombstone row. The
 current sync document may no longer contain its last version after deletion.
+Full title JSON backups retain the existing title-array format and include
+the cover, gallery and review images needed for individual-title recovery.
+Within each title record, the exporter deduplicates image keys across those
+roles so a shared image payload is embedded only once. It deliberately does
+not deduplicate across different title records: each title must remain
+independently restorable from the same backup file.
+
 The app-data backup introduced in v1.14 is not a substitute for the existing
 full title-and-image JSON backup. Users should export the full library before
 any future migration that changes deletion semantics.
