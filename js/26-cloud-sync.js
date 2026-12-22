@@ -597,7 +597,8 @@
     const current=rows.length?rows[0]:null;
     if(current&&(typeof current.updated_at!=='string'||!Number.isFinite(Date.parse(current.updated_at))))
       throw new Error('Cover state write stopped: the current pointer has no valid concurrency timestamp.');
-    const actual=current?validateCoverState(current,key,userId).revision:0;
+    const observed=current?validateCoverState(current,key,userId):null;
+    const actual=observed?.revision||0;
     if(actual!==expectedRevision)
       throw new Error('Cover state conflict: this device has an outdated image revision. Sync again before retrying.');
     const candidate=createCoverStateTransition(current,expectedRevision,key,userId,fingerprint);
@@ -605,7 +606,8 @@
     if(current){
       saved=await call('/rest/v1/shelf_docs?path=eq.'+encodeURIComponent(path)
         +'&updated_at=eq.'+encodeURIComponent(rows[0].updated_at)
-        +'&'+encodeURIComponent('data->>revision')+'=eq.'+expectedRevision,{
+        +'&'+encodeURIComponent('data->>revision')+'=eq.'+expectedRevision
+        +'&'+encodeURIComponent('data->>fingerprint')+'=eq.'+encodeURIComponent(observed.fingerprint),{
           method:'PATCH',token:t,prefer:'return=representation',body:{data:candidate.data}
         });
     }else{
