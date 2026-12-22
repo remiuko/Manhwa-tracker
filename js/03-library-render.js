@@ -414,16 +414,14 @@ $('#dlg').onclose=async() => {
   m.gallery=prior.gallery||'';
 
   if(pic&&pic.length&&ready) {
-    const added=[];
-    for(let n=0;n<pic.length;n++){
-      const k='c'+Date.now().toString(36)+n+Math.random().toString(36).slice(2,6);
-      if(!await putCover(k,pic[n])){
-        warn('One or more images could not be saved. The title was not changed. Reopen the editor and add the images again.');
-        return
-      }
-      added.push(k)
+    const entries=pic.map((data,n)=>[
+      'c'+Date.now().toString(36)+n+Math.random().toString(36).slice(2,6),data
+    ]);
+    if(!await putCovers(entries)){
+      warn('One or more images could not be saved. The title was not changed. Reopen the editor and add the images again.');
+      return
     }
-    keys.push(...added);
+    keys.push(...entries.map(([key])=>key));
     m.cover=keys[0];
     m.gallery=keys.slice(1).join(',')
   }
