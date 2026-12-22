@@ -457,6 +457,31 @@
     const revision=actual+1,objectPath=coverObjectPath(userId,key,revision,fingerprint);
     return {path:'cover-state/'+enc(key),data:{version:1,key,revision,fingerprint,objectPath}};
   }
+  function validateCoverBaseline(value){
+    if(!value||typeof value!=='object'||Array.isArray(value))
+      throw new Error('Cover baseline is invalid: expected a key-to-revision map.');
+    const result={};
+    for(const key of Object.keys(value).sort()){
+      if(!key||key.length>2048)
+        throw new Error('Cover baseline is invalid: a cover identity is malformed.');
+      const meta=validateCoverRevision(value[key]);
+      result[key]=meta;
+    }
+    return result;
+  }
+  function readCoverBaseline(meta,key){
+    if(!meta||typeof meta!=='object'||Array.isArray(meta)
+      ||!Object.prototype.hasOwnProperty.call(meta,'coverVersions'))return null;
+    const baseline=validateCoverBaseline(meta.coverVersions);
+    return baseline[key]||null;
+  }
+  function createCoverBaseline(current,key,revision,fingerprint){
+    if(typeof key!=='string'||!key.length||key.length>2048)
+      throw new Error('Cover baseline update rejected: cover identity is invalid.');
+    const baseline=current===null?{}:validateCoverBaseline(current);
+    const next=validateCoverRevision({version:1,revision,fingerprint});
+    return {...baseline,[key]:next};
+  }
   async function paginateCoverStates(fetchPage,userId,pageSize=500){
     if(typeof fetchPage!=='function'||!Number.isSafeInteger(pageSize)||pageSize<1||pageSize>1000)
       throw new Error('Invalid cover-state pagination configuration.');
@@ -772,7 +797,7 @@
   window.restoreCloudTitle=restoreCloudTitle;
   window.cloudPanel=el=>{host=document.createElement('section');host.id='cl_box';el.appendChild(host);draw_()};
 
-  if(window.__SHELF_TEST__)window.__SHELF_TEST__.status=()=>status;window.__SHELF_TEST__.api={assertSameCover,validateDownloadedCover,validateCoverRevision,fingerprintBlob,fingerprintCover,planCoverRevision,coverObjectPath,uploadImmutableCover,validateCoverState,createCoverStateTransition,paginateCoverStates,readCoverStates,writeCoverState,validateStorageListPage,parseContentRange,paginateTombstones,readTombstones,writeTombstone,filterTombstones,validateTitleState,resolveTitleStates,createTitleStateTransition,validateStateVersionBaseline,createStateVersionBaseline,planTitleStateTransitions,planTitleRestore,writeTitleState,paginateTitleStates,readTitleStates};
+  if(window.__SHELF_TEST__)window.__SHELF_TEST__.status=()=>status;window.__SHELF_TEST__.api={assertSameCover,validateDownloadedCover,validateCoverRevision,fingerprintBlob,fingerprintCover,planCoverRevision,coverObjectPath,uploadImmutableCover,validateCoverState,validateCoverBaseline,readCoverBaseline,createCoverBaseline,createCoverStateTransition,paginateCoverStates,readCoverStates,writeCoverState,validateStorageListPage,parseContentRange,paginateTombstones,readTombstones,writeTombstone,filterTombstones,validateTitleState,resolveTitleStates,createTitleStateTransition,validateStateVersionBaseline,createStateVersionBaseline,planTitleStateTransitions,planTitleRestore,writeTitleState,paginateTitleStates,readTitleStates};
 
   addEventListener('load',sync);
   addEventListener('online',sync);
