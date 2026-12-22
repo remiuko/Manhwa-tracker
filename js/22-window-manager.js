@@ -12,24 +12,34 @@
   try { saved = JSON.parse(localStorage.getItem(KEY) || '{}') || {} } catch (_) { saved = {} }
   const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(saved)) } catch (_) {} };
   const coarse = () => matchMedia('(pointer:coarse)').matches;
-  const vw = () => Math.max(1, Number(innerWidth) || 1), vh = () => Math.max(1, Number(innerHeight) || 1);
+  /* Use the actually visible viewport on mobile. Safari can shrink or pan it when
+     the on-screen keyboard opens, while innerWidth/innerHeight still describe
+     the larger layout viewport. */
+  const vv = window.visualViewport;
+  const view = () => ({
+    L: vv && Number.isFinite(vv.offsetLeft) ? vv.offsetLeft : 0,
+    T: vv && Number.isFinite(vv.offsetTop) ? vv.offsetTop : 0,
+    W: Math.max(1, Number(vv && vv.width) || Number(innerWidth) || 1),
+    H: Math.max(1, Number(vv && vv.height) || Number(innerHeight) || 1)
+  });
+  const vw = () => view().W, vh = () => view().H;
   const isDlg = el => el.tagName === 'DIALOG';
   const visible = el => !!el && el.getClientRects().length > 0;
 
   const st = new WeakMap();
-  const S = el => st.get(el) || (st.set(el, { dx: 0, dy: 0, props: new Set(), sized: false, base: null }), st.get(el));
+  const S = el => st.get(el) || (st.set(el, { dx: 0, dy: 0, props: new Set(), sized: false, base: null, preferred: null }), st.get(el));
   const setP = (el, k, v) => { el.style.setProperty(k, v, 'important'); S(el).props.add(k) };
 
   /* Keep the complete window inside the available layout viewport.
      Clamp dimensions first so small screens never receive negative sizes. */
   const clampRect = (L, T, W, H) => {
-    const maxW = Math.max(1, vw() - 16), maxH = Math.max(1, vh() - 16);
+    const b = view(), maxW = Math.max(1, b.W - 16), maxH = Math.max(1, b.H - 16);
     const minW = Math.min(260, maxW), minH = Math.min(160, maxH);
     W = Math.min(maxW, Math.max(minW, Number.isFinite(W) ? W : minW));
     H = Math.min(maxH, Math.max(minH, Number.isFinite(H) ? H : minH));
-    L = Number.isFinite(L) ? L : 8; T = Number.isFinite(T) ? T : 8;
-    return { L: Math.min(Math.max(L, 8), Math.max(8, vw() - W - 8)),
-      T: Math.min(Math.max(T, 8), Math.max(8, vh() - H - 8)), W, H };
+    L = Number.isFinite(L) ? L : b.L + 8; T = Number.isFinite(T) ? T : b.T + 8;
+    return { L: Math.min(Math.max(L, b.L + 8), Math.max(b.L + 8, b.L + b.W - W - 8)),
+      T: Math.min(Math.max(T, b.T + 8), Math.max(b.T + 8, b.T + b.H - H - 8)), W, H };
   };
   const validGeometry = g => !!g && Number.isFinite(g.l) && Number.isFinite(g.t) &&
     Number.isFinite(g.w) && g.w > 0 && (g.h === 0 || (Number.isFinite(g.h) && g.h > 0));
@@ -66,12 +76,13 @@
     if (!isDlg(el) || !el.id) return;
     const r = el.getBoundingClientRect(), s = S(el);
     saved[el.id] = { l: Math.round(r.left), t: Math.round(r.top), w: Math.round(r.width), h: s.sized ? Math.round(r.height) : 0 };
+    s.preferred = { ...saved[el.id] };
     persist();
   }
   function reset(el) {
     const s = S(el);
     s.props.forEach(k => el.style.removeProperty(k));
-    s.props.clear(); s.dx = s.dy = 0; s.sized = false; s.base = null;
+    s.props.clear(); s.dx = s.dy = 0; s.sized = false; s.base = null; s.preferred = null;
     if (el.id && saved[el.id]) { delete saved[el.id]; persist() }
   }
 
@@ -80,11 +91,17 @@
     if (!el.querySelector(':scope>header') && !el.querySelector(':scope>.wmx-bar')) {
       const b = document.createElement('div'); b.className = 'wmx-bar'; b.setAttribute('aria-hidden', 'true'); el.prepend(b);
     }
-    const z = el.querySelector(':scope>.wmx-rz');
+    let z = el.querySelector(':scope>.wmx-rz');
     if (!z || z !== el.lastElementChild) {
       if (z) z.remove();
-      const n = document.createElement('div'); n.className = 'wmx-rz'; n.setAttribute('aria-hidden', 'true'); el.append(n);
+      z = document.createElement('div'); z.className = 'wmx-rz'; z.setAttribute('aria-hidden', 'true'); el.append(z);
     }
+    /* The old 26px hit area could cover footer actions. Keep the visual grip,
+       but reduce its interactive footprint to the bottom-right corner. */
+    z.style.setProperty('flex', '0 0 18px', 'important');
+    z.style.setProperty('width', '18px', 'important');
+    z.style.setProperty('height', '18px', 'important');
+    z.style.setProperty('margin', '-18px 0 0 auto', 'important');
   }
   function watch(el) {
     if (el._wmx) return; el._wmx = true;
@@ -100,6 +117,10 @@
     if (more && !more.hidden) more.style.setProperty('z-index', '2147483102', 'important');
     if (!d.classList.contains('wmx-on')) { d.classList.add('wmx-on'); watch(d) }
     const s = S(d), g = d.id && saved[d.id];
+    if (!s.preferred) {
+      const r = d.getBoundingClientRect();
+      s.preferred = validGeometry(g) ? { ...g } : { l: r.left, t: r.top, w: r.width, h: 0 };
+    }
     if (g && s.props.size === 0) {
       if (!validGeometry(g)) {
         delete saved[d.id]; persist();
@@ -244,14 +265,38 @@
   };
   addEventListener('pointerdown', front, true);
 
-  /* rotate / resize the browser: pull windows back on screen */
-  addEventListener('resize', () => {
+  /* Keyboard, orientation and visual-viewport changes: temporarily constrain
+     windows to what is actually visible, without overwriting their preferred
+     geometry. When the keyboard closes or the device rotates back, restore it. */
+  function reflowVisibleWindows() {
     document.querySelectorAll('dialog.wmx-on[open]').forEach(d => {
-      const s = S(d); if (!s.props.size) return;
-      const r = d.getBoundingClientRect(), W = Math.min(r.width, vw() - 8), H = Math.min(r.height, vh() - 8), c = clampRect(r.left, r.top, W, H);
+      const s = S(d), r = d.getBoundingClientRect();
+      const g = d.id && validGeometry(saved[d.id]) ? saved[d.id] : s.preferred;
+      const L = g && Number.isFinite(g.l) ? g.l : r.left;
+      const T = g && Number.isFinite(g.t) ? g.t : r.top;
+      const W = g && Number.isFinite(g.w) && g.w > 0 ? g.w : r.width;
+      const H = g && g.h > 0 ? g.h : r.height;
+      const c = clampRect(L, T, W, H);
       place(d, c.L, c.T, c.W, c.H);
     });
-  });
+    document.querySelectorAll(PANELS).forEach(el => {
+      if (!visible(el)) return;
+      const r = el.getBoundingClientRect(), c = clampRect(r.left, r.top, r.width, r.height);
+      if (Math.abs(c.L-r.left) > 1 || Math.abs(c.T-r.top) > 1 || c.W < r.width-1 || c.H < r.height-1)
+        place(el, c.L, c.T, c.W, c.H);
+    });
+  }
+  let reflowQueued = false;
+  const scheduleReflow = () => {
+    if (reflowQueued) return;
+    reflowQueued = true;
+    requestAnimationFrame(() => { reflowQueued = false; reflowVisibleWindows() });
+  };
+  addEventListener('resize', scheduleReflow, { passive: true });
+  if (vv) {
+    vv.addEventListener('resize', scheduleReflow, { passive: true });
+    vv.addEventListener('scroll', scheduleReflow, { passive: true });
+  }
 
   /* keyboard: Alt + arrows moves the front pop-up, Alt + Shift + arrows resizes it */
   addEventListener('keydown', e => {

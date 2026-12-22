@@ -175,8 +175,13 @@
       it('⧉', 'Duplicate', 'dup') + (m.link ? it('🔗', 'Open reading link', 'link') : '');
     document.body.append(el); menu.el = el;
     const r = el.getBoundingClientRect();
-    el.style.left = Math.max(8, Math.min(x, innerWidth - r.width - 8)) + 'px';
-    el.style.top = Math.max(8, Math.min(y, innerHeight - r.height - 8)) + 'px';
+    /* Context menus must stay inside the visible viewport when Safari's
+       keyboard or browser chrome reduces/pans the visual viewport. */
+    const vv = window.visualViewport;
+    const vl = vv ? vv.offsetLeft : 0, vt = vv ? vv.offsetTop : 0;
+    const vw = vv ? vv.width : innerWidth, vh = vv ? vv.height : innerHeight;
+    el.style.left = Math.max(vl + 8, Math.min(x, vl + vw - r.width - 8)) + 'px';
+    el.style.top = Math.max(vt + 8, Math.min(y, vt + vh - r.height - 8)) + 'px';
     el.onclick = ev => {
       const b = ev.target.closest('[data-a]'); if (!b) return;
       const a = b.dataset.a; menu.close();
