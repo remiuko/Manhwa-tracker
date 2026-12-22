@@ -33,6 +33,7 @@ This status combines the December 2026 audit findings with the v1.16 fixes and t
 - Added immutable Storage upload/read-back verification. A retry can reuse an existing object only after its bytes match the fingerprint; divergent or corrupted objects are rejected.
 - Added complete paginated pointer reads and a per-cover orchestration helper: upload immutable bytes before pointer publication; download only after fingerprint verification; leave failed-CAS uploads as recoverable orphans rather than deleting or overwriting a winner.
 - Pointer CAS checks the observed revision, fingerprint and `updated_at`; stale writers, concurrent first inserts, same-revision tampering and regressed pointers fail closed.
+- Identical concurrent edits and retries now converge idempotently when the re-read pointer proves the exact same fingerprint at a newer revision; divergent winners still fail closed.
 - Local `coverVersions` metadata is validated fail-closed and preserved through ordinary library sync updates. It is not yet advanced by active cover reconciliation.
 - Legacy cover uploads no longer use Storage upsert, so a stale listing cannot overwrite a same-key object uploaded concurrently. Staged downloads re-check IndexedDB inside the write transaction and only fill keys that remain absent.
 - Regression tests cover pointer pagination, stale writers, CAS races, immutable upload/download verification, interrupted retries, orphan safety and divergent concurrent edits.
