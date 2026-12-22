@@ -114,9 +114,9 @@ $('#xj').onclick=async() => {
 
 function csvBackupParts(items=list) {
   const cell=v=>'"'+String(v).replace(/"/g,'""')+'"';
-  const parts=['\\ufeff'+FIELDS.map(cell).join(',')+'\\r\\n'];
+  const parts=['\ufeff'+FIELDS.map(cell).join(',')+'\r\n'];
   for(const m of items) {
-    parts.push(FIELDS.map(k=>cell(['reviews','reviewDraft'].includes(k)?JSON.stringify(m[k]??(k==='reviews'? []:null)):m[k])).join(',')+'\\r\\n')
+    parts.push(FIELDS.map(k=>cell(['reviews','reviewDraft'].includes(k)?JSON.stringify(m[k]??(k==='reviews'? []:null)):m[k])).join(',')+'\r\n')
   }
   return parts
 }
