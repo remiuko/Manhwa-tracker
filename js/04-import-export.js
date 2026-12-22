@@ -122,9 +122,17 @@ function csvBackupParts(items=list) {
 }
 $('#xc').onclick=() => dl('manhwa-backup.csv',new Blob(csvBackupParts(),{type:'text/csv;charset=utf-8'}));
 $('#xr').onclick=async()=>{
-  const raw=window.getCorruptLibraryRaw?.();
-  if(typeof raw!=='string') return warn('The original raw library data is no longer available in this session.');
-  await dl('manhwa-library-raw-recovery.json',new Blob([raw],{type:'application/json'}));
+  const library=window.getCorruptLibraryRaw?.(),images=window.getCorruptCoversRaw?.();
+  let exported=0;
+  if(typeof library==='string'){
+    await dl('manhwa-library-raw-recovery.json',new Blob([library],{type:'application/json'}));
+    exported++
+  }
+  if(typeof images==='string'){
+    await dl('manhwa-covers-raw-recovery.json',new Blob([images],{type:'application/json'}));
+    exported++
+  }
+  if(!exported) warn('The original raw storage data is no longer available in this session.')
 };
 
 /* App-data backup is separate from the title backup so the existing, widely
