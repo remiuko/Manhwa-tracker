@@ -201,7 +201,7 @@ function insights() {
     return
   }
 
-  const br=(l,x,mx,c,t) => `<div class="br"><span>${esc(l)}</span><div class="t"><i style="width:${mx? Math.min(100,x/mx*100):0}%;background:${c}"></i></div><b>${t??x}</b></div>`,sc=list.map(avg).filter(a => a!==null),cnt=s => list.filter(m => m.status===s).length;
+  const br=(l,x,mx,c,t) => `<div class="br"><span>${esc(l)}</span><div class="t"><i style="width:${mx? Math.min(100,x/mx*100):0}%;background:${c}"></i></div><b>${t??x}</b></div>`,sc=list.map(cachedAverage).filter(a => a!==null),cnt=s => list.filter(m => m.status===s).length;
 
   const hist=Array.from({ length: 10 },(_,k) => sc.filter(a => Math.min(9,Math.floor(a))===k).length),hm=Math.max(1,...hist),G={};
   list.forEach(m => cachedGenres(m).forEach(g => G[g]=(G[g]||0)+1));
@@ -245,7 +245,7 @@ function dash(m) {
 
   if(!P.length) return '<section class="jd jslim"><p class="empty">Log a review to see this title’s rating journey.</p></section>';
 
-  const o=P.map(avg),F=o[0],La=o[o.length-1],net=La-F,sg=v => (v>=0? '+':'−')+f1(Math.abs(v)),cl=v => Math.abs(v)<.05? 'eq':v>0? 'up':'dn';
+  const o=P.map(cachedAverage),F=o[0],La=o[o.length-1],net=La-F,sg=v => (v>=0? '+':'−')+f1(Math.abs(v)),cl=v => Math.abs(v)<.05? 'eq':v>0? 'up':'dn';
 
   const arch=P.length>1? archetype(o,P.map(x => x.ch)):'First impression';
 
