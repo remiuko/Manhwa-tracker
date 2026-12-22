@@ -18,7 +18,7 @@ const otherFingerprint='sha256:'+'b'.repeat(64);
 const encode=value=>Buffer.from(value,'utf8').toString('hex');
 const decode=value=>Buffer.from(value,'hex').toString('utf8');
 
-function harness({initial=[],patchConflict=false,insertConflict=false,invalidSaved=false}={}){
+function harness({initial=[],patchConflict=false,insertConflict=false,invalidSaved=false,conflictFingerprint=otherFingerprint}={}){
   let rows=initial.map(row=>structuredClone(row));
   const requests=[];
   const context={
@@ -30,7 +30,9 @@ function harness({initial=[],patchConflict=false,insertConflict=false,invalidSav
       if(method==='GET'){if(options.responseMeta)options.responseMeta.contentRange=rows.length?'0-'+(rows.length-1)+'/'+rows.length:'*/0';return rows.map(row=>structuredClone(row));}
       if(method==='PATCH'){
         if(patchConflict){
-          rows=[{path:rows[0].path,data:{...options.body.data,revision:2,fingerprint:otherFingerprint,objectPath:accountId+'/'+encode(key)+'/2-'+'b'.repeat(64)+'.bin'},updated_at:'2026-12-22T19:00:00.000Z'}];
+          const revision=rows[0].data.revision+1,hex=conflictFingerprint.slice(7);
+          rows=[{path:rows[0].path,data:{...options.body.data,revision,fingerprint:conflictFingerprint,
+            objectPath:accountId+'/'+encode(key)+'/'+revision+'-'+hex+'.bin'},updated_at:'2026-12-22T19:00:00.000Z'}];
           return [];
         }
         const saved={path:rows[0].path,data:options.body.data,updated_at:'2026-12-22T19:00:00.000Z'};
@@ -39,7 +41,7 @@ function harness({initial=[],patchConflict=false,insertConflict=false,invalidSav
       }
       if(method==='POST'){
         if(insertConflict){
-          rows=[{path:options.body.path,data:{version:1,key,revision:1,fingerprint:otherFingerprint,objectPath:accountId+'/'+encode(key)+'/1-'+'b'.repeat(64)+'.bin'},updated_at:'2026-12-22T19:00:00.000Z'}];
+          rows=[{path:options.body.path,data:{version:1,key,revision:1,fingerprint:conflictFingerprint,objectPath:accountId+'/'+encode(key)+'/1-'+conflictFingerprint.slice(7)+'.bin'},updated_at:'2026-12-22T19:00:00.000Z'}];
           return [];
         }
         const saved={...structuredClone(options.body),updated_at:'2026-12-22T19:00:00.000Z'};
@@ -158,4 +160,31 @@ test('pointer CAS refuses to mutate a row without a valid updated_at concurrency
   const h=harness({initial:[row]});
   await assert.rejects(h.api.writeCoverState(key,1,otherFingerprint,accountId,'token'),/no valid concurrency timestamp/);
   assert.equal(h.requests.some(x=>x.method==='PATCH'),false);
+});
+
+
+test('retrying an already-published identical revision is idempotent and avoids another write',async()=>{
+  const h=harness({initial:[initialState()]});
+  const result=await h.api.writeCoverState(key,0,fingerprint,accountId,'token');
+  assert.equal(result.revision,1);
+  assert.equal(result.fingerprint,fingerprint);
+  assert.equal(h.requests.some(x=>x.method==='PATCH'||x.method==='POST'),false);
+});
+
+test('a lost pointer CAS converges when the winning device published identical content',async()=>{
+  const h=harness({initial:[initialState()],patchConflict:true,conflictFingerprint:otherFingerprint});
+  const result=await h.api.writeCoverState(key,1,otherFingerprint,accountId,'token');
+  assert.equal(result.revision,2);
+  assert.equal(result.fingerprint,otherFingerprint);
+  assert.equal(h.requests.filter(x=>x.method==='GET').length,2);
+  assert.equal(h.rows()[0].data.fingerprint,otherFingerprint);
+});
+
+test('a concurrent first-pointer insert converges when both devices publish identical content',async()=>{
+  const h=harness({insertConflict:true,conflictFingerprint:fingerprint});
+  const result=await h.api.writeCoverState(key,0,fingerprint,accountId,'token');
+  assert.equal(result.revision,1);
+  assert.equal(result.fingerprint,fingerprint);
+  assert.equal(h.requests.filter(x=>x.method==='POST').length,1);
+  assert.equal(h.requests.filter(x=>x.method==='GET').length,2);
 });
