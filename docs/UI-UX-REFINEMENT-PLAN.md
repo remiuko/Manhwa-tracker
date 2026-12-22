@@ -1,6 +1,6 @@
 # Manhwa Shelf — UI/UX refinement plan
 
-Status: ACCESSIBILITY BASELINE + NAVIGATION REVIEW COMPLETE — FIRST PREVIEW SLICE SPECIFIED
+Status: VISUAL FOUNDATION COMPLETE — PREVIEW-ONLY IMPLEMENTATION READY; REAL-DEVICE VALIDATION OUTSTANDING
 Branch: feature/performance-architecture-v1-16
 Date: 22 December 2026
 
@@ -168,3 +168,16 @@ The development branch now moves focus to the Settings close control on open, cl
 ## Design-system foundation inventory (v1.16)
 
 Added [`UI-DESIGN-SYSTEM-INVENTORY.md`](UI-DESIGN-SYSTEM-INVENTORY.md), a static map of the 11-layer stylesheet order, default palette tokens, the 11 named light/dark theme presets plus Custom, runtime theme overrides, contrast tokens, responsive breakpoints and viewport variables. It also records the preview/release workflow for visual changes. This is source-level documentation, not computed-style or screenshot verification; no CSS redesign or consolidation was performed.
+
+
+## Visual foundation checkpoint — ready for preview implementation
+
+The preparatory work for the visual phase is now in place:
+
+- The 11-layer stylesheet ownership/order, default palette, runtime theme engine, all named presets, contrast tokens, viewport variables and responsive breakpoints are inventoried in `UI-DESIGN-SYSTEM-INVENTORY.md`.
+- The navigation prototype is isolated from production markup and documents the 390×844, 700×900, 768×1024, 1024×768 and 1366×900 comparison matrix.
+- Keyboard focus, Settings Escape/focus restoration, reduced motion, floating-window viewport reflow, stacking, pinch exclusions and resize-hit-area safeguards have regression coverage.
+- The stylesheet order and documented override counts are now checked by an automated inventory test.
+- The development and clean review branches both pass the complete regression suite; their 38-file snapshots are byte-for-byte aligned.
+
+This checkpoint authorises beginning the next visual work as a preview-only branch exercise. It does **not** authorise a production redesign, merge or deployment. The next visual session should begin with the navigation/library overview, then compare screenshots across the documented viewport matrix and preserve the runtime theme variants. Real iPad Safari, desktop-browser and VoiceOver checks remain release gates.
