@@ -193,7 +193,7 @@ test('cloud write snapshot protects nested title data from later edits', async (
 
 
 test('local storage failure guidance distinguishes CSV title recovery from image backup', () => {
-  assert.match(storage, /Saved images could not be read[\s\S]*?Export the CSV backup for title details; it does not include images/);
+  assert.match(storage, /Saved images could not be read[\s\S]*?Use Export raw recovery[\s\S]*?CSV contains title details only, not images/);
   assert.match(storage, /Saving is paused because browser storage is unavailable\. Export the CSV backup for title details; it does not include images/);
   assert.match(storage, /export the CSV backup for title details if the image backup cannot be created/);
 });
@@ -201,5 +201,5 @@ test('local storage failure guidance distinguishes CSV title recovery from image
 
 test('unreadable image-store write guards direct users to title-only recovery without clearing site data', () => {
   assert.equal((storage.match(/Image saving is paused because the existing local image data could not be read/g)||[]).length,2);
-  assert.match(storage, /Image saving is paused because the existing local image data could not be read\. Export the CSV backup for title details; it does not include images\. Do not clear site data until the original image data has been recovered\./);
+  assert.match(storage, /Image saving is paused because the existing local image data could not be read\. Use Export raw recovery[\s\S]*?Do not clear site data until the original image data has been recovered\./);
 });
