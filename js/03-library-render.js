@@ -95,7 +95,7 @@ function libraryRows(source,include=() => true) {
   return source.map((m,i) => ({ m,i,a: avg(m) })).filter(x => include(x.m))
 }
 
-function draw() {
+function draw(refreshInsights=true) {
   const FL=libraryRows(list,m => !window.TRK||TRK.ok(m));
   const q=$('#q').value.toLowerCase(),min=$('#min').value,nc=$('#nc').checked;
 
@@ -147,7 +147,7 @@ function draw() {
   }).join('')||'<p>No titles match. Clear the filters or add one.</p>';
 
   setupSort();
-  insights();
+  if(refreshInsights) insights();
   page();
   selbar()
 }
@@ -467,7 +467,7 @@ $('#list').onclick=e => {
     if(selOn) {
       const k=+c.dataset.open,on=!sel.has(k);
       on? sel.add(k):sel.delete(k);
-      if(onlySel) draw();
+      if(onlySel) draw(false);
       else {
         c.classList.toggle('on',on);
         const ck=c.querySelector('.ck');
@@ -688,25 +688,25 @@ syncUI();
 $('#add').onclick=() => open_(null);
 $('#fs').onchange=e => {
   tab=e.target.value;
-  draw()
+  draw(false)
 };
-['q','min','nc','fg'].forEach(id => $('#'+id).oninput=draw);
+['q','min','nc','fg'].forEach(id => $('#'+id).oninput=() => draw(false));
 
 $('#tabs').onclick=e => {
   if(e.target.closest('[data-n]')) {
     onlyNew=!onlyNew;
-    draw();
+    draw(false);
     return
   }
   if(e.target.closest('[data-r]')) {
     rated=!rated;
-    draw();
+    draw(false);
     return
   }
   const b=e.target.closest('[data-t]');
   if(b) {
     tab=b.dataset.t;
-    draw()
+    draw(false)
   }
 };
 
@@ -714,7 +714,7 @@ $('#sorts').onclick=e => {
   const b=e.target.closest('[data-s]');
   if(b) {
     so=b.dataset.s;
-    draw()
+    draw(false)
   }
 };
 
@@ -725,7 +725,7 @@ $('#views').onclick=e => {
     try {
       localStorage.setItem(KEY+'.v',view)
     } catch(x) { }
-    draw()
+    draw(false)
   }
 };
 
