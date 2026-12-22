@@ -339,6 +339,13 @@
       throw new Error('Cloud cover "'+key+'" is missing or invalid. Local cover data was not updated.');
     return value
   }
+  function assertSameCover(localValue,remoteValue,key){
+    validateDownloadedCover(localValue,key);
+    validateDownloadedCover(remoteValue,key);
+    if(localValue.d!==remoteValue.d)
+      throw new Error('Image sync conflict for "'+key+'": this device and cloud contain different image data under the same key. Neither copy was overwritten. Keep this device open and export a backup before resolving the conflict.');
+    return true
+  }
   function validateStorageListPage(page,seen=new Set()){
     if(!Array.isArray(page)||page.length>1000)
       throw new Error('Cloud cover listing stopped: the server returned an invalid page.');
@@ -376,7 +383,21 @@
       }
       if(page.length<1000)break;
     }
-    const storedSet=new Set(stored);
+    const storedSet=new Set(stored),remoteKeys=new Set([...stored,...old]);
+    /* A shared key is not proof that its bytes are the same. Verify overlaps
+       before uploading or downloading anything, and stop before mutation on
+       mismatch. Storage objects take precedence over legacy table copies. */
+    for(const k of local){
+      if(!remoteKeys.has(k))continue;
+      say('Checking shared covers…');
+      const localValue=await run('readonly',o=>o.get(COV+k));
+      let remoteValue;
+      if(storedSet.has(k))
+        remoteValue=await unpack(await(await file(`authenticated/covers/${id}/${enc(k)}`,t)).blob());
+      else
+        remoteValue=(await call('/rest/v1/shelf_docs?select=data&path=eq.'+encodeURIComponent('cover/'+k),{token:t}))[0]?.data;
+      assertSameCover(localValue,remoteValue,k)
+    }
     for(const k of local){
       if(storedSet.has(k))continue;
       say('Uploading covers…');
@@ -559,7 +580,7 @@
   window.restoreCloudTitle=restoreCloudTitle;
   window.cloudPanel=el=>{host=document.createElement('section');host.id='cl_box';el.appendChild(host);draw_()};
 
-  if(window.__SHELF_TEST__)window.__SHELF_TEST__.status=()=>status;window.__SHELF_TEST__.api={validateStorageListPage,parseContentRange,paginateTombstones,readTombstones,writeTombstone,filterTombstones,validateTitleState,resolveTitleStates,createTitleStateTransition,validateStateVersionBaseline,createStateVersionBaseline,planTitleStateTransitions,planTitleRestore,writeTitleState,paginateTitleStates,readTitleStates};
+  if(window.__SHELF_TEST__)window.__SHELF_TEST__.status=()=>status;window.__SHELF_TEST__.api={assertSameCover,validateDownloadedCover,validateStorageListPage,parseContentRange,paginateTombstones,readTombstones,writeTombstone,filterTombstones,validateTitleState,resolveTitleStates,createTitleStateTransition,validateStateVersionBaseline,createStateVersionBaseline,planTitleStateTransitions,planTitleRestore,writeTitleState,paginateTitleStates,readTitleStates};
 
   addEventListener('load',sync);
   addEventListener('online',sync);
