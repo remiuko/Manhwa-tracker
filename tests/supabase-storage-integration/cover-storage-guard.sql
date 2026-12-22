@@ -104,14 +104,6 @@ BEGIN
     PERFORM pg_catalog.pg_advisory_xact_lock(new_lock);
   END IF;
 
-  -- TUS DELETE uses the same Storage permission probe as PATCH before it
-  -- aborts the multipart session. Permit only that endpoint's DELETE probe so
-  -- abandoned sessions can be terminated; ordinary object DELETE stays guarded.
-  IF pg_catalog.current_setting('request.method', true) = 'DELETE'
-     AND pg_catalog.current_setting('request.path', true) LIKE '%/upload/resumable/%' THEN
-    RETURN NEW;
-  END IF;
-
   -- Separate statements after the locks are required for VOLATILE functions:
   -- each query obtains a fresh READ COMMITTED snapshot after any lock wait.
   IF old_owner IS NOT NULL AND EXISTS (
