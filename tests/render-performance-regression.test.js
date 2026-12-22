@@ -1,0 +1,26 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const root = path.join(__dirname, '..');
+const source = fs.readFileSync(path.join(root, 'js/03-library-render.js'), 'utf8');
+
+test('filter, search, sort and view redraws skip unchanged insight aggregates', () => {
+  assert.match(source, /function draw\(refreshInsights=true\)/);
+  assert.match(source, /if\(refreshInsights\) insights\(\)/);
+  assert.match(source, /\['q','min','nc','fg'\]\.forEach\(id => \$\('#'\+id\)\.oninput=\(\) => draw\(false\)\)/);
+  assert.match(source, /tab=e\.target\.value;\s*draw\(false\)/);
+  assert.match(source, /onlyNew=!onlyNew;\s*draw\(false\)/);
+  assert.match(source, /rated=!rated;\s*draw\(false\)/);
+  assert.match(source, /so=b\.dataset\.s;\s*draw\(false\)/);
+  assert.match(source, /view=b\.dataset\.v;[\s\S]{0,180}draw\(false\)/);
+});
+
+test('data-changing redraws retain the full insights refresh by default', () => {
+  assert.match(source, /function draw\(refreshInsights=true\)/);
+  assert.match(source, /save\(\);\s*draw\(\)/);
+  assert.match(source, /addEventListener\('hashchange',draw\)/);
+});
