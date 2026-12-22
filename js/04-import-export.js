@@ -304,13 +304,18 @@ $('#gb').onclick=() => {
 };
 const IM='Import Comix / backup';
 
-$('#im').onclick=() => {
+$('#im').onclick=async() => {
   if(!imp) return $('#file').click();
   if(!ready) return;
   const before=JSON.stringify(list),has=m => avg(m)!==null||(m.reviews||[]).length>0,lost=list.filter(has).length,kept=imp.items.filter(has).length;
   if(lost>kept&&!confirm('This replaces your library, and '+(lost-kept)+' rated or reviewed title'+(lost-kept>1? 's':'')+' would lose their ratings or reviews. Replace anyway?')) return;
+  for(const [k,d] of imp.pics){
+    if(!await putCover(k,d)){
+      warn('One or more backup images could not be saved. Your library was not replaced. Tap Apply to retry.');
+      return
+    }
+  }
   list=imp.items;
-  imp.pics.forEach(([k,d]) => putCover(k,d));
   imp=null;
   $('#gb').hidden=true;
   $('#im').textContent=IM;
