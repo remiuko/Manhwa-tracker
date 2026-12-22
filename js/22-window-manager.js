@@ -20,11 +20,15 @@
   const S = el => st.get(el) || (st.set(el, { dx: 0, dy: 0, props: new Set(), sized: false, base: null }), st.get(el));
   const setP = (el, k, v) => { el.style.setProperty(k, v, 'important'); S(el).props.add(k) };
 
-  /* keep at least a grabbable strip of the window on screen */
-  const clampRect = (L, T, W, H) => ({
-    L: Math.min(Math.max(L, 70 - W), vw() - 70),
-    T: Math.min(Math.max(T, 0), vh() - 44), W, H
-  });
+  /* Keep the title/grip area and a useful portion of every window reachable.
+     The old 44px bottom allowance could strand the header off-screen. */
+  const clampRect = (L, T, W, H) => {
+    const minVisible = Math.min(160, Math.max(96, H || 160), Math.max(96, vh() - 16));
+    return {
+      L: Math.min(Math.max(L, 8 - W), vw() - 70),
+      T: Math.min(Math.max(T, 8), Math.max(8, vh() - minVisible - 8)), W, H
+    };
+  };
   const cssSize = (el, W, H) => {
     const cs = getComputedStyle(el);
     if (cs.boxSizing === 'border-box') return [W, H];
