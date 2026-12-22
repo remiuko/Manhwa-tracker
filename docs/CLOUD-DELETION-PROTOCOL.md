@@ -1647,3 +1647,12 @@ encoding where supported and the existing `toDataURL` fallback otherwise. The
 GitHub Actions run 184 passed 86 tests (86 passed, 0 failed, 0 skipped, 0 TODO):
 https://github.com/remiuko/Manhwa-tracker/actions/runs/51119734369.
 This is regression coverage, not a measured device-level timing improvement.
+
+Library redraw cache follow-up (22 Dec 2026): parsed genre arrays are now cached
+per title object in a WeakMap and reused while the raw genre text is unchanged.
+Editing the genre string invalidates that entry automatically; removed title
+objects can be garbage-collected. GitHub Actions run 188 passed 87 tests
+(87 passed, 0 failed, 0 skipped, 0 TODO):
+https://github.com/remiuko/Manhwa-tracker/actions/runs/51120219067.
+This is source-level regression coverage; no browser frame-time benchmark has
+been run yet.
