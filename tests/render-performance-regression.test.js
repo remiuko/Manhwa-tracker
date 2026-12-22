@@ -31,3 +31,19 @@ test('data-changing redraws retain the full insights refresh by default', () => 
   assert.match(source, /save\(\);\s*draw\(\)/);
   assert.match(source, /addEventListener\('hashchange',draw\)/);
 });
+
+test('genre parsing is reused until the title genre text changes', () => {
+  const match = source.match(/const genreCache=new WeakMap\(\);\s*function cachedGenres\(m\)\s*\{[\s\S]*?\n\}/);
+  assert.ok(match, 'genre cache helper is present');
+  let parses = 0;
+  const context = { GS(m) { parses++; return String(m.genre||'').split(',').map(x => x.trim()).filter(Boolean) } };
+  require('node:vm').runInNewContext(match[0]+'\nglobalThis.cachedGenres=cachedGenres;', context);
+  const title = { genre: 'Action, Fantasy' };
+  assert.deepEqual(Array.from(context.cachedGenres(title)), ['Action','Fantasy']);
+  assert.deepEqual(Array.from(context.cachedGenres(title)), ['Action','Fantasy']);
+  assert.equal(parses, 1);
+  title.genre = 'Romance';
+  assert.deepEqual(Array.from(context.cachedGenres(title)), ['Romance']);
+  assert.equal(parses, 2);
+  assert.match(source, /genres: cachedGenres\(m\)/);
+});
