@@ -341,7 +341,7 @@ $('#ir').onclick=async()=>{
     return warn('That title is already in your library. The existing entry has not been changed.');
   if(typeof window.restoreCloudTitle!=='function')
     return warn('Cloud restore is unavailable. Sign in to cloud sync and reload this page before restoring.');
-  if(!confirm('Restore “'+item.title+'” and publish its restored state to your signed-in cloud account? Its images will be saved first.'))return;
+  if(!confirm('Restore “'+item.title+'” and publish its restored state to your signed-in cloud account? Save its images first. Make sure every device using this library has been updated before restoring.'))return;
   warn('Saving title images…');
   for(const [k,d] of selected.pics){
     if(!await putCover(k,d))return warn('An image could not be saved. The title was not restored. Retry after checking your storage connection.');
