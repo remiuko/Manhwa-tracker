@@ -1125,7 +1125,7 @@ test('state-version baseline builder records observed server versions and defaul
 });
 
 
-test('state transition planner uses only device-observed versions and flags newer server state as conflict', async () => {
+test('state transition planner uses device-observed versions and pulls a newer restored state', async () => {
   const result = await runSync({ localItems: [], baselineItems: [], remoteItems: [] });
   const api = result.testApi.api;
   const key = 'Manga|alpha';
