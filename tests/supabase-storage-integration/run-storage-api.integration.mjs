@@ -81,8 +81,12 @@ async function publishPointer(userId, key) {
   await assertPointerPublished(userId, key);
 }
 
+function hexKey(key) {
+  return Array.from(new TextEncoder().encode(key), byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
 function objectUrl(userId, key) {
-  return `${url}/storage/v1/object/covers/${userId}/${key}`;
+  return `${url}/storage/v1/object/covers/${userId}/${hexKey(key)}`;
 }
 
 async function upload(user, key, bytes, upsert = false) {
@@ -110,7 +114,7 @@ async function assertNotListed(userId, key) {
   });
   await ensureOk(response, 'Could not list test bucket');
   const items = await response.json();
-  assert(!items.some(item => item.name === key), `Blocked object unexpectedly exists: ${userId}/${key}`);
+  assert(!items.some(item => item.name === hexKey(key)), `Blocked object unexpectedly exists: ${userId}/${hexKey(key)}`);
 }
 
 async function assertBytes(userId, key, expected) {
@@ -186,7 +190,7 @@ async function assertShelfDocAbsent(userId, key) {
 async function startTusSession(user, key, bytes) {
   const metadata = [
     `bucketName ${Buffer.from('covers').toString('base64')}`,
-    `objectName ${Buffer.from(`${user.id}/${key}`).toString('base64')}`,
+    `objectName ${Buffer.from(`${user.id}/${hexKey(key)}`).toString('base64')}`,
     `contentType ${Buffer.from('image/jpeg').toString('base64')}`,
   ].join(',');
 
