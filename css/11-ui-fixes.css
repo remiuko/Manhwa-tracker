@@ -422,3 +422,42 @@ html.is-scrolling .sctb:not(#pgbg)>.wisp{
 #dp_nav.snav button.mi.on{
   background:rgba(255,255,255,.09)!important;
 }
+
+
+/* Match-showcase contrast: keep Settings legible even over the brightest Sky palette. */
+html.pgm #um_dlg[open]{
+  background:rgba(12,16,23,.97)!important;
+  color:#f8fafc!important;
+  border-color:rgba(241,245,249,.22)!important;
+}
+html.pgm #um_dlg :is(h3,.opt h4,.um-row b,.um-sec b,.um-body>p){
+  color:#f8fafc!important;
+}
+html.pgm #um_dlg :is(small,.um-row small,.um-body .um-hint){
+  color:#cbd5e1!important;
+}
+/* Release state beside the title cover is informational, not an inline editor. */
+#page .rj-pill{
+  display:inline-flex;
+  align-items:center;
+  min-height:28px;
+  box-sizing:border-box;
+  padding:5px 11px;
+  border:1px solid color-mix(in srgb,var(--acc,#9fc1ff) 34%,transparent);
+  border-radius:999px;
+  background:color-mix(in srgb,var(--acc,#9fc1ff) 13%,transparent);
+  color:var(--t1,#f1f5f9);
+  font-size:12px;
+  font-weight:600;
+  line-height:1;
+}
+#page .rj-pill[data-release="completed"]{
+  border-color:rgba(196,162,255,.4);
+  background:rgba(196,162,255,.14);
+  color:#e5d5ff;
+}
+#page .rj-pill[data-release="ongoing"]{
+  border-color:rgba(74,222,128,.35);
+  background:rgba(74,222,128,.12);
+  color:#bbf7d0;
+}
