@@ -19,7 +19,7 @@ test('library overview preview preserves responsive navigation and safe-area beh
   assert.match(preview,/grid-template-columns:auto minmax\(0,1fr\)/);
   assert.match(preview,/@media\(min-width:701px\)/);
   assert.match(preview,/env\(safe-area-inset-top\)/);
-  assert.match(preview,/min-height:42px/);
+  assert.match(preview,/min-height:44px/);\n  assert.match(preview,/\.folder-tabs button\{[^}]*min-height:44px/);\n  assert.match(preview,/\.filter-btn\{min-height:44px/);
   assert.match(preview,/grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
   assert.match(preview,/grid-template-columns:repeat\(auto-fill,minmax\(165px,1fr\)\)/);
 });
@@ -49,4 +49,12 @@ test('library preview sample cards expose the status and genre fields used by th
   assert.match(preview,/data-status="planned"/);
   assert.match(preview,/data-status="paused"/);
   assert.match(preview,/data-genre="fantasy"/);
+});
+
+
+test('filtered cards stay hidden in both grid and list modes and view handlers target only controls',()=>{
+  assert.match(preview,/\.card\[hidden\]\{display:none!important\}/);
+  assert.match(preview,/\.cards\[data-view=list\] \.card\{display:grid/);
+  assert.equal((preview.match(/querySelectorAll\('\.view-toggle \\[data-view\\]'\)/g)||[]).length,2);
+  assert.doesNotMatch(preview,/querySelectorAll\('\[data-view\]'\)/);
 });
