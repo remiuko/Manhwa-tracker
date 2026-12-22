@@ -92,7 +92,8 @@ function journey(m) {
   const hue=g => { let h=0; for(const c of g.toLowerCase()) h=(h*31+c.charCodeAt(0))%360; return h };
   const gn=GS(m).map(g => `<span style="--h:${hue(g)}">${esc(g)}</span>`).join('');
 
-  const rs=`<select class="jsel" data-f="rel" aria-label="Release status"><option value="">–</option>${RELS.map(x => `<option ${x===m.rel? 'selected':''}>${x}</option>`).join('')}</select>`,ss=`<select class="jsel" data-f="status" aria-label="Reading status">${TABS.map(x => `<option value="${x}" ${x===m.status? 'selected':''}>${L(x)}</option>`).join('')}</select>`;
+  const releaseLabel=m.rel||'Unknown',releaseKey=releaseLabel.toLowerCase().replace(/[^a-z0-9]+/g,'-');
+  const rs=`<span class="rj-pill" data-release="${esc(releaseKey)}" aria-label="Release status: ${esc(releaseLabel)}">${esc(releaseLabel)}</span>`,ss=`<select class="jsel" data-f="status" aria-label="Reading status">${TABS.map(x => `<option value="${x}" ${x===m.status? 'selected':''}>${L(x)}</option>`).join('')}</select>`;
 
   return `<div class="jr jctl">${rs}${ss}</div>${b? `<div class="jr"><span>${esc(b)}</span></div>`:''}${gn? `<div class="gn">${gn}</div>`:''}`
 }
