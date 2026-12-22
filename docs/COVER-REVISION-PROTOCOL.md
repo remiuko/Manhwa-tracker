@@ -82,3 +82,34 @@ The legacy `covers()` path has two extra protections while the versioned protoco
 - Remote downloads are staged and validated first, then each target key is re-checked inside the single IndexedDB read/write transaction. If a user adds a local image while the remote download is in flight, the transaction leaves that new local value untouched.
 
 Both race windows have regression tests. They are source-level transaction tests, not live multi-device tests.
+
+
+## Read-only deployment preflight (22 Dec 2026)
+
+The connected Supabase project was re-inspected without changing schema, policies, storage objects or user data:
+
+- `public.shelf_docs` exists with `user_id uuid`, `path text`, `data jsonb`, and `updated_at timestamptz`; its primary key is `(user_id,path)`.
+- Row-level security is enabled. The authenticated `own rows` policy applies `auth.uid() = user_id` to both `USING` and `WITH CHECK`. RLS is not forced.
+- The `covers` Storage bucket is private. Read/insert/update policies restrict the first folder segment to the authenticated user's UUID.
+- The immutable object layout `<user-id>/<hex-key>/<revision>-<sha256>.bin` is compatible with that first-folder ownership check.
+- The `authenticated` database role has SELECT, INSERT and UPDATE privileges needed by pointer operations, but the grant inventory also reports DELETE and TRUNCATE. These are not needed by this client protocol; review least-privilege grants separately before release. No privilege or policy was changed.
+
+This verifies the current shape of the project, not live end-to-end PostgREST CAS behaviour or two-account isolation. Storage bucket file-size and MIME allowlists are currently unset; client-side validation remains necessary.
+
+## Stale-client compatibility gate
+
+The legacy client writes mutable objects at `covers/<user-id>/<hex-key>` (and older rows at `shelf_docs` paths `cover/<key>`). It does not read or update `cover-state/<hex-key>`. Therefore a new client must not simply switch to pointer-only reads/writes while an older client can still edit the legacy object.
+
+Before activating pointer reconciliation, implement and test one explicit rollout contract:
+
+1. **Compatibility bridge:** keep the legacy object readable by older clients. When a new client publishes a pointer-managed revision, define how the corresponding legacy object is kept in sync without allowing a stale listing to overwrite a concurrent update.
+2. **Stale-writer detection:** on every pointer-managed sync, compare the legacy compatibility object with the pointer's immutable object. If an older client has changed the legacy object, preserve both versions and stop with an actionable conflict; never silently reset the pointer or overwrite either copy.
+3. **Baseline discipline:** persist `coverVersions` only after pointer publication/download, integrity verification, and the required legacy-compatibility check all succeed. A failed local metadata write must be recoverable by an idempotent retry.
+4. **Migration discipline:** read the complete pointer set before migration. Migrate only when the pointer is absent and the complete packed local/legacy representations agree. Keep legacy objects; do not delete them as part of migration.
+5. **Rollout gate:** do not enable the metadata-only fast path until the bridge and stale-writer tests pass, a two-account/two-device test passes, and all supported clients have a documented compatibility path.
+
+The current code intentionally does **not** call `readCoverStates()`, `migrateLegacyCover()`, or `reconcileVersionedCover()` from active `covers()`. A regression test now protects this inactive boundary. This is deliberate: a partially integrated protocol is more dangerous than the existing slower byte-comparison path.
+
+## Additional migration-orchestration regression coverage
+
+A dedicated test suite now verifies that migration refuses an existing pointer, refuses divergent local/legacy packed fingerprints, permits only matching or one-sided legacy/local inputs, validates image records before fingerprinting, and performs no write when both copies are absent. These are isolated orchestration tests; they do not claim live cloud migration has been completed.
