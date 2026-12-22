@@ -70,7 +70,7 @@ async function runSync({ localItems, baselineItems, remoteItems, tombstonePages 
       const found = storedTombstones.find(x => x.path === target) || existingTombstone;
       return response(found ? [found] : []);
     }
-    if (String(url).includes('/rest/v1/shelf_docs?select=path,data&') && String(url).includes('path=like.state')) {
+    if (String(url).includes('/rest/v1/shelf_docs?select=path,data,updated_at&') && String(url).includes('path=like.state')) {
       if (syncing) throw new Error('Unexpected title-state reader request during sync.');
       const page = titleStatePages.shift();
       if (!page) throw new Error('Unexpected title-state page request: ' + url);
