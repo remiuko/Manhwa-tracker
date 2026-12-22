@@ -729,3 +729,31 @@ test('a versioned deleted state overrides stale library copies and duplicate sta
   assert.deepEqual(JSON.parse(JSON.stringify(result.testApi.api.resolveTitleStates([stale], [row], []))), []);
   assert.throws(() => result.testApi.api.resolveTitleStates([stale], [row, row], []), /duplicate identity/);
 });
+
+
+test('versioned state transitions increment only from the expected current version', async () => {
+  const result = await runSync({ baselineItems: [], localItems: [], remoteItems: [] });
+  const api = result.testApi.api;
+  const key = 'Manga|transition title';
+  const item = { kind: 'Manga', title: 'Transition title', updated: 20 };
+  const first = api.createTitleStateTransition(null, 0, 'deleted');
+  assert.equal(first.data.version, 1);
+  assert.equal(first.data.state, 'deleted');
+  const restored = api.createTitleStateTransition(first, 1, 'restored', item);
+  assert.equal(restored.data.version, 2);
+  assert.equal(restored.data.state, 'restored');
+  assert.equal(restored.data.item.title, item.title);
+  assert.throws(() => api.createTitleStateTransition(first, 0, 'restored', item), /state conflict/);
+});
+
+test('a stale device cannot overwrite a newer restore with an inferred deletion', async () => {
+  const result = await runSync({ baselineItems: [], localItems: [], remoteItems: [] });
+  const api = result.testApi.api;
+  const key = 'Manga|stale device title';
+  const path = 'state/' + Buffer.from(key).toString('hex');
+  const restored = { path, data: { key, version: 5, state: 'restored', item: { kind: 'Manga', title: 'Stale Device Title' } } };
+  assert.throws(() => api.createTitleStateTransition(restored, 3, 'deleted'), /state conflict/);
+  const laterDelete = api.createTitleStateTransition(restored, 5, 'deleted');
+  assert.equal(laterDelete.data.version, 6);
+  assert.equal(laterDelete.data.state, 'deleted');
+});
