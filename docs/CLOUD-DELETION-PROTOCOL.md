@@ -155,6 +155,23 @@ unreferenced image documents, but the library is not replaced unless the whole
 batch reports success. These orphan documents are safer than publishing title
 references to missing images; automatic orphan deletion remains deferred.
 
+## Confirmed same-key cover divergence path
+
+The same-key risk is now traced to a concrete caller rather than being only a
+hypothesis. The ordinary cover-replacement path in `js/03-library-render.js`
+generates a fresh key before calling `putCover`, so that path naturally
+creates a new cloud object. However, JSON backup import in
+`js/04-import-export.js` preserves the backup's original image keys and passes
+those entries to `putCovers`. If an imported image reuses a key already present
+in Supabase Storage, `covers()` sees that key in both the local and remote
+collections and skips its upload. The imported local bytes can therefore differ
+from the cloud bytes under the same key.
+
+A safe fix must either re-key imported images and rewrite every title,
+gallery, review and Showcase reference, or introduce a versioned image
+manifest with conflict detection. Blind upsert of the old key is not safe for
+offline multi-device use. No remote overwrite behaviour has been changed yet.
+
 Cloud cover downloads now stage every missing object in memory and validate
 that each record contains image data before writing anything to IndexedDB.
 The staged batch is then committed in one read-write transaction. If a
