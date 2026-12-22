@@ -355,19 +355,19 @@
       throw new Error('Cover revision metadata is invalid.');
     return {version:1,revision:value.revision,fingerprint:value.fingerprint}
   }
-  async function fingerprintCover(value){
-    validateDownloadedCover(value,'fingerprint');
-    if(!globalThis.crypto?.subtle||typeof pack!=='function')
+  async function fingerprintBlob(packed){
+    if(!globalThis.crypto?.subtle||!packed||typeof packed.arrayBuffer!=='function')
       throw new Error('Secure image fingerprinting is unavailable in this browser.');
-    /* Hash the exact bytes produced by the Storage upload packer, not the
-       data-URL text or a resized thumbnail. This keeps metadata fingerprints
-       tied to the immutable object representation. */
-    const packed=await pack(value);
-    if(!packed||typeof packed.arrayBuffer!=='function')
-      throw new Error('The saved image could not be fingerprinted safely.');
     const bytes=await packed.arrayBuffer();
     const digest=await globalThis.crypto.subtle.digest('SHA-256',bytes);
     return 'sha256:'+Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('')
+  }
+  async function fingerprintCover(value){
+    validateDownloadedCover(value,'fingerprint');
+    if(typeof pack!=='function')throw new Error('Secure image fingerprinting is unavailable in this browser.');
+    /* Hash the exact bytes produced by the Storage upload packer, not the
+       data-URL text or a resized thumbnail. */
+    return fingerprintBlob(await pack(value))
   }
   function planCoverRevision(local,remote,baseline){
     const l=local?validateCoverRevision(local):null;
@@ -403,6 +403,36 @@
       throw new Error('Cover object path rejected: image identity or revision is invalid.');
     const meta=validateCoverRevision({version:1,revision,fingerprint});
     return userId+'/'+enc(key)+'/'+meta.revision+'-'+meta.fingerprint.slice(7)+'.bin';
+  }
+  async function uploadImmutableCover(key,value,expectedRevision,userId,t){
+    validateDownloadedCover(value,key);
+    if(!Number.isSafeInteger(expectedRevision)||expectedRevision<0)
+      throw new Error('Immutable cover upload rejected: expected revision is invalid.');
+    const body=await pack(value),fingerprint=await fingerprintBlob(body),revision=expectedRevision+1;
+    const objectPath=coverObjectPath(userId,key,revision,fingerprint);
+    const verify=async()=>{
+      const response=await file('authenticated/covers/'+objectPath,t);
+      const remoteBlob=await response.blob(),actual=await fingerprintBlob(remoteBlob);
+      if(actual!==fingerprint){
+        const error=new Error('Immutable cover integrity check failed: the stored object does not match its SHA-256 path.');
+        error.code='COVER_INTEGRITY';
+        throw error;
+      }
+    };
+    let alreadyPresent=false;
+    try{
+      /* No upsert header: Storage must reject an existing path rather than
+         replacing bytes beneath an immutable revision identifier. */
+      await file('covers/'+objectPath,t,{method:'POST',headers:{'Content-Type':body.type},body});
+    }catch(uploadError){
+      try{await verify();alreadyPresent=true}
+      catch(verifyError){
+        if(verifyError?.code==='COVER_INTEGRITY')throw verifyError;
+        throw uploadError;
+      }
+    }
+    if(!alreadyPresent)await verify();
+    return {version:1,key,revision,fingerprint,objectPath,alreadyPresent}
   }
   function validateCoverState(row,expectedKey,userId){
     if(!row||typeof row.path!=='string'||!/^cover-state\/(?:[0-9a-f]{2})+$/.test(row.path))
@@ -700,7 +730,7 @@
   window.restoreCloudTitle=restoreCloudTitle;
   window.cloudPanel=el=>{host=document.createElement('section');host.id='cl_box';el.appendChild(host);draw_()};
 
-  if(window.__SHELF_TEST__)window.__SHELF_TEST__.status=()=>status;window.__SHELF_TEST__.api={assertSameCover,validateDownloadedCover,validateCoverRevision,fingerprintCover,planCoverRevision,coverObjectPath,validateCoverState,createCoverStateTransition,writeCoverState,validateStorageListPage,parseContentRange,paginateTombstones,readTombstones,writeTombstone,filterTombstones,validateTitleState,resolveTitleStates,createTitleStateTransition,validateStateVersionBaseline,createStateVersionBaseline,planTitleStateTransitions,planTitleRestore,writeTitleState,paginateTitleStates,readTitleStates};
+  if(window.__SHELF_TEST__)window.__SHELF_TEST__.status=()=>status;window.__SHELF_TEST__.api={assertSameCover,validateDownloadedCover,validateCoverRevision,fingerprintBlob,fingerprintCover,planCoverRevision,coverObjectPath,uploadImmutableCover,validateCoverState,createCoverStateTransition,writeCoverState,validateStorageListPage,parseContentRange,paginateTombstones,readTombstones,writeTombstone,filterTombstones,validateTitleState,resolveTitleStates,createTitleStateTransition,validateStateVersionBaseline,createStateVersionBaseline,planTitleStateTransitions,planTitleRestore,writeTitleState,paginateTitleStates,readTitleStates};
 
   addEventListener('load',sync);
   addEventListener('online',sync);
