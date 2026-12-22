@@ -10,7 +10,7 @@ const source=fs.readFileSync(path.join(__dirname,'..','js/26-cloud-sync.js'),'ut
 const start=source.indexOf('  function validateCoverRevision(value){');
 const end=source.indexOf('  function validateStorageListPage(',start);
 assert.ok(start>=0&&end>start,'cover revision helpers exist');
-const context={globalThis:{crypto:{subtle:{digest:async(algorithm,bytes)=>{
+const context={validateDownloadedCover(value){if(!value||typeof value.d!=='string'||!value.d.startsWith('data:image/'))throw new Error('Cloud cover is missing or invalid');return value;},globalThis:{crypto:{subtle:{digest:async(algorithm,bytes)=>{
   assert.equal(algorithm,'SHA-256');
   return Uint8Array.from({length:32},(_,i)=>i).buffer;
 }}}},TextEncoder,Uint8Array,Array,Number,String,Object,Error,Math};
