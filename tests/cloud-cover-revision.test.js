@@ -15,7 +15,7 @@ const context={enc:value=>Buffer.from(value,'utf8').toString('hex'),dec:value=>B
   assert.deepEqual(Array.from(new Uint8Array(bytes)),[9,8,7],'fingerprint must hash the exact packed Storage bytes');
   return Uint8Array.from({length:32},(_,i)=>i).buffer;
 }}},TextEncoder,Uint8Array,Array,Number,String,Object,Error,Math};
-vm.runInNewContext(source.slice(start,end)+';globalThis.api={validateCoverRevision,fingerprintCover,planCoverRevision,coverObjectPath,validateCoverState,createCoverStateTransition};',context);
+vm.runInNewContext(source.slice(start,end)+';globalThis.api={validateCoverRevision,fingerprintCover,planCoverRevision,coverObjectPath,validateCoverState,createCoverStateTransition,validateCoverBaseline,readCoverBaseline,createCoverBaseline};',context);
 const api=context.api;
 const meta=(revision,fingerprint)=>({version:1,revision,fingerprint:'sha256:'+fingerprint.repeat(64).slice(0,64)});
 
@@ -101,4 +101,27 @@ test('cover-state transitions increment only the expected revision and reject st
   assert.equal(second.data.revision,2);
   assert.throws(()=>api.createCoverStateTransition(first,0,coverKey,accountId,fingerprint),/state conflict/);
   assert.throws(()=>api.createCoverStateTransition(null,0,coverKey,accountId,'invalid'),/metadata is invalid/);
+});
+
+test('local cover baselines preserve legacy absence and validate acknowledged revisions',()=>{
+  assert.equal(api.readCoverBaseline({id:'account-a'},'Manga|old'),null);
+  const saved=api.createCoverBaseline({},'Manga|new',3,'sha256:'+'c'.repeat(64));
+  assert.deepEqual(JSON.parse(JSON.stringify(api.readCoverBaseline({coverVersions:saved},'Manga|new'))),{
+    version:1,revision:3,fingerprint:'sha256:'+'c'.repeat(64)
+  });
+  assert.equal(api.readCoverBaseline({coverVersions:saved},'Manga|missing'),null);
+});
+
+test('malformed local cover baselines fail closed instead of becoming a legacy baseline',()=>{
+  for(const coverVersions of [null,[],{x:{}},{x:{version:1,revision:0,fingerprint:'bad'}}])
+    assert.throws(()=>api.readCoverBaseline({coverVersions},'x'),/Cover baseline is invalid|Cover revision metadata is invalid/);
+});
+
+test('cover baseline updates preserve other keys and require a valid next revision',()=>{
+  const current={'Manga|a':{version:1,revision:2,fingerprint:'sha256:'+'a'.repeat(64)}};
+  const next=api.createCoverBaseline(current,'Manga|b',1,'sha256:'+'b'.repeat(64));
+  assert.deepEqual(Object.keys(api.validateCoverBaseline(next)),['Manga|a','Manga|b']);
+  assert.equal(next['Manga|a'].revision,2);
+  assert.equal(next['Manga|b'].revision,1);
+  assert.throws(()=>api.createCoverBaseline(current,'Manga|b',0,'sha256:'+'b'.repeat(64)),/Cover revision metadata is invalid/);
 });
