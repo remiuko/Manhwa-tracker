@@ -7,8 +7,8 @@ The job:
 2. Applies `cover-storage-guard.sql` to that disposable local database.
 3. Creates two temporary Auth users and a private `covers` bucket through the local APIs.
 4. Exercises the actual local Storage HTTP service for standard INSERT, UPDATE/upsert, DELETE and TUS resumable upload/termination.
-5. Confirms that reserved and published-pointer paths are blocked at metadata commit in both Storage and the legacy `shelf_docs` API, existing bytes/documents survive blocked updates/deletes, failed TUS finalization is cleaned up, unfinished TUS sessions can be terminated, and another account can use the same logical key.
-6. Uses the app's hex-encoded Storage object names and raw legacy `shelf_docs` keys, checking both resolve to the same logical-key lock. It also mirrors the existing `shelf_touch` trigger and verifies that unreserved updates still advance `updated_at`.
+5. Confirms that reserved and published-pointer paths are blocked at metadata commit in both Storage and the legacy `shelf_docs` API, pointers prevent re-reservation, existing bytes/documents survive blocked updates/deletes, failed TUS finalization is cleaned up, unfinished TUS sessions can be terminated, and another account can use the same logical key even after the first account has published a pointer.
+6. Uses the app's hex-encoded Storage object names and raw legacy `shelf_docs` keys, checking both resolve to the same logical-key lock. It also mirrors the existing `shelf_touch` trigger and verifies that unreserved updates still advance `updated_at`. Pointer publication is checked for atomic reservation release, refusal of a second reservation for the same owner/key, and isolation between different owners using the same logical key.
 
 No Supabase project credentials, paid branch, production database, or hosted Storage bucket are used. All users, objects, reservations, and local containers are disposable.
 

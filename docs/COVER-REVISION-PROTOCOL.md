@@ -210,9 +210,10 @@ The connected project was inspected without writes:
 - PostgreSQL is `17.12.0.010`.
 - `storage.objects` is owned by `supabase_storage_admin`; the `postgres` role currently has the table's `TRIGGER` privilege.
 - `service_role` has `BYPASSRLS` and the observed table trigger privilege.
-- Existing `storage.objects` triggers include Supabase's statement-level `protect_objects_delete` and row-level `update_objects_updated_at`. They must be preserved; the bridge would add a separate row-level guard, not replace or disable managed triggers.
+- Existing `storage.objects` triggers are `protect_objects_delete` (statement-level BEFORE DELETE, calling `storage.protect_delete()`) and `update_objects_updated_at` (row-level BEFORE UPDATE). Existing `public.shelf_docs` has `shelf_touch` (row-level BEFORE UPDATE, setting `updated_at`). The read-only inventory found no other non-internal triggers on these two tables.
 - The existing `covers` INSERT and UPDATE policies constrain `storage.foldername(name)[1]` to the authenticated user's ID.
-- The existing `protect_delete()` trigger requires the Storage API's `storage.allow_delete_query` transaction setting. A custom guard must coexist with this mechanism.
+- The existing `protect_delete()` trigger requires the Storage API's `storage.allow_delete_query` transaction setting. Supabase Storage source at commit `e946eafc99cf568564a363997cdd8a87d705d49d`, `src/internal/database/postgres/scope.ts`, sets this flag to true for each Storage request scope. The valid local Storage DELETE tests returned PostgreSQL `P0001` from the candidate guard, proving the existing direct-delete protection did not pre-empt the API request.
+- The candidate Storage guard is an additional row-level AFTER constraint trigger, deferred until commit; it does not replace the statement-level delete guard or the row-level updated-at trigger. The candidate `shelf_docs` guard is named `manhwa_shelf_docs_cover_reservation_guard`, which sorts before `shelf_touch`; it returns NEW for allowed writes so the existing timestamp trigger still runs. The local fixture mirrors `shelf_touch` and verifies an unreserved update advances `updated_at`.
 
 ### Trigger and reservation implementation constraints
 
@@ -222,7 +223,7 @@ The connected project was inspected without writes:
 https://supabase.com/docs/guides/local-development/declarative-database-schemas
 4. For Storage INSERT, lock and check the NEW path identity. For DELETE, lock and check OLD. For UPDATE/move/rename, lock both OLD and NEW owner/key identities in deterministic order, then check both; this prevents moving an object out of or into a reserved legacy path.
 5. Keep advisory-lock acquisition and marker/pointer reads as separate SQL statements in explicitly VOLATILE trigger/RPC functions, as required by the PostgreSQL snapshot-visibility finding above.
-6. The Storage API source contains cleanup handling when upload metadata finalization fails, including the resumable completion path. This is encouraging but is not a substitute for testing the deployed Storage service's actual object cleanup and error response.
+6. The local Storage API integration confirms that failed TUS metadata finalization is rejected with PostgreSQL `P0001`, the unfinished upload is cleaned up (subsequent HEAD returns 404), and an unfinished TUS session can still be terminated while a reservation exists. This is local-build evidence only; hosted Storage-version compatibility remains open.
 
 ### Role-context regression harness
 
@@ -265,13 +266,14 @@ The local Storage integration was expanded beyond the initial reservation-only t
 - The same Storage operations remain blocked after pointer publication atomically clears the reservation.
 - Storage DELETE requests reach the actual delete route, are rejected with PostgreSQL `P0001`, and leave existing image bytes unchanged; blocked upserts also preserve original bytes.
 - The `shelf_docs` fixture mirrors the existing `shelf_touch` timestamp trigger. An unreserved update still advances `updated_at`, while the guard blocks reserved/published-pointer writes without changing the saved document.
+- Pointer publication clears the reservation atomically, prevents a second reservation for the same owner/key, and remains isolated by owner: another account can use the same logical key.
 - Legacy `shelf_docs` INSERT, UPDATE/upsert and DELETE are blocked by the authenticated PostgREST trigger while reserved and after pointer publication.
 - A second authenticated account can use the same logical key independently through both Storage and `shelf_docs`.
 - TUS sessions created after reservation and before reservation cannot publish a stale legacy object; failed completion is cleaned up, and unfinished sessions can be terminated.
 - The local fixture's service-role pointer publication writes the pointer and removes the marker in one transaction under the shared advisory lock.
 
-The expanded suite, including the real `cover-state/<hex-key>` pointer path and the Storage-key decoding/lock identity, passed in GitHub Actions run 51170656237. The PostgreSQL 16 lock-order and role-context jobs and the JavaScript cloud-sync regression suite passed in the same workflow run.
+The expanded suite, including the real `cover-state/<hex-key>` pointer path and the Storage-key decoding/lock identity, passed in GitHub Actions run 51171489013. The PostgreSQL 16 lock-order and role-context jobs and the JavaScript cloud-sync regression suite passed in the same workflow run.
 
 This closes the local HTTP integration gate for the candidate mechanism. The passing local stack used Supabase Storage API v1.112.4 and PostgreSQL 17.12.0.009. It does not close the hosted compatibility gate: the live project's exact Storage service version and custom-trigger/declarative-schema compatibility have not yet been matched and proven. The candidate SQL remains test-only, the active cover sync remains legacy, and no hosted Supabase change is authorised or applied.
 
-CI run: https://github.com/remiuko/Manhwa-tracker/actions/runs/51170656237
+CI run: https://github.com/remiuko/Manhwa-tracker/actions/runs/51171489013
