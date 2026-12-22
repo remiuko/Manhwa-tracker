@@ -41,3 +41,9 @@ test('customisation dialog traps keyboard focus and restores the previous page s
   for(const token of ['nxReturnFocus=document.activeElement','document.body.style.overflow=\'hidden\'','e.key!==\'Tab\'','e.shiftKey','nxReturnFocus.focus({preventScroll:true})'])
     assert.ok(js.includes(token),'missing dialog accessibility behaviour: '+token);
 });
+
+test('customisation focus trap collects all visible focusable controls',()=>{
+  assert.match(js,/const focusable=\$\$\(/);
+  assert.doesNotMatch(js,/const focusable=\$\(/);
+  assert.ok(js.includes('.filter(el=>!el.hidden&&el.getClientRects().length)'));
+});
