@@ -134,10 +134,10 @@ test('JSON backup stores a shared image payload once per title while preserving 
       gallery: 'data:image/png;base64,GALLERY',
       review: 'data:image/png;base64,REVIEW'
     },
-    extra: m => String(m.gallery || '').split(',').filter(k => /^[\\w-]+$/.test(k))
+    extra: m => String(m.gallery || '').split(',')
   };
-  vm.runInNewContext(helper + '\\nglobalThis.buildBackupRecord=titleBackupRecord;', context);
-  const record = context.buildBackupRecord({
+  vm.runInNewContext(helper, context);
+  const record = context.titleBackupRecord({
     title: 'Example',
     cover: 'cover',
     gallery: 'cover,gallery,gallery,review',
