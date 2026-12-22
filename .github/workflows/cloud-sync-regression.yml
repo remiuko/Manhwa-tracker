@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/cloud-deletion-safety-v1-15
+      - feature/performance-architecture-v1-16
   pull_request:
     branches:
       - main
