@@ -412,6 +412,13 @@ await assertShelfDoc(user2.id, sharedPointerKey, { cover: 'other-account-pointer
 await ensureOk(await upload(user2, sharedPointerKey, original), 'Other account Storage upload was blocked by another account pointer');
 await assertBytes(user2.id, sharedPointerKey, original);
 
+// An active lease cannot be taken over early and continues to block old clients.
+const activeLeaseKey = 'active-lease-no-takeover';
+const activeLeaseToken = await reserve(user1, activeLeaseKey);
+assert.equal(await takeoverReservation(user1, activeLeaseKey, activeLeaseToken), null, 'Active reservation lease was taken over prematurely');
+await expectBlocked('Storage API INSERT during active reservation lease', await upload(user1, activeLeaseKey, blockedBytes));
+await assertNotListed(user1.id, activeLeaseKey);
+
 // Expired leases and worker takeover remain fail-closed for legacy clients.
 const recoveryKey = 'expired-reservation-recovery';
 const staleToken = await reserve(user1, recoveryKey);
