@@ -47,3 +47,11 @@ test('customisation focus trap collects all visible focusable controls',()=>{
   assert.doesNotMatch(js,/const focusable=\$\(/);
   assert.ok(js.includes('.filter(el=>!el.hidden&&el.getClientRects().length)'));
 });
+
+test('Library grid column preference is persisted and remains responsive',()=>{
+  assert.ok(js.includes("columns:'auto'"),'automatic columns must be the default');
+  assert.ok(js.includes('data-nx-columns'),'column presets must be available in the editor');
+  assert.ok(js.includes("'--nx-grid-template'"),'grid preference must apply through a CSS variable');
+  assert.ok(css.includes('var(--nx-grid-template'),'Library grid must consume the configured template');
+  assert.ok(css.includes('@media(max-width:620px){#list{grid-template-columns:repeat(2'),'mobile grid must remain two columns');
+});
