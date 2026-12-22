@@ -149,7 +149,7 @@
           note.textContent='Getting cover… '+done+' of '+items.length;
           try {
             const cd=await shrink(await fetchCover(d.covers)),ck='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-            await putCover(ck,cd); m.cover=ck; c=true; cv++
+            if(await putCover(ck,cd)) { m.cover=ck; c=true; cv++ } else miss++
           } catch(_) { miss++ }
         }
         if(c) { m.updated=Date.now(); ch++ }
