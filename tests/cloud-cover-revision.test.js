@@ -15,7 +15,7 @@ const context={enc:value=>Buffer.from(value,'utf8').toString('hex'),dec:value=>B
   assert.deepEqual(Array.from(new Uint8Array(bytes)),[9,8,7],'fingerprint must hash the exact packed Storage bytes');
   return Uint8Array.from({length:32},(_,i)=>i).buffer;
 }}},TextEncoder,Uint8Array,Array,Number,String,Object,Error,Math};
-vm.runInNewContext(source.slice(start,end)+';globalThis.api={validateCoverRevision,fingerprintCover,planCoverRevision,planLocalCoverReconciliation,coverObjectPath,validateCoverState,createCoverStateTransition,validateCoverBaseline,readCoverBaseline,createCoverBaseline};',context);
+vm.runInNewContext(source.slice(start,end)+';globalThis.api={validateCoverRevision,fingerprintCover,planCoverRevision,planLocalCoverReconciliation,coverObjectPath,validateCoverState,createCoverStateTransition,validateCoverBaseline,readCoverBaseline,createCoverBaseline,updateCoverBaseline};',context);
 const api=context.api;
 const meta=(revision,fingerprint)=>({version:1,revision,fingerprint:'sha256:'+fingerprint.repeat(64).slice(0,64)});
 
@@ -210,4 +210,25 @@ test('a missing cloud pointer after an acknowledged revision is treated as a con
   assert.equal(api.planCoverRevision(meta(4,'a'),null,base).action,'conflict');
   assert.equal(api.planCoverRevision(meta(5,'b'),null,base).action,'conflict');
   assert.equal(api.planCoverRevision(null,null,base).action,'conflict');
+});
+
+
+test('confirmed cover baseline updates preserve unrelated account and title metadata',()=>{
+  const metaState={id:accountId,at:'2026-12-22T12:00:00.000Z',hash:'123:4',keys:['Manga|Example'],stateVersions:[{key:'Manga|Example',version:2}]};
+  const confirmed={version:1,revision:3,fingerprint:'sha256:'+'d'.repeat(64)};
+  const next=api.updateCoverBaseline(metaState,coverKey,confirmed);
+  assert.equal(next.id,accountId);
+  assert.equal(next.at,metaState.at);
+  assert.equal(next.hash,metaState.hash);
+  assert.deepEqual(JSON.parse(JSON.stringify(next.keys)),metaState.keys);
+  assert.deepEqual(JSON.parse(JSON.stringify(next.stateVersions)),metaState.stateVersions);
+  assert.deepEqual(JSON.parse(JSON.stringify(next.coverVersions[coverKey])),confirmed);
+  assert.equal(Object.prototype.hasOwnProperty.call(metaState,'coverVersions'),false,'the previous metadata object is not mutated');
+});
+
+test('confirmed cover baseline updater refuses malformed metadata and unconfirmed revisions',()=>{
+  assert.throws(()=>api.updateCoverBaseline(null,coverKey,meta(1,'a')),/cloud metadata is invalid/);
+  assert.throws(()=>api.updateCoverBaseline({coverVersions:{bad:{}}},coverKey,meta(1,'a')),/Cover baseline is invalid/);
+  const prior={coverVersions:{[coverKey]:meta(3,'a')}};
+  assert.throws(()=>api.updateCoverBaseline(prior,coverKey,meta(2,'b')),/cannot move backwards/);
 });
