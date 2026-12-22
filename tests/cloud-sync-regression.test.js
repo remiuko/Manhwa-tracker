@@ -242,7 +242,7 @@ test('tombstone keyset pagination reads multiple pages in strict path order', as
   const got = await api.paginateTombstones(async (cursor, limit) => {
     cursors.push(cursor);
     assert.equal(limit, 2);
-    if (cursor === null) return { rows: rows.slice(0, 2), contentRange: '0-1/2' };
+    if (cursor === null) return { rows: rows.slice(0, 2), contentRange: '0-1/3' };
     return { rows: rows.slice(2), contentRange: '0-0/1' };
   }, 2);
   assert.deepEqual(got.map(x => x.key), ['Manga|alpha', 'Manga|beta', 'Manga|gamma']);
