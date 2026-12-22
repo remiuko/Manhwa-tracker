@@ -28,6 +28,7 @@ function loadPutCover({ initial = {}, storageWrite, cloudWrite } = {}) {
       }
     },
     warn: message => warnings.push(message),
+    invalidateThumbnails: () => {},
     queueDraw: () => { draws++; }
   };
   const match = storageSource.match(/async function putCover\(k,d\)\s*\{[\s\S]*?\n\}/);
