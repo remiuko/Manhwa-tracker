@@ -77,7 +77,10 @@
     return {path:row.path,key,version:data.version,state:data.state,...(data.state==='restored'?{item:data.item}:{})};
   }
   function resolveTitleStates(items,states,tombstones){
-    const result=new Map((Array.isArray(items)?items:[]).map(item=>[keyOf(item),item]));
+    if(!Array.isArray(items))throw new Error('Title-state resolution stopped: the library data is unavailable.');
+    if(!Array.isArray(states))throw new Error('Title-state resolution stopped: the complete server-state read is unavailable.');
+    if(!Array.isArray(tombstones))throw new Error('Title-state resolution stopped: the complete legacy deletion read is unavailable.');
+    const result=new Map(items.map(item=>[keyOf(item),item]));
     const authoritative=new Map();
     for(const raw of Array.isArray(states)?states:[]){
       const state=validateTitleState(raw);
