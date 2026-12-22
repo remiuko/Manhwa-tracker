@@ -90,6 +90,24 @@ test('cloud batch cover persistence waits for every write before success', async
   assert.equal(state.draws, 1);
 });
 
+test('failed cloud cover batch waits for every in-flight write before rollback returns', async () => {
+  let finishSecond, settled=false;
+  const state=loadPutCovers({
+    initial:{a:'old-a',b:'old-b'},
+    cloudWrite:key => key==='a'
+      ? Promise.reject(new Error('offline'))
+      : new Promise(resolve => { finishSecond=resolve; })
+  });
+  const result=state.putCovers([['a','new-a'],['b','new-b']]).then(value => { settled=true; return value; });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(settled,false,'the failed batch must still await the second write');
+  finishSecond();
+  assert.equal(await result,false);
+  assert.equal(state.covers.a,'old-a');
+  assert.equal(state.covers.b,'old-b');
+  assert.equal(state.draws,0);
+});
+
 test('failed cloud batch cover persistence rolls back memory and does not publish redraw', async () => {
   const state = loadPutCovers({ initial: { a: 'old-a', b: 'old-b' }, cloudWrite: async key => { if (key === 'b') throw new Error('offline'); } });
   assert.equal(await state.putCovers([['a', 'new-a'], ['b', 'new-b']]), false);
