@@ -1978,3 +1978,8 @@ The Storage object-list response is now validated before any reconciliation deci
 Before uploading a local cover whose key is absent remotely, sync now validates that the local record contains an image data URL. A missing or malformed IndexedDB value therefore stops sync instead of uploading the string representation of an absent value or publishing corrupt cover data.
 
 This hardening does not solve same-key image replacement. Existing remote objects are still not overwritten because the current data model has no per-image revision or content hash with which to distinguish a newer remote edit from a stale offline local copy. Safe same-key reconciliation remains deferred until version metadata and conflict handling are designed and tested.
+
+
+## Follow-up validation notes
+
+Storage-list validation and local-upload validation are now covered by the cloud-sync regression suite. The current implementation deliberately refuses malformed pages and missing local image values before reconciliation. It still does not provide revision-aware same-key image replacement: that requires a conflict-safe version format and a migration strategy for existing image objects, not unconditional upserts.
