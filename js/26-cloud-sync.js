@@ -188,11 +188,19 @@
       }
       adoptionRequired=false;
       if(!validOwner)meta={id};
+      /* Absence of keys identifies a legacy baseline. A present but malformed
+         baseline is different: silently treating it as legacy could write a
+         locally missing title back to the cloud without a durable tombstone. */
+      const hasIdentityBaseline=!!meta&&Object.prototype.hasOwnProperty.call(meta,'keys');
+      if(hasIdentityBaseline&&(!Array.isArray(meta.keys)
+        ||meta.keys.some((key,i)=>typeof key!=='string'||!key.length||(i>0&&meta.keys[i-1]>=key)))){
+        return say('Sync paused: this device’s saved deletion baseline is damaged. Your local and cloud libraries have not been changed. Restore a valid backup before syncing again.');
+      }
       /* A confirmed identity baseline lets us distinguish local deletions from
          titles that were never present on this device. Record every missing
          identity before any cloud-library write; legacy devices without a
          baseline deliberately bootstrap without inferring deletions. */
-      const baselineKeys=Array.isArray(meta.keys)?meta.keys:null;
+      const baselineKeys=hasIdentityBaseline?meta.keys:null;
       const localKeys=new Set(identities(local));
       if(baselineKeys&&Array.isArray(local)){
         for(const key of baselineKeys)if(!localKeys.has(key))await writeTombstone(key,t);
