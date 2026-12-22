@@ -86,11 +86,15 @@ jobs:
       - name: Export local-only API credentials
         working-directory: tests/supabase-storage-integration
         run: |
-          supabase status -o env \
+          eval "$(supabase status -o env \
             --override-name api.url=SUPABASE_URL \
             --override-name auth.anon_key=SUPABASE_ANON_KEY \
-            --override-name auth.service_role_key=SUPABASE_SERVICE_ROLE_KEY \
-            >> "$GITHUB_ENV"
+            --override-name auth.service_role_key=SUPABASE_SERVICE_ROLE_KEY)"
+          {
+            echo "SUPABASE_URL=$SUPABASE_URL"
+            echo "SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY"
+            echo "SUPABASE_SERVICE_ROLE_KEY=$SUPABASE_SERVICE_ROLE_KEY"
+          } >> "$GITHUB_ENV"
       - name: Exercise real local Supabase Storage API
         working-directory: tests/supabase-storage-integration
         run: node run-storage-api.integration.mjs
