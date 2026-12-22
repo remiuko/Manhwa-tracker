@@ -1,6 +1,6 @@
 # Manhwa Shelf — UI/UX refinement plan
 
-Status: FIRST ACCESSIBILITY FIX IMPLEMENTED — VISUAL LAYOUT WORK NOT STARTED
+Status: ACCESSIBILITY BASELINE + NAVIGATION REVIEW COMPLETE — FIRST PREVIEW SLICE SPECIFIED
 Branch: feature/performance-architecture-v1-16
 Date: 22 December 2026
 
@@ -94,3 +94,35 @@ VoiceOver testing is still required.
 ## Deferred
 
 No layout or visual CSS has been changed as part of this discovery pass. The user requested multiple substantial development sessions before layout changes are applied to the live site. Implementation will remain preview-only and requires explicit approval before merge or deployment.
+
+
+## Navigation and library overview: first preview slice
+
+The first layout slice is scoped to the existing navigation shell rather than a redesign of the whole library. The relevant controls already exist in `#nav`: tracker/folder navigation (`#trk`), search (`.sch` / `#q`) and account/action controls (`.um`). The current visual stack deliberately changes their order by viewport:
+
+- The glass layer allows the navigation to wrap and places search on its own row.
+- The final UI-fixes layer switches to a single-row arrangement at 701px and above.
+- The navigation is sticky and accounts for the top safe-area inset.
+- Theme variants `.g1`, `.g2` and `.g3` are excluded from several default-theme layout selectors.
+
+This means a future change must preserve the separate theme paths and test the 700px/701px boundary explicitly. It must also check whether sticky navigation plus the safe-area padding causes excess top spacing after rotation.
+
+### Preview goals
+
+1. Keep search immediately discoverable without obscuring the library.
+2. Keep tracker/folder navigation and account actions reachable with one hand on narrow screens.
+3. Avoid horizontal overflow when tracker tabs, search and account controls are all present.
+4. Preserve the existing visual identity and theme customisations; improve hierarchy before changing colour or effects.
+5. Keep sticky navigation from covering focused controls or in-page anchors.
+
+### First viewport matrix
+
+| Viewport | What must be checked |
+|---|---|
+| 390 × 844 | Search row height, wrapping, touch targets, safe-area top |
+| 700 × 900 | Exact narrow/wide breakpoint boundary |
+| 768 × 1024 | iPad portrait: no cramped single-row controls |
+| 1024 × 768 | iPad landscape: navigation density and sticky space |
+| 1366 × 900 | Desktop single-row alignment and library content width |
+
+No CSS has been changed for this preview slice yet. The next implementation should be isolated from the deployed app, compare screenshots at these sizes, and retain the current 11-file CSS structure when eventually integrated.
