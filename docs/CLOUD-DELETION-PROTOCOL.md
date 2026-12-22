@@ -155,6 +155,16 @@ unreferenced image documents, but the library is not replaced unless the whole
 batch reports success. These orphan documents are safer than publishing title
 references to missing images; automatic orphan deletion remains deferred.
 
+Cloud cover downloads now stage every missing object in memory and validate
+that each record contains image data before writing anything to IndexedDB.
+The staged batch is then committed in one read-write transaction. If a
+download or validation fails, no subset of that download batch is committed.
+This does not solve same-key image version conflicts: the current synchroniser
+still identifies cloud objects by key and can skip an updated local image when
+that key already exists remotely. That conflict requires per-image version or
+content metadata and is tracked separately; blindly uploading all local files
+would risk overwriting a newer remote image.
+
 A local library write failure now pauses further local writes instead of
 silently allowing later edits to appear saved. The current in-memory library is
 retained so it can still be exported, and the warning explicitly advises
