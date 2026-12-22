@@ -23,7 +23,7 @@ function hash(s) {
   return h + ':' + s.length;
 }
 
-async function runSync({ localItems, baselineItems, remoteItems, tombstonePages = [], syncTombstones = [], syncTombstoneRange, syncTombstoneOnRead, syncTombstoneOnPatch, sharedBackend = null, tombstoneInsertMode = 'insert', existingTombstone = null, failPatch = false, remoteAt = '2026-12-22T12:00:00.000Z', metaAccountId = 'account-a', metaAt = '2026-12-22T11:00:00.000Z', metaRaw, adoptionAccountId, baselineKeys, emptyPatch = false }) {
+async function runSync({ localItems, baselineItems, remoteItems, tombstonePages = [], titleStatePages = [], syncTombstones = [], syncTombstoneRange, syncTombstoneOnRead, syncTombstoneOnPatch, sharedBackend = null, tombstoneInsertMode = 'insert', existingTombstone = null, failPatch = false, remoteAt = '2026-12-22T12:00:00.000Z', metaAccountId = 'account-a', metaAt = '2026-12-22T11:00:00.000Z', metaRaw, adoptionAccountId, baselineKeys, emptyPatch = false }) {
   const store = new Map([[LIB, { items: structuredClone(localItems) }]]);
   const local = new Map([
     [SES, JSON.stringify({ access: 'test-access-token', refresh: 'test-refresh-token', exp: Date.now() + 3600000, email: 'test@example.invalid', id: 'account-a' })],
@@ -69,6 +69,12 @@ async function runSync({ localItems, baselineItems, remoteItems, tombstonePages 
       const target = decodeURIComponent(String(url).split('path=eq.')[1] || '');
       const found = storedTombstones.find(x => x.path === target) || existingTombstone;
       return response(found ? [found] : []);
+    }
+    if (String(url).includes('/rest/v1/shelf_docs?select=path,data&') && String(url).includes('path=like.state')) {
+      if (syncing) throw new Error('Unexpected title-state reader request during sync.');
+      const page = titleStatePages.shift();
+      if (!page) throw new Error('Unexpected title-state page request: ' + url);
+      return response(page.rows, { 'content-range': page.contentRange });
     }
     if (String(url).includes('/rest/v1/shelf_docs?select=path,data&')) {
       if (!syncing) {
@@ -803,4 +809,22 @@ test('versioned title-state pagination rejects duplicate or non-advancing record
     paginate(async () => ({ rows: [row, row], contentRange: '0-1/2' })),
     /cursor did not advance/
   );
+});
+
+
+test('REST title-state reader requests exact-count ordered keyset pages', async () => {
+  const key = 'Manga|reader title';
+  const row = { path: 'state/' + Buffer.from(key).toString('hex'), data: { key, version: 3, state: 'deleted' } };
+  const result = await runSync({
+    baselineItems: [], localItems: [], remoteItems: [],
+    titleStatePages: [{ rows: [row], contentRange: '0-0/1' }]
+  });
+  const states = await result.testApi.api.readTitleStates('test-access-token');
+  assert.equal(states.length, 1);
+  assert.equal(states[0].version, 3);
+  const request = result.requests.find(x => x.url.includes('path=like.state'));
+  assert.ok(request, 'reader must request state rows');
+  assert.match(request.url, /order=path\.asc/);
+  assert.match(request.url, /limit=500/);
+  assert.equal(request.headers.Prefer, 'count=exact');
 });
