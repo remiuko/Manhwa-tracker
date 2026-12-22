@@ -266,11 +266,11 @@ node --test tests/cloud-sync-regression.test.js
 ```
 
 At the current checkpoint the harness contains five executable scenarios and
-ten future protocol scenarios marked TODO. The executable scenarios cover the
+eleven future protocol scenarios marked TODO. The executable scenarios cover the
 known resurrection defect, the existing account-mismatch guard, the missing
 account-marker gap, conditional library PATCH behaviour, and an empty PATCH
 response. These are test definitions, not a claim that the suite has been run
-in this environment. The ten TODO scenarios are not counted as passing tests
+in this environment. The eleven TODO scenarios are not counted as passing tests
 and must be converted into executable assertions as the tombstone
 implementation is built. This harness is a deterministic logic test;
 it does not replace real iPad Safari, two-account, two-device, or REST API
@@ -328,7 +328,7 @@ harness also deliberately reproduces the missing-account-marker gap: a
 non-empty local library can currently proceed to the signed-in account's
 cloud library when no valid prior account marker exists. The new checks are
 mock-based test definitions against the current cloud-sync script, not proof
-of real Supabase network behaviour. The deletion protocol TODOs remain
-unimplemented and are not counted as passing tests. The expanded suite must
+of real Supabase network behaviour. The deletion protocol TODOs, including explicit adoption for missing or malformed
+account metadata, remain unimplemented and are not counted as passing tests. The expanded suite must
 be run with Node.js in a checkout of this branch before the next code milestone;
 no test execution is claimed from the GitHub file-write operation itself.
