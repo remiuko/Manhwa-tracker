@@ -724,3 +724,18 @@ multi-device concurrency, second-account isolation, or end-to-end sync. The
 11 TODO cases remain release blockers. The tombstone writer and reader are
 still not called by normal sync; no deletion protection has been enabled in
 the live site.
+## 30. TOMBSTONE IDENTITY FILTER — 2026-12-22
+
+Added a pure filterTombstones(items, tombstones) helper to js/26-cloud-sync.js.
+It removes items whose existing kind/title key exactly matches a validated
+tombstone, preserves the order and object references of retained items, and
+does not mutate the source list. Same-title records of a different kind are
+not removed. Missing lists are handled as empty; malformed marker keys are
+ignored by the pure helper, while the REST reader continues to reject
+malformed persisted tombstone rows before they can reach sync.
+
+Two mock tests cover exact identity matching, same-title/different-kind
+retention, input immutability and malformed helper inputs. These tests have
+been committed, but a fresh Actions run for the latest filter-helper commit
+is still required before marking them verified. The helper is not yet wired
+into sync.
