@@ -166,6 +166,23 @@ async function runSync({ localItems, baselineItems, remoteItems, tombstonePages 
   return { store, local, requests, remote, localReads, testApi, status: testApi.status(), storedTombstones, storedStates, sharedBackend };
 }
 
+test('single-title restore requires a previously observed state version', async () => {
+  const plan = runSync;
+  const result = await plan({ localItems: [], baselineItems: [], remoteItems: [] });
+  const api = result.testApi.api;
+  const item = { kind: 'Manga', title: 'Return of the Hero' };
+  assert.deepEqual(JSON.parse(JSON.stringify(api.planTitleRestore(item, [
+    { key: 'Manga|return of the hero', version: 4 }
+  ]))), {
+    key: 'Manga|return of the hero', expectedVersion: 4, item
+  });
+  assert.throws(() => api.planTitleRestore(item, []), /no confirmed version/);
+  assert.throws(() => api.planTitleRestore(item, null), /baseline is invalid/);
+  assert.throws(() => api.planTitleRestore({ kind: 'Manga', title: ' ' }, [
+    { key: 'Manga|', version: 0 }
+  ]), /valid title payload/);
+});
+
 test('a locally deleted baseline title is tombstoned before the cloud library is patched', async () => {
   const kept = { kind: 'Manga', title: 'Kept title', updated: 100 };
   const removed = { kind: 'Manga', title: 'Removed title', updated: 90 };
