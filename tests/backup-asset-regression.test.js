@@ -239,6 +239,42 @@ test('JSON backup parser retains per-title images for single-title recovery', ()
   assert.match(htmlSource, /Restore one title/);
 });
 
+test('backup imports re-key every image and preserve title, review and Showcase references',()=>{
+  const helper=importSource.match(/function rekeyBackupImages\(items,pics,restoreItems,showcase\) \{[\s\S]*?\n\}/);
+  assert.ok(helper,'backup image re-key helper exists');
+  const item={
+    title:'Imported title',cover:'cover-old',gallery:'cover-old,gallery-old',
+    reviews:[{attachments:['review-old','cover-old']}],
+    reviewDraft:{attachments:['draft-old']}
+  };
+  const restore={item,pics:[['cover-old','data:image/png;base64,C'],['review-old','data:image/png;base64,R']]};
+  const pics=[
+    ['cover-old','data:image/png;base64,C'],
+    ['gallery-old','data:image/png;base64,G'],
+    ['review-old','data:image/png;base64,R'],
+    ['draft-old','data:image/png;base64,D'],
+    ['show-old','data:image/png;base64,S'],
+    ['show-oldt','data:image/png;base64,T']
+  ];
+  const context={Date,Math};
+  vm.runInNewContext(helper[0]+';globalThis.rekey=rekeyBackupImages;',context);
+  const result=context.rekey([item],pics,[restore],[{id:'show-old',w:100,h:80,k:'x'}]);
+  const mapped=new Map(result.pics);
+  assert.equal(new Set(result.pics.map(([key])=>key)).size,result.pics.length);
+  assert.notEqual(item.cover,'cover-old');
+  assert.ok(mapped.has(item.cover));
+  const gallery=item.gallery.split(',');
+  assert.ok(gallery.every(key=>mapped.has(key)));
+  assert.ok(item.reviews[0].attachments.every(key=>mapped.has(key)));
+  assert.ok(item.reviewDraft.attachments.every(key=>mapped.has(key)));
+  assert.ok(restore.pics.every(([key])=>mapped.has(key)));
+  assert.notEqual(result.showcase[0].id,'show-old');
+  assert.ok(mapped.has(result.showcase[0].id));
+  assert.ok(mapped.has(result.showcase[0].id+'t'));
+  assert.equal(mapped.get(result.showcase[0].id+'t'),'data:image/png;base64,T');
+  assert.equal(mapped.get(result.showcase[0].id),'data:image/png;base64,S');
+});
+
 test('title backup export refuses missing referenced image data', () => {
   const start=importSource.indexOf('function titleBackupRecord(m) {');
   const end=importSource.indexOf('/* A backup can repeat',start);
