@@ -46,6 +46,46 @@ function showcaseBackupRecord() {
   return { _shelfBackup:'showcase-v1',showcaseData:records };
 }
 
+/* Imported backup keys may already exist in the cloud with older bytes.
+   Re-key every imported image and rewrite all references so sync treats the
+   restored payloads as new immutable objects instead of silently skipping them. */
+function rekeyBackupImages(items,pics,restoreItems,showcase) {
+  const keys=new Map(),used=new Set();
+  let serial=0;
+  const fresh=() => {
+    let key;
+    do { key='c'+Date.now().toString(36)+(serial++).toString(36)+Math.random().toString(36).slice(2,7) }
+    while(used.has(key));
+    used.add(key);
+    return key
+  };
+  /* Showcase thumbnails use the established base-key + "t" convention. */
+  for(const item of showcase||[]) {
+    const id=fresh();
+    keys.set(item.id,id);
+    keys.set(item.id+'t',id+'t');
+  }
+  for(const [key] of pics) if(!keys.has(key)) keys.set(key,fresh());
+  const remap=key=>keys.get(key)||key;
+  const mapItem=item=>{
+    if(item.cover) item.cover=remap(item.cover);
+    if(typeof item.gallery==='string')
+      item.gallery=item.gallery.split(',').map(remap).join(',');
+    for(const review of item.reviews||[])
+      if(Array.isArray(review.attachments)) review.attachments=review.attachments.map(remap);
+    if(Array.isArray(item.reviewDraft?.attachments))
+      item.reviewDraft.attachments=item.reviewDraft.attachments.map(remap)
+  };
+  items.forEach(mapItem);
+  restoreItems.forEach(entry=>{
+    entry.pics=entry.pics.map(([key,data])=>[remap(key),data])
+  });
+  return {
+    pics:pics.map(([key,data])=>[remap(key),data]),
+    showcase:Array.isArray(showcase)?showcase.map(item=>({...item,id:remap(item.id)})):showcase
+  }
+}
+
 function addBackupPicture(entries,seen,k,d) {
   if(!/^[\w-]+$/.test(k)||!/^data:image\//.test(d||'')) return false;
   if(seen.has(k)) {
@@ -478,7 +518,8 @@ $('#file').onchange=async e => {
       }).filter(m => m.title);
 
       if(!n.length) throw 0;
-      imp={ items: n,pics,restoreItems,showcase };
+      const rekeyed=rekeyBackupImages(n,pics,restoreItems,showcase);
+      imp={ items: n,pics:rekeyed.pics,restoreItems,showcase:rekeyed.showcase };
       $('#im').textContent=`Replace list with ${n.length} titles`;
       $('#ir').hidden=!/\.json$/i.test(file.name)||!restoreItems.length
     }
