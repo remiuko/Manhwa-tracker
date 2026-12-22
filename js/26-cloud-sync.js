@@ -26,6 +26,7 @@
 
   const hash=s=>{let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>0;return h+':'+s.length};
   const keyOf=m=>(m.kind||'')+'|'+String(m.title||'').trim().toLowerCase();
+  const identities=items=>[...new Set((Array.isArray(items)?items:[]).map(keyOf))].sort();
   function merge(a,b){
     const map=new Map(a.map(m=>[keyOf(m),m]));
     b.forEach(m=>{const o=map.get(keyOf(m));if(!o||(+m.updated||0)>(+o.updated||0))map.set(keyOf(m),m)});
@@ -126,7 +127,9 @@
         if(JSON.stringify(await readLib())!==JSON.stringify(local))return;
         await writeLib(next);
       }
-      if(next){put(META,{id,at,hash:hash(JSON.stringify(next))});put(ADOPT,null)}
+      /* Do not advance either baseline if the local library changed mid-sync. */
+      if(next&&JSON.stringify(await readLib())!==JSON.stringify(next))return;
+      if(next){put(META,{id,at,hash:hash(JSON.stringify(next)),keys:identities(next)});put(ADOPT,null)}
       say('Synced '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}));
       if((pulled&&JSON.stringify(next)!==JSON.stringify(local))||got)location.reload();
     }catch(e){say('Sync failed: '+e.message)}
