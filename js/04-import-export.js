@@ -64,6 +64,7 @@ function rekeyBackupImages(items,pics,restoreItems,showcase) {
     const id=fresh();
     keys.set(item.id,id);
     keys.set(item.id+'t',id+'t');
+    used.add(id+'t');
   }
   for(const [key] of pics) if(!keys.has(key)) keys.set(key,fresh());
   const remap=key=>keys.get(key)||key;
