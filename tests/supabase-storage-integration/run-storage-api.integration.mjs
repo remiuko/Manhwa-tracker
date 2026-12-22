@@ -68,7 +68,10 @@ async function reserve(user, key) {
     body: JSON.stringify({ p_cover_key: key }),
   });
   await ensureOk(response, `Could not reserve ${key}`);
-  assert.equal(await response.json(), true, `Reservation unexpectedly already existed for ${key}`);
+  const token = await response.json();
+  assert.match(token, /^[0-9a-f-]{36}$/i, `Reservation did not return a UUID token for ${key}`);
+  reservationTokens.set(`${user.id}:${key}`, token);
+  return token;
 }
 
 async function assertReservationRefused(user, key) {
@@ -78,19 +81,46 @@ async function assertReservationRefused(user, key) {
     body: JSON.stringify({ p_cover_key: key }),
   });
   await ensureOk(response, `Could not check pointer reservation for ${key}`);
-  assert.equal(await response.json(), false, `A published pointer did not prevent re-reservation for ${key}`);
+  assert.equal(await response.json(), null, `A published pointer did not prevent re-reservation for ${key}`);
 }
 
-async function publishPointer(user, key) {
+async function expireReservation(userId, key) {
+  const response = await fetch(`${url}/rest/v1/rpc/expire_cover_migration_for_test`, {
+    method: 'POST',
+    headers: jsonHeaders(serviceKey),
+    body: JSON.stringify({ p_owner: userId, p_cover_key: key }),
+  });
+  await ensureOk(response, `Could not expire reservation lease for ${key}`);
+  assert.equal(await response.json(), true, `Reservation lease was not expired for ${key}`);
+}
+
+async function takeoverReservation(user, key, expectedToken) {
+  const response = await fetch(`${url}/rest/v1/rpc/takeover_cover_migration`, {
+    method: 'POST',
+    headers: jsonHeaders(anonKey, user.token),
+    body: JSON.stringify({ p_cover_key: key, p_expected_token: expectedToken }),
+  });
+  await ensureOk(response, `Could not attempt reservation takeover for ${key}`);
+  return response.json();
+}
+
+async function publishPointerWithToken(userId, key, token) {
   const response = await fetch(`${url}/rest/v1/rpc/publish_cover_pointer`, {
     method: 'POST',
     headers: jsonHeaders(serviceKey),
-    body: JSON.stringify({ p_owner: user.id, p_cover_key: key }),
+    body: JSON.stringify({ p_owner: userId, p_cover_key: key, p_reservation_token: token }),
   });
-  await ensureOk(response, `Could not publish pointer for ${key}`);
-  assert.equal(await response.json(), true, `Pointer publication failed for ${key}`);
+  await ensureOk(response, `Could not attempt pointer publication for ${key}`);
+  return response.json();
+}
+
+async function publishPointer(user, key) {
+  const token = reservationTokens.get(`${user.id}:${key}`);
+  assert(token, `No active reservation token for ${key}`);
+  assert.equal(await publishPointerWithToken(user.id, key, token), true, `Pointer publication failed for ${key}`);
   await assertPointerPublished(user.id, key);
   await assertReservationRefused(user, key);
+  reservationTokens.delete(`${user.id}:${key}`);
 }
 
 function hexKey(key) {
@@ -187,6 +217,11 @@ async function assertPointerPublished(userId, key) {
   assert.equal(row.data.revision, 1);
   assert.match(row.data.fingerprint, /^sha256:[0-9a-f]{64}$/);
   assert.equal(row.data.objectPath, `${userId}/${hexKey}/1-${row.data.fingerprint.slice(7)}.bin`);
+}
+
+async function assertPointerAbsent(userId, key) {
+  const row = await readShelfDocPath(userId, `cover-state/${Buffer.from(key, 'utf8').toString('hex')}`);
+  assert.equal(row, null, `Unexpected pointer exists for ${key}`);
 }
 
 async function assertShelfDoc(userId, key, expectedData) {
@@ -287,6 +322,7 @@ const user2 = await createUser('two');
 const original = Buffer.from('original-cover-bytes');
 const replacement = Buffer.from('replacement-cover-bytes');
 const blockedBytes = Buffer.from('should-not-be-stored');
+const reservationTokens = new Map();
 
 // Storage INSERT is rejected at metadata commit, after the permission probe.
 const insertKey = 'blocked-insert';
@@ -375,6 +411,39 @@ await ensureOk(await upsertShelfDoc(user2, sharedPointerKey, { cover: 'other-acc
 await assertShelfDoc(user2.id, sharedPointerKey, { cover: 'other-account-pointer' });
 await ensureOk(await upload(user2, sharedPointerKey, original), 'Other account Storage upload was blocked by another account pointer');
 await assertBytes(user2.id, sharedPointerKey, original);
+
+// An active lease cannot be taken over early and continues to block old clients.
+const activeLeaseKey = 'active-lease-no-takeover';
+const activeLeaseToken = await reserve(user1, activeLeaseKey);
+assert.equal(await takeoverReservation(user1, activeLeaseKey, activeLeaseToken), null, 'Active reservation lease was taken over prematurely');
+await expectBlocked('Storage API INSERT during active reservation lease', await upload(user1, activeLeaseKey, blockedBytes));
+await assertNotListed(user1.id, activeLeaseKey);
+
+// Expired leases and worker takeover remain fail-closed for legacy clients.
+const recoveryKey = 'expired-reservation-recovery';
+const staleToken = await reserve(user1, recoveryKey);
+await expireReservation(user1.id, recoveryKey);
+await expectBlocked('Storage API INSERT after reservation lease expiry', await upload(user1, recoveryKey, blockedBytes));
+await assertNotListed(user1.id, recoveryKey);
+await expectBlocked('shelf_docs INSERT after reservation lease expiry', await upsertShelfDoc(user1, recoveryKey, { cover: 'expired-lease-write' }));
+await assertShelfDocAbsent(user1.id, recoveryKey);
+
+const [takeoverOne, takeoverTwo] = await Promise.all([
+  takeoverReservation(user1, recoveryKey, staleToken),
+  takeoverReservation(user1, recoveryKey, staleToken),
+]);
+const winningTokens = [takeoverOne, takeoverTwo].filter(Boolean);
+assert.equal(winningTokens.length, 1, 'Exactly one concurrent takeover should acquire the expired reservation');
+const replacementToken = winningTokens[0];
+assert.notEqual(replacementToken, staleToken, 'Takeover must rotate the reservation token');
+assert.equal(await publishPointerWithToken(user1.id, recoveryKey, staleToken), false, 'Stale worker token unexpectedly published a pointer');
+await assertPointerAbsent(user1.id, recoveryKey);
+await expectBlocked('Storage API INSERT after reservation takeover', await upload(user1, recoveryKey, blockedBytes));
+await assertNotListed(user1.id, recoveryKey);
+await expectBlocked('shelf_docs INSERT after reservation takeover', await upsertShelfDoc(user1, recoveryKey, { cover: 'stale-takeover-write' }));
+await assertShelfDocAbsent(user1.id, recoveryKey);
+reservationTokens.set(`${user1.id}:${recoveryKey}`, replacementToken);
+await publishPointer(user1, recoveryKey);
 
 // TUS permission probes roll back without firing the deferred trigger. Actual
 // completion remains guarded; failed completion is cleaned up; termination works.

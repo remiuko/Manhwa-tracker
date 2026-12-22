@@ -4,11 +4,12 @@ This fixture is used only by the GitHub Actions job `supabase-storage-api-integr
 
 The job:
 1. Creates a fresh local Supabase stack with the Supabase CLI and Docker.
-2. Applies `cover-storage-guard.sql` to that disposable local database.
+2. Applies `cover-storage-guard.sql` and `cover-migration-recovery.sql` to that disposable local database.
 3. Creates two temporary Auth users and a private `covers` bucket through the local APIs.
 4. Exercises the actual local Storage HTTP service for standard INSERT, UPDATE/upsert, DELETE and TUS resumable upload/termination.
 5. Confirms that reserved and published-pointer paths are blocked at metadata commit in both Storage and the legacy `shelf_docs` API, pointers prevent re-reservation, existing bytes/documents survive blocked updates/deletes, failed TUS finalization is cleaned up, unfinished TUS sessions can be terminated, and another account can use the same logical key even after the first account has published a pointer.
 6. Uses the app's hex-encoded Storage object names and raw legacy `shelf_docs` keys, checking both resolve to the same logical-key lock. It also mirrors the existing `shelf_touch` trigger and verifies that unreserved updates still advance `updated_at`. Pointer publication is checked for atomic reservation release, refusal of a second reservation for the same owner/key, and isolation between different owners using the same logical key.
+7. Exercises a test-only lease/takeover state machine: active leases cannot be taken over early; expiry alone does not unblock legacy writes; concurrent takeover attempts have exactly one winner; stale worker tokens cannot publish; and the replacement token can publish the pointer and atomically clear the marker.
 
 No Supabase project credentials, paid branch, production database, or hosted Storage bucket are used. All users, objects, reservations, and local containers are disposable.
 
@@ -24,4 +25,4 @@ This is an important property of the candidate bridge design, not proof that the
 
 This is an integration test of the Supabase CLI's local Storage service version. It is stronger than the PostgreSQL role simulation, but it still does not prove the hosted service is running an identical build/configuration. Before production use, compare the local Storage service version with the hosted project's release/migration state and review the migration against the live schema.
 
-The SQL is a test fixture, not a production migration. It models reservations separately and stores the published pointer at the real `shelf_docs` path (`cover-state/<hex-key>`), with a `shelf_docs` table matching the legacy row shape and both legacy-write guards. It does not implement the complete cover revision protocol, recovery/takeover logic, or legacy client retirement process.
+The SQL is a test fixture, not a production migration. It models reservations separately and stores the published pointer at the real `shelf_docs` path (`cover-state/<hex-key>`), with a `shelf_docs` table matching the legacy row shape and both legacy-write guards. It models a minimal fail-closed reservation lease and token-takeover protocol, but does not implement lease renewal, full interrupted-migration resume/idempotent immutable uploads, orphan cleanup, or legacy client retirement.
