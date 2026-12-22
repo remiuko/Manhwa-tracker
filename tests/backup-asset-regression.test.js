@@ -1,0 +1,97 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const root = path.join(__dirname, '..');
+const storageSource = fs.readFileSync(path.join(root, 'js/02-storage-sync.js'), 'utf8');
+const editorSource = fs.readFileSync(path.join(root, 'js/03-library-render.js'), 'utf8');
+const importSource = fs.readFileSync(path.join(root, 'js/04-import-export.js'), 'utf8');
+
+function loadPutCover({ initial = {}, storageWrite, cloudWrite } = {}) {
+  const covers = { ...initial };
+  const saved = [];
+  const warnings = [];
+  let draws = 0;
+  const context = {
+    covers,
+    covRef: cloudWrite ? { doc: key => ({ set: value => cloudWrite(key, value) }) } : null,
+    KEY: 'manhwaShelf.v1',
+    localStorage: {
+      setItem(key, value) {
+        if (storageWrite) return storageWrite(key, value);
+        saved.push([key, value]);
+      }
+    },
+    warn: message => warnings.push(message),
+    queueDraw: () => { draws++; }
+  };
+  const match = storageSource.match(/async function putCover\(k,d\)\s*\{[\s\S]*?\n\}/);
+  assert.ok(match, 'putCover implementation is present');
+  vm.runInNewContext(match[0] + '\nglobalThis.testPutCover=putCover;', context);
+  return { putCover: context.testPutCover, covers, saved, warnings, get draws() { return draws; } };
+}
+
+test('local cover persistence reports success only after storage completes', async () => {
+  const state = loadPutCover();
+  assert.equal(await state.putCover('cover-a', 'data:image/png;base64,AA=='), true);
+  assert.equal(state.covers['cover-a'], 'data:image/png;base64,AA==');
+  assert.equal(state.saved.length, 1);
+  assert.equal(state.saved[0][0], 'manhwaShelf.v1.c');
+  assert.equal(JSON.parse(state.saved[0][1])['cover-a'], 'data:image/png;base64,AA==');
+  assert.equal(state.draws, 1);
+  assert.equal(state.warnings.length, 0);
+});
+
+test('failed local cover persistence restores the previous in-memory image and reports failure', async () => {
+  const state = loadPutCover({
+    initial: { 'cover-a': 'old-image' },
+    storageWrite: () => { throw new Error('quota exceeded'); }
+  });
+  assert.equal(await state.putCover('cover-a', 'new-image'), false);
+  assert.equal(state.covers['cover-a'], 'old-image');
+  assert.equal(state.draws, 0);
+  assert.equal(state.warnings.length, 1);
+});
+
+test('cloud cover persistence is awaited before putCover reports success', async () => {
+  let finish, completed = false;
+  const state = loadPutCover({
+    cloudWrite: () => new Promise(resolve => {
+      finish = () => { completed = true; resolve(); };
+    })
+  });
+  const pending = state.putCover('cover-a', 'image-data');
+  await Promise.resolve();
+  assert.equal(completed, false);
+  finish();
+  assert.equal(await pending, true);
+  assert.equal(completed, true);
+  assert.equal(state.draws, 1);
+});
+
+test('failed cloud cover persistence rolls back the in-memory replacement', async () => {
+  const state = loadPutCover({
+    initial: { 'cover-a': 'old-image' },
+    cloudWrite: async () => { throw new Error('offline'); }
+  });
+  assert.equal(await state.putCover('cover-a', 'new-image'), false);
+  assert.equal(state.covers['cover-a'], 'old-image');
+  assert.equal(state.draws, 0);
+  assert.equal(state.warnings.length, 1);
+});
+
+test('title editor waits for all selected images before saving the title', () => {
+  assert.match(editorSource, /\$\('#dlg'\)\.onclose=async\(\) => \{/);
+  assert.match(editorSource, /if\(!await putCover\(k,pic\[n\]\)\)/);
+  assert.ok(editorSource.indexOf('if(!await putCover(k,pic[n]))') < editorSource.indexOf('editing===null? list.push(m):list[editing]=m'));
+});
+
+test('backup import waits for every image before replacing the library', () => {
+  assert.match(importSource, /\$\('#im'\)\.onclick=async\(\) => \{/);
+  assert.match(importSource, /for\(const \[k,d\] of imp\.pics\)\{\s*if\(!await putCover\(k,d\)\)/);
+  assert.ok(importSource.indexOf('if(!await putCover(k,d))') < importSource.indexOf('list=imp.items'));
+});
