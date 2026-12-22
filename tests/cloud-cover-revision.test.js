@@ -194,3 +194,12 @@ test('validated cloud pointers retain the revision schema consumed by reconcilia
   assert.equal(remote.version,1);
   assert.equal(api.planLocalCoverReconciliation(fingerprint,remote,remote).action,'same');
 });
+
+
+test('acknowledged local cover baselines cannot regress or change content without a new revision',()=>{
+  const current={'Manga|a':{version:1,revision:4,fingerprint:'sha256:'+'a'.repeat(64)}};
+  assert.throws(()=>api.createCoverBaseline(current,'Manga|a',3,'sha256:'+'b'.repeat(64)),/cannot move backwards/);
+  assert.throws(()=>api.createCoverBaseline(current,'Manga|a',4,'sha256:'+'b'.repeat(64)),/cannot move backwards/);
+  assert.equal(api.createCoverBaseline(current,'Manga|a',4,'sha256:'+'a'.repeat(64))['Manga|a'].revision,4);
+  assert.equal(api.createCoverBaseline(current,'Manga|a',5,'sha256:'+'b'.repeat(64))['Manga|a'].revision,5);
+});
