@@ -1990,3 +1990,10 @@ Storage-list validation and local-upload validation are now covered by the cloud
 When the user adds multiple images while editing a title, the editor now assigns all image keys first and passes the images to the existing `putCovers` batch helper. The helper validates the full batch, persists local image data in one durable localStorage write, invalidates derived thumbnails together, and only then allows the title's cover/gallery references to be updated and the title save to proceed. This avoids repeated full-store serialization for every image and prevents a local quota failure partway through a multi-image sequence from leaving a partially updated local image store.
 
 Cloud Storage writes are still not transactional. If one remote upload fails after others succeed, successful objects can remain unreferenced; automatic deletion is intentionally avoided because references may exist elsewhere. The editor does not publish the title's new image references when the batch reports failure.
+
+
+## Transient library write recovery (v1.16)
+
+Cloud library writes now use a bounded retry helper. Each queued write captures a shallow snapshot of the current title records before awaiting the remote operation, so later in-session edits cannot mutate the payload already being sent. A failed write is retried up to three times with short exponential delays (250ms, then 500ms). If all attempts fail, the application keeps the latest changes in memory, marks sync as failed, and explicitly tells the user to export a backup before reloading and retrying.
+
+The retry is safe for this whole-library set operation because repeating the same snapshot is idempotent. This is not a durable offline queue: a full page close/reload after all retries fail can still lose unsynced in-memory changes. The warning deliberately avoids implying those changes were saved.
