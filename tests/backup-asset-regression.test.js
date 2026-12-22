@@ -99,7 +99,8 @@ test('local cover-store parser preserves an empty store but rejects corrupt shap
 
 test('unreadable local cover store pauses subsequent local image writes', () => {
   const local=storageSource.slice(storageSource.indexOf('function local()'),storageSource.indexOf('/**\n * Loads the saved library'));
-  assert.match(local,/covers=loadLocalCovers\(localStorage\.getItem\(KEY\+'\.c'\)\)/);
+  assert.match(local,/const rawCovers=localStorage\.getItem\(KEY\+'\.c'\)/);
+  assert.match(local,/covers=loadLocalCovers\(rawCovers\)/);
   assert.match(local,/canSave=false/);
   assert.match(local,/Saved images could not be read/);
   const batch=storageSource.match(/async function putCovers\(entries\) \{([\s\S]*?)\n\}/);
