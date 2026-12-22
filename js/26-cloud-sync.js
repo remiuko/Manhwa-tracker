@@ -65,7 +65,7 @@
   function validateTitleState(row){
     if(!row||typeof row.path!=='string'||!/^state\/[0-9a-f]+$/.test(row.path)||row.path.slice(6).length%2)
       throw new Error('Title state is invalid: its path is malformed.');
-    const key=dec(row.path.slice(6)),data=row.data;
+    const key=dec(row.path.slice(6)),data=row.data||row;
     if(enc(key)!==row.path.slice(6)||!data||data.key!==key
       ||!Number.isSafeInteger(data.version)||data.version<1
       ||!['deleted','restored'].includes(data.state))
