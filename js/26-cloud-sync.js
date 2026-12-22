@@ -555,6 +555,15 @@
     }
     throw new Error('Cover reconciliation stopped: the planned action is unsupported.');
   }
+  function updateCoverBaseline(meta,key,confirmedState){
+    if(!meta||typeof meta!=='object'||Array.isArray(meta))
+      throw new Error('Cover baseline update rejected: cloud metadata is invalid.');
+    const current=Object.prototype.hasOwnProperty.call(meta,'coverVersions')
+      ?validateCoverBaseline(meta.coverVersions):null;
+    const confirmed=validateCoverRevision(confirmedState);
+    const coverVersions=createCoverBaseline(current,key,confirmed.revision,confirmed.fingerprint);
+    return {...meta,coverVersions};
+  }
   async function paginateCoverStates(fetchPage,userId,pageSize=500){
     if(typeof fetchPage!=='function'||!Number.isSafeInteger(pageSize)||pageSize<1||pageSize>1000)
       throw new Error('Invalid cover-state pagination configuration.');
@@ -892,7 +901,7 @@
   window.restoreCloudTitle=restoreCloudTitle;
   window.cloudPanel=el=>{host=document.createElement('section');host.id='cl_box';el.appendChild(host);draw_()};
 
-  if(window.__SHELF_TEST__)window.__SHELF_TEST__.status=()=>status;window.__SHELF_TEST__.api={assertSameCover,validateDownloadedCover,validateCoverRevision,fingerprintBlob,fingerprintCover,planCoverRevision,planLocalCoverReconciliation,coverObjectPath,uploadImmutableCover,downloadImmutableCover,reconcileVersionedCover,validateCoverState,validateCoverBaseline,readCoverBaseline,createCoverBaseline,createCoverStateTransition,paginateCoverStates,readCoverStates,writeCoverState,validateStorageListPage,parseContentRange,paginateTombstones,readTombstones,writeTombstone,filterTombstones,validateTitleState,resolveTitleStates,createTitleStateTransition,validateStateVersionBaseline,createStateVersionBaseline,planTitleStateTransitions,planTitleRestore,writeTitleState,paginateTitleStates,readTitleStates};
+  if(window.__SHELF_TEST__)window.__SHELF_TEST__.status=()=>status;window.__SHELF_TEST__.api={assertSameCover,validateDownloadedCover,validateCoverRevision,fingerprintBlob,fingerprintCover,planCoverRevision,planLocalCoverReconciliation,coverObjectPath,uploadImmutableCover,downloadImmutableCover,reconcileVersionedCover,validateCoverState,validateCoverBaseline,readCoverBaseline,createCoverBaseline,updateCoverBaseline,createCoverStateTransition,paginateCoverStates,readCoverStates,writeCoverState,validateStorageListPage,parseContentRange,paginateTombstones,readTombstones,writeTombstone,filterTombstones,validateTitleState,resolveTitleStates,createTitleStateTransition,validateStateVersionBaseline,createStateVersionBaseline,planTitleStateTransitions,planTitleRestore,writeTitleState,paginateTitleStates,readTitleStates};
 
   addEventListener('load',sync);
   addEventListener('online',sync);
