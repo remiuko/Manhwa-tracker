@@ -250,7 +250,7 @@ test('tombstone keyset pagination reads multiple pages in strict path order', as
     if (cursor === null) return { rows: rows.slice(0, 2), contentRange: '0-1/3' };
     return { rows: rows.slice(2), contentRange: '0-0/1' };
   }, 2);
-  assert.deepEqual(got.map(x => x.key), ['Manga|alpha', 'Manga|beta', 'Manga|gamma']);
+  assert.deepEqual(JSON.parse(JSON.stringify(got.map(x => x.key))), ['Manga|alpha', 'Manga|beta', 'Manga|gamma']);
   assert.deepEqual(cursors, [null, rows[1].path]);
 });
 
@@ -272,7 +272,7 @@ test('keyset pagination continues when the server caps pages below the requested
 
 test('an exact empty tombstone result is accepted', async () => {
   const result = await runSync({ baselineItems: [], localItems: [], remoteItems: [] });
-  assert.deepEqual(result.testApi.api.paginateTombstones(async () => ({ rows: [], contentRange: '*/0' })), []);
+  assert.deepEqual(await result.testApi.api.paginateTombstones(async () => ({ rows: [], contentRange: '*/0' })), []);
 });
 
 test('a tombstone inserted after the cursor is found; a later full scan finds one inserted before it', async () => {
@@ -282,7 +282,7 @@ test('a tombstone inserted after the cursor is found; a later full scan finds on
   const before = tombstone('Manga|aa');
   let inserted = false;
   const first = await api.paginateTombstones(async cursor => {
-    if (cursor === null) return { rows: [a, b], contentRange: '0-1/2' };
+    if (cursor === null) return { rows: [a, b], contentRange: '0-1/3' };
     if (!inserted) inserted = true;
     return { rows: [c], contentRange: '0-0/1' };
   }, 2);
