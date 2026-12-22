@@ -182,10 +182,23 @@ function save() {
     warn('Still loading, so that change wasn’t saved.');
     return
   }
-  if(ref) push(); else if(canSave) try {
+  if(ref) {
+    push();
+    return
+  }
+  if(!canSave) {
+    warn('Saving is paused because browser storage is unavailable. Your current in-memory changes may still be exported; do not reload until you have a backup.');
+    syncUI();
+    return
+  }
+  try {
     localStorage.setItem(KEY,JSON.stringify(list))
   } catch(e) {
-    warn('Couldn’t save. Export a backup now.')
+    canSave=false;
+    SYNC.pe=true;
+    warn(storageFailureMessage(e,'save')+' Your current in-memory changes may still be exported; do not reload until you have a backup.');
+    syncUI();
+    return
   }
   draw()
 }
