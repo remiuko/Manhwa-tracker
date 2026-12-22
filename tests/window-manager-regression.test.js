@@ -87,3 +87,14 @@ test('very small visible viewports reduce minimum window dimensions instead of o
   const clamp=clampFor({L:12,T:18,W:180,H:140});
   assert.deepEqual(JSON.parse(JSON.stringify(clamp(0,0,260,160))),{L:20,T:26,W:164,H:124});
 });
+
+
+test('floating panels restore preferred geometry after temporary viewport constraints',()=>{
+  const start=source.indexOf('document.querySelectorAll(PANELS).forEach(el => {',source.indexOf('function reflowVisibleWindows()'));
+  const end=source.indexOf('    });',start)+7;
+  const panels=source.slice(start,end);
+  assert.match(panels,/const g = s\.preferred \|\| \(s\.preferred = \{ l: r\.left, t: r\.top, w: r\.width, h: r\.height \}\)/);
+  assert.match(panels,/clampRect\(g\.l, g\.t, g\.w, g\.h\)/);
+  assert.match(source,/if \(!isDlg\(el\)\) \{[\s\S]*?s\.preferred = \{ l: r\.left, t: r\.top, w: r\.width, h: r\.height \}/);
+  assert.match(source,/if \(a\.moved\) \{ swallow = \{ el: a\.el, until: Date\.now\(\) \+ 120 \}; remember\(a\.el\) \}/);
+});

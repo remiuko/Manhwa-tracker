@@ -103,8 +103,14 @@
     }
   }
   function remember(el) {
-    if (!isDlg(el) || !el.id) return;
     const r = el.getBoundingClientRect(), s = S(el);
+    if (!isDlg(el)) {
+      /* Panels do not persist geometry across sessions, but retain the user's
+         latest intentional placement so temporary viewport clamps can be undone. */
+      s.preferred = { l: r.left, t: r.top, w: r.width, h: r.height };
+      return;
+    }
+    if (!el.id) return;
     saved[el.id] = { l: Math.round(r.left), t: Math.round(r.top), w: Math.round(r.width), h: s.sized ? Math.round(r.height) : 0 };
     s.preferred = { ...saved[el.id] };
     persist();
@@ -311,8 +317,13 @@
     });
     document.querySelectorAll(PANELS).forEach(el => {
       if (!visible(el)) return;
-      const r = el.getBoundingClientRect(), c = clampRect(r.left, r.top, r.width, r.height);
-      if (Math.abs(c.L-r.left) > 1 || Math.abs(c.T-r.top) > 1 || c.W < r.width-1 || c.H < r.height-1)
+      const s = S(el), r = el.getBoundingClientRect();
+      /* Keep a panel's preferred geometry separate from its temporarily clamped
+         position/size, just as for dialogs. Otherwise closing the keyboard or
+         rotating back leaves the panel stranded at the constrained dimensions. */
+      const g = s.preferred || (s.preferred = { l: r.left, t: r.top, w: r.width, h: r.height });
+      const c = clampRect(g.l, g.t, g.w, g.h);
+      if (Math.abs(c.L-r.left) > 1 || Math.abs(c.T-r.top) > 1 || c.W < r.width-1 || c.H < r.height-1 || c.W > r.width+1 || c.H > r.height+1)
         place(el, c.L, c.T, c.W, c.H);
     });
   }
