@@ -1201,3 +1201,20 @@ No production Supabase data, schema, or live website has been changed.
 
 
 Regression checkpoint for this addition: GitHub Actions run 51108841396 completed successfully with 53 tests, 50 passed, 0 failed, and 3 TODO. The three TODOs remain explicit protocol/integration work, not passing tests. Run: https://github.com/remiuko/Manhwa-tracker/actions/runs/51108841396
+
+
+## 47. Safe deletion planning from device-observed versions (22 December 2026)
+
+A pure planning helper, `planTitleStateTransitions(baseline, localItems, states)`, now connects the observed-version baseline to compare-and-swap semantics without changing live sync.
+
+For each title recorded in the device's baseline but absent from its available local library, the helper returns one of three explicit outcomes:
+
+- `delete`: server version still equals the version this device previously observed; a deletion transition may be attempted using that exact expected version.
+- `already-deleted`: the same observed version is already a deletion state; no new transition is needed.
+- `conflict`: the server version has advanced since this device's baseline; the stale device must not publish a deletion.
+
+It rejects an unavailable local library, malformed baselines, invalid/duplicate server states, and never substitutes the server's newly-read version for the device's expected version.
+
+Two regression tests cover stale restored-state conflict, version-zero first deletion, already-deleted idempotence, duplicate states, and missing-local-data fail-closed behaviour.
+
+**Integration boundary:** this planner is not called by `sync()`. Legacy tombstones remain the active deletion mechanism. This keeps the change isolated until migration of devices without `stateVersions`, tombstone ordering, and explicit restore compatibility are tested as one protocol.
