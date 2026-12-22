@@ -155,6 +155,13 @@ unreferenced image documents, but the library is not replaced unless the whole
 batch reports success. These orphan documents are safer than publishing title
 references to missing images; automatic orphan deletion remains deferred.
 
+A local library write failure now pauses further local writes instead of
+silently allowing later edits to appear saved. The current in-memory library is
+retained so it can still be exported, and the warning explicitly advises
+against reloading before creating a backup. A successful write remains the only
+path that proceeds to the normal redraw. This is a recovery safeguard, not a
+guarantee that the in-memory changes survive closing the page.
+
 If the local cover-store JSON is malformed or has an invalid top-level
 shape, startup no longer silently treats it as an empty image collection.
 The app reports that image saving is paused and blocks local cover writes, so
