@@ -907,3 +907,34 @@ test('a stale device cannot publish deletion after a newer title-state version',
   assert.equal(result.storedStates[0].data.state, 'restored');
   assert.equal(result.requests.some(x => x.method === 'PATCH' && x.url.includes('path=eq.state%2F')), false);
 });
+
+
+test('state-version baselines are deterministic and validate observed versions', async () => {
+  const result = await runSync({ localItems: [], baselineItems: [], remoteItems: [] });
+  const api = result.testApi.api;
+  const baseline = [
+    { key: 'Manga|alpha', version: 0 },
+    { key: 'Manga|beta', version: 4 }
+  ];
+  assert.deepEqual(JSON.parse(JSON.stringify(api.validateStateVersionBaseline(baseline))), baseline);
+  assert.throws(() => api.validateStateVersionBaseline([{ key: 'Manga|beta', version: 1 }, { key: 'Manga|alpha', version: 0 }]), /sorted identities/);
+  assert.throws(() => api.validateStateVersionBaseline([{ key: 'Manga|alpha', version: -1 }]), /sorted identities/);
+  assert.throws(() => api.validateStateVersionBaseline([{ key: 'Manga|alpha', version: 1 }, { key: 'Manga|alpha', version: 2 }]), /sorted identities/);
+});
+
+test('state-version baseline builder records observed server versions and defaults absent states to zero', async () => {
+  const result = await runSync({ localItems: [], baselineItems: [], remoteItems: [] });
+  const api = result.testApi.api;
+  const betaKey = 'Manga|beta';
+  const beta = {
+    path: 'state/' + Buffer.from(betaKey).toString('hex'),
+    data: { key: betaKey, version: 5, state: 'restored', item: { kind: 'Manga', title: 'Beta' } }
+  };
+  const baseline = api.createStateVersionBaseline(['Manga|gamma', betaKey], [beta]);
+  assert.deepEqual(JSON.parse(JSON.stringify(baseline)), [
+    { key: betaKey, version: 5 },
+    { key: 'Manga|gamma', version: 0 }
+  ]);
+  assert.throws(() => api.createStateVersionBaseline([betaKey, betaKey], [beta]), /duplicate identities/);
+  assert.throws(() => api.createStateVersionBaseline([betaKey], [beta, beta]), /duplicate server states/);
+});
