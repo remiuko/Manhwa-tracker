@@ -23,11 +23,11 @@ function hash(s) {
   return h + ':' + s.length;
 }
 
-async function runSync({ localItems, baselineItems, remoteItems, tombstonePages = [], titleStatePages = [], initialStateRows = [], syncTombstones = [], syncTombstoneRange, syncTombstoneOnRead, syncTombstoneOnPatch, sharedBackend = null, tombstoneInsertMode = 'insert', existingTombstone = null, failPatch = false, remoteAt = '2026-12-22T12:00:00.000Z', metaAccountId = 'account-a', metaAt = '2026-12-22T11:00:00.000Z', metaRaw, adoptionAccountId, baselineKeys, emptyPatch = false, statePatchConflict = false, syncStateRange = null, syncStateRows = null }) {
+async function runSync({ localItems, baselineItems, remoteItems, tombstonePages = [], titleStatePages = [], initialStateRows = [], syncTombstones = [], syncTombstoneRange, syncTombstoneOnRead, syncTombstoneOnPatch, sharedBackend = null, tombstoneInsertMode = 'insert', existingTombstone = null, failPatch = false, remoteAt = '2026-12-22T12:00:00.000Z', metaAccountId = 'account-a', metaAt = '2026-12-22T11:00:00.000Z', metaRaw, adoptionAccountId, baselineKeys, emptyPatch = false, statePatchConflict = false, syncStateRange = null, syncStateRows = null, metaCoverVersions }) {
   const store = new Map([[LIB, { items: structuredClone(localItems) }]]);
   const local = new Map([
     [SES, JSON.stringify({ access: 'test-access-token', refresh: 'test-refresh-token', exp: Date.now() + 3600000, email: 'test@example.invalid', id: 'account-a' })],
-    [META, metaRaw === undefined ? JSON.stringify({ id: metaAccountId, at: metaAt, hash: hash(JSON.stringify(baselineItems)), ...(baselineKeys ? { keys: baselineKeys } : {}) }) : metaRaw],
+    [META, metaRaw === undefined ? JSON.stringify({ id: metaAccountId, at: metaAt, hash: hash(JSON.stringify(baselineItems)), ...(baselineKeys ? { keys: baselineKeys } : {}), ...(metaCoverVersions !== undefined ? { coverVersions: metaCoverVersions } : {}) }) : metaRaw],
     ...(adoptionAccountId ? [[ADOPT, JSON.stringify(adoptionAccountId)]] : [])
   ]);
   const requests = [];
@@ -1208,4 +1208,29 @@ test('same-key image reconciliation rejects divergent bytes before any reconcili
   const body=SOURCE.slice(start,end);
   assert.ok(body.indexOf('assertSameCover(localValue,remoteValue,k)')<body.indexOf("await file(`covers/${id}/${enc(k)}`"),'conflict check runs before uploads');
   assert.match(body,/if\(!remoteKeys\.has\(k\)\)continue/);
+});
+
+
+test('ordinary library sync preserves acknowledged cover revisions in local metadata',async()=>{
+  const coverVersions={'Manga|baseline':{version:1,revision:4,fingerprint:'sha256:'+'d'.repeat(64)}};
+  const result=await runSync({
+    localItems:[],baselineItems:[],remoteItems:[],
+    metaCoverVersions:coverVersions
+  });
+  const saved=JSON.parse(result.local.get(META));
+  assert.deepEqual(saved.coverVersions,coverVersions);
+});
+
+
+test('malformed saved cover baselines pause cloud sync before library or cloud mutation',async()=>{
+  for(const coverVersions of [null,[],{x:{}},{x:{version:1,revision:0,fingerprint:'bad'}}]){
+    const result=await runSync({
+      localItems:[],baselineItems:[],remoteItems:[],
+      metaCoverVersions:coverVersions
+    });
+    const saved=JSON.parse(result.local.get(META));
+    assert.deepEqual(saved.coverVersions,coverVersions);
+    assert.equal(result.requests.some(x=>x.method==='PATCH'||x.method==='POST'),false);
+    assert.match(result.status,/saved image revision baseline is damaged/);
+  }
 });
