@@ -1,6 +1,6 @@
 # Manhwa Shelf — UI/UX refinement plan
 
-Status: ACCESSIBILITY BASELINE + NAVIGATION REVIEW COMPLETE — FIRST PREVIEW SLICE SPECIFIED
+Status: VISUAL FOUNDATION COMPLETE — PREVIEW-ONLY IMPLEMENTATION READY; REAL-DEVICE VALIDATION OUTSTANDING
 Branch: feature/performance-architecture-v1-16
 Date: 22 December 2026
 
@@ -31,7 +31,7 @@ The current page loads 11 numbered stylesheets in order:
 
 Together they contain approximately 143,755 characters of CSS. A selector-frequency scan shows repeated selectors such as `:root`, `body`, `main`, `#list`, `#stats`, `.find`, `.seg` and `.cv`. This is not automatically a defect: later files intentionally override earlier layers. It does mean future visual changes need cascade tracing rather than isolated edits.
 
-The later visual layers are especially override-heavy: `07-glass.css` contains 120 `!important` declarations and `11-ui-fixes.css` contains 85. These are audit targets for future consolidation, not an instruction to remove them blindly.
+The later visual layers are especially override-heavy: `07-glass.css` contains 120 `!important` declarations and `11-ui-fixes.css` contains 92 (comments excluded in the latest source scan). These are audit targets for future consolidation, not an instruction to remove them blindly.
 
 Responsive and accessibility rules are distributed across the stack:
 - Breakpoints include 480px, 520px, 560px, 600px, 700px, 760px, 900px, 1280px and 2000px.
@@ -156,3 +156,28 @@ This is a branch-only correction. The static prototype remains separate, and the
 Expanded source-level tests now protect the current mobile visual-viewport origin handling, reflow on visual-viewport resize/scroll (including keyboard movement), and the shared recency-ordered stacking system for dialogs and nested floating panels. The compact 18px resize target remains guarded separately because the older 26px target could overlap footer actions.
 
 These tests verify source contracts, not real rendering. iPad Safari checks are still required for keyboard focus, drag/tap interaction, two-finger scrolling, pinch resizing, footer hit targets and rotation. No live layout change is authorised by this prototype or test work.
+
+
+## Settings dialog keyboard and focus baseline (v1.16)
+
+A targeted accessibility audit found that Settings is a modeless dialog opened with `show()`, so the browser's native Escape-to-close behaviour for modal dialogs did not apply. Opening Settings also did not deliberately move keyboard focus into the dialog or return it to the opener when closed.
+
+The development branch now moves focus to the Settings close control on open, closes the dialog on Escape, and restores focus to the original trigger when it still exists. Regression tests cover all three behaviours. This is an accessibility and interaction-reliability fix, not a visual redesign. Real keyboard and VoiceOver verification remains part of the manual release gate.
+
+
+## Design-system foundation inventory (v1.16)
+
+Added [`UI-DESIGN-SYSTEM-INVENTORY.md`](UI-DESIGN-SYSTEM-INVENTORY.md), a static map of the 11-layer stylesheet order, default palette tokens, the 11 named light/dark theme presets plus Custom, runtime theme overrides, contrast tokens, responsive breakpoints and viewport variables. It also records the preview/release workflow for visual changes. This is source-level documentation, not computed-style or screenshot verification; no CSS redesign or consolidation was performed.
+
+
+## Visual foundation checkpoint — ready for preview implementation
+
+The preparatory work for the visual phase is now in place:
+
+- The 11-layer stylesheet ownership/order, default palette, runtime theme engine, all named presets, contrast tokens, viewport variables and responsive breakpoints are inventoried in `UI-DESIGN-SYSTEM-INVENTORY.md`.
+- The navigation prototype is isolated from production markup and documents the 390×844, 700×900, 768×1024, 1024×768 and 1366×900 comparison matrix.
+- Keyboard focus, Settings Escape/focus restoration, reduced motion, floating-window viewport reflow, stacking, pinch exclusions and resize-hit-area safeguards have regression coverage.
+- The stylesheet order and documented override counts are now checked by an automated inventory test.
+- The development and clean review branches both pass the complete regression suite; their 38-file snapshots are byte-for-byte aligned.
+
+This checkpoint authorises beginning the next visual work as a preview-only branch exercise. It does **not** authorise a production redesign, merge or deployment. The next visual session should begin with the navigation/library overview, then compare screenshots across the documented viewport matrix and preserve the runtime theme variants. Real iPad Safari, desktop-browser and VoiceOver checks remain release gates.
