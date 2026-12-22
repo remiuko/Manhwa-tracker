@@ -410,3 +410,21 @@ test('IndexedDB collection keys and values come from one consistent readonly tra
 test('persistent-storage permission denial is handled as a normal browser outcome', () => {
   assert.match(htmlSource, /Promise\.resolve\(navigator\.storage\?\.persist\?\.\(\)\)\.catch\(\(\) => \{\}\)/);
 });
+
+
+test('CSV backup Blob parts preserve the existing BOM, quoting, fields and line endings', () => {
+  const match=importSource.match(/function csvBackupParts\(items=list\) \{[\s\S]*?\n\}/);
+  assert.ok(match,'CSV backup parts helper exists');
+  const fields=['title','status','reviews','reviewDraft'];
+  const context={FIELDS:fields};
+  vm.runInNewContext(match[0]+';globalThis.parts=csvBackupParts;',context);
+  const items=[
+    {title:'A, "quoted"',status:'Reading',reviews:[{text:'one'}],reviewDraft:null},
+    {title:'Second',status:'Complete',reviews:undefined,reviewDraft:{text:'draft'}}
+  ];
+  const actual=Array.from(context.parts(items)).join('');
+  const cell=v=>'"'+String(v).replace(/"/g,'""')+'"';
+  const expected='\\ufeff'+fields.map(cell).join(',')+'\\r\\n'+items.map(m=>fields.map(k=>cell(['reviews','reviewDraft'].includes(k)?JSON.stringify(m[k]??(k==='reviews'? []:null)):m[k])).join(',')+'\\r\\n').join('');
+  assert.equal(actual,expected);
+  assert.match(importSource,/new Blob\(csvBackupParts\(\),\{type:'text\/csv;charset=utf-8'\}\)/);
+});
