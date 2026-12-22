@@ -851,12 +851,12 @@ test('live sync publishes a versioned deletion only from the device-observed sta
   assert.equal(meta.stateVersions.find(x => x.key === key).version, 3);
 });
 
-test('live sync pauses on a stale device state version before writing a deletion marker', async () => {
+test('live sync pulls a newer restored state instead of publishing a stale deletion', async () => {
   const kept = { kind: 'Manga', title: 'Kept title', updated: 100 };
   const removed = { kind: 'Manga', title: 'Restored elsewhere', updated: 90 };
   const key = 'Manga|restored elsewhere';
   const state = { path: 'state/' + Buffer.from(key).toString('hex'),
-    data: { key, version: 5, state: 'restored', item: removed },
+    data: { key, version: 5, state: 'restored', item: { ...removed, updated: 200 } },
     updated_at: '2026-12-22T12:00:00.000Z' };
   const prior = { id: 'account-a', at: '2026-12-22T11:00:00.000Z',
     hash: hash(JSON.stringify([kept, removed])),
@@ -867,12 +867,10 @@ test('live sync pauses on a stale device state version before writing a deletion
     localItems: [kept], remoteItems: [kept, removed],
     metaRaw: JSON.stringify(prior), initialStateRows: [state]
   });
-  assert.equal(result.requests.some(x => x.method === 'POST' && x.url.includes('on_conflict=user_id,path')), false,
-    'a stale device must not publish even a legacy tombstone');
-  assert.equal(result.requests.some(x => x.url.includes('path=eq.library')), false,
-    'a state conflict stops before library merge');
-  assert.equal(result.local.get(META), JSON.stringify(prior),
-    'the old observed-version baseline remains available for a deliberate retry');
+  assert.equal(result.requests.some(x => x.method === 'POST' && x.url.includes('on_conflict=user_id,path')), false);
+  assert.deepEqual(JSON.parse(JSON.stringify(result.store.get(LIB).items.map(x=>x.title))),
+    ['Kept title','Restored elsewhere']);
+  assert.equal(JSON.parse(result.local.get(META)).stateVersions.find(x=>x.key===key).version,5);
 });
 
 test('live sync restores the authoritative title payload over a legacy tombstone', async () => {
