@@ -484,7 +484,7 @@
     const objectPath=coverObjectPath(userId,key,data.revision,data.fingerprint);
     if(data.objectPath!==objectPath)
       throw new Error('Cover state is invalid: its immutable object path does not match its metadata.');
-    return {path:row.path,key,revision:data.revision,fingerprint:data.fingerprint,objectPath};
+    return {version:1,path:row.path,key,revision:data.revision,fingerprint:data.fingerprint,objectPath};
   }
   function createCoverStateTransition(current,expectedRevision,key,userId,fingerprint){
     if(typeof key!=='string'||!key.length||!Number.isSafeInteger(expectedRevision)||expectedRevision<0)
