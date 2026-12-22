@@ -163,3 +163,12 @@ References:
 - PostgreSQL function volatility and fresh snapshots: https://www.postgresql.org/docs/current/xfunc-volatility.html
 - PostgreSQL trigger data visibility: https://www.postgresql.org/docs/current/trigger-datachanges.html
 - PostgreSQL READ COMMITTED snapshots: https://www.postgresql.org/docs/current/transaction-iso.html
+
+
+## Disposable PostgreSQL integration result (22 Dec 2026)
+
+A GitHub Actions job ran the reservation harness against a fresh PostgreSQL 16 service database. The real database tests passed for both lock orders on both legacy write channels: a blocked stale write sees the committed marker and is rejected; a legacy write that obtains the lock first commits before reservation proceeds. The run also verified INSERT/UPDATE/DELETE guards, same-key isolation across two owners, fail-closed committed markers, and pointer publication/marker removal rollback and commit behaviour.
+
+This validates the PostgreSQL advisory-lock and VOLATILE fresh-snapshot mechanics in controlled tables. It does not validate Supabase's managed storage.objects trigger support, Storage service transaction boundaries, Storage service execution role, Supabase RLS/auth identity, or standard/resumable upload integration. Those remain mandatory gates before any production bridge. No Supabase project was changed.
+
+CI run: https://github.com/remiuko/Manhwa-tracker/actions/runs/51159492403 (run 676; PostgreSQL 16 integration job passed).
