@@ -19,6 +19,8 @@ test('library overview preview preserves responsive navigation and safe-area beh
   for(const value of [
     'grid-template-columns:auto minmax(0,1fr)',
     '@media(min-width:701px)',
+    'href="#account"',
+    'class="nav-actions" id="account"',
     'env(safe-area-inset-top)',
     '.nav-links a{flex:0 0 auto;min-height:44px',
     '.folder-tabs button{flex:0 0 auto;min-height:44px',
