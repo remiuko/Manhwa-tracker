@@ -232,7 +232,7 @@
   const nxSave=()=>{try{localStorage.setItem(NX_KEY,JSON.stringify(nxCfg))}catch(_){}};
   function nxApply(){
     const r=document.documentElement,b=document.body,c=nxCfg;
-    [['--nx-content-width',c.width+'px'],['--nx-card-min',c.card+'px'],['--nx-card-gap',c.gap+'px'],['--nx-radius',c.radius+'px'],['--nx-font-scale',c.font/100],['--nx-accent',c.accent]].forEach(([k,v])=>r.style.setProperty(k,v));
+    [['--nx-content-width',c.width+'px'],['--nx-card-min',c.card+'px'],['--nx-card-gap',c.gap+'px'],['--nx-radius',c.radius+'px'],['--nx-font-scale',c.font/100],['--nx-accent',c.accent]].forEach(([k,v])=>r.style.setProperty(k,v));r.style.setProperty('--acc',c.accent,'important');
     r.dataset.nxDensity=c.density;
     ['sc','stats','folders','filters','sort','search'].forEach(k=>b.classList.toggle('nx-hide-'+k,c.hidden.includes(k)));
     const lib=$('#lib');if(lib)c.order.forEach(k=>(nxNodes[k]||[]).forEach(sel=>$ (sel,lib).forEach(el=>{if(el.parentElement===lib)lib.append(el)})));
