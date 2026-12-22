@@ -205,6 +205,14 @@ async function canvasDataURL(canvas,quality=.86) {
 }
 
 const thQueue=new Set();
+const thVersions=new Map();
+function invalidateThumbnails(k) {
+  thVersions.set(k,(thVersions.get(k)||0)+1);
+  delete covers[k+'_th600'];
+  delete covers[k+'_th900'];
+  if(!covRef) try { localStorage.setItem(KEY+'.c',JSON.stringify(covers)) } catch(e) { }
+  if(covRef) ['600','900'].forEach(size => covRef.doc(k+'_th'+size).delete().catch(() => {}));
+}
 const thSize=() => { try { return localStorage.getItem('shelf.ui.q')==='600'? 600:900 } catch(e) { return 900 } };
 let thBusy=false;
 function thumb(m) {
@@ -223,11 +231,12 @@ function nextThumb() {
   if(thBusy||!thQueue.size) return;
   thBusy=true;
   const k=thQueue.values().next().value,size=thSize();
+  const version=thVersions.get(k)||0,source=covers[k];
   setTimeout(async () => {
     let im=null,c=null;
     try {
       im=new Image();
-      im.src=covers[k];
+      im.src=source;
       await im.decode();
       const s=Math.min(1,size/im.width);
       c=document.createElement('canvas');
@@ -239,6 +248,7 @@ function nextThumb() {
       x.imageSmoothingQuality='high';
       x.drawImage(im,0,0,c.width,c.height);
       const out=await canvasDataURL(c,.86);
+      if((thVersions.get(k)||0)!==version||covers[k]!==source) return;
       covers[k+'_th'+size]=out;
       // Compare the data attribute directly: cover keys need not be CSS-escaped.
       document.querySelectorAll('img[data-th]').forEach(e => { if(e.dataset.th===k) e.src=out });
@@ -249,6 +259,7 @@ function nextThumb() {
       if(c) { c.width=0; c.height=0 }
       thQueue.delete(k);
       thBusy=false;
+      if((thVersions.get(k)||0)!==version&&covers[k]) thQueue.add(k);
       nextThumb()
     }
   },60)
@@ -264,6 +275,7 @@ async function putCover(k,d) {
     warn('That cover couldn’t be saved.');
     return false
   }
+  invalidateThumbnails(k);
   queueDraw();
   return true
 }
