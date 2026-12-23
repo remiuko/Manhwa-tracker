@@ -804,16 +804,6 @@ html.pgm #um_dlg :is(.opt label,.um-row em,.um-sec span){
   -webkit-user-select:none;
 }
 #nx_customizer>.nx-c-head:active{cursor:grabbing!important}
-#nx_customizer .nx-c-window>.nx-c-head{
-  display:flex!important;
-  grid-template-columns:none!important;
-  grid-template-rows:none!important;
-  justify-content:space-between!important;
-  align-items:flex-start!important;
-  background:color-mix(in srgb,var(--surf) 38%,transparent)!important;
-  -webkit-backdrop-filter:blur(24px) saturate(145%)!important;
-  backdrop-filter:blur(24px) saturate(145%)!important;
-}
 #nx_customizer .nx-c-head:active{cursor:grabbing}
 #nx_customizer .nx-c-heading{
   display:grid;
