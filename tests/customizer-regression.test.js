@@ -39,7 +39,7 @@ test('Workspace editor script passes the Node syntax parser', () => {
 test('cover shape presets update the Library through the shared ratio variable', () => {
   for (const token of ["coverRatio:'hybrid'", "hybrid:'5/6'", '--nx-cover-ratio', 'nxCoverFit'])
     assert.ok(js.includes(token), 'missing cover shape behaviour: ' + token);
-  assert.ok(hasCss('#list .cv{aspect-ratio:var(--nx-cover-ratio,5/6)!important;'));
+  assert.ok(hasCss('#list .cv{overflow:hidden;aspect-ratio:var(--nx-cover-ratio,5/6)!important;'));
   assert.match(compactCss, /html\[data-nx-cover-fit="contain"\]/);
 });
 
