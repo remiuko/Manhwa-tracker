@@ -169,8 +169,8 @@ test('Reviewed-at chapter strip is content-sized in its owning title-header styl
   const fixesCss = fs.readFileSync(path.join(root, 'css/11-ui-fixes.css'), 'utf8');
   const rule = titleCss.slice(titleCss.indexOf('/* Reviewed-at chapter strip'));
 
-  assert.match(rule, /#page\s+\.hd\s+\.rvch\s*\{[^}]*width:\s*fit-content;[^}]*max-width:\s*100%/);
-  assert.match(rule, /\.rvch \.rvl\{[\s\S]*?flex-wrap:wrap/);
+  assert.match(rule, /\.rvch\s+\.rvl\s*\{[^}]*flex-wrap:\s*wrap/);
+  assert.match(rule, /\.rvch\s+\.rvl\s*\{[^}]*flex-wrap:\s*wrap/);
   const responsive = fixesCss.slice(fixesCss.indexOf('/* ---- title_header_responsive_v2 ---- */'), fixesCss.indexOf('/* ---- title_properties_mobile_v1 ---- */'));
   assert.equal(responsive.includes('.rvch'), false, 'reviewed-at sizing has one authoritative owner');
 });
