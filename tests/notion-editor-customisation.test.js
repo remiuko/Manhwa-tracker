@@ -37,6 +37,7 @@ test('workspace is a small modeless window with no blur and no left navigation',
   assert.match(source, /Customise workspace/);
   assert.doesNotMatch(source, /nx-c-nav/);
   assert.match(css, /#nx_customizer\[open\]\{display:flex!important\}/);
+  assert.match(css, /#nx_customizer\[open\]\{pointer-events:auto!important\}/, 'open customiser must accept taps and clicks');
   assert.match(css, /width:min\(370px,calc\(100vw - 24px\)\)/);
   assert.match(css, /#nx_customizer\{-webkit-backdrop-filter:none!important;backdrop-filter:none!important\}/);
   assert.match(css, /#nx_customizer::backdrop\{background:transparent!important;backdrop-filter:none!important/);
