@@ -149,7 +149,9 @@ test('workspace preferences are isolated by active tracker tab', () => {
 test('Workspace uses the Settings glass surface and complete floating-window controls', () => {
   assert.ok(source.includes('<div class="nx-c-window"><header class="nx-c-head">'));
   for (const token of [
-    '#nx_customizer .nx-c-head', '.nx-c-heading', '.nx-c-actions',
+    '#nx_customizer .nx-c-head', '#nx_customizer .nx-c-window>.nx-c-head',
+    '#nx_customizer .nx-c-window>.nx-c-content', '.nx-c-heading', '.nx-c-actions',
+    'background:transparent!important;', 'background:color-mix(in srgb,var(--surf) 28%,transparent)!important;',
     'color-mix(in srgb,var(--surf) 60%,transparent)',
     'backdrop-filter:blur(24px) saturate(145%)',
     '#nx_customizer.is-minimized', '.nx-c-resize',
