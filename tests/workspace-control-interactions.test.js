@@ -11,11 +11,13 @@ const workspace = fs.readFileSync(path.join(root, 'js/23-notion-editor.js'), 'ut
 const studio = fs.readFileSync(path.join(root, 'js/14-studio-trackers.js'), 'utf8');
 const windowManager = fs.readFileSync(path.join(root, 'js/22-window-manager.js'), 'utf8');
 const windowCss = fs.readFileSync(path.join(root, 'css/09-windows.css'), 'utf8');
+const compactWindowCss = windowCss.replace(/\\s+/g, '');
 const css = fs.readFileSync(path.join(root, 'css/10-notion-editor.css'), 'utf8');
 const compactCss = css.replace(/\s+/g, '');
 const hasCss = token => compactCss.includes(String(token).replace(/\s+/g, ''));
 const uiFixes = fs.readFileSync(path.join(root, 'css/11-ui-fixes.css'), 'utf8');
 const titlePageCss = fs.readFileSync(path.join(root, 'css/05-dialogs-anilist-auth.css'), 'utf8');
+const compactTitlePageCss = titlePageCss.replace(/\\s+/g, '');
 
 test('Workspace renders separate Library and Title Page control sets', () => {
   assert.ok(workspace.includes('<h3 id="nx_c_title">Workspace<small>Customise your Library and Title Page</small></h3>'));
@@ -26,7 +28,7 @@ test('Workspace renders separate Library and Title Page control sets', () => {
   assert.ok(windowManager.includes("const h = el.querySelector(':scope>header')"));
   assert.ok(windowManager.includes("z.className = 'wmx-rz'"));
   assert.ok(windowManager.includes('bringToFront(d)'));
-  assert.ok(windowCss.includes('.wmx-rz{'));
+  assert.ok(compactWindowCss.includes('.wmx-rz{'));
   assert.match(workspace, /p\.classList\.toggle\('is-minimized'\)/);
   assert.equal(workspace.includes('data-nx-close>Done</button>'), false);
   assert.ok(hasCss("#nx_customizer .nx-c-head h3 small"));
@@ -295,12 +297,12 @@ test('Workspace buttons select layouts, reset only the active view, and launch t
 });
 
 test('Reviewed-at chapter marker is compact in its title-page stylesheet', () => {
-  const rule = titlePageCss.slice(titlePageCss.indexOf('/* Reviewed-at chapter strip'));
+  const rule = compactTitlePageCss.slice(compactTitlePageCss.indexOf('/*Reviewed-atchapterstrip'));
   assert.ok(rule.includes('#page .hd .rvch'));
   assert.ok(rule.includes('flex:0 1 auto'));
   assert.ok(rule.includes('width:fit-content'));
   assert.ok(rule.includes('max-width:100%'));
-  assert.ok(rule.includes('.rvch .rvl{') && rule.includes('flex-wrap:wrap'));
+  assert.ok(rule.includes('.rvch.rvl{') && rule.includes('flex-wrap:wrap'));
   const responsive = uiFixes.slice(
     uiFixes.indexOf('/* ---- title_header_responsive_v2 ---- */'),
     uiFixes.indexOf('/* ---- title_properties_mobile_v1 ---- */')
