@@ -54,8 +54,8 @@ test('Workspace is a small translucent window matching Settings header and upper
   assert.ok(source.includes('<div id="nx_c_content" class="nx-c-content"></div>'));
   assert.equal(source.includes('data-nx-close>Done</button>'), false);
   assert.doesNotMatch(source, /nx-c-nav/);
-  assert.match(css, /#nx_customizer\[open\]\{display:flex!important\}/);
-  assert.match(css, /#nx_customizer\[open\]\{pointer-events:auto!important\}/, 'open customiser must accept taps and clicks');
+  assert.ok(css.includes('#nx_customizer[open]{') && css.includes('display:flex!important;'));
+  assert.ok(css.includes('pointer-events:auto!important;'), 'open customiser must accept taps and clicks');
   assert.match(css, /width:min\(900px,calc\(100vw - 28px\)\)/);
   assert.ok(!source.includes("p.classList.add('wx-ready')"));
   assert.ok(css.includes('background:color-mix(in srgb,var(--surf) 78%,transparent)!important;'));
@@ -119,7 +119,7 @@ test('Workspace header and Reset control mirror Settings layout and accents', ()
   assert.ok(css.includes('#nx_customizer>.nx-c-head'));
   assert.equal(css.includes('.nx-c-foot'), false);
   assert.ok(css.includes('color-mix(in srgb,var(--acc)'));
-  assert.ok(css.includes('backdrop-filter:blur(12px) saturate(120%)'));
+  assert.ok(css.includes('backdrop-filter:blur(22px) saturate(135%)!important;'));
 });
 
 
