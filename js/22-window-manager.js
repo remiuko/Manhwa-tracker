@@ -165,6 +165,7 @@
   new MutationObserver(ms => { for (const m of ms) { const d = m.target; if (d.tagName === 'DIALOG') { if (d.open) prepare(d); else removeFromStack(d); } } })
     .observe(document.documentElement, { attributes: true, attributeFilter: ['open'], subtree: true });
   const studio = document.getElementById('sc_studio');
+  const showcase = document.getElementById('sc');
   const palette = studio && studio.querySelector(':scope>.scsb');
   const paletteNext = palette && palette.nextSibling;
   const paletteOriginalStyle = palette && palette.getAttribute('style');
@@ -172,8 +173,7 @@
   function mountPalette() {
     if (!studio || !palette || !studio.open) return;
     if (!palettePortaled) {
-      const anchor = studio.querySelector(':scope>summary');
-      const r = anchor && anchor.getBoundingClientRect();
+      const r = showcase && showcase.getBoundingClientRect();
       if (!r) return;
       document.body.append(palette);
       palettePortaled = true;
@@ -189,10 +189,10 @@
       const left = Math.min(Math.max(r.left, b.L + 8), Math.max(b.L + 8, b.L + b.W - width - 8));
       palette.style.setProperty('width', width + 'px', 'important');
       palette.style.setProperty('left', left + 'px', 'important');
-      palette.style.setProperty('top', Math.max(b.T + 8, r.bottom + 8) + 'px', 'important');
+      const below = r.bottom + (showcase.classList.contains('mg') ? 84 : 8);
+      palette.style.setProperty('top', Math.max(b.T + 8, below) + 'px', 'important');
       watch(palette);
       const h = palette.getBoundingClientRect().height;
-      const below = r.bottom + 8;
       const top = below + h <= b.T + b.H - 8 ? below : Math.max(b.T + 8, r.top - h - 8);
       palette.style.setProperty('top', top + 'px', 'important');
     }
