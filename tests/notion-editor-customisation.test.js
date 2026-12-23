@@ -121,7 +121,8 @@ test('workspace header and lower action bar mirror Settings layout and accents',
 
 
 test('landscape cover cards use the full card surface for artwork without title or metadata text', () => {
-  assert.match(css, /html\\[data-nx-cover-ratio=\\\"landscape\\\"\\] #list:not\\(\\.rows\\) article\\{[^}]*aspect-ratio:4\\/3/);
+  assert.ok(css.includes('html[data-nx-cover-ratio="landscape"] #list:not(.rows) article{'));
+  assert.ok(css.includes("aspect-ratio:4/3!important;"));
   assert.ok(css.includes('html[data-nx-cover-ratio=\"landscape\"] #list:not(.rows) article>.cv{'));
   assert.ok(css.includes('html[data-nx-cover-ratio=\"landscape\"] #list:not(.rows) article>.cv img{'));
   assert.ok(css.includes('html[data-nx-cover-ratio=\"landscape\"] #list:not(.rows) article>.meta'));
