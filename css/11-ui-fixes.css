@@ -1513,8 +1513,8 @@ dialog.wmx-on>.wmx-rz:hover{
 
 
 /* ---- title_header_responsive_v2 ---- */
-/* Keep long titles and genre labels from squeezing the cover or overflowing
-   the title header; let the review strip use its own full-width row. */
+/* Keep long titles and genre labels from squeezing the cover or overflowing.
+   The Reviewed-at marker stays compact instead of becoming a full-width row. */
 #page .hd{
   align-items:center;
   flex-wrap:wrap;
@@ -1538,7 +1538,19 @@ dialog.wmx-on>.wmx-rz:hover{
   overflow-wrap:anywhere;
 }
 #page .hd .rvch{
-  flex:1 1 100%;
+  display:inline-flex;
+  flex:0 1 auto;
+  flex-direction:column;
+  align-items:flex-start;
+  align-self:flex-start;
+  width:fit-content;
+  min-width:0;
+  max-width:100%;
+  box-sizing:border-box;
+}
+#page .hd .rvch .rvl{
+  display:flex;
+  flex-wrap:wrap;
   min-width:0;
   max-width:100%;
 }
@@ -1546,7 +1558,7 @@ dialog.wmx-on>.wmx-rz:hover{
   #page .hd>div:nth-child(2){
     flex:1 1 calc(100% - 120px);
   }
-  #page .hd .rvch{flex-basis:100%}
+  #page .hd .rvch{flex:0 1 auto;width:fit-content;max-width:100%}
 }
 
 
@@ -1567,28 +1579,4 @@ dialog.wmx-on>.wmx-rz:hover{
     grid-template-columns:minmax(82px,30%) minmax(0,1fr);
     column-gap:8px;
   }
-}
-
-/* ---- reviewed_chapter_compact_v1 ---- */
-/* The review marker belongs beside the title content, not as a full-width
-   banner across the title header. Keep it content-sized and let its chips wrap. */
-#page .hd .rvch{
-  display:inline-flex;
-  flex:0 1 auto;
-  flex-direction:column;
-  align-items:flex-start;
-  align-self:flex-start;
-  width:fit-content;
-  min-width:0;
-  max-width:100%;
-  box-sizing:border-box;
-}
-#page .hd .rvch .rvl{
-  display:flex;
-  flex-wrap:wrap;
-  min-width:0;
-  max-width:100%;
-}
-@media(max-width:600px){
-  #page .hd .rvch{flex:0 1 auto;width:fit-content;max-width:100%}
 }
