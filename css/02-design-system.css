@@ -1376,7 +1376,7 @@ opacity:1
 position:absolute;
 inset:0;
 border-radius:12px;
-background:rgba(15,19,26,.42);
+background:rgba(15,19,26,.3);
 opacity:1;
 transition:opacity .75s ease;
 pointer-events:none
@@ -1449,9 +1449,6 @@ z-index:0;
 pointer-events:none;
 opacity:.22;
 mix-blend-mode:overlay
-}
-.scbg::after {
-background:rgba(0,0,0,.12)
 }
 .sctb>.wisp {
 position:absolute;
