@@ -160,3 +160,18 @@ The Workspace interaction suite passed (run `51465767231`), and the development 
 ### Remaining cascade policy
 
 Not every repeated selector is a defect. Some repeated entries are intentionally scoped to responsive breakpoints, active states, alternate theme palettes, or more-specific child controls. In particular, `07-glass.css` is the theme-contrast layer and retains a higher `!important` count by design. Do not flatten those rules or remove priority flags solely to lower a count; consolidate only when the computed outcome is preserved and a focused regression test covers it. Keep `11-ui-fixes.css` for genuinely cross-component final corrections until a move into an owning stylesheet can be shown not to lose the intended cascade order.
+
+
+## Remaining ownership migrations
+
+The component-specific sections below still live in the final override layer. They are candidates for migration into their owning stylesheet, but should not be moved mechanically: their current position is after older rules and theme guards, so moving them earlier can change the cascade even if the CSS text is unchanged.
+
+| Current section in 11-ui-fixes.css | Intended owner | Why it remains in the final layer for now |
+|---|---|---|
+| library_overview_v1, library_cards_v1 | 01-base.css / 02-design-system.css | Must preserve the interaction between Library cards, theme contrast, row view and Workspace cover customisation. |
+| data_workspace_v1, settings_controls_v1 | 04-settings-nav.css | Must preserve the contrast guard and runtime theme treatment for Settings and Data Insights. |
+| app_controls_v1 | 04-settings-nav.css, 06-studio-trackers.css, 09-windows.css | It spans tracker navigation, Studio dialogs and shared floating-window affordances; moving it requires a cascade-aware split. |
+| title_header_refinement_v1, title_header_responsive_v2, title_properties_mobile_v1 | 03-arena-visibility-titlepage.css | Must preserve the relationship with the earlier title-page fixes and the compact Reviewed-at strip. |
+| edit_title_settings_parity_v1 | 10-notion-editor.css | Must preserve editor-dialog contrast, focus, responsive sizing and existing live-save behaviour. |
+
+The truly cross-cutting ui_fix_pass, contrast_guard, window_ux_v2 and first visual-refresh rules remain in 11-ui-fixes.css by design. The next migration pass should take one component family at a time, compare computed styles at the supported breakpoints and themes, move only the rules whose final cascade can be preserved, and keep a focused regression test. Until a fresh browser preview is available, do not claim these remaining migrations are visually verified.
