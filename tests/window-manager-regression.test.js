@@ -11,7 +11,7 @@ const source = fs.readFileSync(path.join(root, 'js/22-window-manager.js'), 'utf8
 const css = fs.readFileSync(path.join(root, 'css/09-windows.css'), 'utf8');
 const uiFixes = fs.readFileSync(path.join(root, 'css/11-ui-fixes.css'), 'utf8');
 const notionCss = fs.readFileSync(path.join(root, 'css/10-notion-editor.css'), 'utf8');
-const compactNotionCss = notionCss.replace(/\\s+/g, '');
+const compactNotionCss = notionCss.replace(/\s+/g, '');
 const uiPass = fs.readFileSync(path.join(root, 'js/21-ui-pass.js'), 'utf8');
 
 test('resize grip keeps a compact hit area away from most footer controls', () => {
