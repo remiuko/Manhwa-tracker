@@ -111,10 +111,12 @@ test('every displayed slider has a live CSS property binding', () => {
 });
 
 
-test('workspace header follows Settings placement and keeps only a left-aligned Reset action', () => {
-  assert.match(source, /<h3 id="nx_c_title">Workspace<\/h3>/);
-  assert.match(source, /<button type="button" data-nx-reset>Reset<\/button>/);
-  assert.doesNotMatch(source, /data-nx-close>Done<\/button>/);
-  assert.match(css, /#nx_customizer>\.nx-c-head\{[^}]*background:var\(--surf\)/);
-  assert.match(css, /#nx_customizer>\.nx-c-foot\{[^}]*justify-content:flex-start/);
+test('workspace header and lower action bar mirror Settings layout and accents', () => {
+  assert.ok(source.includes('<h3 id="nx_c_title">Workspace<small>Customise your Library and Title Page</small></h3>'));
+  assert.ok(source.includes('<button type="button" data-nx-reset>Reset</button>'));
+  assert.ok(source.includes('<button type="button" class="main" data-nx-close>Done</button>'));
+  assert.ok(css.includes('#nx_customizer>.nx-c-head'));
+  assert.ok(css.includes('#nx_customizer>.nx-c-foot'));
+  assert.ok(css.includes('color-mix(in srgb,var(--acc)'));
+  assert.ok(css.includes('backdrop-filter:blur(12px) saturate(120%)'));
 });
