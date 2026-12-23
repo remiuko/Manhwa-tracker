@@ -499,3 +499,123 @@ html.pgm #um_dlg :is(.opt label,.um-row em,.um-sec span){
   background:rgba(248,113,113,.12);
   color:#fecaca;
 }
+
+/* ---- library_overview_v1 ---- */
+/* Give the existing Library controls a clearer hierarchy without replacing
+   their markup, handlers, saved views, or tracker-specific behaviour. */
+#lib>.head{
+  align-items:center;
+  gap:12px 18px;
+  margin:4px 0 16px;
+}
+#lib>.head>div:first-child{min-width:0}
+#lib>.head h2{
+  font-size:clamp(18px,2vw,21px);
+  letter-spacing:-.025em;
+}
+#lib>.head small{
+  display:block;
+  margin-top:3px;
+  line-height:1.4;
+}
+#lib>.head>div:last-child{
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  flex-wrap:wrap;
+  gap:6px;
+}
+#lib>.head>div:last-child button{
+  min-width:36px;
+  min-height:36px;
+  border-radius:10px;
+}
+#lib>#tabs{
+  width:max-content;
+  max-width:100%;
+  min-height:40px;
+  align-items:center;
+  overscroll-behavior-x:contain;
+  scrollbar-width:thin;
+  margin:0 0 12px;
+}
+#lib>#tabs button{
+  min-height:34px;
+  flex:0 0 auto;
+  padding-inline:12px;
+}
+#lib>.find{
+  align-items:center;
+  gap:8px;
+  margin:0 0 12px;
+}
+#lib>#fb{
+  min-height:38px;
+  border-radius:10px;
+  letter-spacing:0;
+  text-transform:none;
+  font:600 12px/1.2 var(--font);
+}
+#lib>#sv{
+  display:flex;
+  flex:1 1 180px;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:6px;
+  min-width:0;
+}
+#lib>.bar{
+  align-items:center;
+  gap:8px;
+  margin:0 0 14px;
+}
+#lib>.bar>#sorts{
+  flex:1 1 auto;
+  min-width:0;
+}
+#lib>.bar>#views{
+  flex:0 0 auto;
+}
+#lib>#shown{
+  display:block;
+  margin:0 0 10px;
+  color:var(--t2);
+  font-size:12px;
+}
+@media(max-width:600px){
+  #lib>.head{
+    align-items:flex-start;
+    margin-bottom:12px;
+  }
+  #lib>.head>div:last-child{
+    justify-content:flex-start;
+    max-width:100%;
+  }
+  #lib>#tabs{
+    width:100%;
+    max-width:100%;
+    margin-bottom:10px;
+    padding-bottom:5px;
+  }
+  #lib>.find{
+    align-items:stretch;
+  }
+  #lib>#fb{min-height:40px}
+  #lib>.bar{
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto;
+    align-items:start;
+  }
+  #lib>.bar>#sorts{
+    min-width:0;
+    max-width:100%;
+  }
+  #lib>.bar>#views{
+    align-self:start;
+    margin-left:0!important;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  #lib>#tabs{scroll-behavior:auto}
+}
+
