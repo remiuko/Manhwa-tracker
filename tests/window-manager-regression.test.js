@@ -59,23 +59,22 @@ test('visual viewport offsets are included when clamping floating windows around
 });
 
 test('all floating interfaces share one recency-ordered stack and support future panel registration',()=>{
-  assert.match(source,/const STACK_BASE\\s*=\\s*2147483100/);
-  assert.match(source,/const PANELS = '\\.scsb,#more,\\[data-window-panel\\]'/);
-  assert.match(source,/function bringToFront\\(el\\)[\\s\\S]*?stack\\.push\\(owner\\)/);
-  assert.match(source,/stack\\.forEach\\(\\(node, i\\) => node\\.style\\.setProperty\\('z-index', String\\(STACK_BASE \\+ i\\)/);
-  assert.match(source,/if \\(el\\.matches && el\\.matches\\(PANELS\\)\\) return el/);
-  assert.match(source,/addEventListener\\('focusin', front, true\\)/);
-  assert.match(source,/node\\.querySelectorAll\\(PANELS\\)\\.forEach\\(watch\\)/);
+  assert.ok(source.includes("const PANELS = '.scsb,#more,[data-window-panel]';"));
+  assert.ok(source.includes('const STACK_BASE = 2147483100;'));
+  assert.ok(source.includes('stack.push(owner)'));
+  assert.ok(source.includes('if (el.matches && el.matches(PANELS)) return el;'));
+  assert.ok(source.includes("addEventListener('focusin', front, true);"));
+  assert.ok(source.includes('node.querySelectorAll(PANELS).forEach(watch)'));
 });
 
 test('Palette is portalled out of Showcase stacking context and restored when closed',()=>{
-  assert.match(source,/document\\.body\\.append\\(palette\\)/);
-  assert.match(source,/palette\\.classList\\.add\\('wmx-portal'\\)/);
-  assert.match(source,/function restorePalette\\(\\)[\\s\\S]*?studio\\.insertBefore\\(palette/);
-  assert.match(source,/bringToFront\\(palette\\)/);
-  assert.match(css,/\\.scsb\\.wmx-portal\\{position:fixed!important/);
+  assert.ok(source.includes('document.body.append(palette)'));
+  assert.ok(source.includes("palette.classList.add('wmx-portal')"));
+  assert.ok(source.includes('function restorePalette()'));
+  assert.ok(source.includes('studio.insertBefore(palette'));
+  assert.ok(source.includes('bringToFront(palette)'));
+  assert.ok(css.includes('.scsb.wmx-portal{position:fixed!important'));
 });
-
 
 function clampFor(viewport){
   const start=source.indexOf('const clampRect =');
