@@ -58,6 +58,19 @@ test('visual viewport offsets are included when clamping floating windows around
   assert.match(source,/vv\.addEventListener\('scroll',\s*scheduleReflow/);
 });
 
+test('stack ordering promotes the most recently selected dialog or registered panel',()=>{
+  const start=source.indexOf('const STACK_BASE =');
+  const end=source.indexOf('function removeFromStack',start);
+  const context={document:{getElementById:()=>null},PANELS:'.scsb,#more,[data-window-panel]'};
+  vm.runInNewContext(source.slice(start,end)+';globalThis.stack=stack;globalThis.bringToFront=bringToFront;',context);
+  const make=()=>({matches:()=>true,style:{setProperty(k,v){this[k]=v}}});
+  const first=make(),second=make(),future=make();
+  context.bringToFront(first);context.bringToFront(second);context.bringToFront(future);context.bringToFront(first);
+  assert.deepEqual(Array.from(context.stack),[second,future,first]);
+  assert.equal(first.style['z-index'],'2147483102');
+  assert.equal(second.style['z-index'],'2147483100');
+});
+
 test('all floating interfaces share one recency-ordered stack and support future panel registration',()=>{
   assert.ok(source.includes("const PANELS = '.scsb,#more,[data-window-panel]';"));
   assert.ok(source.includes('const STACK_BASE = 2147483100;'));
