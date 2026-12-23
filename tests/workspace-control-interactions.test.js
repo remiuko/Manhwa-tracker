@@ -287,6 +287,8 @@ test('Reviewed-at chapter marker is compact in the primary responsive header rul
   assert.match(header, /\.rvl\s*\{[^}]*flex-wrap:\s*wrap/s);
   assert.match(header, /@media\(max-width:600px\)\s*\{[\s\S]*?flex:\s*0 1 auto/);
   assert.ok(!/flex:\s*1 1 100%/.test(header), 'Reviewed-at must not claim a full-width row');
-  assert.equal((uiFixes.match(/#page \.hd \.rvch\s*\{/g) || []).length, 1,
-    'keep one authoritative Reviewed-at rule rather than a later override');
+  assert.equal((header.match(/#page \.hd \.rvch\s*\{/g) || []).length, 2,
+    'keep the base and mobile Reviewed-at rules together in the responsive block');
+  assert.equal((uiFixes.match(/#page \.hd \.rvch\s*\{/g) || []).length, 2,
+    'do not add a separate late override elsewhere in the stylesheet');
 });
