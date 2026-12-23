@@ -46,7 +46,11 @@
     if (!owner) return;
     const old = stack.indexOf(owner);
     if (old >= 0) stack.splice(old, 1);
-    stack.push(owner);
+    /* The Showcase is a page surface, not a floating window. Keep it at the
+       bottom of the shared stack so opening Palette can never paint its cover
+       images over another window. Dialogs and utility panels remain above it. */
+    if (owner === scOwner) stack.unshift(owner);
+    else stack.push(owner);
     stack.forEach((node, i) => node.style.setProperty('z-index', String(STACK_BASE + i), 'important'));
   }
   function removeFromStack(el) {
@@ -300,6 +304,8 @@
     if (e.target.closest('#more') && moreOwner && visible(moreOwner)) bringToFront(moreOwner);
   };
   addEventListener('pointerdown', front, true);
+  /* Keyboard/programmatic selection should promote the focused window too. */
+  addEventListener('focusin', front, true);
 
   /* Keyboard, orientation and visual-viewport changes: temporarily constrain
      windows to what is actually visible, without overwriting their preferred
