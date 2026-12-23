@@ -20,7 +20,7 @@ test('workspace preferences persist bounded slider values and a supported densit
 });
 
 test('customise workspace exposes layout and appearance sliders only', () => {
-  for (const label of ['Content width','Minimum cover width','Grid spacing','Section spacing','Corner rounding','Typography scale','Cover image zoom','Border strength','Shadow depth','Navigation scale']) {
+  for (const label of ['Content width','Minimum cover width','Column spacing','Row spacing','Section spacing','Corner rounding','Interface text scale','Card title size','Cover zoom','Cover brightness','Border strength','Shadow depth','Navigation scale']) {
     assert.ok(source.includes(label), 'missing slider: ' + label);
   }
   assert.match(source, /data-nx-value=/);
@@ -28,7 +28,7 @@ test('customise workspace exposes layout and appearance sliders only', () => {
   assert.doesNotMatch(source, /data-nx-visible=/);
   assert.doesNotMatch(source, /data-nx-order=/);
   assert.doesNotMatch(source, /data-nx-button-shape=/);
-  assert.doesNotMatch(source, /data-nx-insight-columns=/);
+  assert.doesNotMatch(source, /data-nx-insight-columns=/);\n  for (const feature of ['coverFit','coverRatio','showBadges','showChapters','titleLines']) assert.ok(source.includes(feature), 'missing workspace feature: '+feature);\n  assert.match(css, /#list \.cv img\{scale:var\(--nx-cover-zoom,1\)/);\n  assert.match(css, /html\[data-nx-cover-fit="contain"\]/);\n  assert.match(css, /html\[data-nx-show-badges="false"\]/);\n  assert.match(css, /html\[data-nx-density="spacious"\]/);
 });
 
 test('workspace is a small modeless window with no blur and no left navigation', () => {
