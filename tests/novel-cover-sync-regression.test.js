@@ -109,7 +109,7 @@ test('novel provider requests respect Retry-After after a rate-limit response',a
 
 test('confident provider links survive an image download failure for the next sync attempt',()=>{
   const start=source.indexOf('    const discover=async m=>');
-  const end=source.indexOf('    };\\n    try{',start);
+  const end=source.indexOf('return {saved,linked,error}',start)+'return {saved,linked,error}'.length;
   const discover=source.slice(start,end);
   assert.match(discover,/let saved=false,error=null/);
   assert.match(discover,/catch\(e\)\{error=e\}/);
