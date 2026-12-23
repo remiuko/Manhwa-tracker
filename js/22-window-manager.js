@@ -5,7 +5,7 @@
      dragged by their title area (or the grip strip), resized from any edge or corner, and
      reset to the default spot by double-clicking the title. Dialog sizes are remembered. */
   const SKIP = new Set(['lb', 'sc_view']);           /* full-screen image viewers keep their own gestures */
-  const PANELS = '.scsb,#more';
+  const PANELS = '.scsb,#more,[data-window-panel]';
   const IA = 'button,input,select,textarea,a,summary,label,[contenteditable],[role="button"],[role="slider"],.wmx-rz';
   const KEY = 'shelf_wmx';
   let saved = {};
@@ -26,18 +26,16 @@
   const isDlg = el => el.tagName === 'DIALOG';
   const visible = el => !!el && el.getClientRects().length > 0;
 
-  /* All floating interfaces share one stacking order. The Palette lives inside #sc,
-     so its owner must be raised as a whole; dialogs and Advanced Filters are raised
-     independently. This prevents a fixed Showcase priority from covering Settings. */
+  /* Every floating interface participates as its own stack owner. The Showcase
+     remains a page surface; its Palette is portalled to body while open so it can
+     rise above dialogs without raising the Showcase images with it. New panels
+     join this manager by using [data-window-panel]. */
   const STACK_BASE = 2147483100;
   const stack = [];
-  const scOwner = document.getElementById('sc');
   const moreOwner = document.getElementById('more');
   function stackOwner(el) {
     if (!el) return null;
-    if (el === scOwner || el === moreOwner) return el;
-    if (el.matches && el.matches('.scsb')) return scOwner || el;
-    if (el.matches && el.matches('#more')) return moreOwner || el;
+    if (el.matches && el.matches(PANELS)) return el;
     if (el.matches && el.matches('dialog')) return el;
     return null;
   }
@@ -46,11 +44,7 @@
     if (!owner) return;
     const old = stack.indexOf(owner);
     if (old >= 0) stack.splice(old, 1);
-    /* The Showcase is a page surface, not a floating window. Keep it at the
-       bottom of the shared stack so opening Palette can never paint its cover
-       images over another window. Dialogs and utility panels remain above it. */
-    if (owner === scOwner) stack.unshift(owner);
-    else stack.push(owner);
+    stack.push(owner);
     stack.forEach((node, i) => node.style.setProperty('z-index', String(STACK_BASE + i), 'important'));
   }
   function removeFromStack(el) {
@@ -170,16 +164,67 @@
   }
   new MutationObserver(ms => { for (const m of ms) { const d = m.target; if (d.tagName === 'DIALOG') { if (d.open) prepare(d); else removeFromStack(d); } } })
     .observe(document.documentElement, { attributes: true, attributeFilter: ['open'], subtree: true });
+  const studio = document.getElementById('sc_studio');
+  const palette = studio && studio.querySelector(':scope>.scsb');
+  const paletteNext = palette && palette.nextSibling;
+  const paletteOriginalStyle = palette && palette.getAttribute('style');
+  let palettePortaled = false;
+  function mountPalette() {
+    if (!studio || !palette || !studio.open) return;
+    if (!palettePortaled) {
+      const anchor = studio.querySelector(':scope>summary');
+      const r = anchor && anchor.getBoundingClientRect();
+      if (!r) return;
+      document.body.append(palette);
+      palettePortaled = true;
+      palette.classList.add('wmx-portal');
+      palette.style.setProperty('position', 'fixed', 'important');
+      palette.style.setProperty('inset', 'auto', 'important');
+      palette.style.setProperty('width', 'min(560px, calc(100vw - 32px))', 'important');
+      palette.style.setProperty('max-height', 'min(72vh, 640px)', 'important');
+      palette.style.setProperty('overflow', 'auto', 'important');
+      palette.style.setProperty('right', 'auto', 'important');
+      palette.style.setProperty('bottom', 'auto', 'important');
+      const b = view(), width = Math.min(560, b.W - 16);
+      const left = Math.min(Math.max(r.left, b.L + 8), Math.max(b.L + 8, b.L + b.W - width - 8));
+      palette.style.setProperty('width', width + 'px', 'important');
+      palette.style.setProperty('left', left + 'px', 'important');
+      palette.style.setProperty('top', Math.max(b.T + 8, r.bottom + 8) + 'px', 'important');
+      watch(palette);
+      const h = palette.getBoundingClientRect().height;
+      const below = r.bottom + 8;
+      const top = below + h <= b.T + b.H - 8 ? below : Math.max(b.T + 8, r.top - h - 8);
+      palette.style.setProperty('top', top + 'px', 'important');
+    }
+    bringToFront(palette);
+  }
+  function restorePalette() {
+    if (!palettePortaled || !palette) return;
+    removeFromStack(palette);
+    reset(palette);
+    palette.classList.remove('wmx-portal');
+    if (paletteOriginalStyle === null) palette.removeAttribute('style');
+    else palette.setAttribute('style', paletteOriginalStyle);
+    studio.insertBefore(palette, paletteNext && paletteNext.parentNode === studio ? paletteNext : null);
+    palettePortaled = false;
+  }
   const initPanels = () => document.querySelectorAll(PANELS).forEach(watch);
   initPanels();
-  const studio = document.getElementById('sc_studio');
-  if (studio) studio.addEventListener('toggle', () => { if (studio.open) bringToFront(scOwner); else removeFromStack(scOwner); });
+  /* Dynamically-created panels and dialogs use the same window behaviour too. */
+  new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(node => {
+    if (!(node instanceof Element)) return;
+    if (node.matches('dialog[open]')) prepare(node);
+    node.querySelectorAll('dialog[open]').forEach(prepare);
+    if (node.matches(PANELS)) watch(node);
+    node.querySelectorAll(PANELS).forEach(watch);
+  }))).observe(document.documentElement, { childList: true, subtree: true });
+  if (studio) studio.addEventListener('toggle', () => { if (studio.open) mountPalette(); else restorePalette(); });
   if (moreOwner) {
     const syncMoreStack = () => { if (moreOwner.hidden) removeFromStack(moreOwner); else bringToFront(moreOwner); };
     new MutationObserver(syncMoreStack).observe(moreOwner, { attributes: true, attributeFilter: ['hidden'] });
     if (!moreOwner.hidden) bringToFront(moreOwner);
   }
-  if (studio && studio.open) bringToFront(scOwner);
+  if (studio && studio.open) mountPalette();
   document.querySelectorAll('dialog[open]').forEach(prepare);
 
   /* ---- which window and which gesture is under the pointer ---- */
@@ -300,8 +345,9 @@
     if (!(e.target instanceof Element)) return;
     const d = e.target.closest('dialog[open]');
     if (d && !SKIP.has(d.id)) { bringToFront(d); return; }
-    if (e.target.closest('.scsb, #sc_studio')) { if (scOwner && visible(scOwner)) bringToFront(scOwner); return; }
-    if (e.target.closest('#more') && moreOwner && visible(moreOwner)) bringToFront(moreOwner);
+    const panel = e.target.closest(PANELS);
+    if (panel && visible(panel)) { bringToFront(panel); return; }
+    if (studio && e.target.closest('#sc_studio') && studio.open && palette && visible(palette)) bringToFront(palette);
   };
   addEventListener('pointerdown', front, true);
   /* Keyboard/programmatic selection should promote the focused window too. */
