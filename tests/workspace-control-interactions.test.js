@@ -31,8 +31,12 @@ test('Workspace renders separate Library and Title Page control sets', () => {
   assert.ok(css.includes('#nx_customizer .nx-c-foot{display:none!important}'));
   assert.ok(uiFixes.includes('#nx_customizer .nx-c-head h3 small'));
   assert.ok(uiFixes.includes('#nx_customizer .nx-c-head [data-nx-reset]'));
-  assert.ok(uiFixes.includes('color-mix(in srgb,var(--surf) 60%,transparent)'));
-  assert.ok(uiFixes.includes('backdrop-filter:blur(24px) saturate(145%)'));
+  assert.ok(uiFixes.includes('color-mix(in srgb,var(--surf) 78%,transparent)'));
+  assert.equal(uiFixes.includes('workspace_window_chrome_v2'), false);
+  assert.equal((uiFixes.match(/workspace_pages_parity_v1/g)||[]).length, 1);
+  assert.ok(uiFixes.includes('backdrop-filter:blur(22px) saturate(135%)'));
+  assert.ok(pagesParity.includes('#nx_customizer.is-minimized>.wmx-rz{display:none!important}'));
+  assert.ok(pagesParity.includes('@media(prefers-reduced-motion:reduce)'));
   assert.ok(uiFixes.includes('#nx_customizer>.nx-c-head'));
   assert.ok(uiFixes.includes('#nx_customizer.is-minimized'));
 
