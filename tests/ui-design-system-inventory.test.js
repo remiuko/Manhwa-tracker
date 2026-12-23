@@ -29,7 +29,7 @@ test('documented high-specificity override counts match the current source style
   assert.equal(glass,120);
   assert.equal(fixes,302);
   assert.match(inventory,/120 `!important` declarations/);
-  assert.match(inventory,/128 in `11-ui-fixes\.css`/);
+  assert.match(inventory,/302 in `11-ui-fixes\.css`/);
 });
 
 test('design-system inventory records palette tokens and runtime theme contract',()=>{
