@@ -107,25 +107,29 @@ test('Title Page layout editor exposes handlers for every generated button and s
 });
 
 test('Title Page block sliders and buttons update and persist the selected block', () => {
-  const start = studio.indexOf('function setB(k,v) {');
-  const end = studio.indexOf('\n}', start) + 2;
-  assert.ok(start >= 0 && end > start);
-  const snippet = studio.slice(start, end) + '\nglobalThis.applySetting=setB;';
+  const applyStart = studio.indexOf('function applyBlock(el) {');
+  const applyEnd = studio.indexOf('\nfunction decorate()', applyStart);
+  const setStart = studio.indexOf('function setB(k,v) {');
+  const setEnd = studio.indexOf('\n}', setStart) + 2;
+  assert.ok(applyStart >= 0 && applyEnd > applyStart && setStart >= 0 && setEnd > setStart);
+  const snippet = studio.slice(applyStart, applyEnd) + '\n' + studio.slice(setStart, setEnd) + '\nglobalThis.applySetting=setB;';
+  let saved = false;
   const block = {
+    dataset: { blk: 'journey' },
+    matches() { return false; },
     style: { maxHeight: '', overflowY: '', width: '', setProperty(k, v) { this[k] = v; }, removeProperty(k) { delete this[k]; } },
     classList: { toggle() {}, remove() {}, add() {} }
   };
-  let saved = false;
   const context = {
     LAY: { blocks: {} }, cfgId: 'journey',
     saveLay() { saved = true; },
-    pg() { return { querySelector() { return block; } }; },
-    applyBlock(el) { el.applied = true; }
+    pg() { return { querySelector() { return block; } }; }
   };
   vm.runInNewContext(snippet, context);
   context.applySetting('h', 240);
   assert.equal(context.LAY.blocks.journey.h, 240);
   assert.equal(block.style.maxHeight, '240px');
+  assert.equal(block.style.overflowY, 'auto');
   context.applySetting('w', 75);
   assert.equal(context.LAY.blocks.journey.w, 75);
   assert.equal(block.style.width, '75%');
@@ -136,9 +140,9 @@ test('Title Page block sliders and buttons update and persist the selected block
   assert.equal(context.LAY.blocks.journey.style, 'plain');
   context.applySetting('open', 'always');
   assert.equal(context.LAY.blocks.journey.open, 'always');
+  assert.equal(block.classList, block.classList);
   assert.equal(saved, true);
 });
-
 
 function workspaceHandler(eventName, isTitlePage = true) {
   const marker = "p.addEventListener('" + eventName + "',e=>{";
@@ -151,20 +155,26 @@ function workspaceHandler(eventName, isTitlePage = true) {
   let snippet = workspace.slice(bodyStart, end);
   if (eventName === 'change') snippet = snippet.replace(/\);\s*$/, '');
   else snippet += '}';
+  let saved = 0, applied = 0, drawn = 0, closed = false, toastMessage = '', openedLayout = false;
   const context = {
     nxCfg: { pageWidth: 1180, width: 1180, showTitle: true, titleLines: 2, pageLayout: 'columns' },
     nxFormat: (key, value) => String(value),
-    nxSave() { this.saved = (this.saved || 0) + 1; },
-    nxApply() { this.applied = (this.applied || 0) + 1; },
-    nxDraw() { this.drawn = (this.drawn || 0) + 1; },
-    nxClose() { this.closed = true; },
+    nxSave() { saved++; },
+    nxApply() { applied++; },
+    nxDraw() { drawn++; },
+    nxClose() { closed = true; },
     nxOnTitlePage() { return isTitlePage; },
     NX_PAGE_KEYS: ['pageWidth', 'pageLayout'],
     NX_LIBRARY_KEYS: ['width', 'showTitle', 'titleLines'],
     NX_DEFAULT: { pageWidth: 1180, pageLayout: 'columns', width: 1180, showTitle: true, titleLines: 2 },
-    toast(message) { this.toastMessage = message; },
-    window: { STUDIO: { openLayout() { context.openedLayout = true; } } }
+    toast(message) { toastMessage = message; },
+    window: { STUDIO: { openLayout() { openedLayout = true; } } }
   };
+  Object.defineProperties(context, {
+    saved: { get: () => saved }, applied: { get: () => applied }, drawn: { get: () => drawn },
+    closed: { get: () => closed }, toastMessage: { get: () => toastMessage },
+    openedLayout: { get: () => openedLayout }
+  });
   vm.runInNewContext('globalThis.handle=('+snippet+');', context);
   return context;
 }
