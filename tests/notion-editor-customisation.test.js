@@ -46,6 +46,9 @@ test('Workspace is a small modeless glass window matching Settings chrome', () =
   assert.ok(source.includes("document.createElement('dialog')"));
   assert.ok(source.includes('p.show()'));
   assert.match(source, /<h3 id="nx_c_title">Workspace<\/h3>/);
+  assert.ok(source.includes('<header class="nx-c-head"><h3 id="nx_c_title">Workspace</h3><button type="button" data-nx-close aria-label="Close">×</button></header>'));
+  assert.doesNotMatch(source, /data-nx-close>Done<\/button>/);
+  assert.ok(source.includes('<footer class="nx-c-foot"><button type="button" data-nx-reset>Reset</button></footer>'));
   assert.doesNotMatch(source, /nx-c-nav/);
   assert.match(css, /#nx_customizer\[open\]\{display:flex!important\}/);
   assert.match(css, /#nx_customizer\[open\]\{pointer-events:auto!important\}/, 'open customiser must accept taps and clicks');
