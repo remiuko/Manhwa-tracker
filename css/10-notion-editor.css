@@ -458,7 +458,7 @@ html[data-nx-density="spacious"] #list h2{font-size:calc(14px * var(--nx-title-s
 main{max-width:var(--nx-content-width,1180px)!important}
 #list:not(.rows){grid-template-columns:repeat(auto-fill,minmax(var(--nx-card-min,160px),1fr))!important;column-gap:var(--nx-card-gap,14px)!important;row-gap:var(--nx-row-gap,24px)!important}
 #list.rows{row-gap:var(--nx-row-gap,24px)!important}
-#list .cv{aspect-ratio:var(--nx-cover-ratio,5/6)!important;border-radius:var(--nx-radius,8px)!important;border-color:color-mix(in srgb,var(--line) var(--nx-border-opacity,35%),transparent)!important;box-shadow:0 5px 16px color-mix(in srgb,#000 calc(var(--nx-shadow-strength,55%)*.42),transparent)!important}
+#list .cv{aspect-ratio:var(--nx-cover-ratio,5/6)!important;border-radius:var(--nx-radius,8px)!important;border-color:color-mix(in srgb,var(--line) var(--nx-border-opacity,35%),transparent)!important;box-shadow:0 5px 16px color-mix(in srgb,#000 var(--nx-shadow-strength,55%),transparent)!important}
 #list .cv img{scale:var(--nx-cover-zoom,1)!important;object-position:50% var(--nx-cover-position,50%)!important;filter:brightness(var(--nx-cover-brightness,100%)) saturate(var(--nx-cover-saturation,100%)) contrast(var(--nx-cover-contrast,100%))!important}
 #list h2{font-size:calc(13px * var(--nx-font-scale,1) * var(--nx-title-scale,1))!important;font-weight:var(--nx-title-weight,600)!important;letter-spacing:var(--nx-title-spacing,0em)!important;line-height:var(--nx-title-line-height,1.25)!important;-webkit-line-clamp:var(--nx-title-lines,2)!important}
 #list .meta{font-size:calc(12px * var(--nx-font-scale,1))!important}
@@ -466,7 +466,7 @@ main{max-width:var(--nx-content-width,1180px)!important}
 #nav .nl{font-size:var(--nx-nav-font,13px)!important}
 #stats,#tabs,#sorts{margin-bottom:var(--nx-page-gap,18px)!important}
 #list article{transition:transform .16s ease,box-shadow .16s ease}
-#list article:hover{transform:translateY(calc(var(--nx-hover-lift,4px)*-1))}
+#list article:hover{transform:translateY(calc(0px - var(--nx-hover-lift,4px)))}
 html[data-nx-cover-fit="cover"] #list .cv img{object-fit:cover!important}
 html[data-nx-cover-fit="contain"] #list .cv img{object-fit:contain!important;background:var(--well,#151a20)}
 html[data-nx-show-title="false"] #list article h2{display:none!important}
