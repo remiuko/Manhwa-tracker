@@ -104,14 +104,12 @@ html:not(.g1):not(.g2):not(.g3) #sc #sc_studio>summary,html:not(.g1):not(.g2):no
 /* 3. Four stat tiles live on the Data page only */
 #lib #stats{display:none!important}
 #sv:empty{display:none}
-.find{flex-wrap:wrap;align-items:center}
+.find{position:relative;flex-wrap:wrap;align-items:center}
 .find #sv{margin:0;flex:1 1 0;min-width:0}
 /* 4. Nothing here should push the covers down: panels float over the page instead */
 #sc{z-index:30!important}
 html:not(.g1):not(.g2):not(.g3) #sc .scsb,#sc .scsb{position:absolute;left:0;top:calc(100% + 8px);z-index:50;width:min(560px,100%);max-height:min(72vh,640px);overflow:auto;
   background:rgba(16,13,16,.95)!important;-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);border:1px solid var(--line)!important;border-radius:16px!important;box-shadow:0 18px 44px rgba(0,0,0,.5)}
 #sc.mg .scsb{top:calc(100% + 84px)}
-#sc_order:not([hidden]){position:absolute;left:0;right:0;top:100%;z-index:40;margin:8px 0 0;padding:10px;background:rgba(16,13,16,.92);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border:1px solid var(--line);border-radius:12px}
-.find{position:relative}
-#more:not([hidden]){position:absolute;top:calc(100% + 6px);left:0;z-index:45;width:min(560px,100%);margin:0;padding:12px 14px;background:rgba(16,13,16,.96);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 44px rgba(0,0,0,.5)}
+#sc_order:not([hidden]){position:absolute;left:0;right:0;top:100%;z-index:40;margin:8px 0 0;padding:10px;background:rgba(16,13,16,.92);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border:1px solid var(--line);border-radius:12px}#more:not([hidden]){position:absolute;top:calc(100% + 6px);left:0;z-index:45;width:min(560px,100%);margin:0;padding:12px 14px;background:rgba(16,13,16,.96);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 44px rgba(0,0,0,.5)}
 #bk:not([hidden]),#ud:not([hidden]){position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));max-width:720px;margin:0 auto;z-index:40;box-shadow:0 12px 30px rgba(0,0,0,.45)}
