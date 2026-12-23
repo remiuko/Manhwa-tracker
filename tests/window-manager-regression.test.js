@@ -80,7 +80,7 @@ test('stack ordering promotes the most recently selected dialog or registered pa
 test('all floating interfaces share one recency-ordered stack and support future panel registration',()=>{
   assert.ok(source.includes("const PANELS = '.scsb,#more,[data-window-panel]';"));
   assert.ok(source.includes('const STACK_BASE = 2147483250;'));
-  assert.ok(compactUiFixes.includes('htmlbody.pop{z-index:2147483350!important}'));
+  assert.match(uiFixes, /html\\s+body\\s+\\.pop\\s*\\{[^}]*z-index:2147483350!important/);
   assert.ok(compactNotionCss.includes('#nx_k{position:fixed;inset:0;z-index:2147483400;'), 'command palette remains above managed windows and utility popups');
   assert.ok(source.includes('const STACK_BASE = 2147483250;'), 'managed windows must stack above fixed utility popups');
   assert.ok(source.includes('stack.push(owner)'));
