@@ -1,0 +1,73 @@
+'use strict';
+
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const vm=require('node:vm');
+
+const source=fs.readFileSync(path.join(__dirname,'..','js/15-covers-find-dialog.js'),'utf8');
+const helperStart=source.indexOf('  const normaliseNovelTitle=');
+const helperEnd=source.indexOf('  const detail=async id =>',helperStart);
+assert.ok(helperStart>=0&&helperEnd>helperStart,'novel title matching helpers exist');
+const context={};
+vm.runInNewContext(source.slice(helperStart,helperEnd)+';globalThis.api={normaliseNovelTitle,novelMatch};',context);
+const {normaliseNovelTitle,novelMatch}=context.api;
+
+test('novel title matching normalises punctuation, accents and provider aliases',()=>{
+  assert.equal(normaliseNovelTitle('  L’Étranger: The Novel  '),'l etranger the');
+  const candidate={id:'k123',title:{english:'The Beginning After the End',romaji:'Soshite Hajimari no Owari'},aliases:['The Beginning After The End'],coverImage:{large:'https://img.test/cover.jpg'}};
+  const result=novelMatch('The Beginning After the End', [candidate]);
+  assert.equal(result.candidate.id,'k123');
+  assert.equal(result.score,1);
+  assert.equal(result.ambiguous,false);
+});
+
+test('a close single spelling variation is accepted above the confidence threshold',()=>{
+  const result=novelMatch('Reverend Insanit',[{id:'m7',title:{english:'Reverend Insanity',romaji:'Reverend Insanity'},coverImage:{large:'https://img.test/cover.jpg'}}]);
+  assert.equal(result.candidate.id,'m7');
+  assert.ok(result.score>=.88);
+});
+
+test('similarly ranked distinct titles are marked ambiguous rather than auto-linked',()=>{
+  const results=[
+    {id:'m1',title:{english:'Alpha Beta Gamma',romaji:'Alpha Beta Gamma'},coverImage:{large:'https://img.test/1.jpg'}},
+    {id:'m2',title:{english:'Alpha Beta Gammx',romaji:'Alpha Beta Gammx'},coverImage:{large:'https://img.test/2.jpg'}},
+    {id:'m3',title:{english:'Alpha Beta Gammy',romaji:'Alpha Beta Gammy'},coverImage:{large:'https://img.test/3.jpg'}}
+  ];
+  const result=novelMatch('Alpha Beta Gammz',results);
+  assert.equal(result.candidate,null);
+  assert.equal(result.ambiguous,true);
+});
+
+test('unrelated search results are never selected as a novel cover',()=>{
+  const result=novelMatch('The Wandering Inn',[{id:'m8',title:{english:'The Beginning After the End',romaji:'The Beginning After the End'},coverImage:{large:'https://img.test/cover.jpg'}}]);
+  assert.equal(result.candidate,null);
+  assert.equal(result.ambiguous,false);
+});
+
+test('novel sync includes manually added titles and continues after per-title failures',()=>{
+  const sync=source.slice(source.indexOf('Sync: refresh linked novels'),source.indexOf('wording follows the page'));
+  assert.match(sync,/const items=list\.filter\(m=>TRK\.ok\(m\)\)/);
+  assert.doesNotMatch(sync,/list\.filter\(m=>m\.mal&&TRK\.ok\(m\)\)/);
+  assert.match(sync,/NOVEL\.search\(m\.title\)/);
+  assert.match(sync,/try\{saved=await attachCover\(m,urls\)\}catch\(_\)\{failed\+\+\}/);
+  assert.match(sync,/await sleep\(450\)/);
+  assert.match(sync,/if\(changed\)save\(\)/);
+});
+
+test('cover retrieval tries direct provider images and two CORS image proxies',()=>{
+  const start=source.indexOf('  const fetchCover=async urls =>');
+  const end=source.indexOf('  const hasCover=m =>',start);
+  const fetcher=source.slice(start,end);
+  assert.match(fetcher,/images\.weserv\.nl/);
+  assert.match(fetcher,/wsrv\.nl/);
+  assert.match(fetcher,/b\.size<500/);
+  assert.match(fetcher,/12000/);
+});
+
+test('existing valid covers are not replaced by automatic discovery',()=>{
+  const start=source.indexOf('  const attachCover=async');
+  const end=source.indexOf('    const discover=async',start);
+  assert.match(source.slice(start,end),/if\(hasCover\(m\)\)return false/);
+});
