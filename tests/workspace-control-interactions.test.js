@@ -50,7 +50,8 @@ test('Workspace slider, choice, toggle, select, reset, close and page-layout act
   assert.match(workspace, /nxCfg\[choice\.dataset\.nxChoice\]=choice\.dataset\.nxOption/);
   assert.match(workspace, /nxCfg\[i\.dataset\.nxToggle\]=i\.checked/);
   assert.match(workspace, /nxCfg\[i\.dataset\.nxSelect\]=Number\(i\.value\)/);
-  assert.match(workspace, /nxCfg=\{\.\.\.NX_DEFAULT\}/);
+  assert.match(workspace, /const keys=nxOnTitlePage\(\)\?NX_PAGE_KEYS:NX_LIBRARY_KEYS/);
+  assert.match(workspace, /keys\.forEach\(k=>nxCfg\[k\]=NX_DEFAULT\[k\]\)/);
   assert.match(workspace, /nxSave\(\);nxApply\(\)/);
 });
 
