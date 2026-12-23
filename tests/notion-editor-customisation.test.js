@@ -126,7 +126,7 @@ test('landscape cover cards use the full card surface for artwork without title 
   assert.match(css, /#list article>\.cv img\{[^}]*object-fit:cover/);
   assert.match(css, /#list article>\.meta/);
   assert.match(css, /#list article>h2/);
-  assert.match(css, /#list:not\\(\\.rows\\) article>\\.cv/);
-  assert.match(css, /#list:not\\(\\.rows\\) article>h2/);
+  assert.ok(css.includes('#list:not(.rows) article>.cv'));
+  assert.ok(css.includes('#list:not(.rows) article>h2'));
   assert.match(source, /dataset\.nxCoverRatio=nxCfg\.coverRatio/);
 });
