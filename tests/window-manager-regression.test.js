@@ -98,3 +98,9 @@ test('floating panels restore preferred geometry after temporary viewport constr
   assert.match(source,/if \(!isDlg\(el\)\) \{[\s\S]*?s\.preferred = \{ l: r\.left, t: r\.top, w: r\.width, h: r\.height \}/);
   assert.match(source,/if \(a\.moved\) \{ swallow = \{ el: a\.el, until: Date\.now\(\) \+ 120 \}; remember\(a\.el\) \}/);
 });
+
+
+test('Showcase stays beneath floating windows even when Palette is opened or focused', () => {
+  assert.match(source, /if \(owner === scOwner\) stack\.unshift\(owner\);[\s\S]*?else stack\.push\(owner\)/);
+  assert.match(source, /addEventListener\('focusin', front, true\)/);
+});
