@@ -1,6 +1,6 @@
 # Manhwa Shelf — UI design-system inventory
 
-**Status:** static foundation inventory for the v1.16 preview branch. No visual redesign or production stylesheet consolidation is authorised by this document.
+**Status:** active stylesheet architecture inventory for the v1.16 development branch. Consolidation is authorised on this branch; production remains untouched.
 
 ## Stylesheet order and ownership
 
@@ -20,7 +20,7 @@
 | `10-notion-editor.css` | Notion-style editor |
 | `11-ui-fixes.css` | Final compatibility, contrast, focus, reduced-motion and targeted UI corrections |
 
-The 11-file order must remain unchanged unless every affected component and theme is checked. The final two visual layers are especially override-heavy: a source scan found 120 `!important` declarations in `07-glass.css` and 584 in `11-ui-fixes.css` (comments excluded). These are tracing targets, not a reason to remove declarations indiscriminately.
+The 11-file order must remain unchanged unless every affected component and theme is checked. The final two visual layers are especially override-heavy: a source scan found 120 `!important` declarations in `07-glass.css` and 475 in `11-ui-fixes.css` (comments excluded). These are tracing targets, not a reason to remove declarations indiscriminately.
 
 ## Core palette and runtime theme contract
 
@@ -101,3 +101,10 @@ These are not substitutes for manual Safari/iPad and VoiceOver validation. The p
 5. Run the complete regression suite and manually verify keyboard, touch, VoiceOver, rotation and data-preservation workflows before release.
 
 This inventory is a static source audit. It does not claim computed-style inspection, pixel-perfect reproduction or real-device rendering validation. Avoid broad CSS consolidation until browser screenshots and theme-specific regression checks are available.
+
+
+## Consolidation baseline (2026-12-23)
+
+The first consolidation pass removed the superseded `workspace_window_chrome_v2` block from `11-ui-fixes.css`. The active `workspace_pages_parity_v1` block is now the single authoritative Workspace chrome definition. The shared window manager remains responsible for dragging, resizing, stacking and geometry persistence; the Workspace block retains minimise/restore presentation, hides the resize grip while minimised, and preserves reduced-motion behaviour. The no-Done-button/live-autosave behaviour is unchanged.
+
+This pass reduced `11-ui-fixes.css` from 57,852 to 49,735 characters and its non-comment `!important` count from 584 to 475. This is a targeted removal of 8,117 characters (about 14%), not a claim that all project CSS has been consolidated. Further component-by-component consolidation must preserve the 11-file load order and be checked against actual rendered behaviour.
