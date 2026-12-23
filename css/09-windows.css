@@ -17,3 +17,7 @@ dialog.wmx-on>header button{cursor:pointer}
 [data-wmx-cur="nwse"]{cursor:nwse-resize!important}
 [data-wmx-cur="nesw"]{cursor:nesw-resize!important}
 html.wmx-busy,html.wmx-busy *{-webkit-user-select:none!important;user-select:none!important}
+
+
+/* The Palette is portalled to body while open, outside the Showcase stacking context. */
+.scsb.wmx-portal{position:fixed!important;inset:auto!important;z-index:2147483100!important;width:min(560px,calc(100vw - 32px))!important;max-height:min(72vh,640px)!important;overflow:auto!important}
