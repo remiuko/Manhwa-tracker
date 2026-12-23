@@ -1286,28 +1286,11 @@ dialog.wmx-on>.wmx-rz:hover{
   max-width:100%;
   overflow-wrap:anywhere;
 }
-#page .hd .rvch{
-  display:inline-flex;
-  flex:0 1 auto;
-  flex-direction:column;
-  align-items:flex-start;
-  align-self:flex-start;
-  width:fit-content;
-  min-width:0;
-  max-width:100%;
-  box-sizing:border-box;
-}
-#page .hd .rvch .rvl{
-  display:flex;
-  flex-wrap:wrap;
-  min-width:0;
-  max-width:100%;
-}
+
 @media(max-width:600px){
   #page .hd>div:nth-child(2){
     flex:1 1 calc(100% - 120px);
   }
-  #page .hd .rvch{flex:0 1 auto;width:fit-content;max-width:100%}
 }
 
 
