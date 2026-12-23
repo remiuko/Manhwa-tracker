@@ -104,7 +104,7 @@ test('library cover quick actions no longer show a +1 chapter button', () => {
 test('Profile and Data left navigation rails render without enclosing tiles', () => {
   const css = fs.readFileSync(path.join(root, 'css/11-ui-fixes.css'), 'utf8');
   assert.match(css, /#me\s+aside\.snav,\s*#dp_nav\.snav\s*\{[\s\S]*?background:\s*transparent!important[\s\S]*?border:\s*0!important[\s\S]*?box-shadow:\s*none!important/);
-  assert.match(css, /#me\s+aside\.snav,\s*#dp_nav\.snav\s*\{[\s\S]*?background:\s*transparent!important[\s\S]*?border:\s*0!important[\s\S]*?box-shadow:\s*none!important/);
+  assert.match(css, /#me\s+aside\.snav\s+button\.mi,\s*#dp_nav\.snav\s+button\.mi\s*\{[\s\S]*?background:\s*transparent!important[\s\S]*?border:\s*0!important/);
 });
 
 
