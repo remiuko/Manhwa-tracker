@@ -1360,6 +1360,8 @@ right:10px
 /* showcase: blur lives on the image, not the card */
 .sci .sf {
 opacity:1;
+filter:blur(3.9px);
+transform:scale(1.08);
 transition:opacity .75s ease
 }
 .sci.on .sf {
@@ -1580,10 +1582,6 @@ cursor:pointer
 overflow:hidden;
 border-radius:12px
 }
-.sci .sf {
-filter:blur(3.9px);
-transform:scale(1.08)
-}
 /* ===== Showcase: native scroll-snap swiping (fixes inconsistent swipes) ===== */
 .showcase-track  {
   display: flex;
@@ -1633,9 +1631,11 @@ flex:0 0 var(--sr,0px)
 }
 .sci.showcase-item {
 flex:0 0 auto;
+overflow:hidden;
+border-radius:12px;
 filter:none;
-transform:translate3d(0,0,0) scale(var(--k,.8));
-transition:transform .35s cubic-bezier(.4,0,.2,1)
+transform:translate3d(0,0,0) scale(calc(var(--k,.8) + (1 - var(--k,.8))*var(--p,0)));
+transition:none
 }
 .nt .sci.showcase-item {
 transition:none
@@ -1649,12 +1649,7 @@ scroll-behavior:auto
 }
 }
 /* size, sharpness and labels follow the scroll position (--p: 0 = side, 1 = centre), no timed pop */
-.sci.showcase-item,.sci.showcase-item.on {
-overflow:hidden;
-border-radius:12px;
-transform:translate3d(0,0,0) scale(calc(var(--k,.8) + (1 - var(--k,.8))*var(--p,0)));
-transition:none
-}
+
 .scw.mg .sci.showcase-item.on {
 overflow:visible
 }
