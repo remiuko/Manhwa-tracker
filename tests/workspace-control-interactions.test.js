@@ -297,16 +297,16 @@ test('Workspace buttons select layouts, reset only the active view, and launch t
 });
 
 test('Reviewed-at chapter marker is compact in its title-page stylesheet', () => {
-  const rule = compactTitlePageCss.slice(compactTitlePageCss.indexOf('/*Reviewed-atchapterstrip'));
-  assert.ok(rule.includes('#page.hd.rvch{'));
-  assert.ok(rule.includes('flex:0 1 auto'));
-  assert.ok(rule.includes('width:fit-content'));
-  assert.ok(rule.includes('max-width:100%'));
-  assert.ok(rule.includes('.rvch.rvl{') && rule.includes('flex-wrap:wrap'));
+  const rule = titlePageCss.slice(titlePageCss.indexOf('/* Reviewed-at chapter strip'));
+  assert.match(rule, /#page\s+\.hd\s+\.rvch\s*\{/);
+  assert.match(rule, /flex:\s*0\s+1\s+auto/);
+  assert.match(rule, /width:\s*fit-content/);
+  assert.match(rule, /max-width:\s*100%/);
+  assert.match(rule, /\.rvch\s+\.rvl\s*\{[^}]*flex-wrap:\s*wrap/);
   const responsive = uiFixes.slice(
     uiFixes.indexOf('/* ---- title_header_responsive_v2 ---- */'),
     uiFixes.indexOf('/* ---- title_properties_mobile_v1 ---- */')
   );
   assert.equal(responsive.includes('.rvch'), false, 'reviewed-at sizing has one authoritative owner');
-  assert.ok(!rule.includes('flex:1 1 100%'), 'Reviewed-at must not claim a full-width row');
+  assert.doesNotMatch(rule, /flex:\s*1\s+1\s+100%/);
 });
