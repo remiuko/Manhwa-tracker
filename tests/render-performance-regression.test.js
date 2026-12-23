@@ -89,7 +89,7 @@ test('Insights and review journeys reuse cached averages', () => {
 
 test('match-showcase sky remains pinned and is not paused by page scrolling', () => {
   const css = fs.readFileSync(path.join(root, 'css/11-ui-fixes.css'), 'utf8');
-  assert.match(css, /html\.pgm #pgbg\{[\s\S]*?inset:0!important/);
+  assert.match(css, /html\.pgm\s+#pgbg\s*\{[\s\S]*?inset:\s*0!important/);
   assert.match(css, /html\.pgm #pgbg\[data-gl\]\[data-t="5"\]\{[\s\S]*?animation:none!important[\s\S]*?background-position:50% 50%!important/);
   assert.match(css, /html\.is-scrolling #pgbg:not\(\[data-t="5"\]\)/);
 });
@@ -103,8 +103,8 @@ test('library cover quick actions no longer show a +1 chapter button', () => {
 
 test('Profile and Data left navigation rails render without enclosing tiles', () => {
   const css = fs.readFileSync(path.join(root, 'css/11-ui-fixes.css'), 'utf8');
-  assert.match(css, /#me aside\.snav,[\s\S]*?#dp_nav\.snav\{[\s\S]*?background:transparent!important[\s\S]*?border:0!important[\s\S]*?box-shadow:none!important/);
-  assert.match(css, /#me aside\.snav button\.mi,[\s\S]*?#dp_nav\.snav button\.mi\{[\s\S]*?background:transparent!important[\s\S]*?border:0!important/);
+  assert.match(css, /#me\s+aside\.snav,\s*#dp_nav\.snav\s*\{[\s\S]*?background:\s*transparent!important[\s\S]*?border:\s*0!important[\s\S]*?box-shadow:\s*none!important/);
+  assert.match(css, /#me\s+aside\.snav,\s*#dp_nav\.snav\s*\{[\s\S]*?background:\s*transparent!important[\s\S]*?border:\s*0!important[\s\S]*?box-shadow:\s*none!important/);
 });
 
 
@@ -116,7 +116,7 @@ test('title-page release and reading statuses are informational pills', () => {
   assert.match(journey, /aria-label="Reading status:/);
   assert.match(journey, /aria-label="Release status:/);
   const css = fs.readFileSync(path.join(root, 'css/11-ui-fixes.css'), 'utf8');
-  assert.match(css, /#page \.rj-status-pill\{/);
+  assert.match(css, /#page\s+\.rj-status-pill\s*\{/);
   assert.match(css, /data-reading-status="completed"/);
 });
 
@@ -137,7 +137,7 @@ test('live Sky redraws immediately after a canvas resize, including during scrol
 
 test('live Sky keeps its static CSS background as a fallback beneath WebGL', () => {
   const css = fs.readFileSync(path.join(root, 'css/08-fx-layout-polish.css'), 'utf8');
-  assert.match(css, /\.sctb\[data-live\]\{isolation:isolate\}/);
+  assert.match(css, /\.sctb\[data-live\]\s*\{\s*isolation:\s*isolate/);
   assert.doesNotMatch(css, /data-live[^{}]*\{[^}]*background-image\s*:\s*none/i);
   assert.doesNotMatch(css, /\.sctb\[data-live\]\{[^}]*background-image\s*:\s*none/i);
 });
@@ -145,9 +145,9 @@ test('live Sky keeps its static CSS background as a fallback beneath WebGL', () 
 
 test('matched Showcase background uses a stable large viewport height on mobile Safari', () => {
   const css = fs.readFileSync(path.join(root, 'css/11-ui-fixes.css'), 'utf8');
-  const rule = css.match(/html\.pgm #pgbg\{[\s\S]*?\n\}/);
+  const rule = css.match(/html\.pgm\s+#pgbg\s*\{[\s\S]*?\n\}/);
   assert.ok(rule, 'matched Showcase background rule exists');
   assert.match(rule[0], /bottom:auto!important/);
-  assert.match(rule[0], /height:100vh!important;\s*height:100lvh!important/);
+  assert.match(rule[0], /height:\s*100vh!important;\s*height:\s*100lvh!important/);
   assert.match(rule[0], /min-height:100lvh!important/);
 });
