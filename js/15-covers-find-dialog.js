@@ -8,17 +8,32 @@
   const sleep=ms => new Promise(r => setTimeout(r,ms));
   const K='https://kitsu.io/api/edge',KS={ current: 'RELEASING',finished: 'FINISHED' };
   const get=async (url,sig,accept) => {
-    const c=new AbortController(),t=setTimeout(() => c.abort(),9000);
-    if(sig) sig.addEventListener('abort',() => c.abort());
-    try {
-      const r=await fetch(url,{ signal: c.signal,headers: { Accept: accept||'application/json' } });
-      if(r.status===429) throw new Error('too many requests, wait a few seconds');
-      if(!r.ok) throw new Error('server replied '+r.status);
-      return await r.json()
-    } catch(e) {
-      if(e&&e.name==='AbortError'&&!(sig&&sig.aborted)) throw new Error('no reply after 9 seconds');
-      throw e
-    } finally { clearTimeout(t) }
+    let last;
+    for(let attempt=0;attempt<2;attempt++){
+      const c=new AbortController(),t=setTimeout(()=>c.abort(),9000);
+      if(sig)sig.addEventListener('abort',()=>c.abort(),{once:true});
+      try{
+        if(sig&&sig.aborted)throw new DOMException('Request cancelled','AbortError');
+        const r=await fetch(url,{signal:c.signal,headers:{Accept:accept||'application/json'}});
+        if(r.status===429){
+          const retry=Number(r.headers&&r.headers.get&&r.headers.get('Retry-After'))*1000;
+          const error=new Error('provider rate limit (429)');error.retryable=true;error.retryAfter=Number.isFinite(retry)&&retry>0?Math.min(retry,2500):800;throw error
+        }
+        if(!r.ok){
+          const error=new Error('server replied '+r.status);error.retryable=r.status>=500;throw error
+        }
+        return await r.json()
+      }catch(e){
+        if(e&&e.name==='AbortError'&&!(sig&&sig.aborted)){last=new Error('no reply after 9 seconds');last.retryable=true}
+        else last=e;
+        if(attempt===0&&!(sig&&sig.aborted)&&(last.retryable||last instanceof TypeError)){
+          await sleep(last.retryAfter||500);
+          continue
+        }
+        throw last
+      }finally{clearTimeout(t)}
+    }
+    throw last||new Error('provider request failed')
   };
   const jf=(path,sig) => get(J+path,sig);
   const kf=(path,sig) => get(K+path,sig,'application/vnd.api+json');
@@ -211,8 +226,9 @@
       if(!found.candidate){unmatched++;return {saved:false,linked:false}}
       const candidate=found.candidate,linked=!m.mal&&!!candidate.id;
       if(linked)m.mal=candidate.id;
-      const saved=await attachCover(m,[candidate.coverImage.large,candidate.coverImage.medium].filter(Boolean));
-      return {saved,linked}
+      let saved=false,error=null;
+      try{saved=await attachCover(m,[candidate.coverImage.large,candidate.coverImage.medium].filter(Boolean))}catch(e){error=e}
+      return {saved,linked,error}
     };
     try{
       for(const m of items){
@@ -234,7 +250,7 @@
               try{saved=await attachCover(m,urls)}catch(_){failed++}
             }
             if(!saved&&!hasCover(m)){
-              try{const result=await discover(m);saved=result.saved;if(result.linked)itemChanged=true}catch(_){failed++}
+              try{const result=await discover(m);saved=result.saved;if(result.linked)itemChanged=true;if(result.error)failed++}catch(_){failed++}
             }
             if(saved){itemChanged=true;added++}
           }
