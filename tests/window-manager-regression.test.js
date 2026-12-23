@@ -10,6 +10,7 @@ const root = path.join(__dirname, '..');
 const source = fs.readFileSync(path.join(root, 'js/22-window-manager.js'), 'utf8');
 const css = fs.readFileSync(path.join(root, 'css/09-windows.css'), 'utf8');
 const uiFixes = fs.readFileSync(path.join(root, 'css/11-ui-fixes.css'), 'utf8');
+const notionCss = fs.readFileSync(path.join(root, 'css/10-notion-editor.css'), 'utf8');
 const uiPass = fs.readFileSync(path.join(root, 'js/21-ui-pass.js'), 'utf8');
 
 test('resize grip keeps a compact hit area away from most footer controls', () => {
@@ -76,7 +77,8 @@ test('stack ordering promotes the most recently selected dialog or registered pa
 test('all floating interfaces share one recency-ordered stack and support future panel registration',()=>{
   assert.ok(source.includes("const PANELS = '.scsb,#more,[data-window-panel]';"));
   assert.ok(source.includes('const STACK_BASE = 2147483250;'));
-  assert.ok(uiFixes.includes('html body .pop{z-index:2147483200!important}'));
+  assert.ok(uiFixes.includes('html body .pop{z-index:2147483350!important}'));
+  assert.ok(notionCss.includes('#nx_k{position:fixed;inset:0;z-index:2147483400;'), 'command palette remains above managed windows and utility popups');
   assert.ok(source.includes('const STACK_BASE = 2147483250;'), 'managed windows must stack above fixed utility popups');
   assert.ok(source.includes('stack.push(owner)'));
   assert.ok(source.includes('if (el.matches && el.matches(PANELS)) return el;'));
