@@ -228,7 +228,17 @@
   const NX_LIBRARY_KEYS=['width','card','gap','rowGap','density','radius','font','pageGap','coverZoom','coverBrightness','coverSaturation','coverContrast','coverPosition','border','shadow','navScale','titleScale','titleLines','titleWeight','titleSpacing','titleLineHeight','hoverLift','coverFit','coverRatio','showBadges','showChapters','showTitle'];
   const NX_PAGE_KEYS=['pageWidth','pageAside','pageColumnGap','pageCoverWidth','pageSectionGap','pageLayout'];
   const nxClamp=(v,min,max,fallback)=>Math.max(min,Math.min(max,Number.isFinite(Number(v))?Number(v):fallback));
-  const nxRead=()=>{try{const v=JSON.parse(localStorage.getItem(NX_KEY)||'{}');return {...NX_DEFAULT,...v,
+  const nxTrackerId=()=>String(window.TRK&&typeof TRK.cur==='function'?(TRK.cur()||'all'):'all');
+  const nxStorageKey=id=>NX_KEY+'.'+encodeURIComponent(String(id||'all'));
+  const NX_MIGRATION_KEY=NX_KEY+'.tracker-scope-v2';
+  let nxActiveTracker=nxTrackerId();
+  const nxRead=(trackerId=nxActiveTracker)=>{try{
+    const scopedKey=nxStorageKey(trackerId);let raw=localStorage.getItem(scopedKey);
+    if(raw===null&&!localStorage.getItem(NX_MIGRATION_KEY)){
+      const legacy=localStorage.getItem(NX_KEY);
+      if(legacy!==null){raw=legacy;localStorage.setItem(scopedKey,legacy);localStorage.setItem(NX_MIGRATION_KEY,'1')}
+    }
+    const v=JSON.parse(raw||'{}');return {...NX_DEFAULT,...v,
     width:nxClamp(v.width,760,1800,NX_DEFAULT.width),card:nxClamp(v.card,100,280,NX_DEFAULT.card),gap:nxClamp(v.gap,4,36,NX_DEFAULT.gap),rowGap:nxClamp(v.rowGap,8,48,NX_DEFAULT.rowGap),pageGap:nxClamp(v.pageGap,0,48,NX_DEFAULT.pageGap),radius:nxClamp(v.radius,0,24,NX_DEFAULT.radius),
     font:nxClamp(v.font,85,125,NX_DEFAULT.font),coverZoom:nxClamp(v.coverZoom,85,140,NX_DEFAULT.coverZoom),coverBrightness:nxClamp(v.coverBrightness,60,140,NX_DEFAULT.coverBrightness),coverSaturation:nxClamp(v.coverSaturation,0,160,NX_DEFAULT.coverSaturation),coverContrast:nxClamp(v.coverContrast,70,140,NX_DEFAULT.coverContrast),coverPosition:nxClamp(v.coverPosition,0,100,NX_DEFAULT.coverPosition),
     border:nxClamp(v.border,0,100,NX_DEFAULT.border),shadow:nxClamp(v.shadow,0,100,NX_DEFAULT.shadow),navScale:nxClamp(v.navScale,85,125,NX_DEFAULT.navScale),titleScale:nxClamp(v.titleScale,85,130,NX_DEFAULT.titleScale),titleLines:[1,2,3,4].includes(Number(v.titleLines))?Number(v.titleLines):2,
@@ -236,8 +246,13 @@
     coverFit:['cover','contain'].includes(v.coverFit)?v.coverFit:'cover',coverRatio:['portrait','hybrid','landscape'].includes(v.coverRatio)?v.coverRatio:'hybrid',showBadges:v.showBadges!==false,showChapters:v.showChapters!==false,showTitle:v.showTitle!==false,density:['compact','comfortable','spacious'].includes(v.density)?v.density:NX_DEFAULT.density,
     pageWidth:nxClamp(v.pageWidth,760,1800,NX_DEFAULT.pageWidth),pageAside:nxClamp(v.pageAside,220,440,NX_DEFAULT.pageAside),pageColumnGap:nxClamp(v.pageColumnGap,4,40,NX_DEFAULT.pageColumnGap),pageCoverWidth:nxClamp(v.pageCoverWidth,72,240,NX_DEFAULT.pageCoverWidth),pageSectionGap:nxClamp(v.pageSectionGap,4,32,NX_DEFAULT.pageSectionGap),pageLayout:['columns','stacked'].includes(v.pageLayout)?v.pageLayout:NX_DEFAULT.pageLayout
   }}catch(_){return {...NX_DEFAULT}}};
-  let nxCfg=nxRead(),nxReturnFocus=null;
-  const nxSave=()=>{try{localStorage.setItem(NX_KEY,JSON.stringify(nxCfg))}catch(_){}};
+  let nxCfg=nxRead(nxActiveTracker),nxReturnFocus=null;
+  const nxSave=()=>{try{localStorage.setItem(nxStorageKey(nxActiveTracker),JSON.stringify(nxCfg))}catch(_){}};
+  addEventListener('shelf:trackerchange',e=>{
+    const next=String(e.detail&&e.detail.trackerId||'all');
+    if(next===nxActiveTracker)return;
+    nxActiveTracker=next;nxCfg=nxRead(nxActiveTracker);nxApply();nxDraw();
+  });
   const nxUnits={width:'px',card:'px',gap:'px',rowGap:'px',pageGap:'px',pageWidth:'px',pageAside:'px',pageColumnGap:'px',pageCoverWidth:'px',pageSectionGap:'px',radius:'px',font:'%',titleScale:'%',coverZoom:'%',coverBrightness:'%',coverSaturation:'%',coverContrast:'%',coverPosition:'%',border:'%',shadow:'%',navScale:'%',titleWeight:'',titleSpacing:'em',titleLineHeight:'%',hoverLift:'px'};
   const nxFormat=(key,value)=>{const n=Number(value);return (key==='titleSpacing'?n.toFixed(2):String(n))+(nxUnits[key]||'')};
   function nxApply(){
@@ -285,7 +300,7 @@
     if(!p){
       p=document.createElement('dialog');p.id='nx_customizer';
       p.setAttribute('aria-label','Customise workspace');
-      p.innerHTML='<header class="nx-c-head"><h3 id="nx_c_title">Workspace<small>Customise your Library and Title Page</small></h3><button type="button" data-nx-reset>Reset</button><button type="button" data-nx-close aria-label="Close">×</button></header><div id="nx_c_content" class="nx-c-content"></div>';
+      p.innerHTML='<div class="nx-c-window"><header class="nx-c-head"><h3 id="nx_c_title">Workspace<small>Customise your Library and Title Page</small></h3><button type="button" data-nx-reset>Reset</button><button type="button" data-nx-close aria-label="Close">×</button></header><div id="nx_c_content" class="nx-c-content"></div></div>';
       document.body.append(p);
       p.addEventListener('click',e=>{
         if(e.target.closest('[data-nx-close]')){nxClose();return}
