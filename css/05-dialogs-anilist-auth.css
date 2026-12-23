@@ -178,3 +178,23 @@
 .jd.jslim p{margin:0;font-size:12.5px}
 /* dialogs: lift above the on-screen keyboard */
 html.kb-open dialog[open]{position:fixed;inset:auto;left:0;right:0;top:calc(var(--vvt,0px) + 8px);bottom:auto;margin:0 auto;max-height:calc(var(--vvh,100vh) - 16px)!important}
+
+
+/* Reviewed-at chapter strip: keep it content-sized at every breakpoint. */
+#page .hd .rvch{
+  display:inline-flex;
+  flex:0 1 auto;
+  flex-direction:column;
+  align-items:flex-start;
+  align-self:flex-start;
+  width:fit-content;
+  min-width:0;
+  max-width:100%;
+  box-sizing:border-box;
+}
+#page .hd .rvch .rvl{
+  display:flex;
+  flex-wrap:wrap;
+  min-width:0;
+  max-width:100%;
+}
