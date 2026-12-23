@@ -101,7 +101,7 @@ test('Title Page layout editor exposes handlers for every generated button and s
   assert.match(studio, /setB\('color',e\.target\.value\)/);
   assert.match(studio, /if\(lc\) \{/);
   assert.match(studio, /if\(tb\) \{ curT=tb\.dataset\.trk/);
-  assert.match(studio, /if\(!x\) return/);
+  assert.match(studio, /if\(!x\|\|TR\.length<2\) return/);
 });
 
 test('Title Page block sliders and buttons update and persist the selected block', () => {
