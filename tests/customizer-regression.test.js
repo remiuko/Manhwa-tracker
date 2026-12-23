@@ -67,14 +67,19 @@ test('Workspace preferences are isolated by the selected tracker tab', () => {
   assert.match(js, /nxActiveTracker=next;nxCfg=nxRead\(nxActiveTracker\)/);
 });
 
-test('Workspace shell matches Settings transparency, surface, accents and borders', () => {
-  for (const token of ['rgba(6,8,12,.35)', 'blur(4px)', 'background:var(--surf)', 'border:1px solid var(--line)', 'var(--acc)', 'border-bottom:1px solid var(--line)', 'nx-c-content::after'])
-    assert.ok(css.includes(token), 'missing Workspace surface treatment: ' + token);
+test('Workspace shell has one translucent Settings-aligned owner and no obsolete sidebar/footer', () => {
+  for (const token of [
+    'color-mix(in srgb,var(--surf) 78%,transparent)!important',
+    'blur(22px) saturate(135%)!important',
+    'border:1px solid color-mix(in srgb,var(--line) 76%,transparent)!important',
+    'border-bottom:1px solid color-mix(in srgb,var(--line) 78%,transparent)!important',
+    'width:min(900px,calc(100vw - 28px))!important;',
+    '#nx_customizer .nx-c-window>.nx-c-content',
+    '#nx_customizer .nx-c-head [data-nx-reset]'
+  ]) assert.ok(css.includes(token), 'missing Workspace surface treatment: ' + token);
   for (const token of ['rgba(6,8,12,.35)', 'blur(4px)', 'background:var(--surf)', 'border:1px solid var(--line)', 'border-top:1px solid var(--line)'])
     assert.ok(settingsCss.includes(token), 'Settings baseline changed: ' + token);
-  assert.ok(css.includes('width:min(380px,94vw)!important;'));
-  assert.ok(css.includes('border-radius:16px!important;'));
-  assert.ok(css.includes('grid-row:2!important;'));
-  assert.ok(css.includes('#nx_customizer .nx-c-window>.nx-c-head'));
-  assert.ok(css.includes('background:color-mix(in srgb,var(--acc) 12%,transparent)!important;'));
+  assert.equal(css.includes('.nx-c-nav'), false, 'obsolete Workspace navigation must not return');
+  assert.equal(css.includes('.nx-c-foot'), false, 'live-saving Workspace has no footer action bar');
+  assert.equal(uiFixes.includes('#nx_customizer'), false, 'Workspace styling belongs to the editor stylesheet');
 });
