@@ -336,3 +336,25 @@ main>#sc,main>#stats,main>.head,main>#ins,main>#lib{margin-bottom:var(--nx-page-
 #nx_customizer .nx-c-toggles{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-top:10px}
 #nx_customizer .nx-c-toggles label{padding:7px 8px;font-size:10px}
 @media(max-width:620px){#nx_customizer{inset:auto 8px calc(68px + env(safe-area-inset-bottom)) 8px!important;width:auto!important;height:min(68dvh,620px)!important;max-height:68dvh!important}#nx_customizer .nx-c-content{padding:10px 12px!important}}
+
+
+/* Title-page properties: compact, inline-editable controls with the full editor beside them. */
+#page .cols{grid-template-columns:minmax(0,1fr) minmax(250px,320px);gap:12px}
+#page .cols>aside{display:block;min-width:0}
+#page .props{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;padding:9px;background:var(--guard-surface,var(--surf));border:1px solid var(--guard-border,var(--line));border-radius:12px}
+#page .props-head{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 2px 7px;border-bottom:1px solid var(--line);margin-bottom:2px}
+#page .props-head b{font-size:12px;font-weight:650;letter-spacing:.01em;color:var(--guard-text,var(--t1))}
+#page .props-head button{flex:none;padding:5px 8px;border:1px solid var(--line);border-radius:7px;background:var(--well);color:var(--guard-text-muted,var(--t2));font-size:10.5px;line-height:1.2}
+#page .props-head button:hover{border-color:var(--acc);color:var(--t1)}
+#page .props label{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:2px;min-width:0;margin:0;padding:6px 7px;border:1px solid transparent;border-radius:8px;background:rgba(255,255,255,.025);font-size:10px;line-height:1.2;color:var(--guard-text-muted,var(--t2))}
+#page .props label:hover{background:rgba(255,255,255,.055);border-color:var(--line)}
+#page .props label>*{display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;margin:0;font-size:12px;line-height:1.3;color:var(--guard-text,var(--t1))}
+#page .props label>span{padding:5px 2px;font-size:11px;color:var(--guard-text,var(--t1))}
+#page .props input,#page .props select{height:28px;padding:4px 5px!important;font-size:12px!important}
+#page .props .nx-pnum{gap:2px}
+#page .props .nx-pnum button{width:22px;height:24px;font-size:13px;opacity:.45}
+#page .props label:hover .nx-pnum button,#page .props label:focus-within .nx-pnum button{opacity:1}
+#page .props .lnk{grid-column:1/-1;margin:2px 0 0;padding:6px 8px;font-size:11px}
+@media(max-width:900px){#page .cols{grid-template-columns:minmax(0,1fr) minmax(230px,280px)}}
+@media(max-width:700px){#page .cols{grid-template-columns:1fr}#page .cols>aside{order:-1}#page .props{gap:4px;padding:8px}}
+@media(max-width:380px){#page .props{grid-template-columns:1fr 1fr}#page .props label{padding:5px}}
