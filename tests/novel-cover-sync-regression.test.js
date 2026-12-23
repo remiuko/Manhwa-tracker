@@ -96,12 +96,12 @@ test('a stalled provider is aborted without blocking the responsive provider',as
     shapeK:x=>({id:'k'+x.id,title:{english:x.attributes.titles.en,romaji:x.attributes.canonicalTitle},aliases:[x.attributes.titles.en],coverImage:{large:x.attributes.posterImage.large,medium:''}}),
     shape:x=>x
   };
-  vm.runInNewContext(block+';globalThis.result={rs,ok};',context);
+  const run=vm.runInNewContext('(async()=>{'+block+';return {rs,ok}})()',context);
   const started=Date.now();
-  await new Promise(resolve=>setTimeout(resolve,45));
-  assert.equal(context.result.rs[0].status,'fulfilled');
-  assert.equal(context.result.rs[1].status,'rejected');
-  assert.match(context.result.rs[1].reason.message,/timed out/);
+  const result=await run;
+  assert.equal(result.rs[0].status,'fulfilled');
+  assert.equal(result.rs[1].status,'rejected');
+  assert.match(result.rs[1].reason.message,/timed out/);
   assert.ok(Date.now()-started<250,'responsive provider should not wait for the stalled provider retry cycle');
 });
 
