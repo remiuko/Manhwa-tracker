@@ -84,6 +84,27 @@ test('cover proxy URLs preserve the HTTPS scheme required by image proxy hosts',
   assert.match(calls[1],/url=https%3A%2F%2Fmedia\.kitsu\.app%2Fcover\.jpg/);
 });
 
+test('a stalled provider is aborted without blocking the responsive provider',async()=>{
+  const start=source.indexOf('      const withDeadline=async task=>');
+  const end=source.indexOf('      const out=[],byTitle=new Map()',start);
+  assert.ok(start>=0&&end>start,'independent provider deadline implementation exists');
+  const block=source.slice(start,end).replace('10000','20');
+  const context={
+    AbortController,Promise,setTimeout,clearTimeout,
+    kf:async(path,sig)=>({data:[{id:'123',attributes:{canonicalTitle:'Responsive Novel',titles:{en:'Responsive Novel'},posterImage:{large:'https://img.test/k.jpg'}},relationships:{}}]}),
+    jf:()=>new Promise(()=>{}),
+    shapeK:x=>({id:'k'+x.id,title:{english:x.attributes.titles.en,romaji:x.attributes.canonicalTitle},aliases:[x.attributes.titles.en],coverImage:{large:x.attributes.posterImage.large,medium:''}}),
+    shape:x=>x
+  };
+  vm.runInNewContext(block+';globalThis.result={rs,ok};',context);
+  const started=Date.now();
+  await new Promise(resolve=>setTimeout(resolve,45));
+  assert.equal(context.result.rs[0].status,'fulfilled');
+  assert.equal(context.result.rs[1].status,'rejected');
+  assert.match(context.result.rs[1].reason.message,/timed out/);
+  assert.ok(Date.now()-started<250,'responsive provider should not wait for the stalled provider retry cycle');
+});
+
 test('existing valid covers are not replaced by automatic discovery',()=>{
   const start=source.indexOf('  const attachCover=async');
   const end=source.indexOf('    const discover=async',start);
