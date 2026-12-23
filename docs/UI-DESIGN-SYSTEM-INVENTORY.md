@@ -20,7 +20,7 @@
 | `10-notion-editor.css` | Notion-style editor |
 | `11-ui-fixes.css` | Final compatibility, contrast, focus, reduced-motion and targeted UI corrections |
 
-The 11-file order must remain unchanged unless every affected component and theme is checked. The final two visual layers are especially override-heavy: a source scan found 120 `!important` declarations in `07-glass.css` and 302 in `11-ui-fixes.css` (comments excluded). These are tracing targets, not a reason to remove declarations indiscriminately.
+The 11-file order must remain unchanged unless every affected component and theme is checked. The final two visual layers are especially override-heavy: a source scan found 120 `!important` declarations in `07-glass.css` and 381 in `11-ui-fixes.css` (comments excluded). These are tracing targets, not a reason to remove declarations indiscriminately.
 
 ## Core palette and runtime theme contract
 
