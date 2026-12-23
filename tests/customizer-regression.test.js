@@ -8,6 +8,8 @@ const { spawnSync } = require('node:child_process');
 const root = path.join(__dirname, '..');
 const js = fs.readFileSync(path.join(root, 'js/23-notion-editor.js'), 'utf8');
 const css = fs.readFileSync(path.join(root, 'css/10-notion-editor.css'), 'utf8');
+const compactCss = css.replace(/\\s+/g, '');
+const hasCss = token => compactCss.includes(String(token).replace(/\\s+/g, ''));
 const settingsCss = fs.readFileSync(path.join(root, 'css/04-settings-nav.css'), 'utf8');
 const uiFixes = fs.readFileSync(path.join(root, 'css/11-ui-fixes.css'), 'utf8');
 
@@ -20,12 +22,12 @@ test('global Workspace customisation entry point is available from every app pag
 test('Workspace preferences persist and update the live library layout', () => {
   for (const token of ['shelf.customizer.v1', 'nxSave', 'nxApply', '--nx-content-width', '--nx-card-min', '--nx-card-gap', '--nx-radius', '--nx-font-scale', '--nx-nav-font', '--nx-cover-ratio', 'nxCoverFit', 'nxDensity'])
     assert.ok(js.includes(token), 'missing Workspace behaviour: ' + token);
-  assert.match(css, /var\(--nx-grid-template/);
+  assert.match(compactCss, /var\(--nx-grid-template/);
 });
 
 test('Workspace controls use compact responsive styling without a legacy tab rail', () => {
   for (const token of ['#nx_customizer', '.nx-c-options', '.nx-c-switches', '@media(max-width:620px)'])
-    assert.ok(css.includes(token), 'missing Workspace style: ' + token);
+    assert.ok(hasCss(token), 'missing Workspace style: ' + token);
   assert.doesNotMatch(js, /data-nx-tab=/);
 });
 
@@ -37,8 +39,8 @@ test('Workspace editor script passes the Node syntax parser', () => {
 test('cover shape presets update the Library through the shared ratio variable', () => {
   for (const token of ["coverRatio:'hybrid'", "hybrid:'5/6'", '--nx-cover-ratio', 'nxCoverFit'])
     assert.ok(js.includes(token), 'missing cover shape behaviour: ' + token);
-  assert.ok(css.includes('#list .cv{aspect-ratio:var(--nx-cover-ratio,5/6)!important;'));
-  assert.match(css, /html\[data-nx-cover-fit="contain"\]/);
+  assert.ok(hasCss('#list .cv{aspect-ratio:var(--nx-cover-ratio,5/6)!important;'));
+  assert.match(compactCss, /html\[data-nx-cover-fit="contain"\]/);
 });
 
 test('Workspace keeps the page modeless and traps then restores keyboard focus', () => {
@@ -52,8 +54,8 @@ test('Workspace keeps the page modeless and traps then restores keyboard focus',
 test('Library grid stays responsive and consumes the minimum card-width preference', () => {
   assert.match(js, /card:160/);
   assert.match(js, /--nx-grid-template/);
-  assert.match(css, /grid-template-columns:repeat\(auto-fill,minmax\(var\(--nx-card-min,160px\),1fr\)\)/);
-  assert.match(css, /@media\(max-width:620px\)/);
+  assert.match(compactCss, /grid-template-columns:repeat\(auto-fill,minmax\(var\(--nx-card-min,160px\),1fr\)\)/);
+  assert.match(compactCss, /@media\(max-width:620px\)/);
 });
 
 
@@ -77,10 +79,10 @@ test('Workspace shell has one translucent Settings-aligned owner and no obsolete
     'width:min(900px,calc(100vw - 28px))!important;',
     '#nx_customizer .nx-c-window>.nx-c-content',
     '#nx_customizer .nx-c-head [data-nx-reset]'
-  ]) assert.ok(css.includes(token), 'missing Workspace surface treatment: ' + token);
+  ]) assert.ok(hasCss(token), 'missing Workspace surface treatment: ' + token);
   for (const token of ['rgba(6,8,12,.35)', 'blur(4px)', 'background:var(--surf)', 'border:1px solid var(--line)', 'border-top:1px solid var(--line)'])
     assert.ok(settingsCss.includes(token), 'Settings baseline changed: ' + token);
-  assert.equal(css.includes('.nx-c-nav'), false, 'obsolete Workspace navigation must not return');
-  assert.equal(css.includes('.nx-c-foot'), false, 'live-saving Workspace has no footer action bar');
+  assert.equal(hasCss('.nx-c-nav'), false, 'obsolete Workspace navigation must not return');
+  assert.equal(hasCss('.nx-c-foot'), false, 'live-saving Workspace has no footer action bar');
   assert.equal(uiFixes.includes('#nx_customizer'), false, 'Workspace styling belongs to the editor stylesheet');
 });
