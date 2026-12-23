@@ -176,6 +176,8 @@ test('Reviewed-at chapter strip is content-sized in its owning title-header styl
 
 test('Library customisation leaves row-view grid columns to the base row layout', () => {
   assert.ok(hasCss('#list:not(.rows){grid-template-columns:var(--nx-grid-template,repeat(auto-fill,minmax(var(--nx-card-min,160px),1fr)))!important;'));
+  assert.ok(hasCss('@media(max-width:620px){#list:not(.rows)'));
+  assert.ok(hasCss('#list.rows{row-gap:var(--nx-row-gap,24px)!important;}'));
   assert.doesNotMatch(css, /#list\s*\{\s*grid-template-columns/);
   assert.equal((css.match(/:root\s*\{/g)||[]).length, 1, 'Workspace design tokens have one root block');
   assert.equal((css.match(/#list \.cv img\s*\{/g)||[]).length, 3, 'one base image rule plus cover-fit variants');
