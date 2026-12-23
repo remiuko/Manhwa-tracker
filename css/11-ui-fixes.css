@@ -1394,3 +1394,23 @@ dialog.wmx-on>.wmx-rz:hover{
   }
   #page .hd .rvch{flex-basis:100%}
 }
+
+
+/* ---- title_properties_mobile_v1 ---- */
+/* Keep Quick Properties readable on narrow screens without letting the
+   fixed desktop label column squeeze the editable fields. */
+#page .props label{
+  grid-template-columns:minmax(96px,34%) minmax(0,1fr);
+  column-gap:10px;
+}
+#page .props label>:is(input,select,span){
+  min-width:0;
+  max-width:100%;
+  box-sizing:border-box;
+}
+@media(max-width:420px){
+  #page .props label{
+    grid-template-columns:minmax(82px,30%) minmax(0,1fr);
+    column-gap:8px;
+  }
+}
