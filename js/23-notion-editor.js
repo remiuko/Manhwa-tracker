@@ -226,7 +226,7 @@
   const NX_KEY='shelf.customizer.v1';
   const NX_DEFAULT={width:1180,card:160,gap:14,cover:'257/362',columns:'auto',radius:8,font:100,accent:'',density:'comfortable',buttonShape:'rounded',buttonSize:'comfortable',buttonStyle:'balanced',insightColumns:'auto',insightDensity:'comfortable',pageGap:18,coverZoom:100,border:35,shadow:55,navScale:100,hidden:[],order:['sc','head','folders','filters','sort','list','demo']};
   const nxRead=()=>{try{const v=JSON.parse(localStorage.getItem(NX_KEY)||'{}'),old=(localStorage.getItem('shelf.ui.order')||'').split(',');const order=Array.isArray(v.order)?v.order:old;return {...NX_DEFAULT,...v,pageGap:Math.max(8,Math.min(40,Number(v.pageGap)||NX_DEFAULT.pageGap)),coverZoom:Math.max(90,Math.min(115,Number(v.coverZoom)||NX_DEFAULT.coverZoom)),border:Math.max(0,Math.min(100,Number(v.border)||0)),shadow:Math.max(0,Math.min(100,Number(v.shadow)||0)),navScale:Math.max(85,Math.min(120,Number(v.navScale)||NX_DEFAULT.navScale)),buttonShape:['square','rounded','pill'].includes(v.buttonShape)?v.buttonShape:NX_DEFAULT.buttonShape,buttonSize:['compact','comfortable','large'].includes(v.buttonSize)?v.buttonSize:NX_DEFAULT.buttonSize,buttonStyle:['subtle','balanced','solid'].includes(v.buttonStyle)?v.buttonStyle:NX_DEFAULT.buttonStyle,insightColumns:['auto','1','2','3'].includes(String(v.insightColumns))?String(v.insightColumns):NX_DEFAULT.insightColumns,insightDensity:['compact','comfortable'].includes(v.insightDensity)?v.insightDensity:NX_DEFAULT.insightDensity,hidden:(Array.isArray(v.hidden)?v.hidden:[]).filter(k=>['sc','stats','folders','filters','sort','search','demo'].includes(k)),order:[...order.filter(k=>NX_DEFAULT.order.includes(k)),...NX_DEFAULT.order.filter(k=>!order.includes(k))]}}catch(_){return {...NX_DEFAULT,hidden:[],order:[...NX_DEFAULT.order]}}};
-  let nxCfg=nxRead(),nxTab='layout',nxReturnFocus=null,nxPreviousOverflow='';
+  let nxCfg=nxRead(),nxTab='layout',nxReturnFocus=null;
   const nxLabels={sc:'Showcase',head:'Title header',folders:'Folders',filters:'Advanced filters',sort:'Sort and view',list:'Library grid',demo:'Import and export'};
   const nxNodes={sc:['#sc'],head:['#stats','.head','#ins'],folders:['#tabs'],filters:['.find'],sort:['#lib .bar'],list:['#note','#bk','#list'],demo:['#io']};
   const nxSave=()=>{try{localStorage.setItem(NX_KEY,JSON.stringify(nxCfg));localStorage.setItem('shelf.ui.order',nxCfg.order.join(','))}catch(_){}};
@@ -279,8 +279,9 @@
   function nxOpen(){
     let p=$('#nx_customizer');
     if(!p){
-      p=document.createElement('section');p.id='nx_customizer';p.hidden=true;
-      p.innerHTML='<div class="nx-c-backdrop" data-nx-close></div><div class="nx-c-window" role="dialog" aria-modal="false" aria-labelledby="nx_c_title"><header class="nx-c-head"><div><small>WORKSPACE</small><h2 id="nx_c_title">Customise your space</h2><p>One editor for the whole website</p></div><button data-nx-close aria-label="Close">×</button></header><div class="nx-c-body"><nav class="nx-c-nav" aria-label="Customisation categories"><button class="nx-c-tab" data-nx-tab="layout">Layout</button><button class="nx-c-tab" data-nx-tab="appearance">Appearance</button><button class="nx-c-tab" data-nx-tab="buttons">Buttons</button><button class="nx-c-tab" data-nx-tab="insights">Insights</button><button class="nx-c-tab" data-nx-tab="advanced">Advanced</button><button class="nx-c-tab" data-nx-tab="visibility">Visibility</button></nav><div id="nx_c_content" class="nx-c-content"></div></div><footer class="nx-c-foot"><span>Changes save automatically on this device.</span><button data-nx-reset>Reset customisation</button></footer></div>';
+      p=document.createElement('dialog');p.id='nx_customizer';p.hidden=true;
+      p.setAttribute('aria-label','Customise your space');
+      p.innerHTML='<header class="nx-c-head"><div><small>WORKSPACE</small><h2 id="nx_c_title">Customise your space</h2><p>Live controls · changes save automatically</p></div><button data-nx-close aria-label="Close">×</button></header><div class="nx-c-body"><nav class="nx-c-nav" aria-label="Customisation categories"><button class="nx-c-tab" data-nx-tab="layout">Layout</button><button class="nx-c-tab" data-nx-tab="appearance">Appearance</button><button class="nx-c-tab" data-nx-tab="buttons">Buttons</button><button class="nx-c-tab" data-nx-tab="insights">Insights</button><button class="nx-c-tab" data-nx-tab="advanced">Advanced</button><button class="nx-c-tab" data-nx-tab="visibility">Visibility</button></nav><div id="nx_c_content" class="nx-c-content"></div></div><footer class="nx-c-foot"><span>Saved on this device</span><button data-nx-reset>Reset customisation</button></footer>';
       document.body.append(p);
       p.addEventListener('click',e=>{
         const b=e.target.closest('button');if(e.target.closest('[data-nx-close]')){nxClose();return}if(!b)return;
@@ -303,16 +304,16 @@
       p.addEventListener('keydown',e=>{
         if(e.key==='Escape'){e.preventDefault();nxClose();return}
         if(e.key!=='Tab')return;
-        const focusable=$$('.nx-c-window button:not(:disabled),.nx-c-window input:not(:disabled),.nx-c-window select:not(:disabled),.nx-c-window textarea:not(:disabled),.nx-c-window [href],[tabindex]:not([tabindex="-1"])',p).filter(el=>!el.hidden&&el.getClientRects().length);
+        const focusable=$('#nx_customizer button:not(:disabled),#nx_customizer input:not(:disabled),#nx_customizer select:not(:disabled),#nx_customizer textarea:not(:disabled),#nx_customizer [href],#nx_customizer [tabindex]:not([tabindex="-1"])',p).filter(el=>!el.hidden&&el.getClientRects().length);
         if(!focusable.length){e.preventDefault();return}
         const first=focusable[0],last=focusable[focusable.length-1];
         if(e.shiftKey&&(document.activeElement===first||!p.contains(document.activeElement))){e.preventDefault();last.focus()}
         else if(!e.shiftKey&&(document.activeElement===last||!p.contains(document.activeElement))){e.preventDefault();first.focus()}
       });
     }
-    nxReturnFocus=document.activeElement;nxPreviousOverflow=document.body.style.overflow;p.hidden=false;nxDraw();$('button[data-nx-close]',p).focus();
+    nxReturnFocus=document.activeElement;p.hidden=false;if(!p.open)p.show();nxDraw();$('button[data-nx-close]',p).focus({preventScroll:true});
   }
-  function nxClose(){const p=$('#nx_customizer');if(p)p.hidden=true;document.body.style.overflow=nxPreviousOverflow;if(nxReturnFocus&&nxReturnFocus.isConnected)nxReturnFocus.focus({preventScroll:true});else $('#nx_customize')?.focus({preventScroll:true});nxReturnFocus=null}
+  function nxClose(){const p=$('#nx_customizer');if(p&&p.open)p.close();if(nxReturnFocus&&nxReturnFocus.isConnected)nxReturnFocus.focus({preventScroll:true});else $('#nx_customize')?.focus({preventScroll:true});nxReturnFocus=null}
   const nxButton=document.createElement('button');nxButton.id='nx_customize';nxButton.type='button';nxButton.innerHTML='<span aria-hidden="true">✎</span><span>Customise</span>';nxButton.setAttribute('aria-label','Customise website layout and appearance');nxButton.title='Customise website (Ctrl/⌘ + Shift + E)';nxButton.onclick=nxOpen;document.body.append(nxButton);
   nxApply();addEventListener('hashchange',nxApply);
   addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.shiftKey&&e.key.toLowerCase()==='e'&&!e.target.closest('input,textarea,select,[contenteditable]')){e.preventDefault();nxOpen()}});

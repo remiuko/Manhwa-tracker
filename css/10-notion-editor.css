@@ -282,3 +282,57 @@ main>#sc,main>#stats,main>.head,main>#ins,main>#lib{margin-bottom:var(--nx-page-
  .nx-c-range-grid{gap:0 10px}
  .nx-c-tab{padding:7px 8px}
 }
+
+
+/* Shared window language: Settings, Palette and both editing surfaces share
+   compact chrome, restrained borders, practical controls and consistent depth. */
+#dlg.nx{width:min(610px,94vw)!important;max-height:min(84vh,760px)!important;border-radius:14px!important;border:1px solid var(--guard-border,var(--line))!important;background:var(--guard-surface-strong,var(--surf))!important;color:var(--guard-text,var(--t1))!important;box-shadow:0 24px 64px rgba(0,0,0,.56),0 0 0 1px var(--line)!important;overflow:auto!important}
+#dlg.nx::backdrop{background:rgba(6,8,12,.34);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+#dlg.nx .nx-top{padding:10px 14px 10px 16px;background:var(--guard-surface-strong,var(--surf));border-bottom:1px solid var(--guard-border,var(--line));-webkit-backdrop-filter:none;backdrop-filter:none}
+#dlg.nx .nx-body{grid-template-columns:112px minmax(0,1fr);gap:8px 18px;padding:12px 16px 8px}
+#dlg.nx #frame{width:112px;max-height:168px;margin:0 auto 4px}
+#dlg.nx .nx-side{gap:6px}
+#dlg.nx .nx-main .nx-title .tsw input{font-size:24px}
+#dlg.nx .nx-h{margin:10px 0 3px}
+#dlg.nx .nx-props label{min-height:31px!important;font-size:12px!important}
+#dlg.nx .nx-props input:not([type=range]),#dlg.nx .nx-props select{padding:5px 7px!important;font-size:13px!important}
+#dlg.nx #f>.bar{padding:9px 16px!important;margin-top:8px!important;background:var(--guard-surface-strong,var(--surf));-webkit-backdrop-filter:none;backdrop-filter:none}
+#dlg.nx #f>.bar button{padding:7px 12px}
+#dlg.nx .nx-kbd{display:none}
+#dlg.nx .nx-prog{margin-top:7px}
+@media(max-width:600px){
+ #dlg.nx{width:calc(100vw - 16px)!important;max-height:calc(var(--vvh,100dvh) - 16px)!important;border-radius:12px!important}
+ #dlg.nx .nx-body{grid-template-columns:88px minmax(0,1fr);gap:8px 12px;padding:10px 12px 6px}
+ #dlg.nx #frame{width:88px;max-height:132px}
+ #dlg.nx .nx-title .tsw input{font-size:20px}
+ #dlg.nx .nx-props label{grid-template-columns:112px minmax(0,1fr)!important}
+}
+@media(max-width:420px){#dlg.nx .nx-body{grid-template-columns:1fr}#dlg.nx .nx-side{grid-template-columns:88px minmax(0,1fr);align-items:start}#dlg.nx #frame{grid-row:span 2}}
+
+/* Modeless workspace window shares drag/resize, stacking and saved geometry with Settings
+   and the showcase Palette. No scrim: keep the live page legible while editing. */
+#nx_customizer{position:fixed!important;inset:auto 16px 78px auto!important;margin:0!important;width:min(470px,calc(100vw - 32px))!important;height:min(650px,calc(100dvh - 100px))!important;max-width:none!important;max-height:calc(100dvh - 100px)!important;padding:0!important;border:1px solid var(--guard-border,var(--line))!important;border-radius:14px!important;background:rgba(22,27,36,.90)!important;color:var(--guard-text,var(--t1))!important;box-shadow:0 24px 64px rgba(0,0,0,.52),0 0 0 1px var(--line)!important;-webkit-backdrop-filter:blur(4px) saturate(112%)!important;backdrop-filter:blur(4px) saturate(112%)!important;overflow:hidden!important;flex-direction:column!important}
+#nx_customizer[open]{display:flex!important}
+#nx_customizer[hidden]{display:none!important}
+#nx_customizer::backdrop{background:transparent!important}
+#nx_customizer>.nx-c-head{flex:0 0 auto;padding:10px 14px!important;border-bottom:1px solid var(--guard-border,var(--line))}
+#nx_customizer .nx-c-head h2{font-size:16px!important;font-weight:650;letter-spacing:-.02em}
+#nx_customizer .nx-c-head p{font-size:11px!important}
+#nx_customizer .nx-c-body{grid-template-columns:1fr!important;grid-template-rows:auto minmax(0,1fr);flex:1 1 auto;min-height:0}
+#nx_customizer .nx-c-nav{flex-direction:row!important;gap:3px;padding:6px 8px!important;border-right:0!important;border-bottom:1px solid var(--line);overflow-x:auto;background:rgba(10,14,20,.32)}
+#nx_customizer .nx-c-tab{flex:0 0 auto;padding:7px 9px!important;font-size:11px!important;white-space:nowrap;border-radius:7px}
+#nx_customizer .nx-c-content{padding:12px 14px!important;min-height:0}
+#nx_customizer .nx-c-content h3{font-size:15px!important;font-weight:650;letter-spacing:-.015em}
+#nx_customizer .nx-c-content>p{font-size:11px!important;line-height:1.45}
+#nx_customizer .nx-c-control{margin:10px 0 7px!important;font-size:11px!important}
+#nx_customizer .nx-c-control input{height:17px}
+#nx_customizer .nx-c-field{gap:8px;margin:12px 0!important;font-size:11px!important;flex-wrap:wrap}
+#nx_customizer .nx-c-field button{padding:5px 8px!important;font-size:10px!important}
+#nx_customizer .nx-c-preview{margin-top:14px!important;padding:10px!important;background:rgba(8,12,18,.28)}
+#nx_customizer .nx-c-foot{flex:0 0 auto;padding:8px 12px!important;background:rgba(8,12,18,.3)}
+#nx_customizer .nx-c-foot span{font-size:10px!important}
+#nx_customizer .nx-c-foot button{font-size:10px!important;padding:5px 8px!important}
+#nx_customizer .nx-c-range-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+#nx_customizer .nx-c-toggles{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-top:10px}
+#nx_customizer .nx-c-toggles label{padding:7px 8px;font-size:10px}
+@media(max-width:620px){#nx_customizer{inset:auto 8px calc(68px + env(safe-area-inset-bottom)) 8px!important;width:auto!important;height:min(68dvh,620px)!important;max-height:68dvh!important}#nx_customizer .nx-c-content{padding:10px 12px!important}}

@@ -8,6 +8,7 @@ const path = require('node:path');
 const root = path.join(__dirname, '..');
 const source = fs.readFileSync(path.join(root, 'js/23-notion-editor.js'), 'utf8');
 const css = fs.readFileSync(path.join(root, 'css/10-notion-editor.css'), 'utf8');
+const render = fs.readFileSync(path.join(root, 'js/03-library-render.js'), 'utf8');
 
 test('customiser persists validated website-wide button and insight preferences', () => {
   assert.match(source, /buttonShape:'rounded',buttonSize:'comfortable',buttonStyle:'balanced'/);
@@ -59,4 +60,20 @@ test('customiser is a compact non-modal inspector with paired ranges and advance
   assert.match(css, /\.nx-c-range-grid\{display:grid;grid-template-columns:repeat\(2/);
   assert.match(css, /#nx_customizer \.nx-c-backdrop\{display:none\}/);
   assert.match(css, /--nx-page-gap/);
+});
+
+
+test('customiser is a modeless, draggable Settings-style window with no background scrim', () => {
+  assert.match(source, /document\\.createElement\\('dialog'\\)/);
+  assert.match(source, /if\\(!p\\.open\\)p\\.show\\(\\)/);
+  assert.match(css, /#nx_customizer::backdrop\\{background:transparent!important\\}/);
+  assert.match(css, /backdrop-filter:blur\\(4px\\) saturate\\(112%\\)!important/);
+  assert.match(css, /#dlg\\.nx\\{\\s*width:min\\(610px,94vw\\)!important/);
+});
+
+test('title page exposes compact inline properties and keeps the full editor for cover and metadata', () => {
+  assert.match(render, /props-head/);
+  assert.match(render, /Cover &amp; more/);
+  assert.match(render, /row\\('latest','Latest chapter'\\)\\}\\$\\{row\\('total','Total chapters'\\)/);
+  assert.match(css, /#page \\.props\\{display:grid;grid-template-columns:repeat\\(2/);
 });
