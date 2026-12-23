@@ -243,8 +243,8 @@
     let h='';
     if(nxTab==='layout'){
       h='<h3>Layout</h3><p>Change the shape and rhythm of the whole website. Preview updates immediately.</p>'+
-      '<label class="nx-c-control"><span>Content width</span><output>'+c.width+' px</output><input type="range" data-nx-value="width" min="900" max="1600" step="20" value="'+c.width+'"></label>'+
-      '<label class="nx-c-control"><span>Minimum cover width</span><output>'+c.card+' px</output><input type="range" data-nx-value="card" min="120" max="240" value="'+c.card+'"></label>'+
+      '<div class="nx-c-range-grid"><label class="nx-c-control"><span>Content width</span><output>'+c.width+' px</output><input type="range" data-nx-value="width" min="900" max="1600" step="20" value="'+c.width+'"></label>'+
+      '<label class="nx-c-control"><span>Minimum cover width</span><output>'+c.card+' px</output><input type="range" data-nx-value="card" min="120" max="240" value="'+c.card+'"></label></div>'+
       '<div class="nx-c-range-grid"><label class="nx-c-control"><span>Grid spacing</span><output>'+c.gap+' px</output><input type="range" data-nx-value="gap" min="4" max="32" value="'+c.gap+'"></label><label class="nx-c-control"><span>Section spacing</span><output>'+c.pageGap+' px</output><input type="range" data-nx-value="pageGap" min="8" max="40" value="'+c.pageGap+'"></label></div>'+
       '<div class="nx-c-field"><span>Cover shape</span>'+[['257/362','Classic'],['2/3','Tall'],['3/4','Compact']].map(([v,l])=>'<button data-nx-cover="'+v+'" aria-pressed="'+(c.cover===v)+'">'+l+'</button>').join('')+'</div>'+
       '<div class="nx-c-field"><span>Grid columns</span>'+[['auto','Automatic'],['2','2'],['3','3'],['4','4'],['5','5'],['6','6']].map(([v,l])=>'<button data-nx-columns="'+v+'" aria-pressed="'+(String(c.columns||'auto')===v)+'">'+l+'</button>').join('')+'</div>'+
@@ -252,8 +252,7 @@
       '<h4>Library section order</h4><div class="nx-c-order">'+c.order.filter(k=>nxLabels[k]).map((k,i)=>'<div><span>'+nxLabels[k]+'</span><button data-nx-order="'+k+':-1" '+(i===0?'disabled':'')+'>↑</button><button data-nx-order="'+k+':1" '+(i===c.order.length-1?'disabled':'')+'>↓</button></div>').join('')+'</div>'+'<div class="nx-c-preview"><small>LIVE PREVIEW</small><div class="nx-c-sample"><i></i><span><b>Library card</b><small>Reading · Chapter 24</small></span></div></div>';
     }else if(nxTab==='appearance'){
       h='<h3>Appearance</h3><p>Fine-tune the visual language without changing your reading data.</p>'+
-      '<div class="nx-c-range-grid"><label class="nx-c-control"><span>Corner rounding</span><output>'+c.radius+' px</output><input type="range" data-nx-value="radius" min="0" max="24" value="'+c.radius+'"></label>
-      '<label class="nx-c-control"><span>Typography scale</span><output>'+c.font+'%</output><input type="range" data-nx-value="font" min="85" max="120" value="'+c.font+'"></label></div>'+
+      '<div class="nx-c-range-grid"><label class="nx-c-control"><span>Corner rounding</span><output>'+c.radius+' px</output><input type="range" data-nx-value="radius" min="0" max="24" value="'+c.radius+'"></label><label class="nx-c-control"><span>Typography scale</span><output>'+c.font+'%</output><input type="range" data-nx-value="font" min="85" max="120" value="'+c.font+'"></label></div>'+
       '<label class="nx-c-color"><span>Accent colour</span><input type="color" data-nx-value="accent" value="'+(c.accent||getComputedStyle(document.documentElement).getPropertyValue('--acc').trim()||'#66e3f5')+'"></label>'+
       '<div class="nx-c-preview"><small>LIVE PREVIEW</small><div class="nx-c-sample"><i></i><span><b>Sample title page</b><small>Reading · Chapter 24</small><button>Preview button</button></span></div></div>';
     }else if(nxTab==='buttons'){
