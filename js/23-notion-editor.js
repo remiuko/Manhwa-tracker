@@ -25,21 +25,6 @@
     const d = dirty(); s.classList.toggle('on', d);
     s.textContent = isNew() ? 'New title' : d ? 'Unsaved · saves when you close' : 'All changes saved';
   };
-  const stepper = (inp, step) => {
-    const w = document.createElement('div'); w.className = 'nx-num'; inp.replaceWith(w); w.append(inp);
-    const mk = (t, d, l) => {
-      const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.setAttribute('aria-label', l);
-      b.onclick = () => { let n = Math.max(0, +(num(inp.value) + d).toFixed(2)); const max = num($('[name=total]', form)?.value); if (d > 0 && inp.name === 'read' && max > 0) n = Math.min(n, Math.max(max, num(inp.value))); inp.value = String(n); fire(inp, 'input'); fire(inp, 'change'); inp.focus() };
-      return b;
-    };
-    w.prepend(mk('-', -step, 'One less')); w.append(mk('+', step, 'One more'));
-  };
-  function progress() {
-    const r = num($('[name=read]', form)?.value), t = num($('[name=total]', form)?.value) || num($('[name=latest]', form)?.value);
-    const u = $('.nx-prog u', form), s = $('.nx-prog .pc', form); if (!u) return;
-    const p = t > 0 ? Math.max(0, Math.min(100, r / t * 100)) : 0;
-    u.style.width = p + '%'; s.textContent = t > 0 ? Math.round(p) + '% · ' + r + ' of ' + t : (r ? r + ' read' : 'No chapter count yet');
-  }
   function enhance() {
     if ($('.nx-top', form)) return;
     const title = $('[name=title]', form); if (!title) return;
@@ -75,8 +60,8 @@
     const st = $('[name=status]', form); if (st) st.dataset.v = st.value;
     $('.ct', top).textContent = title.value || 'New title';
     snap = ''; touched = false; deleting = false;
-    setTimeout(() => { snap = ser(); mkState(); progress() }, 160);
-    mkState(); progress();
+    setTimeout(() => { snap = ser(); mkState() }, 160);
+    mkState();
   }
   new MutationObserver(() => { if (!$('.nx-top', form)) enhance() }).observe(form, { childList: true });
   new MutationObserver(() => {
