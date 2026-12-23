@@ -126,9 +126,25 @@
   window.NOVEL={
     async search(q,sig) {
       const e=encodeURIComponent(q);
-      const kp=kf('/manga?filter[text]='+e+'&filter[subtype]=novel&include=categories&page[limit]=10',sig)
-        .then(r=>(r.data||[]).map(x=>shapeK(x,r.included)));
-      const jp=jf('/manga?q='+e+'&type=novel&limit=10',sig).then(r=>(r.data||[]).map(shape));
+      /* Give each provider its own deadline. A slow API must not hold back
+         usable results from the other provider; abort the timed-out request. */
+      const withDeadline=async task=>{
+        const controller=new AbortController();let timer;
+        try{
+          return await Promise.race([
+            task(controller.signal),
+            new Promise((_,reject)=>{
+              timer=setTimeout(()=>{
+                controller.abort();
+                reject(new Error('provider timed out after 10 seconds'))
+              },10000)
+            })
+          ])
+        }finally{clearTimeout(timer)}
+      };
+      const kp=withDeadline(sig=>kf('/manga?filter[text]='+e+'&filter[subtype]=novel&include=categories&page[limit]=10',sig)
+        .then(r=>(r.data||[]).map(x=>shapeK(x,r.included))));
+      const jp=withDeadline(sig=>jf('/manga?q='+e+'&type=novel&limit=10',sig).then(r=>(r.data||[]).map(shape)));
       const rs=await Promise.allSettled([kp,jp]),ok=rs.filter(r=>r.status==='fulfilled');
       if(!ok.length)throw new Error('Kitsu and MyAnimeList could not be reached: '+((rs[0].reason&&rs[0].reason.message)||'network error'));
       const out=[],byTitle=new Map(),warnings=rs.filter(r=>r.status==='rejected').map(r=>r.reason&&r.reason.message||'provider unavailable');
