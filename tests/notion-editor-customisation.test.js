@@ -19,7 +19,7 @@ test('workspace preferences persist bounded slider values and a supported densit
   assert.match(source, /r\.dataset\.nxDensity=nxCfg\.density/);
 });
 
-test('customise workspace exposes layout and appearance sliders only', () => {
+test('customise workspace exposes working sliders and compact appearance choices', () => {
   for (const label of ['Content width','Minimum cover width','Column spacing','Row spacing','Section spacing','Cover corner rounding','Interface text scale','Card title size','Title weight','Title letter spacing','Title line height','Cover zoom','Cover brightness','Cover saturation','Cover contrast','Cover vertical position','Border strength','Shadow depth','Hover lift','Navigation scale']) {
     assert.ok(source.includes(label), 'missing slider: ' + label);
   }
@@ -31,13 +31,11 @@ test('customise workspace exposes layout and appearance sliders only', () => {
   assert.doesNotMatch(source, /data-nx-insight-columns=/);
   for (const feature of ['coverFit','coverRatio','showBadges','showChapters','showTitle','titleLines','titleWeight','titleSpacing','titleLineHeight','hoverLift','coverSaturation','coverContrast','coverPosition']) assert.ok(source.includes(feature), 'missing workspace feature: '+feature);
   assert.match(css, /#list \.cv img\{scale:var\(--nx-cover-zoom,1\)/);
+  assert.match(source, /coverRatio:'hybrid'/);
+  assert.match(source, /hybrid:'5\/6'/);
   assert.match(css, /html\[data-nx-cover-fit="contain"\]/);
   assert.match(css, /html\[data-nx-show-badges="false"\]/);
   assert.match(css, /html\[data-nx-density="spacious"\]/);
-  assert.match(css, /--nx-content-width/);
-  assert.match(css, /--nx-card-gap/);
-  assert.match(css, /--nx-hover-lift/);
-  assert.match(css, /data-nx-show-title="false"/);
   assert.match(css, /--nx-content-width/);
   assert.match(css, /--nx-card-gap/);
   assert.match(css, /--nx-hover-lift/);
@@ -48,7 +46,6 @@ test('workspace is a small modeless window with no blur and no left navigation',
   assert.ok(source.includes("document.createElement('dialog')"));
   assert.ok(source.includes('p.show()'));
   assert.match(source, /Customise workspace/);
-  assert.match(source, /Saved automatically/);
   assert.match(source, /Saved automatically/);
   assert.doesNotMatch(source, /nx-c-nav/);
   assert.match(css, /#nx_customizer\[open\]\{display:flex!important\}/);
