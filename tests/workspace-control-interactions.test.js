@@ -9,6 +9,8 @@ const vm = require('node:vm');
 const root = path.join(__dirname, '..');
 const workspace = fs.readFileSync(path.join(root, 'js/23-notion-editor.js'), 'utf8');
 const studio = fs.readFileSync(path.join(root, 'js/14-studio-trackers.js'), 'utf8');
+const windowManager = fs.readFileSync(path.join(root, 'js/22-window-manager.js'), 'utf8');
+const windowCss = fs.readFileSync(path.join(root, 'css/09-windows.css'), 'utf8');
 const css = fs.readFileSync(path.join(root, 'css/10-notion-editor.css'), 'utf8');
 const uiFixes = fs.readFileSync(path.join(root, 'css/11-ui-fixes.css'), 'utf8');
 
@@ -17,9 +19,11 @@ test('Workspace renders separate Library and Title Page control sets', () => {
   assert.ok(workspace.includes('<button type="button" data-nx-reset>Reset</button>'));
   assert.ok(workspace.includes('data-nx-close aria-label="Close workspace" title="Close">×</button>'));
   assert.ok(workspace.includes('data-nx-minimize aria-label="Minimise workspace"'));
-  assert.ok(workspace.includes('data-nx-resize aria-label="Resize Workspace"'));
-  assert.match(workspace, /dragBar\.addEventListener\('pointerdown'/);
-  assert.match(workspace, /resizeGrip\.addEventListener\('pointermove'/);
+  assert.ok(workspace.includes('<header class="nx-c-head"><div class="nx-c-heading">'));
+  assert.ok(windowManager.includes("const h = el.querySelector(':scope>header')"));
+  assert.ok(windowManager.includes("z.className = 'wmx-rz'"));
+  assert.ok(windowManager.includes('bringToFront(d)'));
+  assert.ok(windowCss.includes('.wmx-rz{'));
   assert.match(workspace, /p\.classList\.toggle\('is-minimized'\)/);
   assert.equal(workspace.includes('data-nx-close>Done</button>'), false);
   assert.ok(css.includes("#nx_customizer .nx-c-head h3 small"));
@@ -29,6 +33,7 @@ test('Workspace renders separate Library and Title Page control sets', () => {
   assert.ok(uiFixes.includes('#nx_customizer .nx-c-head [data-nx-reset]'));
   assert.ok(uiFixes.includes('color-mix(in srgb,var(--surf) 60%,transparent)'));
   assert.ok(uiFixes.includes('backdrop-filter:blur(24px) saturate(145%)'));
+  assert.ok(uiFixes.includes('#nx_customizer>.nx-c-head'));
   assert.ok(uiFixes.includes('#nx_customizer.is-minimized'));
 
   assert.ok(workspace.includes('const nxOnTitlePage=()=>'));
