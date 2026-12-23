@@ -140,7 +140,6 @@ test('Title Page block sliders and buttons update and persist the selected block
   assert.equal(context.LAY.blocks.journey.style, 'plain');
   context.applySetting('open', 'always');
   assert.equal(context.LAY.blocks.journey.open, 'always');
-  assert.equal(block.classList, block.classList);
   assert.equal(saved, true);
 });
 
