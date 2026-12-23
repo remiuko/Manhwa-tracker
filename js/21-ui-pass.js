@@ -14,7 +14,7 @@
   const closeMore=() => { if(more&&!more.hidden) { more.hidden=true; fb&&fb.setAttribute('aria-expanded','false') } };
   document.addEventListener('click',e => {
     const t=e.target;
-    if(st&&st.open&&!t.closest('#sc,#rg_ui,dialog,#nav,.pop,#selbar')) st.open=false;
+    if(st&&st.open&&!t.closest('#sc,.scsb,#rg_ui,dialog,#nav,.pop,#selbar')) st.open=false;
     if(more&&!more.hidden&&!t.closest('.find,#nav,dialog,.pop,#selbar')) closeMore()
   });
   document.addEventListener('keydown',e => {
