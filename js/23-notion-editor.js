@@ -294,7 +294,7 @@
     if(!p){
       p=document.createElement('dialog');p.id='nx_customizer';
       p.setAttribute('aria-label','Customise workspace');
-      p.innerHTML='<header class="nx-c-head"><div><small>WORKSPACE</small><h2 id="nx_c_title">Customise workspace</h2><p>Live adjustments · saved automatically</p></div><button type="button" data-nx-close aria-label="Close">×</button></header><div id="nx_c_content" class="nx-c-content"></div><footer class="nx-c-foot"><span>Saved on this device</span><button type="button" data-nx-reset>Reset sliders</button></footer>';
+      p.innerHTML='<header class="nx-c-head"><div><small>WORKSPACE</small><h2 id="nx_c_title">Customise workspace</h2><p>Live adjustments · saved automatically</p></div><button type="button" data-nx-close aria-label="Close">×</button></header><div id="nx_c_content" class="nx-c-content"></div><footer class="nx-c-foot"><span>Saved on this device</span><button type="button" data-nx-reset>Reset workspace</button></footer>';
       document.body.append(p);
       p.addEventListener('click',e=>{
         if(e.target.closest('[data-nx-close]')){nxClose();return}
@@ -316,7 +316,7 @@
       p.addEventListener('keydown',e=>{
         if(e.key==='Escape'){e.preventDefault();nxClose();return}
         if(e.key!=='Tab')return;
-        const focusable=$$('#nx_customizer button:not(:disabled),#nx_customizer input:not(:disabled)',p).filter(el=>!el.hidden&&el.getClientRects().length);
+        const focusable=$('#nx_customizer button:not(:disabled),#nx_customizer input:not(:disabled),#nx_customizer select:not(:disabled)',p).filter(el=>!el.hidden&&el.getClientRects().length);
         if(!focusable.length){e.preventDefault();return}
         const first=focusable[0],last=focusable[focusable.length-1];
         if(e.shiftKey&&(document.activeElement===first||!p.contains(document.activeElement))){e.preventDefault();last.focus()}
