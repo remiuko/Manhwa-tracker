@@ -424,3 +424,6 @@ main>#sc,main>#stats,main>.head,main>#ins,main>#lib{margin-bottom:var(--nx-page-
 #um_dlg .vis .vis-move:not(:disabled):hover{border-color:var(--acc);color:var(--t1)}
 #um_dlg .vis .veye{flex:none}
 #um_dlg .vis .g{margin-top:14px}
+
+/* Keep the workspace glass-free: the page behind it must remain crisp. */
+#nx_customizer{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
