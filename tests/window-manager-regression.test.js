@@ -58,13 +58,22 @@ test('visual viewport offsets are included when clamping floating windows around
   assert.match(source,/vv\.addEventListener\('scroll',\s*scheduleReflow/);
 });
 
-test('window stacking is managed by one recency-ordered owner stack',()=>{
-  assert.match(source,/const STACK_BASE\s*=\s*2147483100/);
-  assert.match(source,/function bringToFront\(el\)[\s\S]*?stack\.push\(owner\)/);
-  assert.match(source,/stack\.forEach\(\(node, i\) => node\.style\.setProperty\('z-index', String\(STACK_BASE \+ i\)/);
-  assert.match(source,/function removeFromStack\(el\)[\s\S]*?stack\.forEach\(\(node, n\)/);
-  assert.match(source,/if \(el === scOwner \|\| el === moreOwner\) return el/);
-  assert.match(source,/if \(el\.matches && el\.matches\('\.scsb'\)\) return scOwner \|\| el/);
+test('all floating interfaces share one recency-ordered stack and support future panel registration',()=>{
+  assert.match(source,/const STACK_BASE\\s*=\\s*2147483100/);
+  assert.match(source,/const PANELS = '\\.scsb,#more,\\[data-window-panel\\]'/);
+  assert.match(source,/function bringToFront\\(el\\)[\\s\\S]*?stack\\.push\\(owner\\)/);
+  assert.match(source,/stack\\.forEach\\(\\(node, i\\) => node\\.style\\.setProperty\\('z-index', String\\(STACK_BASE \\+ i\\)/);
+  assert.match(source,/if \\(el\\.matches && el\\.matches\\(PANELS\\)\\) return el/);
+  assert.match(source,/addEventListener\\('focusin', front, true\\)/);
+  assert.match(source,/node\\.querySelectorAll\\(PANELS\\)\\.forEach\\(watch\\)/);
+});
+
+test('Palette is portalled out of Showcase stacking context and restored when closed',()=>{
+  assert.match(source,/document\\.body\\.append\\(palette\\)/);
+  assert.match(source,/palette\\.classList\\.add\\('wmx-portal'\\)/);
+  assert.match(source,/function restorePalette\\(\\)[\\s\\S]*?studio\\.insertBefore\\(palette/);
+  assert.match(source,/bringToFront\\(palette\\)/);
+  assert.match(css,/\\.scsb\\.wmx-portal\\{position:fixed!important/);
 });
 
 
