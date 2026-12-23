@@ -54,8 +54,8 @@ test('Workspace keeps the page modeless and traps then restores keyboard focus',
 test('Library grid stays responsive and consumes the minimum card-width preference', () => {
   assert.match(js, /card:160/);
   assert.match(js, /--nx-grid-template/);
-  assert.match(compactCss, /grid-template-columns:repeat\(auto-fill,minmax\(var\(--nx-card-min,160px\),1fr\)\)/);
-  assert.match(compactCss, /@media\(max-width:620px\)/);
+  assert.ok(hasCss('#list:not(.rows){grid-template-columns:var(--nx-grid-template'));
+  assert.ok(hasCss('@media(max-width:620px){#list:not(.rows)'));
 });
 
 
