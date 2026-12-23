@@ -50,8 +50,8 @@ test('Workspace is a small modeless glass window matching Settings chrome', () =
   assert.match(css, /#nx_customizer\[open\]\{display:flex!important\}/);
   assert.match(css, /#nx_customizer\[open\]\{pointer-events:auto!important\}/, 'open customiser must accept taps and clicks');
   assert.match(css, /width:min\(390px,calc\(100vw - 24px\)\)/);
-  assert.ok(source.includes("p.classList.add('wx-ready')"));
-  assert.ok(css.includes('#nx_customizer{background:var(--guard-surface-strong,var(--surf))!important;-webkit-backdrop-filter:blur(22px) saturate(135%)!important;'));
+  assert.ok(!source.includes("p.classList.add('wx-ready')"));
+  assert.ok(css.includes('#nx_customizer{background:color-mix(in srgb,var(--surf) 84%,transparent)!important;-webkit-backdrop-filter:blur(18px) saturate(120%)!important;'));
 
   assert.ok(css.includes('#nx_customizer>.nx-c-head{padding:12px 16px!important;background:transparent!important;'));
 
