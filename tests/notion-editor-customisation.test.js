@@ -20,7 +20,7 @@ test('workspace preferences persist bounded slider values and a supported densit
 });
 
 test('customise workspace exposes layout and appearance sliders only', () => {
-  for (const label of ['Content width','Minimum cover width','Column spacing','Row spacing','Section spacing','Corner rounding','Interface text scale','Card title size','Cover zoom','Cover brightness','Border strength','Shadow depth','Navigation scale']) {
+  for (const label of ['Content width','Minimum cover width','Column spacing','Row spacing','Section spacing','Cover corner rounding','Interface text scale','Card title size','Title weight','Title letter spacing','Title line height','Cover zoom','Cover brightness','Cover saturation','Cover contrast','Cover vertical position','Border strength','Shadow depth','Hover lift','Navigation scale']) {
     assert.ok(source.includes(label), 'missing slider: ' + label);
   }
   assert.match(source, /data-nx-value=/);
@@ -29,21 +29,21 @@ test('customise workspace exposes layout and appearance sliders only', () => {
   assert.doesNotMatch(source, /data-nx-order=/);
   assert.doesNotMatch(source, /data-nx-button-shape=/);
   assert.doesNotMatch(source, /data-nx-insight-columns=/);
-  for (const feature of ['coverFit','coverRatio','showBadges','showChapters','titleLines']) assert.ok(source.includes(feature), 'missing workspace feature: '+feature);
+  for (const feature of ['coverFit','coverRatio','showBadges','showChapters','showTitle','titleLines','titleWeight','titleSpacing','titleLineHeight','hoverLift','coverSaturation','coverContrast','coverPosition']) assert.ok(source.includes(feature), 'missing workspace feature: '+feature);
   assert.match(css, /#list \.cv img\{scale:var\(--nx-cover-zoom,1\)/);
   assert.match(css, /html\[data-nx-cover-fit="contain"\]/);
   assert.match(css, /html\[data-nx-show-badges="false"\]/);
-  assert.match(css, /html\[data-nx-density="spacious"\]/);
+  assert.match(css, /html\[data-nx-density="spacious"\]/);\n  assert.match(css, /--nx-content-width/);\n  assert.match(css, /--nx-card-gap/);\n  assert.match(css, /--nx-hover-lift/);\n  assert.match(css, /data-nx-show-title="false"/);
 });
 
 test('workspace is a small modeless window with no blur and no left navigation', () => {
   assert.ok(source.includes("document.createElement('dialog')"));
   assert.ok(source.includes('p.show()'));
-  assert.match(source, /Customise workspace/);
+  assert.match(source, /Customise workspace/);\n  assert.match(source, /Saved automatically/);
   assert.doesNotMatch(source, /nx-c-nav/);
   assert.match(css, /#nx_customizer\[open\]\{display:flex!important\}/);
   assert.match(css, /#nx_customizer\[open\]\{pointer-events:auto!important\}/, 'open customiser must accept taps and clicks');
-  assert.match(css, /width:min\(370px,calc\(100vw - 24px\)\)/);
+  assert.match(css, /width:min\(390px,calc\(100vw - 24px\)\)/);
   assert.match(css, /#nx_customizer\{-webkit-backdrop-filter:none!important;backdrop-filter:none!important\}/);
   assert.match(css, /#nx_customizer::backdrop\{background:transparent!important;backdrop-filter:none!important/);
 });
@@ -52,7 +52,7 @@ test('density choices are selectable tiles with a distinct active state', () => 
   assert.ok(source.includes("tiles('density'"));
   assert.match(source, /aria-pressed=/);
   assert.match(source, /nxCfg\[choice\.dataset\.nxChoice\]=choice\.dataset\.nxOption/);
-  assert.match(css, /\.nx-c-density-options button\[aria-pressed=true\]/);
+  assert.match(css, /\.nx-c-options button\[aria-pressed=true\]/);
 });
 
 test('Buttons and features settings provide per-group ordering beside visibility eyes', () => {
