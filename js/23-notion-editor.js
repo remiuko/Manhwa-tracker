@@ -63,9 +63,7 @@
     labels.forEach(l => { const n = $('[name]', l).name; if (ic[n]) l.dataset.ic = ic[n]; props.append(l) });
     $$('.two', form).forEach(t => t.remove());
     main.append(props);
-    const pr = document.createElement('div'); pr.className = 'nx-prog';
-    pr.innerHTML = '<i><u></u></i><div><span class="pc"></span><span><button type="button" data-q="one">+1 chapter</button> <button type="button" data-q="up">Mark caught up</button></span></div>';
-    main.append(pr); if (rn) main.append(rn);
+    if (rn) main.append(rn);
     body.append(side, main);
     form.prepend(top, body);
     if (bar) {
@@ -74,7 +72,6 @@
       if (ok) ok.innerHTML = (isNew() ? 'Add title' : 'Done') + '<span class="nx-kbd"><kbd>Ctrl</kbd> <kbd>↵</kbd></span>';
       if (no) no.textContent = isNew() ? 'Cancel' : 'Discard changes';
     }
-    ['read', 'total'].forEach(n => { const i = $('[name=' + n + ']', form); if (i) stepper(i, 1) });
     const st = $('[name=status]', form); if (st) st.dataset.v = st.value;
     $('.ct', top).textContent = title.value || 'New title';
     snap = ''; touched = false; deleting = false;
@@ -89,18 +86,11 @@
     if (e.target.name === 'title') { const c = $('.nx-top .ct', form); if (c) c.textContent = e.target.value || 'Untitled' }
     if (e.target.name === 'status') e.target.dataset.v = e.target.value;
     if (e.type === 'change' || e.type === 'input') touched = touched || (e.target.name && e.target.type !== 'range' ? ser() !== snap : true);
-    progress(); mkState();
+    mkState();
   };
   form.addEventListener('input', upd);
   form.addEventListener('change', upd);
   form.addEventListener('click', e => {
-    const q = e.target.closest('[data-q]');
-    if (q) {
-      const r = $('[name=read]', form), t = $('[name=total]', form), l = $('[name=latest]', form);
-      if (q.dataset.q === 'one') { const n = num(r.value) + 1, max = num(t && t.value); r.value = String(max > 0 ? Math.min(n, Math.max(max, num(r.value))) : n) }
-      else { const goal = num(l && l.value) || num(t && t.value); if (goal) r.value = String(goal); else { toast('Set the total chapters first'); return } }
-      fire(r, 'input'); fire(r, 'change'); return;
-    }
     if (e.target.closest('.nx-x')) { e.preventDefault(); dlg.close() }
     if (e.target.id === 'del' && e.target.dataset.sure) deleting = true;
   }, true);
