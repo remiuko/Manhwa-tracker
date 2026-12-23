@@ -639,3 +639,116 @@ main{max-width:var(--nx-content-width,1180px)!important}
   #nx_customizer>.nx-c-head{padding:11px 13px!important}
   #nx_customizer>.nx-c-foot{padding:8px 13px!important}
 }
+
+
+/* v1.16 workspace polish: match Settings chrome and keep Reset on the title line. */
+#nx_customizer[open]{
+  border:1px solid var(--guard-border,var(--line))!important;
+  border-top:1px solid var(--guard-border,var(--line))!important;
+  border-bottom:1px solid var(--guard-border,var(--line))!important;
+  background:color-mix(in srgb,var(--surf) 94%,transparent)!important;
+  -webkit-backdrop-filter:blur(12px) saturate(120%)!important;
+  backdrop-filter:blur(12px) saturate(120%)!important;
+}
+#nx_customizer>.nx-c-head{
+  display:flex!important;
+  align-items:center!important;
+  gap:10px!important;
+  padding:12px 16px!important;
+  border-top:0!important;
+  border-bottom:1px solid var(--guard-border,var(--line))!important;
+  background:color-mix(in srgb,var(--well) 38%,transparent)!important;
+}
+#nx_customizer .nx-c-head h3{
+  flex:1 1 auto!important;
+  min-width:0!important;
+  margin:0!important;
+  color:var(--guard-text,var(--t1))!important;
+  font-size:16px!important;
+  font-weight:600!important;
+  line-height:1.25!important;
+}
+#nx_customizer .nx-c-head h3 small{
+  display:block!important;
+  margin-top:3px!important;
+  color:var(--guard-text-muted,var(--t3))!important;
+  font-size:11px!important;
+  font-weight:400!important;
+  letter-spacing:0!important;
+}
+#nx_customizer .nx-c-head>[data-nx-reset]{
+  flex:0 0 auto!important;
+  min-height:32px!important;
+  padding:6px 10px!important;
+  border:1px solid color-mix(in srgb,var(--acc) 42%,var(--line))!important;
+  border-radius:9px!important;
+  background:color-mix(in srgb,var(--acc) 9%,transparent)!important;
+  color:var(--guard-text-muted,var(--t2))!important;
+  font-size:12px!important;
+  font-weight:550!important;
+}
+#nx_customizer .nx-c-head>[data-nx-reset]:hover{
+  border-color:var(--acc)!important;
+  color:var(--guard-text,var(--t1))!important;
+  background:color-mix(in srgb,var(--acc) 15%,transparent)!important;
+}
+#nx_customizer .nx-c-head>[data-nx-close]{
+  flex:0 0 32px!important;
+  width:32px!important;
+  height:32px!important;
+  margin-left:0!important;
+  border:0!important;
+  border-radius:50%!important;
+  background:transparent!important;
+  color:var(--guard-text-muted,var(--t2))!important;
+  font-size:22px!important;
+}
+#nx_customizer .nx-c-content{
+  flex:1 1 auto!important;
+  min-height:0!important;
+  border-bottom:0!important;
+  background:transparent!important;
+}
+#nx_customizer .nx-c-content>.nx-c-group:last-child{
+  margin-bottom:0!important;
+}
+#nx_customizer .nx-c-foot{display:none!important}
+
+/* Landscape cards are image-only: the artwork fills the whole card, including
+   the former title/metadata region. Other cover ratios keep their normal layout. */
+html[style*="--nx-cover-ratio: 4/3"] #list article,
+html[style*="--nx-cover-ratio:4/3"] #list article{
+  position:relative!important;
+  aspect-ratio:4/3!important;
+  overflow:hidden!important;
+  border:1px solid color-mix(in srgb,var(--line) var(--nx-border-opacity,35%),transparent)!important;
+  border-radius:var(--nx-radius,8px)!important;
+  background:var(--surf)!important;
+}
+html[style*="--nx-cover-ratio: 4/3"] #list article>.cv,
+html[style*="--nx-cover-ratio:4/3"] #list article>.cv{
+  position:absolute!important;
+  inset:0!important;
+  width:100%!important;
+  height:100%!important;
+  aspect-ratio:auto!important;
+  border-radius:inherit!important;
+}
+html[style*="--nx-cover-ratio: 4/3"] #list article>.cv img,
+html[style*="--nx-cover-ratio:4/3"] #list article>.cv img{
+  width:100%!important;
+  height:100%!important;
+  object-fit:cover!important;
+  transform:none!important;
+}
+html[style*="--nx-cover-ratio: 4/3"] #list article>.cv .bd,
+html[style*="--nx-cover-ratio:4/3"] #list article>.meta,
+html[style*="--nx-cover-ratio: 4/3"] #list article>h2,
+html[style*="--nx-cover-ratio:4/3"] #list article>.meta,
+html[style*="--nx-cover-ratio:4/3"] #list article>h2{
+  display:none!important;
+}
+html[style*="--nx-cover-ratio: 4/3"] #list article>.cv .ck,
+html[style*="--nx-cover-ratio:4/3"] #list article>.cv .ck{
+  display:grid!important;
+}
