@@ -90,7 +90,7 @@ test('a stalled provider is aborted without blocking the responsive provider',as
   assert.ok(start>=0&&end>start,'independent provider deadline implementation exists');
   const block=source.slice(start,end).replace('10000','20');
   const context={
-    AbortController,Promise,setTimeout,clearTimeout,
+    AbortController,Promise,setTimeout,clearTimeout,e:'responsive',
     kf:async(path,sig)=>({data:[{id:'123',attributes:{canonicalTitle:'Responsive Novel',titles:{en:'Responsive Novel'},posterImage:{large:'https://img.test/k.jpg'}},relationships:{}}]}),
     jf:()=>new Promise(()=>{}),
     shapeK:x=>({id:'k'+x.id,title:{english:x.attributes.titles.en,romaji:x.attributes.canonicalTitle},aliases:[x.attributes.titles.en],coverImage:{large:x.attributes.posterImage.large,medium:''}}),
