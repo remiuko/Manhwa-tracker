@@ -107,7 +107,7 @@ This inventory is a static source audit. It does not claim computed-style inspec
 
 The first consolidation pass removed the superseded `workspace_window_chrome_v2` block from `11-ui-fixes.css`. The active `workspace_pages_parity_v1` block is now the single authoritative Workspace chrome definition. The shared window manager remains responsible for dragging, resizing, stacking and geometry persistence; the Workspace block retains minimise/restore presentation, hides the resize grip while minimised, and preserves reduced-motion behaviour. The no-Done-button/live-autosave behaviour is unchanged.
 
-This pass reduced `11-ui-fixes.css` from 57,852 to 42,471 characters and its non-comment `!important` count from 584 to 277. Workspace styles were moved into `10-notion-editor.css`, whose size fell from 64,756 to 39,609 characters. Together, those two files shrank from 114,121 to 82,080 characters (about 28%), and their combined non-comment `!important` count fell from 1,076 to 603 (about 44%). These are source-size and declaration-count improvements, not browser-rendering performance claims.
+This pass reduced `11-ui-fixes.css` from 57,852 to 42,471 characters and its non-comment `!important` count from 584 to 277. Workspace styles were moved into `10-notion-editor.css`, whose size fell from 64,756 to 39,609 characters. Together, those two files shrank from 122,608 to 82,080 characters (about 33%), and their combined non-comment `!important` count fell from 1,185 to 603 (about 49%). These are source-size and declaration-count improvements, not browser-rendering performance claims.
 
 
 ## CSS ownership consolidation (2026-12-23)
