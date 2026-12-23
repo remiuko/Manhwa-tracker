@@ -14,7 +14,7 @@ const trackers = fs.readFileSync(path.join(root, 'js/14-studio-trackers.js'), 'u
 
 test('workspace preferences persist bounded slider values and a supported density', () => {
   assert.match(source, /const NX_DEFAULT=\{width:1180,card:160,gap:14,rowGap:24,density:'comfortable'/);
-  assert.match(source, /localStorage\.setItem\(NX_KEY,JSON\.stringify\(nxCfg\)\)/);
+  assert.match(source, /localStorage\.setItem\(nxStorageKey\(nxActiveTracker\),JSON\.stringify\(nxCfg\)\)/);
   assert.match(source, /nxClamp\(v\.width,760,1800,NX_DEFAULT\.width\)/);
   assert.match(source, /\['compact','comfortable','spacious'\]\.includes\(v\.density\)/);
   assert.match(source, /r\.dataset\.nxDensity=nxCfg\.density/);
