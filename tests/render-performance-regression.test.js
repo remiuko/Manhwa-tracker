@@ -90,7 +90,7 @@ test('Insights and review journeys reuse cached averages', () => {
 test('match-showcase sky remains pinned and is not paused by page scrolling', () => {
   const css = fs.readFileSync(path.join(root, 'css/11-ui-fixes.css'), 'utf8');
   assert.match(css, /html\.pgm\s+#pgbg\s*\{[\s\S]*?inset:\s*0!important/);
-  assert.match(css, /html\.pgm #pgbg\[data-gl\]\[data-t="5"\]\{[\s\S]*?animation:none!important[\s\S]*?background-position:50% 50%!important/);
+  assert.match(css, /html\.pgm\s+#pgbg\[data-gl\]\[data-t="5"\]\s*\{[\s\S]*?animation:none!important[\s\S]*?background-position:50% 50%!important/);
   assert.match(css, /html\.is-scrolling #pgbg:not\(\[data-t="5"\]\)/);
 });
 
