@@ -2,7 +2,7 @@
 
 /* ---- block 15 ---- */
 #nav .nl{display:none!important}
-.um{display:flex;gap:8px;margin-left:auto;flex:none}
+.um{display:flex;gap:8px;margin-left:0;flex:none}
 .um button{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--surf);color:var(--t1);font-size:16px;padding:0;cursor:pointer}
 #um_me{background:#4a7a55;font-weight:700}
 .pop{position:fixed;z-index:60;right:12px;top:calc(62px + env(safe-area-inset-top,0px));width:min(300px,92vw);max-height:75vh;overflow:auto;background:var(--surf);border:1px solid var(--line);border-radius:12px;padding:8px;box-shadow:0 12px 30px #0008}
@@ -40,7 +40,7 @@
 .opt h4{margin:14px 2px 8px;color:var(--t3);font:600 10px/1 ui-monospace,Menlo,monospace;letter-spacing:.2em;text-transform:uppercase}
 .opt h4:first-child{margin-top:2px}
 .opt .um-row{display:flex;width:100%;box-sizing:border-box;justify-content:space-between;align-items:center;gap:12px;padding:10px 12px;border:1px solid color-mix(in srgb,var(--line,#303743) 72%,transparent);border-radius:10px;background:#8882;color:var(--t1,#f1f5f9);margin-bottom:6px;font-size:13px;text-align:left;cursor:pointer;transition:background-color .16s ease,border-color .16s ease,transform .16s ease}
-.um-row b{font-weight:600}.um-row small{font-size:11px}
+.um-row b{font-weight:600}
 .um-row em{font-style:normal;color:var(--t2);white-space:nowrap}.um-row small{margin-top:2px;font-size:13px;letter-spacing:0;color:var(--t2)}
 .um-seg{display:flex;gap:8px;margin-bottom:8px}
 .opt .um-seg button{display:flex;align-items:center;justify-content:center;gap:8px;text-align:center;background:#8882;border-radius:10px;padding:10px 8px;font-size:13px;flex:1}
@@ -71,7 +71,6 @@
 /* Pop-up dimensions and controls are defined once above at their compact final sizes. */
 /* top bar: search sits to the right, Shelf is the way back to the library */
 #nav .sch{margin-left:auto}
-.um{margin-left:0}
 
 /* showcase and library buttons: one size */
 .sct button,.head>div:last-child button{padding:7px 12px;font-size:13px;min-height:34px}
@@ -124,7 +123,7 @@
 .rgui small,.rgb small,.scpv{color:var(--t2);font-size:12px}
 .rg-top{display:none}
 .rg-wrap{display:flex;justify-content:center;align-items:center}
-.rg-stage{position:relative;min-height:120px;max-width:100%;border-radius:10px;overflow:hidden;background:#000}
+.rg-stage{position:relative;min-height:120px;max-width:100%;border-radius:10px;overflow:hidden;background:#000;touch-action:none}
 .rg-stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #rg_ov{touch-action:none;cursor:crosshair}
 .rg-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
@@ -141,7 +140,6 @@
 .rg-strip{display:flex;gap:6px}
 .rg-strip button{flex:1;padding:8px 4px;border:0;border-radius:7px;font:700 11px system-ui,sans-serif}
 .rg-strip button[aria-pressed="true"]{outline:2px solid var(--t1);outline-offset:2px}
-.rg-stage{touch-action:none}
 .rg-zoom{position:absolute;inset:0;transform-origin:0 0;will-change:transform}
 .rg-loupe{position:absolute;display:none;width:46px;height:46px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 10px rgba(0,0,0,.55);transform:translate(-50%,-50%);pointer-events:none;z-index:3}
 .rg-loupe::after{content:attr(data-hex);position:absolute;top:calc(100% + 6px);left:50%;transform:translateX(-50%);font:700 11px ui-monospace,monospace;color:#fff;background:rgba(0,0,0,.7);padding:2px 6px;border-radius:6px;white-space:nowrap}
