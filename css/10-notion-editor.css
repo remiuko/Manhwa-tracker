@@ -427,3 +427,6 @@ main>#sc,main>#stats,main>.head,main>#ins,main>#lib{margin-bottom:var(--nx-page-
 
 /* Keep the workspace glass-free: the page behind it must remain crisp. */
 #nx_customizer{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+
+/* Regression fix: legacy floating-panel styles disabled pointer input on the entire dialog. */
+#nx_customizer[open]{pointer-events:auto!important}
