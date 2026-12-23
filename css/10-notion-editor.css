@@ -24,7 +24,7 @@
   display:flex;
   align-items:center;
   gap:10px;
-  padding:10px 16px 10px 22px;
+  padding:10px 14px 10px 16px;
   background:var(--guard-surface-strong,var(--surf));
   -webkit-backdrop-filter:none;
   backdrop-filter:none;
@@ -1067,7 +1067,7 @@ main>#sc,main>#stats,main>.head,main>#ins,main>#lib {
   min-width:0;
   width:100%;
 }
-/* Workspace customiser: compact,crisp,single-page inspector window. */
+/* Settings visibility ordering controls. */
 /* Buttons & features ordering controls sit beside the existing visibility eye. */
 #um_dlg .vis .vrow {
   display:flex;
@@ -1111,7 +1111,7 @@ main>#sc,main>#stats,main>.head,main>#ins,main>#lib {
 #um_dlg .vis .g {
   margin-top:14px;
 }
-/* Keep the workspace glass-free: the page behind it must remain crisp. */
+/* Workspace has no full-page scrim; keep the live page legible behind its floating window. */
 /* Regression fix: legacy floating-panel styles disabled pointer input on the entire dialog. */
 /* Customiser controls must visibly affect the actual library,including per-title
    inline cover transforms (the independent CSS scale property avoids collisions). */
@@ -1262,8 +1262,8 @@ main {
 #page[data-nx-page-layout="stacked"] .cols {
   grid-template-columns:minmax(0,1fr)!important;
 }
-/* Workspace chrome: match the Settings dialog's translucent surface, title stack,
-   right-aligned close control, and separated lower action bar. */
+/* Workspace chrome: Settings-aligned translucent surface; Reset stays below the title,
+   minimise and close stay at the right, and live autosave removes the need for a footer. */
 /* v1.16 workspace polish: match Settings chrome and keep Reset on the title line. */
 /* Landscape grid cards are image-only. Keep row/list view untouched. */
 html[data-nx-cover-ratio="landscape"] #list:not(.rows) article {
