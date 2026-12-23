@@ -42,10 +42,10 @@ test('customise workspace exposes working sliders and compact appearance choices
   assert.match(css, /data-nx-show-title="false"/);
 });
 
-test('Workspace is a small translucent window matching Settings header and footer chrome', () => {
+test('Workspace is a small translucent window matching Settings header and upper/lower borders', () => {
   assert.ok(source.includes("document.createElement('dialog')"));
   assert.ok(source.includes('p.show()'));
-  assert.ok(source.includes('<header class="nx-c-head"><h3 id="nx_c_title">Workspace<small>Customise your Library and Title Page</small></h3><button type="button" data-nx-close aria-label="Close">×</button></header>'));
+  assert.ok(source.includes('<header class="nx-c-head"><h3 id="nx_c_title">Workspace<small>Customise your Library and Title Page</small></h3><button type="button" data-nx-reset>Reset</button><button type="button" data-nx-close aria-label="Close">×</button></header>'));
   assert.ok(source.includes('<button type="button" data-nx-reset>Reset</button>'));
   assert.ok(source.includes('<div id="nx_c_content" class="nx-c-content"></div>'));
   assert.doesNotMatch(source, /data-nx-close>Done<\\/button>/);
@@ -60,6 +60,7 @@ test('Workspace is a small translucent window matching Settings header and foote
   assert.ok(css.includes('#nx_customizer>.nx-c-head'));
   assert.ok(css.includes('#nx_customizer .nx-c-head h3 small'));
   assert.ok(css.includes('#nx_customizer>.nx-c-foot'));
+  assert.ok(css.includes('#nx_customizer .nx-c-foot{display:none!important}'));
   assert.ok(css.includes('justify-content:space-between!important;'));
   assert.ok(css.includes('color-mix(in srgb,var(--acc)'));
   assert.ok(css.includes('button.main'));
@@ -111,7 +112,6 @@ test('every displayed slider has a live CSS property binding', () => {
 test('workspace header and lower action bar mirror Settings layout and accents', () => {
   assert.ok(source.includes('<h3 id="nx_c_title">Workspace<small>Customise your Library and Title Page</small></h3>'));
   assert.ok(source.includes('<button type="button" data-nx-reset>Reset</button>'));
-  assert.ok(source.includes('<button type="button" data-nx-reset>Reset</button>'));
   assert.doesNotMatch(source, /data-nx-close>Done<\\/button>/);
   assert.ok(css.includes('#nx_customizer>.nx-c-head'));
   assert.ok(css.includes('#nx_customizer>.nx-c-foot'));
@@ -121,9 +121,10 @@ test('workspace header and lower action bar mirror Settings layout and accents',
 
 
 test('landscape cover cards use the full card surface for artwork without title or metadata text', () => {
-  assert.match(css, /#list article\{[^}]*aspect-ratio:4\/3/);
+  assert.match(css, /html\[data-nx-cover-ratio="landscape"\] #list article\{[^}]*aspect-ratio:4\/3/);
   assert.match(css, /#list article>\.cv\{[^}]*inset:0/);
   assert.match(css, /#list article>\.cv img\{[^}]*object-fit:cover/);
   assert.match(css, /#list article>\.meta/);
   assert.match(css, /#list article>h2/);
+  assert.match(js, /dataset\.nxCoverRatio=nxCfg\.coverRatio/);
 });
