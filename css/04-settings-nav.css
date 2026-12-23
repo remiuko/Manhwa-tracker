@@ -39,7 +39,7 @@
 .um-body #um_note:empty{display:none}
 .opt h4{margin:14px 2px 8px;color:var(--t3);font:600 10px/1 ui-monospace,Menlo,monospace;letter-spacing:.2em;text-transform:uppercase}
 .opt h4:first-child{margin-top:2px}
-.opt .um-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;background:#8882;margin-bottom:6px;font-size:13px}
+.opt .um-row{display:flex;width:100%;box-sizing:border-box;justify-content:space-between;align-items:center;gap:12px;padding:10px 12px;border:1px solid color-mix(in srgb,var(--line,#303743) 72%,transparent);border-radius:10px;background:#8882;color:var(--t1,#f1f5f9);margin-bottom:6px;font-size:13px;text-align:left;cursor:pointer;transition:background-color .16s ease,border-color .16s ease,transform .16s ease}
 .um-row b{font-weight:600}.um-row small{font-size:11px}
 .um-row em{font-style:normal;color:var(--t2);white-space:nowrap}.um-row small{margin-top:2px;font-size:13px;letter-spacing:0;color:var(--t2)}
 .um-seg{display:flex;gap:8px;margin-bottom:8px}
@@ -202,16 +202,7 @@
 #nav{z-index:100;-webkit-transform:translateZ(0);transform:translateZ(0)}
 
 
-/* Settings and Data shortcuts are real actions: give their rows a clear, consistent affordance. */
-.opt .um-row{
-  width:100%;
-  box-sizing:border-box;
-  text-align:left;
-  border:1px solid color-mix(in srgb,var(--line,#303743) 72%,transparent);
-  color:var(--t1,#f1f5f9);
-  cursor:pointer;
-  transition:background-color .16s ease,border-color .16s ease,transform .16s ease;
-}
+/* Interactive hover, active and keyboard states for Settings and Data shortcuts. */
 .opt .um-row:hover{
   background:color-mix(in srgb,var(--acc,#66e3f5) 10%,var(--surf,#161b24));
   border-color:color-mix(in srgb,var(--acc,#66e3f5) 34%,var(--line,#303743));
