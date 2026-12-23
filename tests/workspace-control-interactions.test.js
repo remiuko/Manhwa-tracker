@@ -137,3 +137,90 @@ test('Title Page block sliders and buttons update and persist the selected block
   assert.equal(context.LAY.blocks.journey.open, 'always');
   assert.equal(context.saved, true);
 });
+
+
+function workspaceHandler(eventName) {
+  const marker = "p.addEventListener('" + eventName + "',e=>{";
+  const start = workspace.indexOf(marker);
+  assert.ok(start >= 0, 'missing ' + eventName + ' event listener');
+  const bodyStart = start + marker.indexOf('e=>{');
+  const endMarker = eventName === 'input' ? '\\n      });'
+    : eventName === 'change' ? '\\n      p.addEventListener(\'keydown\''
+    : '\\n      p.addEventListener(\'input\'';
+  const end = workspace.indexOf(endMarker, bodyStart);
+  assert.ok(end > bodyStart, 'could not isolate ' + eventName + ' handler');
+  const snippet = workspace.slice(bodyStart, end);
+  const context = {
+    nxCfg: { pageWidth: 1180, width: 1180, showTitle: true, titleLines: 2, pageLayout: 'columns' },
+    nxFormat: (key, value) => String(value),
+    nxSave() { this.saved = (this.saved || 0) + 1; },
+    nxApply() { this.applied = (this.applied || 0) + 1; },
+    nxDraw() { this.drawn = (this.drawn || 0) + 1; },
+    nxClose() { this.closed = true; },
+    nxOnTitlePage() { return true; },
+    NX_PAGE_KEYS: ['pageWidth', 'pageLayout'],
+    NX_LIBRARY_KEYS: ['width', 'showTitle', 'titleLines'],
+    NX_DEFAULT: { pageWidth: 1180, pageLayout: 'columns', width: 1180, showTitle: true, titleLines: 2 },
+    toast(message) { this.toastMessage = message; },
+    window: { STUDIO: { openLayout() { context.openedLayout = true; } } }
+  };
+  vm.runInNewContext('globalThis.handle=('+snippet+');', context);
+  return context;
+}
+
+test('Workspace range, toggle and selector inputs update state, output, storage and styling', () => {
+  const slider = workspaceHandler('input');
+  const output = { textContent: '' };
+  const range = {
+    dataset: { nxValue: 'pageWidth' }, value: '1540',
+    matches(selector) { return selector === '[data-nx-value]'; },
+    parentElement: { querySelector() { return output; } }
+  };
+  slider.handle({ target: range });
+  assert.equal(slider.nxCfg.pageWidth, 1540);
+  assert.equal(output.textContent, '1540');
+  assert.equal(slider.saved, 1);
+  assert.equal(slider.applied, 1);
+
+  const toggle = workspaceHandler('input');
+  const checkbox = { dataset: { nxToggle: 'showTitle' }, checked: false, matches(selector) { return selector === '[data-nx-toggle]'; } };
+  toggle.handle({ target: checkbox });
+  assert.equal(toggle.nxCfg.showTitle, false);
+  assert.equal(toggle.saved, 1);
+  assert.equal(toggle.applied, 1);
+
+  const select = workspaceHandler('input');
+  const dropdown = { dataset: { nxSelect: 'titleLines' }, value: '4', matches(selector) { return selector === '[data-nx-select]'; } };
+  select.handle({ target: dropdown });
+  assert.equal(select.nxCfg.titleLines, 4);
+  assert.equal(select.saved, 1);
+  assert.equal(select.applied, 1);
+});
+
+test('Workspace buttons select layouts, reset only the active view, and launch the page editor', () => {
+  const choice = workspaceHandler('click');
+  choice.handle({ target: { closest(selector) {
+    if (selector === '[data-nx-choice]') return { dataset: { nxChoice: 'pageLayout', nxOption: 'stacked' } };
+    return null;
+  } } });
+  assert.equal(choice.nxCfg.pageLayout, 'stacked');
+  assert.equal(choice.saved, 1);
+  assert.equal(choice.drawn, 1);
+
+  const reset = workspaceHandler('click');
+  reset.nxCfg.pageWidth = 1500;
+  reset.nxCfg.width = 1400;
+  reset.handle({ target: { closest(selector) { return selector === '[data-nx-reset]' ? {} : null; } } });
+  assert.equal(reset.nxCfg.pageWidth, 1180);
+  assert.equal(reset.nxCfg.width, 1400, 'Title Page reset must preserve Library preferences');
+  assert.equal(reset.saved, 1);
+  assert.equal(reset.applied, 1);
+
+  const action = workspaceHandler('click');
+  action.handle({ target: { closest(selector) { return selector === '[data-nx-action="page-layout"]' ? {} : null; } } });
+  assert.equal(action.openedLayout, true);
+
+  const close = workspaceHandler('click');
+  close.handle({ target: { closest(selector) { return selector === '[data-nx-close]' ? {} : null; } } });
+  assert.equal(close.closed, true);
+});
