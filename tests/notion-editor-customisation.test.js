@@ -78,3 +78,26 @@ test('title page exposes compact inline properties and keeps the full editor for
   assert.ok(render.includes("row('total','Total chapters')"));
   assert.ok(css.includes("#page .props{display:grid;grid-template-columns:repeat(2"));
 });
+
+
+test('workspace customiser is a compact single-page window with sliders and selectable density tiles', () => {
+  assert.match(source, /const NX_DEFAULT=\{width:1180,card:160,gap:14,density:'comfortable'/);
+  assert.match(source, /Customise workspace/);
+  assert.match(source, /data-nx-value="width"/);
+  assert.match(source, /data-nx-value="navScale"/);
+  assert.match(source, /data-nx-density=/);
+  assert.doesNotMatch(source, /data-nx-tab=/);
+  assert.doesNotMatch(source, /nxTab==='visibility'/);
+  assert.match(css, /#nx_customizer\[open\]\{display:flex!important\}/);
+  assert.match(css, /#nx_customizer::backdrop\{background:transparent!important;backdrop-filter:none!important/);
+  assert.match(css, /\.nx-c-density-options button\[aria-pressed=true\]/);
+});
+
+test('Buttons and features panel supports per-group ordering beside visibility controls', () => {
+  const visibility = fs.readFileSync(path.join(root, 'js/13-visibility.js'), 'utf8');
+  assert.match(visibility, /data-vis-mv=/);
+  assert.match(visibility, /ORDER_KEY='shelf\.ui\.vis\.order'/);
+  assert.match(visibility, /aria-label="Move .* up"/);
+  assert.match(visibility, /aria-label="Move .* down"/);
+  assert.match(css, /\.vis \.vis-actions/);
+});
