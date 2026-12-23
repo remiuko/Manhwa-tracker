@@ -270,7 +270,7 @@
   function nxOpen(){
     let p=$('#nx_customizer');
     if(!p){
-      p=document.createElement('dialog');p.id='nx_customizer';p.classList.add('wx-ready');
+      p=document.createElement('dialog');p.id='nx_customizer';
       p.setAttribute('aria-label','Customise workspace');
       p.innerHTML='<header class="nx-c-head"><h3 id="nx_c_title">Workspace</h3><button type="button" data-nx-close aria-label="Close">×</button></header><div id="nx_c_content" class="nx-c-content"></div><footer class="nx-c-foot"><button type="button" data-nx-reset>Reset</button></footer>';
       document.body.append(p);
