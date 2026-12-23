@@ -8,6 +8,8 @@ const path = require('node:path');
 const root = path.join(__dirname, '..');
 const source = fs.readFileSync(path.join(root, 'js/23-notion-editor.js'), 'utf8');
 const css = fs.readFileSync(path.join(root, 'css/10-notion-editor.css'), 'utf8');
+const compactCss = css.replace(/\\s+/g, '');
+const hasCss = token => compactCss.includes(String(token).replace(/\\s+/g, ''));
 const uiFixes = fs.readFileSync(path.join(root, 'css/11-ui-fixes.css'), 'utf8');
 const visibility = fs.readFileSync(path.join(root, 'js/13-visibility.js'), 'utf8');
 const render = fs.readFileSync(path.join(root, 'js/03-library-render.js'), 'utf8');
@@ -34,16 +36,16 @@ test('customise workspace exposes working sliders and compact appearance choices
   assert.doesNotMatch(source, /data-nx-button-shape=/);
   assert.doesNotMatch(source, /data-nx-insight-columns=/);
   for (const feature of ['coverFit','coverRatio','showBadges','showChapters','showTitle','titleLines','titleWeight','titleSpacing','titleLineHeight','hoverLift','coverSaturation','coverContrast','coverPosition']) assert.ok(source.includes(feature), 'missing workspace feature: '+feature);
-  assert.match(css, /#list \.cv img\{scale:var\(--nx-cover-zoom,1\)/);
+  assert.match(compactCss, /#list \.cv img\{scale:var\(--nx-cover-zoom,1\)/);
   assert.match(source, /coverRatio:'hybrid'/);
   assert.match(source, /hybrid:'5\/6'/);
-  assert.match(css, /html\[data-nx-cover-fit="contain"\]/);
-  assert.match(css, /html\[data-nx-show-badges="false"\]/);
-  assert.match(css, /html\[data-nx-density="spacious"\]/);
-  assert.match(css, /--nx-content-width/);
-  assert.match(css, /--nx-card-gap/);
-  assert.match(css, /--nx-hover-lift/);
-  assert.match(css, /data-nx-show-title="false"/);
+  assert.match(compactCss, /html\[data-nx-cover-fit="contain"\]/);
+  assert.match(compactCss, /html\[data-nx-show-badges="false"\]/);
+  assert.match(compactCss, /html\[data-nx-density="spacious"\]/);
+  assert.match(compactCss, /--nx-content-width/);
+  assert.match(compactCss, /--nx-card-gap/);
+  assert.match(compactCss, /--nx-hover-lift/);
+  assert.match(compactCss, /data-nx-show-title="false"/);
 });
 
 test('Workspace is a small translucent window matching Settings header and upper/lower borders', () => {
@@ -54,19 +56,19 @@ test('Workspace is a small translucent window matching Settings header and upper
   assert.ok(source.includes('<div id="nx_c_content" class="nx-c-content"></div>'));
   assert.equal(source.includes('data-nx-close>Done</button>'), false);
   assert.doesNotMatch(source, /nx-c-nav/);
-  assert.ok(css.includes('#nx_customizer[open]{') && css.includes('display:flex!important;'));
-  assert.ok(css.includes('pointer-events:auto!important;'), 'open customiser must accept taps and clicks');
-  assert.match(css, /width:min\(900px,calc\(100vw - 28px\)\)/);
+  assert.ok(hasCss('#nx_customizer[open]{') && hasCss('display:flex!important;'));
+  assert.ok(hasCss('pointer-events:auto!important;'), 'open customiser must accept taps and clicks');
+  assert.match(compactCss, /width:min\(900px,calc\(100vw - 28px\)\)/);
   assert.ok(!source.includes("p.classList.add('wx-ready')"));
-  assert.ok(css.includes('background:color-mix(in srgb,var(--surf) 78%,transparent)!important;'));
-  assert.ok(css.includes('backdrop-filter:blur(22px) saturate(135%)!important;'));
-  assert.ok(css.includes('border-radius:16px!important;'));
-  assert.ok(css.includes('#nx_customizer>.nx-c-head'));
-  assert.ok(css.includes('#nx_customizer .nx-c-head h3 small'));
-  assert.equal(css.includes('.nx-c-foot'), false, 'live-saving Workspace has no footer action bar');
-  assert.ok(css.includes('justify-content:space-between!important;'));
-  assert.ok(css.includes('color-mix(in srgb,var(--acc)'));
-  assert.ok(css.includes('button.main'));
+  assert.ok(hasCss('background:color-mix(in srgb,var(--surf) 78%,transparent)!important;'));
+  assert.ok(hasCss('backdrop-filter:blur(22px) saturate(135%)!important;'));
+  assert.ok(hasCss('border-radius:16px!important;'));
+  assert.ok(hasCss('#nx_customizer>.nx-c-head'));
+  assert.ok(hasCss('#nx_customizer .nx-c-head h3 small'));
+  assert.equal(hasCss('.nx-c-foot'), false, 'live-saving Workspace has no footer action bar');
+  assert.ok(hasCss('justify-content:space-between!important;'));
+  assert.ok(hasCss('color-mix(in srgb,var(--acc)'));
+  assert.ok(hasCss('button.main'));
   
 });
 
@@ -74,7 +76,7 @@ test('density choices are selectable tiles with a distinct active state', () => 
   assert.ok(source.includes("tiles('density'"));
   assert.match(source, /aria-pressed=/);
   assert.match(source, /nxCfg\[choice\.dataset\.nxChoice\]=choice\.dataset\.nxOption/);
-  assert.match(css, /\.nx-c-options button\[aria-pressed=true\]/);
+  assert.match(compactCss, /\.nx-c-options button\[aria-pressed=true\]/);
 });
 
 test('Buttons and features settings provide per-group ordering beside visibility eyes', () => {
@@ -83,7 +85,7 @@ test('Buttons and features settings provide per-group ordering beside visibility
   assert.match(visibility, /aria-label="Move .* up"/);
   assert.match(visibility, /aria-label="Move .* down"/);
   assert.match(visibility, /Eye icons show or hide items/);
-  assert.match(css, /\.vis \.vis-actions/);
+  assert.match(compactCss, /\.vis \.vis-actions/);
 });
 
 test('customiser keyboard focus trap wraps in both directions', () => {
@@ -97,7 +99,7 @@ test('title page keeps compact inline properties and its full cover editor', () 
   assert.ok(render.includes('Cover &amp; more'));
   assert.ok(render.includes("row('latest','Latest chapter')"));
   assert.ok(render.includes("row('total','Total chapters')"));
-  assert.ok(css.includes('#page .props{display:grid;grid-template-columns:repeat(2'));
+  assert.ok(hasCss('#page .props{display:grid;grid-template-columns:repeat(2'));
 });
 
 test('every displayed slider has a live CSS property binding', () => {
@@ -107,7 +109,7 @@ test('every displayed slider has a live CSS property binding', () => {
       ? source.includes("['--nx-nav-font',(13*nxCfg.navScale/100)+'px']")
       : source.includes("['"+variable+"',nxCfg."+key);
     assert.ok(applied, key+' must be applied');
-    assert.ok(css.includes('var('+variable), variable+' must affect the interface');
+    assert.ok(hasCss('var('+variable), variable+' must affect the interface');
   }
 });
 
@@ -116,24 +118,24 @@ test('Workspace header and Reset control mirror Settings layout and accents', ()
   assert.ok(source.includes('<h3 id="nx_c_title">Workspace<small>Customise your Library and Title Page</small></h3>'));
   assert.ok(source.includes('<button type="button" data-nx-reset>Reset</button>'));
   assert.equal(source.includes('data-nx-close>Done</button>'), false);
-  assert.ok(css.includes('#nx_customizer>.nx-c-head'));
-  assert.equal(css.includes('.nx-c-foot'), false);
-  assert.ok(css.includes('color-mix(in srgb,var(--acc)'));
-  assert.ok(css.includes('backdrop-filter:blur(22px) saturate(135%)!important;'));
+  assert.ok(hasCss('#nx_customizer>.nx-c-head'));
+  assert.equal(hasCss('.nx-c-foot'), false);
+  assert.ok(hasCss('color-mix(in srgb,var(--acc)'));
+  assert.ok(hasCss('backdrop-filter:blur(22px) saturate(135%)!important;'));
 });
 
 
 test('landscape cover cards use the full card surface for artwork without title or metadata text', () => {
-  assert.ok(css.includes('html[data-nx-cover-ratio="landscape"] #list:not(.rows) article{'));
-  assert.ok(css.includes("aspect-ratio:4/3!important;"));
-  assert.ok(css.includes('html[data-nx-cover-ratio=\"landscape\"] #list:not(.rows) article>.cv{'));
-  assert.ok(css.includes('html[data-nx-cover-ratio=\"landscape\"] #list:not(.rows) article>.cv img{'));
-  assert.ok(css.includes('html[data-nx-cover-ratio=\"landscape\"] #list:not(.rows) article>.meta'));
-  assert.ok(css.includes('html[data-nx-cover-ratio=\"landscape\"] #list:not(.rows) article>h2'));
-  assert.ok(css.includes('#list:not(.rows) article>.cv'));
-  assert.ok(css.includes('#list:not(.rows) article>h2'));
-  assert.ok(css.includes('#list:not(.rows) article>.meta'));
-  assert.equal(css.includes('html[data-nx-cover-ratio=\"landscape\"] #list article{'), false);
+  assert.ok(hasCss('html[data-nx-cover-ratio="landscape"] #list:not(.rows) article{'));
+  assert.ok(hasCss("aspect-ratio:4/3!important;"));
+  assert.ok(hasCss('html[data-nx-cover-ratio=\"landscape\"] #list:not(.rows) article>.cv{'));
+  assert.ok(hasCss('html[data-nx-cover-ratio=\"landscape\"] #list:not(.rows) article>.cv img{'));
+  assert.ok(hasCss('html[data-nx-cover-ratio=\"landscape\"] #list:not(.rows) article>.meta'));
+  assert.ok(hasCss('html[data-nx-cover-ratio=\"landscape\"] #list:not(.rows) article>h2'));
+  assert.ok(hasCss('#list:not(.rows) article>.cv'));
+  assert.ok(hasCss('#list:not(.rows) article>h2'));
+  assert.ok(hasCss('#list:not(.rows) article>.meta'));
+  assert.equal(hasCss('html[data-nx-cover-ratio=\"landscape\"] #list article{'), false);
   assert.match(source, /dataset\.nxCoverRatio=nxCfg\.coverRatio/);
 });
 
@@ -154,7 +156,7 @@ test('Workspace uses the Settings glass surface and complete floating-window con
     'background:transparent!important;', 'color-mix(in srgb,var(--surf) 78%,transparent)',
     'backdrop-filter:blur(22px) saturate(135%)',
     '#nx_customizer.is-minimized', 'cursor:grab', 'touch-action:none'
-  ]) assert.ok(css.includes(token), 'missing Workspace window styling: '+token);
+  ]) assert.ok(hasCss(token), 'missing Workspace window styling: '+token);
   for (const token of ["data-nx-minimize", "nx_customizer", "if (d.tagName === 'DIALOG')", "z.className = 'wmx-rz'"])
     assert.ok((source+windowManager).includes(token), 'missing Workspace window interaction: '+token);
   assert.ok(windowCss.includes('.wmx-rz{'));
