@@ -78,6 +78,8 @@ test('all floating interfaces share one recency-ordered stack and support future
   assert.ok(source.includes('if (el.matches && el.matches(PANELS)) return el;'));
   assert.ok(source.includes("addEventListener('focusin', front, true);"));
   assert.ok(source.includes('node.querySelectorAll(PANELS).forEach(watch)'));
+  assert.ok(source.includes("if (node.matches('dialog[open]')) prepare(node)"));
+  assert.ok(source.includes("node.querySelectorAll('dialog[open]').forEach(prepare)"));
 });
 
 test('Palette is portalled out of Showcase stacking context and restored when closed',()=>{
