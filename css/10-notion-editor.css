@@ -501,3 +501,13 @@ html[data-nx-density="spacious"] #list:not(.rows){row-gap:max(30px,var(--nx-row-
 
 html[data-nx-density="compact"] #list:not(.rows){column-gap:max(4px,calc(var(--nx-card-gap,14px) - 4px))!important}
 html[data-nx-density="spacious"] #list:not(.rows){grid-template-columns:repeat(auto-fill,minmax(calc(var(--nx-card-min,160px) + 18px),1fr))!important;column-gap:calc(var(--nx-card-gap,14px) + 4px)!important}
+
+
+/* Workspace header mirrors Settings: title left, quiet close control right. */
+#nx_customizer>.nx-c-head{justify-content:space-between!important;gap:10px!important;padding:12px 16px!important;border-bottom:1px solid var(--line)!important;background:var(--surf)!important;color:var(--t1)!important}
+#nx_customizer .nx-c-head h3{flex:1;margin:0;font-size:15px;font-weight:600;line-height:1.25;letter-spacing:0!important;color:var(--t1)!important}
+#nx_customizer .nx-c-head>button{flex:none;width:28px;height:28px;padding:0;display:grid;place-items:center;background:none;border:0;border-radius:50%;color:var(--t2);font-size:21px;line-height:1}
+#nx_customizer .nx-c-head>button:hover{background:#ffffff14;color:var(--t1)}
+#nx_customizer>.nx-c-foot{justify-content:flex-start!important;padding:8px 12px!important;border-top:1px solid var(--line)!important;background:var(--well)!important}
+#nx_customizer .nx-c-foot button{padding:7px 13px;font-size:12px;background:none;border:0;color:var(--t2)}
+#nx_customizer .nx-c-foot button:hover{background:#ffffff10;color:var(--t1)}
