@@ -160,3 +160,14 @@ test('Workspace uses the Settings glass surface and complete floating-window con
     assert.ok((source+windowManager).includes(token), 'missing Workspace window interaction: '+token);
   assert.ok(windowCss.includes('.wmx-rz{'));
 });
+
+
+test('Reviewed-at chapter strip is content-sized in its owning title-header stylesheet', () => {
+  const titleCss = read('css/05-dialogs-anilist-auth.css');
+  const fixesCss = read('css/11-ui-fixes.css');
+  const rule = titleCss.slice(titleCss.indexOf('/* Reviewed-at chapter strip'));
+  assert.match(rule, /#page \.hd \.rvch\{[\s\S]*?width:fit-content;[\s\S]*?max-width:100%/);
+  assert.match(rule, /\.rvch \.rvl\{[\s\S]*?flex-wrap:wrap/);
+  const responsive = fixesCss.slice(fixesCss.indexOf('/* ---- title_header_responsive_v2 ---- */'), fixesCss.indexOf('/* ---- title_properties_mobile_v1 ---- */'));
+  assert.equal(responsive.includes('.rvch'), false, 'reviewed-at sizing has one authoritative owner');
+});
