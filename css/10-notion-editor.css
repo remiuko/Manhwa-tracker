@@ -1113,7 +1113,7 @@ html[data-nx-density="spacious"] #list h2 {
 /* Workspace customiser v2: every control is bound to a visible library property. */
 
 #list:not(.rows) {
-  grid-template-columns:repeat(auto-fill,minmax(var(--nx-card-min,160px),1fr))!important;
+  grid-template-columns:var(--nx-grid-template,repeat(auto-fill,minmax(var(--nx-card-min,160px),1fr)))!important;
   column-gap:var(--nx-card-gap,14px)!important;
   row-gap:var(--nx-row-gap,24px)!important;
 }
