@@ -225,6 +225,8 @@
 
   const NX_KEY='shelf.customizer.v1';
   const NX_DEFAULT={width:1180,card:160,gap:14,rowGap:24,density:'comfortable',radius:8,font:100,pageGap:18,coverZoom:100,coverBrightness:100,coverSaturation:100,coverContrast:100,coverPosition:50,border:35,shadow:55,navScale:100,titleScale:100,titleLines:2,titleWeight:600,titleSpacing:0,titleLineHeight:125,hoverLift:4,coverFit:'cover',coverRatio:'hybrid',showBadges:true,showChapters:true,showTitle:true,pageWidth:1180,pageAside:300,pageColumnGap:16,pageCoverWidth:112,pageSectionGap:12,pageLayout:'columns'};
+  const NX_LIBRARY_KEYS=['width','card','gap','rowGap','density','radius','font','pageGap','coverZoom','coverBrightness','coverSaturation','coverContrast','coverPosition','border','shadow','navScale','titleScale','titleLines','titleWeight','titleSpacing','titleLineHeight','hoverLift','coverFit','coverRatio','showBadges','showChapters','showTitle'];
+  const NX_PAGE_KEYS=['pageWidth','pageAside','pageColumnGap','pageCoverWidth','pageSectionGap','pageLayout'];
   const nxClamp=(v,min,max,fallback)=>Math.max(min,Math.min(max,Number.isFinite(Number(v))?Number(v):fallback));
   const nxRead=()=>{try{const v=JSON.parse(localStorage.getItem(NX_KEY)||'{}');return {...NX_DEFAULT,...v,
     width:nxClamp(v.width,760,1800,NX_DEFAULT.width),card:nxClamp(v.card,100,280,NX_DEFAULT.card),gap:nxClamp(v.gap,4,36,NX_DEFAULT.gap),rowGap:nxClamp(v.rowGap,8,48,NX_DEFAULT.rowGap),pageGap:nxClamp(v.pageGap,0,48,NX_DEFAULT.pageGap),radius:nxClamp(v.radius,0,24,NX_DEFAULT.radius),
@@ -289,7 +291,7 @@
         if(e.target.closest('[data-nx-close]')){nxClose();return}
         const choice=e.target.closest('[data-nx-choice]');
         if(choice){nxCfg[choice.dataset.nxChoice]=choice.dataset.nxOption;nxSave();nxDraw();return}
-        if(e.target.closest('[data-nx-reset]')){nxCfg={...NX_DEFAULT};nxSave();nxApply();nxDraw();toast('Workspace reset');return}
+        if(e.target.closest('[data-nx-reset]')){const keys=nxOnTitlePage()?NX_PAGE_KEYS:NX_LIBRARY_KEYS;keys.forEach(k=>nxCfg[k]=NX_DEFAULT[k]);nxSave();nxApply();nxDraw();toast(nxOnTitlePage()?'Title Page reset':'Library reset');return}
         if(e.target.closest('[data-nx-action="page-layout"]')){if(window.STUDIO&&typeof window.STUDIO.openLayout==='function')window.STUDIO.openLayout();else toast('Page layout editor is unavailable');return}
       });
       p.addEventListener('input',e=>{
