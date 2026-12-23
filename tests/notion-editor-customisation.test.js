@@ -56,7 +56,7 @@ test('customiser is a compact non-modal inspector with paired ranges and advance
   assert.match(source, /data-nx-value="coverZoom"/);
   assert.match(source, /data-nx-value="border"/);
   assert.match(source, /data-nx-value="shadow"/);
-  assert.match(source, /data-nx-value="navScale"/);
+  assert.match(source, /\[\x27navScale\x27,\x27Navigation scale\x27/);
   assert.match(css, /\.nx-c-range-grid\{display:grid;grid-template-columns:repeat\(2/);
   assert.match(css, /#nx_customizer \.nx-c-backdrop\{display:none\}/);
   assert.match(css, /--nx-page-gap/);
@@ -83,7 +83,7 @@ test('title page exposes compact inline properties and keeps the full editor for
 test('workspace customiser is a compact single-page window with sliders and selectable density tiles', () => {
   assert.match(source, /const NX_DEFAULT=\{width:1180,card:160,gap:14,density:'comfortable'/);
   assert.match(source, /Customise workspace/);
-  assert.match(source, /data-nx-value="width"/);
+  assert.match(source, /\[\x27width\x27,\x27Content width\x27/);
   assert.match(source, /data-nx-value="navScale"/);
   assert.match(source, /data-nx-density=/);
   assert.doesNotMatch(source, /data-nx-tab=/);
