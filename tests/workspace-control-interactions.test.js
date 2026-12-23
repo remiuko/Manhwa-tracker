@@ -115,9 +115,10 @@ test('Title Page block sliders and buttons update and persist the selected block
     style: { maxHeight: '', overflowY: '', width: '', setProperty(k, v) { this[k] = v; }, removeProperty(k) { delete this[k]; } },
     classList: { toggle() {}, remove() {}, add() {} }
   };
+  let saved = false;
   const context = {
     LAY: { blocks: {} }, cfgId: 'journey',
-    saveLay() { this.saved = true; },
+    saveLay() { saved = true; },
     pg() { return { querySelector() { return block; } }; },
     applyBlock(el) { el.applied = true; }
   };
@@ -135,7 +136,7 @@ test('Title Page block sliders and buttons update and persist the selected block
   assert.equal(context.LAY.blocks.journey.style, 'plain');
   context.applySetting('open', 'always');
   assert.equal(context.LAY.blocks.journey.open, 'always');
-  assert.equal(context.saved, true);
+  assert.equal(saved, true);
 });
 
 
@@ -149,6 +150,7 @@ function workspaceHandler(eventName, isTitlePage = true) {
   assert.ok(end > bodyStart, 'could not isolate ' + eventName + ' handler');
   let snippet = workspace.slice(bodyStart, end);
   if (eventName === 'change') snippet = snippet.replace(/\);\s*$/, '');
+  else snippet += '}';
   const context = {
     nxCfg: { pageWidth: 1180, width: 1180, showTitle: true, titleLines: 2, pageLayout: 'columns' },
     nxFormat: (key, value) => String(value),
