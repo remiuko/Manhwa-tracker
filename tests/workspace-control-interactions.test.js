@@ -274,3 +274,14 @@ test('Workspace buttons select layouts, reset only the active view, and launch t
   close.handle({ target: { closest(selector) { return selector === '[data-nx-close]' ? {} : null; } } });
   assert.equal(close.closed, true);
 });
+
+test('Reviewed-at chapter marker stays content-sized instead of stretching across the title header', () => {
+  const compact = uiFixes.slice(uiFixes.lastIndexOf('/* ---- reviewed_chapter_compact_v1 ---- */'));
+  assert.ok(compact.includes('#page .hd .rvch'));
+  assert.match(compact, /flex:\s*0 1 auto/);
+  assert.match(compact, /width:\s*fit-content/);
+  assert.match(compact, /max-width:\s*100%/);
+  assert.match(compact, /\.rvl\s*\{[^}]*flex-wrap:\s*wrap/s);
+  assert.match(compact, /@media\(max-width:600px\)\s*\{[^}]*flex:0 1 auto/s);
+  assert.ok(!/flex:\s*1 1 100%/.test(compact), 'compact override must not restore full-row sizing');
+});
