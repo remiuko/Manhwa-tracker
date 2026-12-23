@@ -16,7 +16,7 @@ test('global Workspace customisation entry point is available from every app pag
 });
 
 test('Workspace preferences persist and update the live library layout', () => {
-  for (const token of ['shelf.customizer.v1', 'nxSave', 'nxApply', '--nx-content-width', '--nx-card-min', '--nx-card-gap', '--nx-radius', '--nx-font-scale', '--nx-nav-font', '--nx-cover-ratio', 'nxCoverFit', 'data-nx-density'])
+  for (const token of ['shelf.customizer.v1', 'nxSave', 'nxApply', '--nx-content-width', '--nx-card-min', '--nx-card-gap', '--nx-radius', '--nx-font-scale', '--nx-nav-font', '--nx-cover-ratio', 'nxCoverFit', 'nxDensity'])
     assert.ok(js.includes(token), 'missing Workspace behaviour: ' + token);
   assert.match(css, /var\(--nx-grid-template/);
 });
@@ -35,7 +35,7 @@ test('Workspace editor script passes the Node syntax parser', () => {
 test('cover shape presets update the Library through the shared ratio variable', () => {
   for (const token of ["coverRatio:'hybrid'", "hybrid:'5/6'", '--nx-cover-ratio', 'nxCoverFit'])
     assert.ok(js.includes(token), 'missing cover shape behaviour: ' + token);
-  assert.match(css, /#list \.cv\{aspect-ratio:var\(--nx-cover-ratio,5\/6\)!important\}/);
+  assert.ok(css.includes('#list .cv{aspect-ratio:var(--nx-cover-ratio,5/6)!important;'));
   assert.match(css, /html\[data-nx-cover-fit="contain"\]/);
 });
 
