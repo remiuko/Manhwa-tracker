@@ -36,7 +36,7 @@ test('customise workspace exposes working sliders and compact appearance choices
   assert.doesNotMatch(source, /data-nx-button-shape=/);
   assert.doesNotMatch(source, /data-nx-insight-columns=/);
   for (const feature of ['coverFit','coverRatio','showBadges','showChapters','showTitle','titleLines','titleWeight','titleSpacing','titleLineHeight','hoverLift','coverSaturation','coverContrast','coverPosition']) assert.ok(source.includes(feature), 'missing workspace feature: '+feature);
-  assert.match(compactCss, /#list \.cv img\{scale:var\(--nx-cover-zoom,1\)/);
+  assert.ok(hasCss('#list .cv img{scale:var(--nx-cover-zoom,1)'));
   assert.match(source, /coverRatio:'hybrid'/);
   assert.match(source, /hybrid:'5\/6'/);
   assert.match(compactCss, /html\[data-nx-cover-fit="contain"\]/);
