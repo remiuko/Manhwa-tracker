@@ -86,6 +86,10 @@
     if (isDlg(el)) {
       if (s.base === null) { const mh = parseFloat(getComputedStyle(el).maxHeight); s.base = isFinite(mh) ? mh : Infinity }
       const [cw, ch] = cssSize(el, W, H);
+      /* Initial dialogs may be centred with translateX(-50%). Once the manager
+         writes viewport coordinates, remove that centring transform or the offset
+         is applied twice and dragging/resizing can move the window off-screen. */
+      setP(el, 'transform', 'none');
       setP(el, 'position', 'fixed'); setP(el, 'margin', '0'); setP(el, 'inset', 'auto');
       setP(el, 'left', L + 'px'); setP(el, 'top', T + 'px');
       setP(el, 'width', cw + 'px'); setP(el, 'max-width', 'none');
