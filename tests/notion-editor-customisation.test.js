@@ -163,8 +163,8 @@ test('Workspace uses the Settings glass surface and complete floating-window con
 
 
 test('Reviewed-at chapter strip is content-sized in its owning title-header stylesheet', () => {
-  const titleCss = read('css/05-dialogs-anilist-auth.css');
-  const fixesCss = read('css/11-ui-fixes.css');
+  const titleCss = fs.readFileSync(path.join(root, 'css/05-dialogs-anilist-auth.css'), 'utf8');
+  const fixesCss = fs.readFileSync(path.join(root, 'css/11-ui-fixes.css'), 'utf8');
   const rule = titleCss.slice(titleCss.indexOf('/* Reviewed-at chapter strip'));
   assert.match(rule, /#page \.hd \.rvch\{[\s\S]*?width:fit-content;[\s\S]*?max-width:100%/);
   assert.match(rule, /\.rvch \.rvl\{[\s\S]*?flex-wrap:wrap/);
