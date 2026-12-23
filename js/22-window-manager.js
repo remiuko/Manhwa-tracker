@@ -185,11 +185,11 @@
       palette.style.setProperty('overflow', 'auto', 'important');
       palette.style.setProperty('right', 'auto', 'important');
       palette.style.setProperty('bottom', 'auto', 'important');
-      const b = view(), width = Math.min(560, b.W - 16);
+      const b = view(), width = Math.max(1, Math.min(560, b.W - 16));
       const left = Math.min(Math.max(r.left, b.L + 8), Math.max(b.L + 8, b.L + b.W - width - 8));
       palette.style.setProperty('width', width + 'px', 'important');
       palette.style.setProperty('left', left + 'px', 'important');
-      const below = r.bottom + (showcase.classList.contains('mg') ? 84 : 8);
+      const below = Math.max(b.T + 8, r.bottom + (showcase.classList.contains('mg') ? 84 : 8));
       palette.style.setProperty('top', Math.max(b.T + 8, below) + 'px', 'important');
       watch(palette);
       const h = palette.getBoundingClientRect().height;
