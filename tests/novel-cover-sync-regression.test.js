@@ -78,7 +78,7 @@ test('novel provider requests retry one transient network failure with a bounded
   const delays=[];
   let calls=0;
   const context={
-    sleep:async ms=>delays.push(ms),
+    sleep:async ms=>delays.push(ms),AbortController,
     setTimeout:()=>1,clearTimeout:()=>{},
     fetch:async()=>{calls++;if(calls===1)throw new TypeError('Failed to fetch');return {ok:true,json:async()=>({data:[]})}}
   };
@@ -95,7 +95,7 @@ test('novel provider requests respect Retry-After after a rate-limit response',a
   const delays=[];
   let calls=0;
   const context={
-    sleep:async ms=>delays.push(ms),
+    sleep:async ms=>delays.push(ms),AbortController,
     setTimeout:()=>1,clearTimeout:()=>{},
     fetch:async()=>{calls++;return calls===1
       ?{status:429,headers:{get:()=> '1'}}
