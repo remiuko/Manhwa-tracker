@@ -247,46 +247,36 @@
   }}catch(_){return {...NX_DEFAULT}}};
   let nxCfg=nxRead(),nxReturnFocus=null;
   const nxSave=()=>{try{localStorage.setItem(NX_KEY,JSON.stringify(nxCfg))}catch(_){}};
+  const nxUnits={width:'px',card:'px',gap:'px',rowGap:'px',pageGap:'px',radius:'px',font:'%',titleScale:'%',coverZoom:'%',coverBrightness:'%',coverSaturation:'%',coverContrast:'%',coverPosition:'%',border:'%',shadow:'%',navScale:'%',titleWeight:'',titleSpacing:'em',titleLineHeight:'%',hoverLift:'px'};
+  const nxFormat=(key,value)=>{const n=Number(value);return (key==='titleSpacing'?n.toFixed(2):String(n))+(nxUnits[key]||'')};
   function nxApply(){
     const r=document.documentElement;
-    [['--nx-content-width',nxCfg.width+'px'],['--nx-card-min',nxCfg.card+'px'],['--nx-card-gap',nxCfg.gap+'px'],
-      ['--nx-row-gap',nxCfg.rowGap+'px'],['--nx-radius',nxCfg.radius+'px'],['--nx-font-scale',nxCfg.font/100],
-      ['--nx-page-gap',nxCfg.pageGap+'px'],['--nx-cover-zoom',nxCfg.coverZoom/100],
-      ['--nx-cover-brightness',nxCfg.coverBrightness+'%'],['--nx-border-opacity',nxCfg.border+'%'],
-      ['--nx-shadow-strength',nxCfg.shadow+'%'],['--nx-nav-font',(13*nxCfg.navScale/100)+'px'],
-      ['--nx-title-scale',nxCfg.titleScale/100],['--nx-title-lines',nxCfg.titleLines]]
-      .forEach(([k,val])=>r.style.setProperty(k,val));
+    const vars=[
+      ['--nx-content-width',nxCfg.width+'px'],['--nx-card-min',nxCfg.card+'px'],['--nx-card-gap',nxCfg.gap+'px'],['--nx-row-gap',nxCfg.rowGap+'px'],['--nx-radius',nxCfg.radius+'px'],['--nx-font-scale',nxCfg.font/100],
+      ['--nx-page-gap',nxCfg.pageGap+'px'],['--nx-cover-zoom',nxCfg.coverZoom/100],['--nx-cover-brightness',nxCfg.coverBrightness+'%'],['--nx-cover-saturation',nxCfg.coverSaturation+'%'],['--nx-cover-contrast',nxCfg.coverContrast+'%'],['--nx-cover-position',nxCfg.coverPosition+'%'],
+      ['--nx-border-opacity',nxCfg.border+'%'],['--nx-shadow-strength',nxCfg.shadow+'%'],['--nx-nav-font',(13*nxCfg.navScale/100)+'px'],['--nx-title-scale',nxCfg.titleScale/100],['--nx-title-lines',nxCfg.titleLines],['--nx-title-weight',nxCfg.titleWeight],['--nx-title-spacing',nxCfg.titleSpacing+'em'],['--nx-title-line-height',nxCfg.titleLineHeight/100],['--nx-hover-lift',nxCfg.hoverLift+'px']
+    ];
+    vars.forEach(([k,val])=>r.style.setProperty(k,val));
     r.style.setProperty('--nx-grid-template','repeat(auto-fill,minmax(var(--nx-card-min),1fr))');
-    r.style.setProperty('--nx-cover-ratio',({portrait:'257/362',tall:'2/3',square:'1/1'})[nxCfg.coverRatio]);
-    r.dataset.nxDensity=nxCfg.density;r.dataset.nxCoverFit=nxCfg.coverFit;
-    r.dataset.nxShowBadges=String(nxCfg.showBadges);r.dataset.nxShowChapters=String(nxCfg.showChapters);
+    r.style.setProperty('--nx-cover-ratio',({portrait:'257/362',hybrid:'5/6',landscape:'4/3'})[nxCfg.coverRatio]);
+    r.dataset.nxDensity=nxCfg.density;r.dataset.nxCoverFit=nxCfg.coverFit;r.dataset.nxShowBadges=String(nxCfg.showBadges);r.dataset.nxShowChapters=String(nxCfg.showChapters);r.dataset.nxShowTitle=String(nxCfg.showTitle);
   }
   function nxDraw(){
     const host=$('#nx_c_content');if(!host)return;
     const ranges=[
-      ['width','Content width',760,1800,20,'px'],
-      ['card','Minimum cover width',100,280,1,'px'],
-      ['gap','Column spacing',4,36,1,'px'],
-      ['rowGap','Row spacing',8,48,1,'px'],
-      ['pageGap','Section spacing',6,48,1,'px'],
-      ['radius','Corner rounding',0,24,1,'px'],
-      ['font','Interface text scale',85,125,1,'%'],
-      ['titleScale','Card title size',85,130,1,'%'],
-      ['coverZoom','Cover zoom',85,140,1,'%'],
-      ['coverBrightness','Cover brightness',60,140,1,'%'],
-      ['border','Border strength',0,100,1,'%'],
-      ['shadow','Shadow depth',0,100,1,'%'],
-      ['navScale','Navigation scale',85,125,1,'%']
+      ['width','Content width',760,1800,20],['card','Minimum cover width',100,280,1],['gap','Column spacing',4,36,1],['rowGap','Row spacing',8,48,1],['pageGap','Section spacing',0,48,1],
+      ['radius','Cover corner rounding',0,24,1],['font','Interface text scale',85,125,1],['titleScale','Card title size',85,130,1],['titleWeight','Title weight',400,800,100],['titleSpacing','Title letter spacing',-0.04,0.12,0.01],['titleLineHeight','Title line height',100,160,1],
+      ['coverZoom','Cover zoom',85,140,1],['coverBrightness','Cover brightness',60,140,1],['coverSaturation','Cover saturation',0,160,1],['coverContrast','Cover contrast',70,140,1],['coverPosition','Cover vertical position',0,100,1],['border','Border strength',0,100,1],['shadow','Shadow depth',0,100,1],
+      ['hoverLift','Hover lift',0,12,1],['navScale','Navigation scale',85,125,1]
     ];
-    const slider=(r)=>'<label class="nx-c-control"><span>'+r[1]+'</span><output>'+nxCfg[r[0]]+r[5]+'</output><input type="range" data-nx-value="'+r[0]+'" min="'+r[2]+'" max="'+r[3]+'" step="'+r[4]+'" value="'+nxCfg[r[0]]+'"></label>';
-    const tiles=(key,items)=>'<div class="nx-c-density-options">'+items.map(([v,l,d])=>'<button type="button" data-nx-choice="'+key+'" data-nx-option="'+v+'" aria-pressed="'+(nxCfg[key]===v)+'"><b>'+l+'</b><small>'+d+'</small></button>').join('')+'</div>';
-    host.innerHTML='<section class="nx-c-group"><h3>Library layout</h3><p>Control the library width, card sizing and both spacing directions.</p><div class="nx-c-range-grid">'+ranges.slice(0,5).map(slider).join('')+'</div></section>'+
-      '<section class="nx-c-group"><h3>Appearance</h3><p>These controls directly change the covers, titles and interface.</p><div class="nx-c-range-grid">'+ranges.slice(5).map(slider).join('')+'</div>'+
-      '<label class="nx-c-select">Title lines <select data-nx-select="titleLines">'+[1,2,3,4].map(n=>'<option value="'+n+'" '+(nxCfg.titleLines===n?'selected':'')+'>'+n+' line'+(n===1?'':'s')+'</option>').join('')+'</select></label></section>'+
-      '<section class="nx-c-group"><h3>Cover display</h3><p>Choose how artwork is fitted and shaped.</p><b class="nx-c-subhead">Image fit</b>'+tiles('coverFit',[['cover','Fill frame','Crop to fill the cover'],['contain','Show full image','Fit the whole image']])+
-      '<b class="nx-c-subhead">Cover shape</b>'+tiles('coverRatio',[['portrait','Portrait','Original library shape'],['tall','Tall','Slightly taller cards'],['square','Square','Square artwork tiles']])+
-      '<div class="nx-c-switches"><label><input type="checkbox" data-nx-toggle="showBadges" '+(nxCfg.showBadges?'checked':'')+'> Show update badges</label><label><input type="checkbox" data-nx-toggle="showChapters" '+(nxCfg.showChapters?'checked':'')+'> Show chapter details</label></div></section>'+
-      '<section class="nx-c-group nx-c-density"><h3>Library density</h3><p>Choose how tightly titles sit together.</p>'+tiles('density',[['compact','Compact','More titles on screen'],['comfortable','Comfortable','Balanced spacing'],['spacious','Spacious','More room around titles']])+'</section>';
+    const slider=r=>'<label class="nx-c-control"><span>'+r[1]+'</span><output>'+nxFormat(r[0],nxCfg[r[0]])+'</output><input type="range" data-nx-value="'+r[0]+'" min="'+r[2]+'" max="'+r[3]+'" step="'+r[4]+'" value="'+nxCfg[r[0]]+'"></label>';
+    const tiles=(key,items)=>'<div class="nx-c-options" role="group" aria-label="'+key+'">'+items.map(([v,l])=>'<button type="button" data-nx-choice="'+key+'" data-nx-option="'+v+'" aria-pressed="'+(nxCfg[key]===v)+'">'+l+'</button>').join('')+'</div>';
+    const toggle=(key,label)=>'<label><input type="checkbox" data-nx-toggle="'+key+'" '+(nxCfg[key]?'checked':'')+'>'+label+'</label>';
+    host.innerHTML='<section class="nx-c-group"><h3>Library</h3><div class="nx-c-range-grid">'+ranges.slice(0,5).map(slider).join('')+'</div></section>'+
+      '<section class="nx-c-group"><h3>Cards &amp; titles</h3><div class="nx-c-range-grid">'+ranges.slice(5,11).map(slider).join('')+'</div><label class="nx-c-select">Title lines <select data-nx-select="titleLines">'+[1,2,3,4].map(n=>'<option value="'+n+'" '+(nxCfg.titleLines===n?'selected':'')+'>'+n+'</option>').join('')+'</select></label></section>'+
+      '<section class="nx-c-group"><h3>Cover appearance</h3><div class="nx-c-range-grid">'+ranges.slice(11,18).map(slider).join('')+'</div><b class="nx-c-subhead">Shape</b>'+tiles('coverRatio',[['portrait','Portrait'],['hybrid','Hybrid'],['landscape','Landscape']])+'<b class="nx-c-subhead">Image fit</b>'+tiles('coverFit',[['cover','Fill'],['contain','Fit']])+'</section>'+
+      '<section class="nx-c-group"><h3>Interaction &amp; details</h3><div class="nx-c-range-grid">'+slider(ranges[18])+slider(ranges[19])+'</div><div class="nx-c-switches">'+toggle('showTitle','Titles')+toggle('showBadges','Badges')+toggle('showChapters','Chapter details')+'</div></section>'+
+      '<section class="nx-c-group nx-c-density"><h3>Density</h3>'+tiles('density',[['compact','Compact'],['comfortable','Comfortable'],['spacious','Spacious']])+'</section>';
     nxApply();
   }
   function nxOpen(){
@@ -294,7 +284,7 @@
     if(!p){
       p=document.createElement('dialog');p.id='nx_customizer';
       p.setAttribute('aria-label','Customise workspace');
-      p.innerHTML='<header class="nx-c-head"><div><small>WORKSPACE</small><h2 id="nx_c_title">Customise workspace</h2><p>Live adjustments · saved automatically</p></div><button type="button" data-nx-close aria-label="Close">×</button></header><div id="nx_c_content" class="nx-c-content"></div><footer class="nx-c-foot"><span>Saved on this device</span><button type="button" data-nx-reset>Reset workspace</button></footer>';
+      p.innerHTML='<header class="nx-c-head"><h3 id="nx_c_title">Customise workspace<small>Saved automatically</small></h3><button type="button" data-nx-close aria-label="Close">×</button></header><div id="nx_c_content" class="nx-c-content"></div><footer class="nx-c-foot"><button type="button" data-nx-reset>Reset</button><button type="button" class="main" data-nx-close>Done</button></footer>';
       document.body.append(p);
       p.addEventListener('click',e=>{
         if(e.target.closest('[data-nx-close]')){nxClose();return}
@@ -307,7 +297,7 @@
         if(i.matches('[data-nx-value]')){
           const k=i.dataset.nxValue;nxCfg[k]=Number(i.value);
           const o=i.parentElement.querySelector('output');
-          if(o)o.textContent=i.value+(['font','titleScale','coverZoom','coverBrightness','border','shadow','navScale'].includes(k)?'%':' px');
+          if(o)o.textContent=nxFormat(k,i.value);
           nxSave();nxApply();return;
         }
         if(i.matches('[data-nx-toggle]')){nxCfg[i.dataset.nxToggle]=i.checked;nxSave();nxApply();return}
