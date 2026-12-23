@@ -408,10 +408,10 @@ cursor:grab
 #hero {
 display:flex;
 align-items:flex-end;
-min-height:132px;
-padding:18px;
-border-radius:16px 16px 0 0;
-background:linear-gradient(115deg,#704080,#2d3d69 52%,#151b26)
+min-height:96px;
+padding:0;
+border-radius:10px 10px 0 0;
+background:linear-gradient(115deg,#416b4d,#35503f 55%,#2b3236)
 }
 @media(min-width:700px) {
 .nums {
@@ -428,22 +428,17 @@ margin-bottom:12px
 }
 .head h2 {
 margin:0;
-font-size:21px
-}
-#tabs {
-background:#12161b;
-border-radius:10px;
-padding:4px
+font-size:17px
 }
 .step {
 display:flex;
 align-items:center;
-justify-content:space-between;
-gap:6px;
+justify-content:flex-start;
+gap:12px;
 margin-top:6px
 }
 .step button {
-min-width:36px;
+min-width:44px;
 padding:5px 10px
 }
 .ops {
@@ -495,12 +490,6 @@ body {
 background:#222729;
 color:#cfd6d8
 }
-#hero {
-min-height:96px;
-padding:0;
-background:linear-gradient(115deg,#416b4d,#35503f 55%,#2b3236);
-border-radius:10px 10px 0 0
-}
 .who {
 display:flex;
 gap:14px;
@@ -523,12 +512,6 @@ font:10px ui-monospace,monospace;
 letter-spacing:2px;
 text-transform:uppercase;
 color:#71797d
-}
-.head {
-margin-bottom:12px
-}
-.head h2 {
-font-size:17px
 }
 .head small {
 color:#71797d
@@ -643,13 +626,6 @@ align-self:flex-start
 .hd h2 {
 font-size:22px;
 margin:0 0 10px
-}
-.step {
-justify-content:flex-start;
-gap:12px
-}
-.step button {
-min-width:44px
 }
 .props {
 background:#2b3134;
@@ -785,10 +761,6 @@ color:#e3e8ea
 display:flex;
 gap:6px
 }
-.cv {
-aspect-ratio:2/3;
-border-radius:12px
-}
 .row .bd {
 display:none
 }
@@ -814,7 +786,10 @@ color:#e8ecee;
 font-size:11.5px;
 font-weight:500;
 padding:4px 9px;
-border-radius:7px
+border-radius:7px;
+backdrop-filter:blur(6px);
+-webkit-backdrop-filter:blur(6px);
+text-shadow:0 1px 2px rgba(0,0,0,.7)
 }
 .bd span:before {
 content:"";
@@ -919,11 +894,6 @@ height:52px;
 line-height:52px;
 border-radius:999px;
 font-weight:600
-}
-.bd span {
-backdrop-filter:blur(6px);
--webkit-backdrop-filter:blur(6px);
-text-shadow:0 1px 2px rgba(0,0,0,.7)
 }
 .bd .rl {
 background:rgba(18,20,22,.42)
