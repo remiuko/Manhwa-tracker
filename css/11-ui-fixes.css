@@ -17,7 +17,7 @@ html.is-scrolling #pgbg:not([data-t="5"]),html.is-scrolling .sctb:not(#pgbg),htm
   html:root:not(.g1):not(.g2):not(.g3) #nav .nl{order:3!important;flex:0 1 auto!important;min-width:0;margin:0 0 0 auto!important}
   html:root:not(.g1):not(.g2):not(.g3) #nav .sch kbd{display:none}
 }
-html body .pop{z-index:2147483200!important}
+html body .pop{z-index:2147483350!important}
 /* 5. Settings opens as a normal window, so the Palette (and other panels) stay open and usable beside it */
 #um_ov,#um_ov.on{display:none!important}
 #um_dlg[open]:not(:modal){position:fixed;inset:0;margin:auto;height:fit-content;z-index:2147483100;box-shadow:0 28px 70px #000b,0 0 0 1px var(--line)}
