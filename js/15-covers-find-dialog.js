@@ -40,9 +40,9 @@
       coverImage: { medium: pi.small||pi.medium||'',large: pi.large||pi.original||pi.medium||'' },desc: a.synopsis||'' }
   };
   /* Conservative title matching for manually added novels. */
-  const normaliseNovelTitle=value=>String(value||'').normalize('NFKD').replace(/[\\u0300-\\u036f]/g,'')
-    .toLowerCase().replace(/&/g,' and ').replace(/\\b(web\\s*novel|light\\s*novel|novel)\\b$/,' ')
-    .replace(/[^a-z0-9]+/g,' ').trim().replace(/\\s+/g,' ');
+  const normaliseNovelTitle=value=>String(value||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'')
+    .toLowerCase().replace(/&/g,' and ').replace(/\b(web\s*novel|light\s*novel|novel)\b$/,' ')
+    .replace(/[^a-z0-9]+/g,' ').trim().replace(/\s+/g,' ');
   const editSimilarity=(a,b)=>{
     if(!a||!b)return 0;
     if(a===b)return 1;
@@ -86,9 +86,9 @@
   };
   /* Cover images: try the site directly, then through an image proxy that allows browser requests (MyAnimeList's image host does not) */
   const fetchCover=async urls => {
-    const us=[...new Set((urls||[]).filter(u=>typeof u==='string'&&/^https?:\\/\\//i.test(u)))];
+    const us=[...new Set((urls||[]).filter(u=>typeof u==='string'&&/^https?:\/\//i.test(u)))];
     const proxies=us.flatMap(u=>{
-      const source=u.replace(/^https?:\\/\\//i,'');
+      const source=u.replace(/^https?:\/\//i,'');
       return [
         'https://images.weserv.nl/?url='+encodeURIComponent(source)+'&w=700&output=jpg',
         'https://wsrv.nl/?url='+encodeURIComponent(source)+'&w=700&output=jpg'
@@ -101,7 +101,7 @@
         const r=await fetch(u,{signal:c.signal});
         if(!r.ok)throw new Error('image server replied '+r.status);
         const b=await r.blob();
-        if(!/^image\\//i.test(b.type)||b.size<500)throw new Error('response was not a usable image');
+        if(!/^image\//i.test(b.type)||b.size<500)throw new Error('response was not a usable image');
         return b
       } catch(e) { last=e } finally { clearTimeout(t) }
     }
@@ -208,9 +208,10 @@
       const found=novelMatch(m.title,results);
       if(found.ambiguous){ambiguous++;return false}
       if(!found.candidate){unmatched++;return false}
-      const candidate=found.candidate;
-      if(!m.mal&&candidate.id)m.mal=candidate.id;
-      return await attachCover(m,[candidate.coverImage.large,candidate.coverImage.medium].filter(Boolean))
+      const candidate=found.candidate,linked=!m.mal&&!!candidate.id;
+      if(linked)m.mal=candidate.id;
+      const saved=await attachCover(m,[candidate.coverImage.large,candidate.coverImage.medium].filter(Boolean));
+      return {saved,linked}
     };
     try{
       for(const m of items){
@@ -232,7 +233,7 @@
               try{saved=await attachCover(m,urls)}catch(_){failed++}
             }
             if(!saved&&!hasCover(m)){
-              try{saved=await discover(m);if(saved)itemChanged=true}catch(_){failed++}
+              try{const result=await discover(m);saved=result.saved;if(result.linked)itemChanged=true}catch(_){failed++}
             }
             if(saved){itemChanged=true;added++}
           }
