@@ -10,6 +10,7 @@ const source = fs.readFileSync(path.join(root, 'js/23-notion-editor.js'), 'utf8'
 const css = fs.readFileSync(path.join(root, 'css/10-notion-editor.css'), 'utf8');
 const visibility = fs.readFileSync(path.join(root, 'js/13-visibility.js'), 'utf8');
 const render = fs.readFileSync(path.join(root, 'js/03-library-render.js'), 'utf8');
+const trackers = fs.readFileSync(path.join(root, 'js/14-studio-trackers.js'), 'utf8');
 
 test('workspace preferences persist bounded slider values and a supported density', () => {
   assert.match(source, /const NX_DEFAULT=\{width:1180,card:160,gap:14,rowGap:24,density:'comfortable'/);
@@ -132,4 +133,26 @@ test('landscape cover cards use the full card surface for artwork without title 
   assert.ok(css.includes('#list:not(.rows) article>.meta'));
   assert.equal(css.includes('html[data-nx-cover-ratio=\"landscape\"] #list article{'), false);
   assert.match(source, /dataset\.nxCoverRatio=nxCfg\.coverRatio/);
+});
+
+
+test('workspace preferences are isolated by active tracker tab', () => {
+  assert.match(source, /nxStorageKey=id=>NX_KEY\+'\.'\+encodeURIComponent\(String\(id\|\|'all'\)\)/);
+  assert.match(source, /nxTrackerId=\(\)=>String\(window\.TRK/);
+  assert.match(source, /localStorage\.setItem\(nxStorageKey\(nxActiveTracker\),JSON\.stringify\(nxCfg\)\)/);
+  assert.match(source, /shelf:trackerchange/);
+  assert.match(trackers, /dispatchEvent\(new CustomEvent\('shelf:trackerchange'/);
+  assert.match(source, /NX_MIGRATION_KEY/);
+});
+
+test('Workspace uses the Settings dialog surface, blur, accent and stacked Reset header', () => {
+  assert.ok(source.includes('<div class="nx-c-window"><header class="nx-c-head">'));
+  assert.ok(css.includes('width:min(440px,94vw)!important;'));
+  assert.ok(css.includes('border-radius:18px!important;'));
+  assert.ok(css.includes('background:var(--surf)!important;color:var(--t1)!important;'));
+  assert.ok(css.includes('background:rgba(6,8,12,.35)!important;'));
+  assert.ok(css.includes('backdrop-filter:blur(4px)!important;'));
+  assert.ok(css.includes('grid-row:2!important;'));
+  assert.ok(css.includes('color-mix(in srgb,var(--acc) 55%,var(--line))'));
+  assert.ok(css.includes('background:color-mix(in srgb,var(--acc) 12%,transparent)'));
 });
