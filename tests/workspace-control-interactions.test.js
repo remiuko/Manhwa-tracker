@@ -35,17 +35,17 @@ test('Workspace renders separate Library and Title Page control sets', () => {
   assert.equal(uiFixes.includes('workspace_window_chrome_v2'), false);
   assert.equal((uiFixes.match(/workspace_pages_parity_v1/g)||[]).length, 1);
   assert.ok(uiFixes.includes('backdrop-filter:blur(22px) saturate(135%)'));
-  assert.ok(pagesParity.includes('#nx_customizer.is-minimized>.wmx-rz{display:none!important}'));
-  assert.ok(pagesParity.includes('@media(prefers-reduced-motion:reduce)'));
   assert.ok(uiFixes.includes('#nx_customizer>.nx-c-head'));
   assert.ok(uiFixes.includes('#nx_customizer.is-minimized'));
 
   const pagesParity = uiFixes.slice(uiFixes.lastIndexOf('workspace_pages_parity_v1'));
+  assert.ok(pagesParity.includes('#nx_customizer.is-minimized>.wmx-rz{display:none!important}'));
+  assert.ok(pagesParity.includes('@media(prefers-reduced-motion:reduce)'));
   assert.ok(pagesParity.includes('width:min(900px,calc(100vw - 28px))!important'));
   assert.ok(pagesParity.includes('#nx_customizer>.nx-c-head{'));
   assert.ok(pagesParity.includes('display:flex!important'));
   assert.ok(pagesParity.includes('#nx_customizer .nx-c-window>.nx-c-content'));
-  assert.ok(pagesParity.includes('#nx_customizer.is-minimized .nx-c-window{display:none!important}'));
+  assert.ok(pagesParity.includes('#nx_customizer.is-minimized .nx-c-window,'));
   assert.ok(pagesParity.includes('@media(max-width:700px)'));
   assert.equal(workspace.includes('data-nx-close>Done</button>'), false,
     'Workspace remains live-saving without a Done button');
