@@ -43,7 +43,7 @@ test('Workspace renders separate Library and Title Page control sets', () => {
   assert.ok(hasCss('#nx_customizer.is-minimized'));
 
   const pagesParity = compactCss.slice(compactCss.lastIndexOf('workspace_pages_parity_v1'));
-  const hasPages = token => hasPages(String(token).replace(/\\s+/g, ''));
+  const hasPages = token => pagesParity.includes(String(token).replace(/\\s+/g, ''));
   assert.ok(hasPages('#nx_customizer.is-minimized>.wmx-rz{display:none!important}'));
   assert.ok(hasPages('@media(prefers-reduced-motion:reduce)'));
   assert.ok(hasPages('width:min(900px,calc(100vw - 28px))!important'));
