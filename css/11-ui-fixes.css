@@ -999,3 +999,111 @@ html.pgm #um_dlg :is(.opt label,.um-row em,.um-sec span){
 @media(prefers-reduced-motion:reduce){
   #um_dlg .opt :is(.um-row,.um-seg button,.um-card){transition:none}
 }
+
+
+/* ---- app_controls_v1 ---- */
+/* Harmonise tracker switching, studio dialogs and managed-window chrome. */
+html #nav #trk{
+  align-items:center;
+  gap:6px;
+  min-width:0;
+}
+html #nav #trk button{
+  min-height:34px;
+  padding:6px 12px!important;
+  border:1px solid var(--guard-border)!important;
+  border-radius:9px!important;
+  background:color-mix(in srgb,var(--guard-surface) 72%,transparent)!important;
+  color:var(--guard-text-muted)!important;
+  font-size:12.5px;
+  font-weight:560;
+  line-height:1.2;
+  transition:background-color .16s ease,border-color .16s ease,color .16s ease,transform .16s ease;
+}
+html #nav #trk button:hover{
+  border-color:color-mix(in srgb,var(--acc) 40%,var(--guard-border))!important;
+  background:color-mix(in srgb,var(--guard-surface-strong) 92%,transparent)!important;
+  color:var(--guard-text)!important;
+}
+html #nav #trk button[aria-pressed=true]{
+  border-color:color-mix(in srgb,var(--acc) 52%,var(--guard-border))!important;
+  background:color-mix(in srgb,var(--acc) 14%,var(--guard-surface-strong))!important;
+  color:var(--guard-text)!important;
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 12%,transparent);
+}
+dialog.stu{
+  border-color:var(--guard-border)!important;
+  background:var(--guard-surface-strong)!important;
+  color:var(--guard-text)!important;
+  box-shadow:0 24px 64px rgba(0,0,0,.42);
+  -webkit-backdrop-filter:blur(18px);
+  backdrop-filter:blur(18px);
+}
+dialog.stu::backdrop{
+  background:rgba(5,8,13,.58)!important;
+  -webkit-backdrop-filter:blur(5px);
+  backdrop-filter:blur(5px);
+}
+.stu .g{color:var(--guard-text-subtle)!important}
+.stu .mut{color:var(--guard-text-muted)!important}
+.stu button,
+.stu .trow input,
+.stu .trow select{
+  min-height:34px;
+  border:1px solid var(--guard-border)!important;
+  border-radius:8px!important;
+  background:color-mix(in srgb,var(--guard-surface) 80%,transparent)!important;
+  color:var(--guard-text)!important;
+}
+.stu button:hover{
+  border-color:color-mix(in srgb,var(--acc) 48%,var(--guard-border))!important;
+  background:color-mix(in srgb,var(--acc) 10%,var(--guard-surface-strong))!important;
+}
+.stu .seg2 button[aria-pressed=true]{
+  border-color:color-mix(in srgb,var(--acc) 60%,var(--guard-border))!important;
+  background:color-mix(in srgb,var(--acc) 18%,var(--guard-surface-strong))!important;
+  color:var(--guard-text)!important;
+}
+.stu .sw button[aria-pressed=true]{
+  outline:2px solid var(--acc)!important;
+  outline-offset:2px;
+}
+.stu :is(button,input,select):focus-visible{
+  outline:2px solid var(--acc)!important;
+  outline-offset:2px!important;
+}
+dialog.wmx-on>.wmx-bar{
+  flex-basis:22px;
+  height:22px;
+  margin-bottom:0;
+  opacity:.78;
+}
+dialog.wmx-on>.wmx-bar::before{
+  content:"";
+  position:absolute;
+  top:9px;
+  left:50%;
+  width:46px;
+  height:4px;
+  margin-left:-23px;
+  border-radius:99px;
+  background:currentColor;
+  opacity:.34;
+}
+dialog.wmx-on>.wmx-rz{
+  width:18px;
+  height:18px;
+  border-radius:5px;
+  background:color-mix(in srgb,var(--guard-surface) 78%,transparent);
+}
+dialog.wmx-on>.wmx-rz:hover{
+  background:color-mix(in srgb,var(--acc) 14%,var(--guard-surface-strong));
+}
+@media(max-width:620px){
+  html #nav #trk{gap:5px}
+  html #nav #trk button{min-height:32px;padding:6px 10px!important;font-size:12px}
+  dialog.stu{width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 24px)}
+}
+@media(prefers-reduced-motion:reduce){
+  html #nav #trk button{transition:none}
+}
