@@ -522,3 +522,14 @@ html[data-nx-density="spacious"] #list:not(.rows){grid-template-columns:repeat(a
 #nx_customizer>.nx-c-foot{justify-content:flex-start!important;padding:12px 16px!important;background:#0000001a!important;border-top:1px solid var(--guard-border,var(--line))!important}
 #nx_customizer .nx-c-foot button{margin:0!important;padding:8px 4px!important;border:0!important;border-radius:0!important;background:none!important;color:var(--guard-text-muted,var(--t2))!important;font-size:13px!important;text-align:left!important}
 #nx_customizer .nx-c-foot button:hover{background:#ffffff10!important;color:var(--guard-text,var(--t1))!important}
+
+
+/* Context-specific Title Page controls: each setting targets the page, not the Library grid. */
+main{max-width:var(--nx-main-width,var(--nx-content-width,1180px))!important}
+#page{width:100%;max-width:var(--nx-page-width,1180px);margin-inline:auto}
+#page .cols{grid-template-columns:minmax(0,1fr) minmax(0,var(--nx-page-aside-width,300px));gap:var(--nx-page-column-gap,16px)}
+#page .hd .cv{width:var(--nx-page-cover-width,112px)!important}
+#page .mc>*{margin-bottom:var(--nx-page-section-gap,12px)!important}
+#page[data-nx-page-layout="stacked"] .cols{grid-template-columns:minmax(0,1fr)!important}
+#nx_customizer [data-nx-action="page-layout"]{display:block;width:100%;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--well);color:var(--t1);font-size:12px;text-align:left}
+#nx_customizer [data-nx-action="page-layout"]:hover{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 10%,var(--well))}
