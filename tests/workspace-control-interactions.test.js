@@ -29,17 +29,18 @@ test('Workspace renders separate Library and Title Page control sets', () => {
   assert.equal(workspace.includes('data-nx-close>Done</button>'), false);
   assert.ok(css.includes("#nx_customizer .nx-c-head h3 small"));
   assert.ok(css.includes('#nx_customizer .nx-c-head>[data-nx-reset]'));
-  assert.ok(css.includes('#nx_customizer .nx-c-foot{display:none!important}'));
-  assert.ok(uiFixes.includes('#nx_customizer .nx-c-head h3 small'));
-  assert.ok(uiFixes.includes('#nx_customizer .nx-c-head [data-nx-reset]'));
-  assert.ok(uiFixes.includes('color-mix(in srgb,var(--surf) 78%,transparent)'));
+  assert.equal(css.includes('.nx-c-foot'), false, 'live-saving Workspace has no footer');
+  assert.ok(css.includes('#nx_customizer .nx-c-head h3 small'));
+  assert.ok(css.includes('#nx_customizer .nx-c-head [data-nx-reset]'));
+  assert.ok(css.includes('color-mix(in srgb,var(--surf) 78%,transparent)'));
   assert.equal(uiFixes.includes('workspace_window_chrome_v2'), false);
-  assert.equal((uiFixes.match(/workspace_pages_parity_v1/g)||[]).length, 1);
-  assert.ok(uiFixes.includes('backdrop-filter:blur(22px) saturate(135%)'));
-  assert.ok(uiFixes.includes('#nx_customizer>.nx-c-head'));
-  assert.ok(uiFixes.includes('#nx_customizer.is-minimized'));
+  assert.equal((css.match(/workspace_pages_parity_v1/g)||[]).length, 1);
+  assert.equal((uiFixes.match(/workspace_pages_parity_v1/g)||[]).length, 0);
+  assert.ok(css.includes('backdrop-filter:blur(22px) saturate(135%)'));
+  assert.ok(css.includes('#nx_customizer>.nx-c-head'));
+  assert.ok(css.includes('#nx_customizer.is-minimized'));
 
-  const pagesParity = uiFixes.slice(uiFixes.lastIndexOf('workspace_pages_parity_v1'));
+  const pagesParity = css.slice(css.lastIndexOf('workspace_pages_parity_v1'));
   assert.ok(pagesParity.includes('#nx_customizer.is-minimized>.wmx-rz{display:none!important}'));
   assert.ok(pagesParity.includes('@media(prefers-reduced-motion:reduce)'));
   assert.ok(pagesParity.includes('width:min(900px,calc(100vw - 28px))!important'));
