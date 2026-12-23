@@ -275,13 +275,18 @@ test('Workspace buttons select layouts, reset only the active view, and launch t
   assert.equal(close.closed, true);
 });
 
-test('Reviewed-at chapter marker stays content-sized instead of stretching across the title header', () => {
-  const compact = uiFixes.slice(uiFixes.lastIndexOf('/* ---- reviewed_chapter_compact_v1 ---- */'));
-  assert.ok(compact.includes('#page .hd .rvch'));
-  assert.match(compact, /flex:\s*0 1 auto/);
-  assert.match(compact, /width:\s*fit-content/);
-  assert.match(compact, /max-width:\s*100%/);
-  assert.match(compact, /\.rvl\s*\{[^}]*flex-wrap:\s*wrap/s);
-  assert.match(compact, /@media\(max-width:600px\)\s*\{[^}]*flex:0 1 auto/s);
-  assert.ok(!/flex:\s*1 1 100%/.test(compact), 'compact override must not restore full-row sizing');
+test('Reviewed-at chapter marker is compact in the primary responsive header rules', () => {
+  const header = uiFixes.slice(
+    uiFixes.indexOf('/* ---- title_header_responsive_v2 ---- */'),
+    uiFixes.indexOf('/* ---- title_properties_mobile_v1 ---- */')
+  );
+  assert.ok(header.includes('#page .hd .rvch'));
+  assert.match(header, /flex:\s*0 1 auto/);
+  assert.match(header, /width:\s*fit-content/);
+  assert.match(header, /max-width:\s*100%/);
+  assert.match(header, /\.rvl\s*\{[^}]*flex-wrap:\s*wrap/s);
+  assert.match(header, /@media\(max-width:600px\)\s*\{[^}]*flex:0 1 auto/s);
+  assert.ok(!/flex:\s*1 1 100%/.test(header), 'Reviewed-at must not claim a full-width row');
+  assert.equal((uiFixes.match(/#page \.hd \.rvch\s*\{/g) || []).length, 1,
+    'keep one authoritative Reviewed-at rule rather than a later override');
 });
