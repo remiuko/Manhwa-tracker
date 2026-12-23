@@ -49,7 +49,7 @@ test('workspace is a small modeless window with no blur and no left navigation',
 });
 
 test('density choices are selectable tiles with a distinct active state', () => {
-  assert.match(source, /data-nx-choice="density"/);
+  assert.ok(source.includes("tiles('density'"));
   assert.match(source, /aria-pressed=/);
   assert.match(source, /nxCfg\[choice\.dataset\.nxChoice\]=choice\.dataset\.nxOption/);
   assert.match(css, /\.nx-c-density-options button\[aria-pressed=true\]/);
