@@ -66,6 +66,24 @@ test('cover retrieval tries direct provider images and two CORS image proxies',(
   assert.match(fetcher,/12000/);
 });
 
+test('cover proxy URLs preserve the HTTPS scheme required by image proxy hosts',async()=>{
+  const start=source.indexOf('  const fetchCover=async urls =>');
+  const end=source.indexOf('  const hasCover=m =>',start);
+  const calls=[];
+  const context={
+    AbortController,Blob,Set,
+    setTimeout:()=>1,clearTimeout:()=>{},
+    fetch:async url=>{
+      calls.push(url);
+      if(calls.length===1)return {ok:false,status:403};
+      return {ok:true,blob:async()=>new Blob(['x'.repeat(600)],{type:'image/jpeg'})};
+    }
+  };
+  vm.runInNewContext(source.slice(start,end)+';globalThis.fetchCover=fetchCover;',context);
+  await context.fetchCover(['https://media.kitsu.app/cover.jpg']);
+  assert.match(calls[1],/url=https%3A%2F%2Fmedia\.kitsu\.app%2Fcover\.jpg/);
+});
+
 test('existing valid covers are not replaced by automatic discovery',()=>{
   const start=source.indexOf('  const attachCover=async');
   const end=source.indexOf('    const discover=async',start);
