@@ -12,8 +12,8 @@ const studio = fs.readFileSync(path.join(root, 'js/14-studio-trackers.js'), 'utf
 const windowManager = fs.readFileSync(path.join(root, 'js/22-window-manager.js'), 'utf8');
 const windowCss = fs.readFileSync(path.join(root, 'css/09-windows.css'), 'utf8');
 const css = fs.readFileSync(path.join(root, 'css/10-notion-editor.css'), 'utf8');
-const compactCss = css.replace(/\\s+/g, '');
-const hasCss = token => compactCss.includes(String(token).replace(/\\s+/g, ''));
+const compactCss = css.replace(/\s+/g, '');
+const hasCss = token => compactCss.includes(String(token).replace(/\s+/g, ''));
 const uiFixes = fs.readFileSync(path.join(root, 'css/11-ui-fixes.css'), 'utf8');
 const titlePageCss = fs.readFileSync(path.join(root, 'css/05-dialogs-anilist-auth.css'), 'utf8');
 
