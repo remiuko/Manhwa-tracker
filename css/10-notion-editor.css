@@ -430,3 +430,26 @@ main>#sc,main>#stats,main>.head,main>#ins,main>#lib{margin-bottom:var(--nx-page-
 
 /* Regression fix: legacy floating-panel styles disabled pointer input on the entire dialog. */
 #nx_customizer[open]{pointer-events:auto!important}
+
+
+/* Customiser controls must visibly affect the actual library, including per-title
+   inline cover transforms (the independent CSS scale property avoids collisions). */
+#list{row-gap:var(--nx-row-gap,24px)!important}
+#list .cv{aspect-ratio:var(--nx-cover-ratio,257/362)!important}
+#list .cv img{scale:var(--nx-cover-zoom,1);filter:brightness(var(--nx-cover-brightness,100%))}
+#list h2{font-size:calc(13px * var(--nx-title-scale,1))!important;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--nx-title-lines,2);overflow:hidden}
+html[data-nx-cover-fit="cover"] #list .cv img{object-fit:cover!important}
+html[data-nx-cover-fit="contain"] #list .cv img{object-fit:contain!important;background:var(--well,#151a20)}
+html[data-nx-show-badges="false"] #list .cv .bd{display:none!important}
+html[data-nx-show-chapters="false"] #list article>.meta{display:none!important}
+html[data-nx-density="compact"] #list{row-gap:14px!important}
+html[data-nx-density="compact"] #list h2{font-size:calc(12px * var(--nx-title-scale,1))!important}
+html[data-nx-density="spacious"] #list{row-gap:32px!important}
+html[data-nx-density="spacious"] #list h2{font-size:calc(14px * var(--nx-title-scale,1))!important}
+#nx_customizer .nx-c-select{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:9px 0;padding:7px 0;border-bottom:1px solid var(--line);font-size:10px}
+#nx_customizer .nx-c-select select{width:auto;min-width:88px;padding:5px 8px;font-size:10px}
+#nx_customizer .nx-c-subhead{display:block;margin:9px 0 5px;font-size:9px;letter-spacing:.06em;text-transform:uppercase;color:var(--t3)}
+#nx_customizer .nx-c-switches{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:9px}
+#nx_customizer .nx-c-switches label{display:flex;align-items:center;gap:6px;margin:0;padding:8px;border:1px solid var(--line);border-radius:7px;background:var(--well);font-size:10px;color:var(--t2)}
+#nx_customizer .nx-c-switches input{width:14px;height:14px;margin:0;accent-color:var(--acc)}
+#nx_customizer .nx-c-density-options{margin-bottom:7px}
