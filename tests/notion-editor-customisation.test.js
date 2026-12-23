@@ -12,6 +12,8 @@ const uiFixes = fs.readFileSync(path.join(root, 'css/11-ui-fixes.css'), 'utf8');
 const visibility = fs.readFileSync(path.join(root, 'js/13-visibility.js'), 'utf8');
 const render = fs.readFileSync(path.join(root, 'js/03-library-render.js'), 'utf8');
 const trackers = fs.readFileSync(path.join(root, 'js/14-studio-trackers.js'), 'utf8');
+const windowManager = fs.readFileSync(path.join(root, 'js/22-window-manager.js'), 'utf8');
+const windowCss = fs.readFileSync(path.join(root, 'css/09-windows.css'), 'utf8');
 
 test('workspace preferences persist bounded slider values and a supported density', () => {
   assert.match(source, /const NX_DEFAULT=\{width:1180,card:160,gap:14,rowGap:24,density:'comfortable'/);
@@ -147,16 +149,15 @@ test('workspace preferences are isolated by active tracker tab', () => {
 });
 
 test('Workspace uses the Settings glass surface and complete floating-window controls', () => {
-  assert.ok(source.includes('<div class="nx-c-window"><header class="nx-c-head">'));
+  assert.ok(source.includes('<header class="nx-c-head"><div class="nx-c-heading">'));
   for (const token of [
-    '#nx_customizer .nx-c-head', '#nx_customizer .nx-c-window>.nx-c-head',
-    '#nx_customizer .nx-c-window>.nx-c-content', '.nx-c-heading', '.nx-c-actions',
+    '#nx_customizer>.nx-c-head', '#nx_customizer .nx-c-window>.nx-c-content', '.nx-c-heading', '.nx-c-actions',
     'background:transparent!important;', 'background:color-mix(in srgb,var(--surf) 28%,transparent)!important;',
     'color-mix(in srgb,var(--surf) 60%,transparent)',
     'backdrop-filter:blur(24px) saturate(145%)',
-    '#nx_customizer.is-minimized', '.nx-c-resize',
-    'cursor:grab', 'touch-action:none'
+    '#nx_customizer.is-minimized', 'cursor:grab', 'touch-action:none'
   ]) assert.ok(uiFixes.includes(token), 'missing Workspace window styling: '+token);
-  for (const token of ["data-nx-minimize", "data-nx-resize", "dragBar.addEventListener('pointerdown'", "resizeGrip.addEventListener('pointermove'"])
-    assert.ok(source.includes(token), 'missing Workspace window interaction: '+token);
+  for (const token of ["data-nx-minimize", "nx_customizer", "if (d.tagName === 'DIALOG')", "z.className = 'wmx-rz'"])
+    assert.ok((source+windowManager).includes(token), 'missing Workspace window interaction: '+token);
+  assert.ok(windowCss.includes('.wmx-rz{'));
 });
