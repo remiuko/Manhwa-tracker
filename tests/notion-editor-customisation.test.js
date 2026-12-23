@@ -51,7 +51,7 @@ test('customiser keyboard focus trap collects all focusable elements and wraps i
 
 
 test('customiser is a compact non-modal inspector with paired ranges and advanced styling controls', () => {
-  assert.match(source, /aria-modal="false"/);
+  assert.ok(source.includes("if(!p.open)p.show()"));
   assert.match(source, /nxTab==='advanced'/);
   assert.match(source, /data-nx-value="coverZoom"/);
   assert.match(source, /data-nx-value="border"/);
