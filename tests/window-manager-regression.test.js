@@ -69,11 +69,14 @@ test('all floating interfaces share one recency-ordered stack and support future
 
 test('Palette is portalled out of Showcase stacking context and restored when closed',()=>{
   assert.ok(source.includes('document.body.append(palette)'));
+  assert.ok(source.includes("const r = showcase && showcase.getBoundingClientRect()"));
   assert.ok(source.includes("palette.classList.add('wmx-portal')"));
   assert.ok(source.includes('function restorePalette()'));
   assert.ok(source.includes('studio.insertBefore(palette'));
   assert.ok(source.includes('bringToFront(palette)'));
   assert.ok(css.includes('.scsb.wmx-portal{position:fixed!important'));
+  assert.ok(css.includes('background:rgba(16,13,16,.95)!important'));
+  assert.ok(css.includes('backdrop-filter:blur(22px)'));
 });
 
 function clampFor(viewport){
