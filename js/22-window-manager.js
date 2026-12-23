@@ -30,7 +30,8 @@
      remains a page surface; its Palette is portalled to body while open so it can
      rise above dialogs without raising the Showcase images with it. New panels
      join this manager by using [data-window-panel]. */
-  const STACK_BASE = 2147483100;
+  /* Keep managed windows above the app's 2147483200 utility popups; the command palette stays higher. */
+  const STACK_BASE = 2147483250;
   const stack = [];
   const moreOwner = document.getElementById('more');
   function stackOwner(el) {
