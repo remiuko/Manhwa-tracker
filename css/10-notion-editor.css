@@ -459,6 +459,7 @@
 /* cards: quick actions */
 #list article {
   position:relative;
+  border-radius:var(--nx-radius,8px);
 }
 #list article .nx-q {
   position:absolute;
@@ -661,21 +662,23 @@
   --nx-radius:8px;
   --nx-font-scale:1;
   --nx-accent:var(--acc);
+  --nx-control-radius:var(--nx-radius);
+  --nx-control-pad-y:7px;
+  --nx-control-pad-x:11px;
+  --nx-control-font:13px;
+  --nx-page-gap:18px;
+  --nx-cover-zoom:1;
+  --nx-border-opacity:35%;
+  --nx-shadow-strength:55%;
+  --nx-nav-font:13px;
 }
 main {
-  max-width:var(--nx-content-width)!important;
+  max-width:var(--nx-content-width,1180px)!important;
 }
 body {
   font-size:calc(14px * var(--nx-font-scale))!important;
 }
 button,input,select,textarea {
-  border-radius:var(--nx-radius);
-}
-#list {
-  grid-template-columns:var(--nx-grid-template,repeat(auto-fill,minmax(var(--nx-card-min),1fr)))!important;
-  gap:var(--nx-card-gap)!important;
-}
-#list .cv,#list article {
   border-radius:var(--nx-radius);
 }
 #nav .nl button.on {
@@ -729,21 +732,12 @@ html[data-nx-density=spacious] #list {
   }
 }
 /* Cover proportions are a workspace preference and update the Library grid live. */
-#list .cv {
-  aspect-ratio:var(--nx-cover-ratio,257/362)!important;
-}
 @media(max-width:620px) {
   #list {
     grid-template-columns:repeat(2,minmax(0,1fr))!important;
   }
 }
 /* Website-wide control styling: presentation only; selectors preserve native behaviour. */
-:root {
-  --nx-control-radius:var(--nx-radius);
-  --nx-control-pad-y:7px;
-  --nx-control-pad-x:11px;
-  --nx-control-font:13px;
-}
 body[data-nx-button-shape=square] {
   --nx-control-radius:3px;
 }
@@ -832,23 +826,8 @@ body[data-nx-insight-density=compact] .vw .tc {
   }
 }
 /* Compact,non-modal customiser: keep the real page visible for direct comparison. */
-:root {
-  --nx-page-gap:18px;
-  --nx-cover-zoom:1;
-  --nx-border-opacity:35%;
-  --nx-shadow-strength:55%;
-  --nx-nav-font:13px;
-}
 main>#sc,main>#stats,main>.head,main>#ins,main>#lib {
   margin-bottom:var(--nx-page-gap);
-}
-#list .cv img {
-  transform:scale(var(--nx-cover-zoom));
-  transform-origin:center;
-  transition:transform .15s;
-}
-#list .cv {
-  overflow:hidden;
 }
 #list article,#list .cv,.vw .jd {
   box-shadow:0 5px 22px color-mix(in srgb,#000 var(--nx-shadow-strength),transparent);
@@ -1121,30 +1100,6 @@ main>#sc,main>#stats,main>.head,main>#ins,main>#lib {
 #list .cv {
   aspect-ratio:var(--nx-cover-ratio,257/362)!important;
 }
-#list .cv img {
-  scale:var(--nx-cover-zoom,1);
-  filter:brightness(var(--nx-cover-brightness,100%));
-}
-#list h2 {
-  font-size:calc(13px * var(--nx-title-scale,1))!important;
-  display:-webkit-box;
-  -webkit-box-orient:vertical;
-  -webkit-line-clamp:var(--nx-title-lines,2);
-  overflow:hidden;
-}
-html[data-nx-cover-fit="cover"] #list .cv img {
-  object-fit:cover!important;
-}
-html[data-nx-cover-fit="contain"] #list .cv img {
-  object-fit:contain!important;
-  background:var(--well,#151a20);
-}
-html[data-nx-show-badges="false"] #list .cv .bd {
-  display:none!important;
-}
-html[data-nx-show-chapters="false"] #list article>.meta {
-  display:none!important;
-}
 html[data-nx-density="compact"] #list {
   row-gap:14px!important;
 }
@@ -1158,9 +1113,7 @@ html[data-nx-density="spacious"] #list h2 {
   font-size:calc(14px * var(--nx-title-scale,1))!important;
 }
 /* Workspace customiser v2: every control is bound to a visible library property. */
-main {
-  max-width:var(--nx-content-width,1180px)!important;
-}
+
 #list:not(.rows) {
   grid-template-columns:repeat(auto-fill,minmax(var(--nx-card-min,160px),1fr))!important;
   column-gap:var(--nx-card-gap,14px)!important;
@@ -1170,6 +1123,7 @@ main {
   row-gap:var(--nx-row-gap,24px)!important;
 }
 #list .cv {
+  overflow:hidden;
   aspect-ratio:var(--nx-cover-ratio,5/6)!important;
   border-radius:var(--nx-radius,8px)!important;
   border-color:color-mix(in srgb,var(--line) var(--nx-border-opacity,35%),transparent)!important;
@@ -1177,10 +1131,14 @@ main {
 }
 #list .cv img {
   scale:var(--nx-cover-zoom,1)!important;
+  transition:scale .15s;
   object-position:50% var(--nx-cover-position,50%)!important;
   filter:brightness(var(--nx-cover-brightness,100%)) saturate(var(--nx-cover-saturation,100%)) contrast(var(--nx-cover-contrast,100%))!important;
 }
 #list h2 {
+  display:-webkit-box;
+  -webkit-box-orient:vertical;
+  overflow:hidden;
   font-size:calc(13px * var(--nx-font-scale,1) * var(--nx-title-scale,1))!important;
   font-weight:var(--nx-title-weight,600)!important;
   letter-spacing:var(--nx-title-spacing,0em)!important;
@@ -1198,9 +1156,6 @@ main {
 }
 #stats,#tabs,#sorts {
   margin-bottom:var(--nx-page-gap,18px)!important;
-}
-#list article {
-  transition:transform .16s ease,box-shadow .16s ease;
 }
 #list article:hover {
   transform:translateY(calc(0px - var(--nx-hover-lift,4px)));
@@ -1241,9 +1196,7 @@ html[data-nx-density="spacious"] #list:not(.rows) {
 /* Workspace header mirrors Settings: title left,quiet close control right. */
 /* Workspace uses the same glass surface and chrome as Settings. */
 /* Context-specific Title Page controls: each setting targets the page,not the Library grid. */
-main {
-  max-width:var(--nx-content-width,1180px)!important;
-}
+
 #page {
   width:100%;
   max-width:var(--nx-page-width,1180px);
