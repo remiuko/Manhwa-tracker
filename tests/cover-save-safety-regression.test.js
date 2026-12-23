@@ -28,10 +28,9 @@ test('novel search does not attach an unsaved cover', () => {
 });
 
 test('novel cover sync links an image only after local persistence succeeds', () => {
-  assert.match(novelCovers, /if\(!await putCover\(key,data\)\)throw new Error\('image could not be saved to this device'\);\\s*m\.cover=key/);
+  assert.match(novelCovers, /if\(!await putCover\(key,data\)\)throw new Error\('image could not be saved to this device'\);\s*m\.cover=key/);
   assert.match(novelCovers, /if\(hasCover\(m\)\)return false/);
 });
-
 test('showcase requires all image variants to persist before publishing the item', () => {
   assert.match(showcase, /if\(!await putCovers\(\[\[id\+'t',thumbOf\(im\)\],\[id\+'m',midOf\(im\)\],\[id,full\]\]\)\) throw/);
   assert.match(showcase, /if\(!await scSave\(man\)\) warn/);
