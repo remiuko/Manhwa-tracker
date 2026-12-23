@@ -185,11 +185,18 @@ font-size:20px;
 font-weight:600;
 line-height:1.2
 }
-.nums span,.ins h3,.ml,.rs .sl {
+.nums span,.ml,.rs .sl {
 font:500 11px/1.2 var(--font);
 letter-spacing:.06em;
 text-transform:uppercase;
 color:var(--t3)
+}
+.ins h3 {
+font:500 11px/1.2 var(--font);
+letter-spacing:.06em;
+text-transform:uppercase;
+color:var(--t3);
+margin:0 0 10px
 }
 /* toolbar */
 .head h2 {
@@ -350,14 +357,8 @@ background:var(--surf);
 border:1px solid var(--line);
 border-radius:8px
 }
-.ins h3 {
-margin:0 0 10px
-}
 .br .t,.stack {
 background:var(--well);
-border-radius:3px
-}
-.stack {
 border-radius:3px
 }
 .hist i {
@@ -618,12 +619,14 @@ border-color:rgba(239,68,68,.3)
 border-radius:8px
 }
 .sx .dot {
-border-radius:50%
+border-radius:50%;
+background:var(--t3)!important
 }
-.sx .ct,.sm,.cm .av {
+.sx .ct,.sm {
 font-family:var(--font)
 }
 .cm .av {
+font-family:var(--font);
 border-radius:6px
 }
 .cp {
@@ -766,9 +769,6 @@ color:var(--g)
 }
 .tl span.dn {
 color:var(--rd)
-}
-.sx .dot {
-background:var(--t3)!important
 }
 .bd span:before {
 background:var(--d,#64748B)
@@ -956,7 +956,7 @@ margin-bottom:12px
 .vg>.jd {
 margin:0
 }
-.jd>h4:first-child,.jd .jh h4 {
+.jd>h4:first-child {
 margin:0 0 10px
 }
 .jd .jh h4 {
@@ -1639,9 +1639,6 @@ transition:transform .35s cubic-bezier(.4,0,.2,1)
 }
 .nt .sci.showcase-item {
 transition:none
-}
-.sci.showcase-item.on {
-transform:translate3d(0,0,0) scale(1)
 }
 @media(prefers-reduced-motion:reduce) {
 .sci.showcase-item,.sci .sf,.sci .fl,.scd {
