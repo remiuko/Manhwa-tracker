@@ -107,7 +107,7 @@ This inventory is a static source audit. It does not claim computed-style inspec
 
 The first consolidation pass removed the superseded `workspace_window_chrome_v2` block from `11-ui-fixes.css`. The active `workspace_pages_parity_v1` block is now the single authoritative Workspace chrome definition. The shared window manager remains responsible for dragging, resizing, stacking and geometry persistence; the Workspace block retains minimise/restore presentation, hides the resize grip while minimised, and preserves reduced-motion behaviour. The no-Done-button/live-autosave behaviour is unchanged.
 
-This pass reduced `11-ui-fixes.css` from 57,852 to 40,236 characters and its non-comment `!important` count from 584 to 277. Workspace styles were moved into `10-notion-editor.css`, whose size fell from 64,756 to 38,369 characters. Together, those two files shrank from 114,121 to 78,605 characters (about 31%), and their combined non-comment `!important` count fell from 1,076 to 616 (about 43%). These are source-size and declaration-count improvements, not browser-rendering performance claims.
+This pass reduced `11-ui-fixes.css` from 57,852 to 41,348 characters and its non-comment `!important` count from 584 to 277. Workspace styles were moved into `10-notion-editor.css`, whose size fell from 64,756 to 39,609 characters. Together, those two files shrank from 114,121 to 80,957 characters (about 29%), and their combined non-comment `!important` count fell from 1,076 to 603 (about 44%). These are source-size and declaration-count improvements, not browser-rendering performance claims.
 
 
 ## CSS ownership consolidation (2026-12-23)
@@ -120,3 +120,38 @@ After these source-level consolidations, `10-notion-editor.css` is 38,369 charac
 
 
 The Showcase foundation in `02-design-system.css` has also been consolidated: the final responsive panel sizes, image placement, caption treatment, card overlay and background wash now live in their base component rules rather than being repeatedly redefined later. The Arena row styling in `03-arena-visibility-titlepage.css` and compact Settings row styling in `04-settings-nav.css` likewise have fewer competing definitions. The final Workspace interaction test and development deployment record passed before the latest Showcase-only cleanup; the full cloud-sync regression workflow remains a separate release gate.
+
+
+## Current source snapshot (2026-12-23)
+
+| Stylesheet | Characters | Lines | `!important` |
+|---|---:|---:|---:|
+| `01-base.css` | 23,386 | 1,673 | 5 |
+| `02-design-system.css` | 26,859 | 1,767 | 6 |
+| `03-arena-visibility-titlepage.css` | 12,822 | 725 | 55 |
+| `04-settings-nav.css` | 19,487 | 1,113 | 3 |
+| `05-dialogs-anilist-auth.css` | 16,853 | 971 | 2 |
+| `06-studio-trackers.css` | 4,340 | 239 | 8 |
+| `07-glass.css` | 9,294 | 285 | 120 |
+| `08-fx-layout-polish.css` | 11,323 | 487 | 52 |
+| `09-windows.css` | 2,747 | 125 | 16 |
+| `10-notion-editor.css` | 39,609 | 1,588 | 326 |
+| `11-ui-fixes.css` | 41,348 | 1,514 | 277 |
+| **Total** | **208,068** | **10,487** | **870** |
+
+Counts are source-level measurements taken from the development branch; comments are excluded from `!important` counts. Formatting has intentionally increased line count in several files to make rules readable. Do not use character count alone as a quality or performance metric.
+
+### Additional consolidation completed
+
+- `01-base.css`: merged final base rules for stats, segmented controls, Library cards, chapter controls, title metadata and badges. Desktop-only metrics alignment and mobile-specific rules remain scoped to their original breakpoints.
+- `02-design-system.css`: consolidated Showcase sizing, card image placement, caption, overlay, track and image-layer rules while retaining responsive dimensions and active-state behaviour.
+- `03-arena-visibility-titlepage.css`: consolidated review metadata and ranking rows; retained the required text-wrapping priority.
+- `04-settings-nav.css`: consolidated Settings account shortcut rows and image-picker stage rules.
+- `05-dialogs-anilist-auth.css`: consolidated Rated/New chapter chip sizing.
+- `08-fx-layout-polish.css`: consolidated the find-panel container and its narrow-screen breakpoint.
+- `10-notion-editor.css`: consolidated design tokens and Library customisation rules. The card grid now applies only to `#list:not(.rows)`; mobile two-column rules also exclude row view, so the base row layout is not overridden. Cover zoom now uses the single CSS `scale` property rather than applying both `transform:scale()` and `scale`.
+- `03` through `11` have been brought into consistent readable formatting where they previously contained heavily compressed rules. CSS assertions were updated to tolerate formatting without erasing meaningful descendant-selector relationships.
+
+### Quality gates
+
+The Workspace interaction suite and development deployment record passed on the current formatted development branch. The cloud-sync regression workflow is being rerun after the test assertions were made formatting-aware; PostgreSQL and local Supabase Storage integration jobs must also finish successfully before this batch is treated as fully verified. A fresh browser visual comparison has not been completed, and no production deployment has been made.
