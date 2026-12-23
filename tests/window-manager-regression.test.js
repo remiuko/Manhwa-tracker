@@ -9,6 +9,7 @@ const vm = require('node:vm');
 const root = path.join(__dirname, '..');
 const source = fs.readFileSync(path.join(root, 'js/22-window-manager.js'), 'utf8');
 const css = fs.readFileSync(path.join(root, 'css/09-windows.css'), 'utf8');
+const uiFixes = fs.readFileSync(path.join(root, 'css/11-ui-fixes.css'), 'utf8');
 const uiPass = fs.readFileSync(path.join(root, 'js/21-ui-pass.js'), 'utf8');
 
 test('resize grip keeps a compact hit area away from most footer controls', () => {
@@ -68,13 +69,15 @@ test('stack ordering promotes the most recently selected dialog or registered pa
   const first=make(),second=make(),future=make();
   context.bringToFront(first);context.bringToFront(second);context.bringToFront(future);context.bringToFront(first);
   assert.deepEqual(Array.from(context.stack),[second,future,first]);
-  assert.equal(first.style['z-index'],'2147483102');
-  assert.equal(second.style['z-index'],'2147483100');
+  assert.equal(first.style['z-index'],'2147483252');
+  assert.equal(second.style['z-index'],'2147483250');
 });
 
 test('all floating interfaces share one recency-ordered stack and support future panel registration',()=>{
   assert.ok(source.includes("const PANELS = '.scsb,#more,[data-window-panel]';"));
-  assert.ok(source.includes('const STACK_BASE = 2147483100;'));
+  assert.ok(source.includes('const STACK_BASE = 2147483250;'));
+  assert.ok(uiFixes.includes('html body .pop{z-index:2147483200!important}'));
+  assert.ok(source.includes('const STACK_BASE = 2147483250;'), 'managed windows must stack above fixed utility popups');
   assert.ok(source.includes('stack.push(owner)'));
   assert.ok(source.includes('if (el.matches && el.matches(PANELS)) return el;'));
   assert.ok(source.includes("addEventListener('focusin', front, true);"));
