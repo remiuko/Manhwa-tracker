@@ -358,3 +358,30 @@ main>#sc,main>#stats,main>.head,main>#ins,main>#lib{margin-bottom:var(--nx-page-
 @media(max-width:900px){#page .cols{grid-template-columns:minmax(0,1fr) minmax(230px,280px)}}
 @media(max-width:700px){#page .cols{grid-template-columns:1fr}#page .cols>aside{order:-1}#page .props{gap:4px;padding:8px}}
 @media(max-width:380px){#page .props{grid-template-columns:1fr 1fr}#page .props label{padding:5px}}
+
+
+/* Editor finish: practical, low-gloss controls rather than oversized glass cards. */
+#nx_customizer{border-radius:10px!important;background:rgba(17,21,28,.96)!important;-webkit-backdrop-filter:blur(2px)!important;backdrop-filter:blur(2px)!important}
+#nx_customizer>.nx-c-head{padding:9px 13px!important}
+#nx_customizer .nx-c-head>div>small{letter-spacing:.09em!important;font:600 9px/1.4 var(--font)!important;color:var(--t3)!important}
+#nx_customizer .nx-c-head h2{font-size:15px!important;letter-spacing:-.01em!important}
+#nx_customizer .nx-c-head p{color:var(--t3)!important}
+#nx_customizer .nx-c-tab{border-radius:5px!important;border:1px solid transparent!important;background:transparent!important}
+#nx_customizer .nx-c-tab[aria-pressed=true]{border-color:var(--line)!important;border-left:2px solid var(--nx-accent)!important;background:var(--well)!important;color:var(--t1)!important}
+#nx_customizer .nx-c-content h3{font-size:16px!important;letter-spacing:-.02em!important}
+#nx_customizer .nx-c-content h4{font:600 11px/1.3 var(--font)!important;letter-spacing:.04em!important;text-transform:uppercase;color:var(--t3)!important}
+#nx_customizer .nx-c-control{padding:7px 0 8px!important;margin:5px 0!important;border-bottom:1px solid color-mix(in srgb,var(--line) 75%,transparent);gap:5px 10px!important}
+#nx_customizer .nx-c-control input{accent-color:var(--nx-accent);cursor:pointer}
+#nx_customizer .nx-c-field button{border-radius:6px!important;background:var(--well)!important;border:1px solid var(--line)!important}
+#nx_customizer .nx-c-field button[aria-pressed=true]{background:color-mix(in srgb,var(--nx-accent) 12%,var(--well))!important;border-color:var(--nx-accent)!important}
+#nx_customizer .nx-c-preview{border-radius:8px!important;border-color:var(--line)!important;background:var(--well)!important}
+#nx_customizer .nx-c-preview>small{font:600 10px/1.3 var(--font)!important;letter-spacing:.04em!important;color:var(--t3)!important}
+#nx_customizer .nx-c-sample{border-radius:6px!important;background:var(--surf)!important}
+#nx_customizer .nx-c-sample>i{background:var(--nx-accent)!important;border:1px solid var(--line)!important;border-radius:4px!important}
+#nx_customizer .nx-c-foot{background:var(--well)!important;border-top:1px solid var(--line)!important}
+#nx_customizer .nx-c-foot button{border-radius:6px!important}
+#page .props label>.nx-pnum{display:flex;align-items:center;width:100%;min-width:0}
+#page .props label>.nx-pnum input{flex:1 1 0;min-width:0;width:100%}
+#dlg.nx{border-radius:12px!important}
+#dlg.nx .nx-top{background:var(--guard-surface-strong,var(--surf))!important}
+#dlg.nx #f>.bar{background:var(--guard-surface-strong,var(--surf))!important}
