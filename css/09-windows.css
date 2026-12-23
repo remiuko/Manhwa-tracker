@@ -20,4 +20,4 @@ html.wmx-busy,html.wmx-busy *{-webkit-user-select:none!important;user-select:non
 
 
 /* The Palette is portalled to body while open, outside the Showcase stacking context. */
-.scsb.wmx-portal{position:fixed!important;inset:auto!important;z-index:2147483100!important;width:min(560px,calc(100vw - 32px))!important;max-height:min(72vh,640px)!important;overflow:auto!important}
+.scsb.wmx-portal{position:fixed!important;inset:auto!important;z-index:2147483100!important;width:min(560px,calc(100vw - 32px))!important;max-height:min(72vh,640px)!important;overflow:auto!important;background:rgba(16,13,16,.95)!important;-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);border:1px solid var(--line)!important;border-radius:16px!important;box-shadow:0 18px 44px rgba(0,0,0,.5)}
