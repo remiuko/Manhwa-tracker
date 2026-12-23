@@ -64,16 +64,17 @@ test('customiser is a compact non-modal inspector with paired ranges and advance
 
 
 test('customiser is a modeless, draggable Settings-style window with no background scrim', () => {
-  assert.match(source, /document\\.createElement\\('dialog'\\)/);
-  assert.match(source, /if\\(!p\\.open\\)p\\.show\\(\\)/);
-  assert.match(css, /#nx_customizer::backdrop\\{background:transparent!important\\}/);
-  assert.match(css, /backdrop-filter:blur\\(4px\\) saturate\\(112%\\)!important/);
-  assert.match(css, /#dlg\\.nx\\{\\s*width:min\\(610px,94vw\\)!important/);
+  assert.ok(source.includes("document.createElement('dialog')"));
+  assert.ok(source.includes("if(!p.open)p.show()"));
+  assert.ok(css.includes("#nx_customizer::backdrop{background:transparent!important}"));
+  assert.ok(css.includes("backdrop-filter:blur(4px) saturate(112%)!important"));
+  assert.ok(css.includes("#dlg.nx{width:min(610px,94vw)!important"));
 });
 
 test('title page exposes compact inline properties and keeps the full editor for cover and metadata', () => {
-  assert.match(render, /props-head/);
-  assert.match(render, /Cover &amp; more/);
-  assert.match(render, /row\\('latest','Latest chapter'\\)\\}\\$\\{row\\('total','Total chapters'\\)/);
-  assert.match(css, /#page \\.props\\{display:grid;grid-template-columns:repeat\\(2/);
+  assert.ok(render.includes("props-head"));
+  assert.ok(render.includes("Cover &amp; more"));
+  assert.ok(render.includes("row('latest','Latest chapter')"));
+  assert.ok(render.includes("row('total','Total chapters')"));
+  assert.ok(css.includes("#page .props{display:grid;grid-template-columns:repeat(2"));
 });
