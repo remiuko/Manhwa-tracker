@@ -716,8 +716,8 @@ main{max-width:var(--nx-content-width,1180px)!important}
 
 /* Landscape cards are image-only: the artwork fills the whole card, including
    the former title/metadata region. Other cover ratios keep their normal layout. */
-html[style*="--nx-cover-ratio: 4/3"] #list article,
-html[style*="--nx-cover-ratio:4/3"] #list article{
+html[data-nx-cover-ratio="landscape"] #list article,
+html[data-nx-cover-ratio="landscape"] #list article{
   position:relative!important;
   aspect-ratio:4/3!important;
   overflow:hidden!important;
@@ -725,8 +725,8 @@ html[style*="--nx-cover-ratio:4/3"] #list article{
   border-radius:var(--nx-radius,8px)!important;
   background:var(--surf)!important;
 }
-html[style*="--nx-cover-ratio: 4/3"] #list article>.cv,
-html[style*="--nx-cover-ratio:4/3"] #list article>.cv{
+html[data-nx-cover-ratio="landscape"] #list article>.cv,
+html[data-nx-cover-ratio="landscape"] #list article>.cv{
   position:absolute!important;
   inset:0!important;
   width:100%!important;
@@ -734,21 +734,21 @@ html[style*="--nx-cover-ratio:4/3"] #list article>.cv{
   aspect-ratio:auto!important;
   border-radius:inherit!important;
 }
-html[style*="--nx-cover-ratio: 4/3"] #list article>.cv img,
-html[style*="--nx-cover-ratio:4/3"] #list article>.cv img{
+html[data-nx-cover-ratio="landscape"] #list article>.cv img,
+html[data-nx-cover-ratio="landscape"] #list article>.cv img{
   width:100%!important;
   height:100%!important;
   object-fit:cover!important;
   transform:none!important;
 }
-html[style*="--nx-cover-ratio: 4/3"] #list article>.cv .bd,
-html[style*="--nx-cover-ratio:4/3"] #list article>.meta,
-html[style*="--nx-cover-ratio: 4/3"] #list article>h2,
-html[style*="--nx-cover-ratio:4/3"] #list article>.meta,
-html[style*="--nx-cover-ratio:4/3"] #list article>h2{
+html[data-nx-cover-ratio="landscape"] #list article>.cv .bd,
+html[data-nx-cover-ratio="landscape"] #list article>.meta,
+html[data-nx-cover-ratio="landscape"] #list article>h2,
+html[data-nx-cover-ratio="landscape"] #list article>.meta,
+html[data-nx-cover-ratio="landscape"] #list article>h2{
   display:none!important;
 }
-html[style*="--nx-cover-ratio: 4/3"] #list article>.cv .ck,
-html[style*="--nx-cover-ratio:4/3"] #list article>.cv .ck{
+html[data-nx-cover-ratio="landscape"] #list article>.cv .ck,
+html[data-nx-cover-ratio="landscape"] #list article>.cv .ck{
   display:grid!important;
 }
