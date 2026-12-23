@@ -37,9 +37,10 @@ test('cover shape presets update the Library and live preview without touching t
   assert.match(css, /\.nx-c-sample>i\{aspect-ratio:var\(--nx-cover-ratio,257\/362\)\}/);
 });
 
-test('customisation dialog traps keyboard focus and restores the previous page state',()=>{
-  for(const token of ['nxReturnFocus=document.activeElement','document.body.style.overflow=\'hidden\'','e.key!==\'Tab\'','e.shiftKey','nxReturnFocus.focus({preventScroll:true})'])
+test('customisation dialog traps keyboard focus and restores focus without blocking the page',()=>{
+  for(const token of ['nxReturnFocus=document.activeElement','if(!p.open)p.show()','e.key!==\\'Tab\\'','e.shiftKey','nxReturnFocus.focus({preventScroll:true})'])
     assert.ok(js.includes(token),'missing dialog accessibility behaviour: '+token);
+  assert.ok(!js.includes("document.body.style.overflow='hidden'"),'modeless customiser must leave the page usable behind it');
 });
 
 test('customisation focus trap collects all visible focusable controls',()=>{
