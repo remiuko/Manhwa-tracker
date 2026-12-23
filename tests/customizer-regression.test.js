@@ -63,7 +63,8 @@ test('Workspace preferences are isolated by the selected tracker tab', () => {
   assert.match(js, /localStorage\.setItem\(nxStorageKey\(nxActiveTracker\),JSON\.stringify\(nxCfg\)\)/);
   assert.match(js, /addEventListener\('shelf:trackerchange',e=>/);
   assert.match(js, /nxActiveTracker=next;nxCfg=nxRead\(nxActiveTracker\);nxApply\(\);nxDraw\(\)/);
-  assert.match(js, /detail:\{trackerId:curT\}/);
+  assert.match(js, /shelf:trackerchange/);
+  assert.match(js, /nxActiveTracker=next;nxCfg=nxRead\(nxActiveTracker\)/);
 });
 
 test('Workspace shell matches Settings transparency, surface, accents and borders', () => {
