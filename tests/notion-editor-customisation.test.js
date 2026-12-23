@@ -42,7 +42,7 @@ test('customise workspace exposes working sliders and compact appearance choices
   assert.match(css, /data-nx-show-title="false"/);
 });
 
-test('workspace is a small modeless window with no blur and no left navigation', () => {
+test('Workspace is a small modeless glass window matching Settings chrome', () => {
   assert.ok(source.includes("document.createElement('dialog')"));
   assert.ok(source.includes('p.show()'));
   assert.match(source, /<h3 id="nx_c_title">Workspace<\/h3>/);
@@ -50,7 +50,10 @@ test('workspace is a small modeless window with no blur and no left navigation',
   assert.match(css, /#nx_customizer\[open\]\{display:flex!important\}/);
   assert.match(css, /#nx_customizer\[open\]\{pointer-events:auto!important\}/, 'open customiser must accept taps and clicks');
   assert.match(css, /width:min\(390px,calc\(100vw - 24px\)\)/);
-  assert.match(css, /#nx_customizer\{-webkit-backdrop-filter:none!important;backdrop-filter:none!important\}/);
+  assert.match(source, /p\\.classList\\.add\\('wx-ready'\\)/);
+  assert.match(css, /#nx_customizer\\{background:var\\(--guard-surface-strong,var\\(--surf\\)\\)!important;-webkit-backdrop-filter:blur\\(22px\\) saturate\\(135%\\)!important/);
+  assert.match(css, /#nx_customizer>\\.nx-c-head\\{padding:12px 16px!important;background:transparent!important/);
+  assert.match(css, /#nx_customizer>\\.nx-c-foot\\{justify-content:flex-start!important;padding:12px 16px!important;background:#0000001a!important/);
   assert.match(css, /#nx_customizer::backdrop\{background:transparent!important;backdrop-filter:none!important/);
 });
 
