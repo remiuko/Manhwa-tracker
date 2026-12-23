@@ -714,45 +714,45 @@ main{max-width:var(--nx-content-width,1180px)!important}
 }
 #nx_customizer .nx-c-foot{display:none!important}
 
-/* Landscape cards are image-only: the artwork fills the whole card, including
-   the former title/metadata region. Other cover ratios keep their normal layout. */
-html[data-nx-cover-ratio="landscape"] #list article,
-html[data-nx-cover-ratio="landscape"] #list article{
+/* Landscape grid cards are image-only. Keep row/list view untouched. */
+html[data-nx-cover-ratio="landscape"] #list:not(.rows) article{
+  display:block!important;
   position:relative!important;
   aspect-ratio:4/3!important;
+  min-height:0!important;
+  padding:0!important;
   overflow:hidden!important;
   border:1px solid color-mix(in srgb,var(--line) var(--nx-border-opacity,35%),transparent)!important;
   border-radius:var(--nx-radius,8px)!important;
   background:var(--surf)!important;
 }
-html[data-nx-cover-ratio="landscape"] #list article>.cv,
-html[data-nx-cover-ratio="landscape"] #list article>.cv{
+html[data-nx-cover-ratio="landscape"] #list:not(.rows) article>.cv{
+  display:block!important;
   position:absolute!important;
   inset:0!important;
   width:100%!important;
   height:100%!important;
+  margin:0!important;
   aspect-ratio:auto!important;
+  border:0!important;
   border-radius:inherit!important;
+  box-shadow:none!important;
 }
-html[data-nx-cover-ratio="landscape"] #list article>.cv img,
-html[data-nx-cover-ratio="landscape"] #list article>.cv img{
+html[data-nx-cover-ratio="landscape"] #list:not(.rows) article>.cv img{
+  display:block!important;
   width:100%!important;
   height:100%!important;
   object-fit:cover!important;
   transform:none!important;
 }
-html[data-nx-cover-ratio="landscape"] #list article>.cv .bd,
-html[data-nx-cover-ratio="landscape"] #list article>.meta,
-html[data-nx-cover-ratio="landscape"] #list article>h2,
-html[data-nx-cover-ratio="landscape"] #list article>.meta,
-html[data-nx-cover-ratio="landscape"] #list article>h2{
+html[data-nx-cover-ratio="landscape"] #list:not(.rows) article>.cv .bd,
+html[data-nx-cover-ratio="landscape"] #list:not(.rows) article>.meta,
+html[data-nx-cover-ratio="landscape"] #list:not(.rows) article>h2{
   display:none!important;
 }
-html[data-nx-cover-ratio="landscape"] #list article>.cv .ck,
-html[data-nx-cover-ratio="landscape"] #list article>.cv .ck{
+html[data-nx-cover-ratio="landscape"] #list:not(.rows) article>.cv .ck{
   display:grid!important;
 }
-
 
 /* Workspace header: keep Reset in the same left-aligned column as the title. */
 #nx_customizer>.nx-c-head{
