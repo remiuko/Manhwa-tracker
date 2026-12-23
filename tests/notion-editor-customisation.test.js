@@ -16,7 +16,7 @@ const render = fs.readFileSync(path.join(root, 'js/03-library-render.js'), 'utf8
 const trackers = fs.readFileSync(path.join(root, 'js/14-studio-trackers.js'), 'utf8');
 const windowManager = fs.readFileSync(path.join(root, 'js/22-window-manager.js'), 'utf8');
 const windowCss = fs.readFileSync(path.join(root, 'css/09-windows.css'), 'utf8');
-const compactWindowCss = windowCss.replace(/\\s+/g, '');
+const compactWindowCss = windowCss.replace(/\s+/g, '');
 
 test('workspace preferences persist bounded slider values and a supported density', () => {
   assert.match(source, /const NX_DEFAULT=\{width:1180,card:160,gap:14,rowGap:24,density:'comfortable'/);
@@ -167,9 +167,9 @@ test('Workspace uses the Settings glass surface and complete floating-window con
 test('Reviewed-at chapter strip is content-sized in its owning title-header stylesheet', () => {
   const titleCss = fs.readFileSync(path.join(root, 'css/05-dialogs-anilist-auth.css'), 'utf8');
   const fixesCss = fs.readFileSync(path.join(root, 'css/11-ui-fixes.css'), 'utf8');
-  const compactTitleCss = titleCss.replace(/\\s+/g, '');
+  const compactTitleCss = titleCss.replace(/\s+/g, '');
   const rule = compactTitleCss.slice(compactTitleCss.indexOf('/*Reviewed-atchapterstrip'));
-  assert.match(rule, /#page \.hd \.rvch\{[\s\S]*?width:fit-content;[\s\S]*?max-width:100%/);
+  assert.ok(rule.includes('#page.hd.rvch{') && rule.includes('width:fit-content;') && rule.includes('max-width:100%'));
   assert.match(rule, /\.rvch \.rvl\{[\s\S]*?flex-wrap:wrap/);
   const responsive = fixesCss.slice(fixesCss.indexOf('/* ---- title_header_responsive_v2 ---- */'), fixesCss.indexOf('/* ---- title_properties_mobile_v1 ---- */'));
   assert.equal(responsive.includes('.rvch'), false, 'reviewed-at sizing has one authoritative owner');
