@@ -275,42 +275,9 @@
     if(!p){
       p=document.createElement('dialog');p.id='nx_customizer';
       p.setAttribute('aria-label','Customise workspace');
-      p.innerHTML='<div class="nx-c-window"><header class="nx-c-head"><div class="nx-c-heading"><h3 id="nx_c_title">Workspace<small>Customise your Library and Title Page</small></h3><button type="button" data-nx-reset>Reset</button></div><div class="nx-c-actions"><button type="button" data-nx-minimize aria-label="Minimise workspace" aria-expanded="true" title="Minimise">—</button><button type="button" data-nx-close aria-label="Close workspace" title="Close">×</button></div></header><div id="nx_c_content" class="nx-c-content"></div><button type="button" class="nx-c-resize" data-nx-resize aria-label="Resize Workspace" title="Resize">◢</button></div>';
+      p.innerHTML='<header class="nx-c-head"><div class="nx-c-heading"><h3 id="nx_c_title">Workspace<small>Customise your Library and Title Page</small></h3><button type="button" data-nx-reset>Reset</button></div><div class="nx-c-actions"><button type="button" data-nx-minimize aria-label="Minimise workspace" aria-expanded="true" title="Minimise">—</button><button type="button" data-nx-close aria-label="Close workspace" title="Close">×</button></div></header><div class="nx-c-window"><div id="nx_c_content" class="nx-c-content"></div></div>';
       document.body.append(p);
-      const dragBar=p.querySelector('.nx-c-head');
-      let drag=null;
-      dragBar.addEventListener('pointerdown',e=>{
-        if(e.button!==0||e.target.closest('button,input,select,a'))return;
-        const rect=p.getBoundingClientRect();
-        drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:rect.left,top:rect.top};
-        p.style.transform='none';p.style.margin='0';p.style.setProperty('left',rect.left+'px','important');p.style.setProperty('top',rect.top+'px','important');
-        dragBar.setPointerCapture(e.pointerId);e.preventDefault();
-      });
-      dragBar.addEventListener('pointermove',e=>{
-        if(!drag||e.pointerId!==drag.id)return;
-        const vv=window.visualViewport,vl=vv?vv.offsetLeft:0,vt=vv?vv.offsetTop:0;
-        const vw=vv?vv.width:innerWidth,vh=vv?vv.height:innerHeight;
-        const rect=p.getBoundingClientRect(),left=drag.left+e.clientX-drag.x,top=drag.top+e.clientY-drag.y;
-        p.style.setProperty('left',Math.max(vl+8,Math.min(left,vl+vw-rect.width-8))+'px','important');
-        p.style.setProperty('top',Math.max(vt+8,Math.min(top,vt+vh-48))+'px','important');
-      });
-      const stopDrag=e=>{if(drag&&(!e||e.pointerId===drag.id))drag=null};
-      dragBar.addEventListener('pointerup',stopDrag);dragBar.addEventListener('pointercancel',stopDrag);dragBar.addEventListener('lostpointercapture',stopDrag);
-      const resizeGrip=p.querySelector('[data-nx-resize]');
-      let resize=null;
-      resizeGrip.addEventListener('pointerdown',e=>{
-        if(e.button!==0)return;
-        const rect=p.getBoundingClientRect();resize={id:e.pointerId,x:e.clientX,y:e.clientY,width:rect.width,height:rect.height};
-        resizeGrip.setPointerCapture(e.pointerId);e.preventDefault();e.stopPropagation();
-      });
-      resizeGrip.addEventListener('pointermove',e=>{
-        if(!resize||e.pointerId!==resize.id)return;
-        const vv=window.visualViewport,vw=vv?vv.width:innerWidth,vh=vv?vv.height:innerHeight,rect=p.getBoundingClientRect();
-        p.style.setProperty('width',Math.max(Math.min(300,vw-16),Math.min(resize.width+e.clientX-resize.x,vw-rect.left-8))+'px','important');
-        p.style.setProperty('height',Math.max(Math.min(220,vh-16),Math.min(resize.height+e.clientY-resize.y,vh-rect.top-8))+'px','important');
-      });
-      const stopResize=e=>{if(resize&&(!e||e.pointerId===resize.id))resize=null};
-      resizeGrip.addEventListener('pointerup',stopResize);resizeGrip.addEventListener('pointercancel',stopResize);resizeGrip.addEventListener('lostpointercapture',stopResize);
+      /* js/22-window-manager.js supplies shared drag, resize, pinch, stacking and geometry persistence. */
       p.addEventListener('click',e=>{
         if(e.target.closest('[data-nx-close]')){nxClose();return}
         const min=e.target.closest('[data-nx-minimize]');
