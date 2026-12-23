@@ -823,3 +823,83 @@ html[data-nx-cover-ratio="landscape"] #list:not(.rows) article>.meta,
 html[data-nx-cover-ratio="landscape"] #list:not(.rows) article>h2{
   display:none!important;
 }
+
+/* Final Settings-parity shell for Workspace: the dialog is the overlay,
+   and this inner window is the same surface system used by #um_dlg. */
+#nx_customizer{
+  position:fixed!important;inset:0!important;z-index:2147483100!important;
+  display:none!important;place-items:center!important;
+  width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;
+  margin:0!important;padding:16px!important;border:0!important;border-radius:0!important;
+  overflow:hidden!important;background:transparent!important;color:var(--t1)!important;
+}
+#nx_customizer[open]{display:grid!important}
+#nx_customizer::backdrop{
+  background:rgba(6,8,12,.35)!important;
+  -webkit-backdrop-filter:blur(4px)!important;backdrop-filter:blur(4px)!important;
+}
+#nx_customizer .nx-c-window{
+  position:relative!important;display:flex!important;flex-direction:column!important;
+  width:min(440px,94vw)!important;max-height:min(88vh,780px)!important;min-height:0!important;
+  overflow:hidden!important;border:1px solid var(--line)!important;border-radius:18px!important;
+  background:var(--surf)!important;color:var(--t1)!important;
+  box-shadow:0 28px 70px #000b!important;
+}
+#nx_customizer>.nx-c-head{display:none!important}
+#nx_customizer .nx-c-window>.nx-c-head{
+  display:grid!important;grid-template-columns:minmax(0,1fr) 32px!important;
+  grid-template-rows:auto auto!important;align-items:start!important;justify-content:stretch!important;
+  column-gap:12px!important;row-gap:7px!important;padding:16px 20px 13px!important;
+  border:0!important;border-bottom:1px solid var(--line)!important;
+  background:color-mix(in srgb,var(--surf) 92%,transparent)!important;
+  -webkit-backdrop-filter:blur(12px)!important;backdrop-filter:blur(12px)!important;
+  box-shadow:inset 0 -1px 0 color-mix(in srgb,var(--acc) 24%,transparent)!important;
+}
+#nx_customizer .nx-c-head h3{
+  grid-column:1!important;grid-row:1!important;align-self:start!important;min-width:0!important;
+  margin:0!important;color:var(--t1)!important;font-size:18px!important;font-weight:600!important;line-height:1.25!important;
+}
+#nx_customizer .nx-c-head h3 small{
+  display:block!important;margin-top:3px!important;color:var(--t3)!important;
+  font-size:12px!important;font-weight:400!important;line-height:1.35!important;letter-spacing:0!important;
+}
+#nx_customizer .nx-c-head>[data-nx-reset]{
+  grid-column:1!important;grid-row:2!important;justify-self:start!important;align-self:start!important;
+  min-height:30px!important;margin:0!important;padding:6px 11px!important;
+  border:1px solid color-mix(in srgb,var(--acc) 55%,var(--line))!important;border-radius:9px!important;
+  background:color-mix(in srgb,var(--acc) 12%,transparent)!important;color:var(--t1)!important;
+  font-size:12px!important;font-weight:600!important;
+}
+#nx_customizer .nx-c-head>[data-nx-reset]:hover{
+  border-color:var(--acc)!important;background:color-mix(in srgb,var(--acc) 20%,transparent)!important;
+}
+#nx_customizer .nx-c-head>[data-nx-close]{
+  grid-column:2!important;grid-row:1!important;justify-self:end!important;align-self:start!important;
+  width:32px!important;height:32px!important;margin:0!important;padding:0!important;
+  display:grid!important;place-items:center!important;border:0!important;border-radius:50%!important;
+  background:none!important;color:var(--t2)!important;font-size:22px!important;line-height:1!important;
+}
+#nx_customizer .nx-c-head>[data-nx-close]:hover{background:#ffffff14!important;color:var(--t1)!important}
+#nx_customizer .nx-c-window>.nx-c-content{
+  flex:1 1 auto!important;min-height:0!important;overflow:auto!important;
+  padding:16px 20px 20px!important;border:0!important;background:var(--surf)!important;
+  overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;
+}
+#nx_customizer .nx-c-window>.nx-c-content::after{
+  content:"";display:block;height:1px;margin:18px -20px -20px;
+  background:color-mix(in srgb,var(--acc) 24%,var(--line));
+}
+#nx_customizer .nx-c-options button[aria-pressed=true],
+#nx_customizer .nx-c-field button[aria-pressed=true]{
+  border-color:var(--acc)!important;color:var(--t1)!important;
+  background:color-mix(in srgb,var(--acc) 18%,var(--surf))!important;
+}
+#nx_customizer .nx-c-control input,
+#nx_customizer .nx-c-toggles input{accent-color:var(--acc)!important}
+#nx_customizer :focus-visible{outline-color:var(--acc)!important}
+@media(max-width:620px){
+  #nx_customizer{padding:12px!important}
+  #nx_customizer .nx-c-window{width:100%!important;max-height:calc(100dvh - 24px)!important;border-radius:16px!important}
+  #nx_customizer .nx-c-window>.nx-c-head{padding:13px 15px 11px!important}
+  #nx_customizer .nx-c-window>.nx-c-content{padding:14px 15px 18px!important}
+}
