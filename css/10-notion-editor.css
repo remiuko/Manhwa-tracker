@@ -525,7 +525,7 @@ html[data-nx-density="spacious"] #list:not(.rows){grid-template-columns:repeat(a
 
 
 /* Context-specific Title Page controls: each setting targets the page, not the Library grid. */
-main{max-width:var(--nx-main-width,var(--nx-content-width,1180px))!important}
+main{max-width:var(--nx-content-width,1180px)!important}
 #page{width:100%;max-width:var(--nx-page-width,1180px);margin-inline:auto}
 #page .cols{grid-template-columns:minmax(0,1fr) minmax(0,var(--nx-page-aside-width,300px));gap:var(--nx-page-column-gap,16px)}
 #page .hd .cv{width:var(--nx-page-cover-width,112px)!important}
