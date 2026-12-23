@@ -10,16 +10,26 @@ const root = path.join(__dirname, '..');
 const workspace = fs.readFileSync(path.join(root, 'js/23-notion-editor.js'), 'utf8');
 const studio = fs.readFileSync(path.join(root, 'js/14-studio-trackers.js'), 'utf8');
 const css = fs.readFileSync(path.join(root, 'css/10-notion-editor.css'), 'utf8');
+const uiFixes = fs.readFileSync(path.join(root, 'css/11-ui-fixes.css'), 'utf8');
 
 test('Workspace renders separate Library and Title Page control sets', () => {
   assert.ok(workspace.includes('<h3 id="nx_c_title">Workspace<small>Customise your Library and Title Page</small></h3>'));
   assert.ok(workspace.includes('<button type="button" data-nx-reset>Reset</button>'));
-  assert.ok(workspace.includes('<button type="button" data-nx-close aria-label="Close">×</button>'));
+  assert.ok(workspace.includes('data-nx-close aria-label="Close workspace" title="Close">×</button>'));
+  assert.ok(workspace.includes('data-nx-minimize aria-label="Minimise workspace"'));
+  assert.ok(workspace.includes('data-nx-resize aria-label="Resize Workspace"'));
+  assert.match(workspace, /dragBar\.addEventListener\('pointerdown'/);
+  assert.match(workspace, /resizeGrip\.addEventListener\('pointermove'/);
+  assert.match(workspace, /p\.classList\.toggle\('is-minimized'\)/);
   assert.equal(workspace.includes('data-nx-close>Done</button>'), false);
   assert.ok(css.includes("#nx_customizer .nx-c-head h3 small"));
   assert.ok(css.includes('#nx_customizer .nx-c-head>[data-nx-reset]'));
   assert.ok(css.includes('#nx_customizer .nx-c-foot{display:none!important}'));
-  assert.ok(css.includes("color-mix(in srgb,var(--acc)"));
+  assert.ok(uiFixes.includes('#nx_customizer .nx-c-head h3 small'));
+  assert.ok(uiFixes.includes('#nx_customizer .nx-c-head [data-nx-reset]'));
+  assert.ok(uiFixes.includes('color-mix(in srgb,var(--surf) 60%,transparent)'));
+  assert.ok(uiFixes.includes('backdrop-filter:blur(24px) saturate(145%)'));
+  assert.ok(uiFixes.includes('#nx_customizer.is-minimized'));
 
   assert.ok(workspace.includes('const nxOnTitlePage=()=>'));
   assert.match(workspace, /if\(nxOnTitlePage\(\)\)/);
