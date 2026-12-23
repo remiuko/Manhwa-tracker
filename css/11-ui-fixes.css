@@ -1,4 +1,6 @@
-/* Manhwa shelf - Title page column alignment and later UI fixes */
+/* Final cross-component compatibility layer. Keep this file last in index.html.
+   Put new component styling in its owning 01-10 stylesheet; add rules here only
+   when they must intentionally override multiple component layers. */
 /* ---- ui_fix_pass ---- */
 /* 1. Title page: the details column stays inside the page, lined up with the box above it */
 #page .cols>aside {
