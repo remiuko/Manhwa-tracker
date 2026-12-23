@@ -721,3 +721,98 @@ html.pgm #um_dlg :is(.opt label,.um-row em,.um-sec span){
   #lib #list article{transition:none!important}
 }
 
+/* ---- workspace_chrome_v1 ---- */
+/* Match the compact Settings surface and keep Reset in the title's left column. */
+#nx_customizer{
+  border:1px solid var(--line)!important;
+  border-radius:12px!important;
+  background:color-mix(in srgb,var(--surf) 96%,transparent)!important;
+  color:var(--t1)!important;
+  box-shadow:0 22px 58px rgba(0,0,0,.48),0 0 0 1px color-mix(in srgb,var(--line) 72%,transparent)!important;
+  -webkit-backdrop-filter:blur(10px) saturate(115%)!important;
+  backdrop-filter:blur(10px) saturate(115%)!important;
+}
+#nx_customizer>.nx-c-head{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) auto;
+  grid-template-rows:auto auto;
+  align-items:center;
+  gap:5px 12px!important;
+  padding:12px 14px 10px!important;
+  border-bottom:1px solid var(--line)!important;
+  background:color-mix(in srgb,var(--surf) 94%,var(--well))!important;
+}
+#nx_customizer>.nx-c-head h3{
+  grid-column:1;
+  grid-row:1;
+  min-width:0;
+  margin:0!important;
+  color:var(--t1);
+  font-size:15px!important;
+  line-height:1.25;
+  font-weight:650;
+  letter-spacing:-.01em;
+}
+#nx_customizer>.nx-c-head h3 small{
+  display:block;
+  margin-top:3px;
+  color:var(--t3);
+  font-size:11px;
+  font-weight:400;
+  letter-spacing:0;
+}
+#nx_customizer>.nx-c-head [data-nx-reset]{
+  grid-column:1;
+  grid-row:2;
+  justify-self:start;
+  min-height:27px;
+  padding:4px 9px!important;
+  border:1px solid var(--line);
+  border-radius:7px;
+  background:var(--well);
+  color:var(--t2);
+  font:500 11px/1.2 var(--font);
+}
+#nx_customizer>.nx-c-head [data-nx-reset]:hover{
+  border-color:var(--acc);
+  color:var(--t1);
+  background:color-mix(in srgb,var(--acc) 8%,var(--well));
+}
+#nx_customizer>.nx-c-head [data-nx-close]{
+  grid-column:2;
+  grid-row:1;
+  align-self:start;
+  width:30px;
+  height:30px;
+  border:1px solid var(--line);
+  border-radius:8px;
+  background:transparent;
+  color:var(--t2);
+}
+#nx_customizer>.nx-c-head [data-nx-close]:hover{
+  background:var(--well);
+  color:var(--t1);
+}
+#nx_customizer .nx-c-nav{
+  background:color-mix(in srgb,var(--well) 78%,transparent)!important;
+  border-bottom:1px solid var(--line)!important;
+}
+#nx_customizer .nx-c-tab{
+  border-radius:7px!important;
+}
+#nx_customizer .nx-c-tab[aria-pressed=true]{
+  background:color-mix(in srgb,var(--acc) 12%,var(--surf))!important;
+  border-color:color-mix(in srgb,var(--acc) 32%,var(--line))!important;
+  color:var(--t1)!important;
+}
+#nx_customizer .nx-c-content{
+  scrollbar-color:var(--line) transparent;
+}
+#nx_customizer .nx-c-content .nx-c-group{
+  border-bottom:1px solid color-mix(in srgb,var(--line) 72%,transparent);
+}
+#nx_customizer .nx-c-content .nx-c-group:last-child{border-bottom:0}
+@media(max-width:620px){
+  #nx_customizer>.nx-c-head{padding:10px 12px 9px!important}
+}
+
