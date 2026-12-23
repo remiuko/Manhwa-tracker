@@ -460,6 +460,7 @@
 #list article {
   position:relative;
   border-radius:var(--nx-radius,8px);
+  transition:transform .16s ease,box-shadow .16s ease;
 }
 #list article .nx-q {
   position:absolute;
@@ -1096,9 +1097,6 @@ main>#sc,main>#stats,main>.head,main>#ins,main>#lib {
    inline cover transforms (the independent CSS scale property avoids collisions). */
 #list {
   row-gap:var(--nx-row-gap,24px)!important;
-}
-#list .cv {
-  aspect-ratio:var(--nx-cover-ratio,257/362)!important;
 }
 html[data-nx-density="compact"] #list {
   row-gap:14px!important;
