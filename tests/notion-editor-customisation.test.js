@@ -47,3 +47,16 @@ test('customiser keyboard focus trap collects all focusable elements and wraps i
   assert.match(source, /!e\.shiftKey&&\(document\.activeElement===last\|\|!p\.contains\(document\.activeElement\)\)/);
   assert.match(source, /if\(e\.key==='Escape'\)\{e\.preventDefault\(\);nxClose\(\);return\}/);
 });
+
+
+test('customiser is a compact non-modal inspector with paired ranges and advanced styling controls', () => {
+  assert.match(source, /aria-modal="false"/);
+  assert.match(source, /nxTab==='advanced'/);
+  assert.match(source, /data-nx-value="coverZoom"/);
+  assert.match(source, /data-nx-value="border"/);
+  assert.match(source, /data-nx-value="shadow"/);
+  assert.match(source, /data-nx-value="navScale"/);
+  assert.match(css, /\.nx-c-range-grid\{display:grid;grid-template-columns:repeat\(2/);
+  assert.match(css, /#nx_customizer \.nx-c-backdrop\{display:none\}/);
+  assert.match(css, /--nx-page-gap/);
+});
