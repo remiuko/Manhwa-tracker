@@ -154,4 +154,9 @@ Counts are source-level measurements taken from the development branch; comments
 
 ### Quality gates
 
-The Workspace interaction suite and development deployment record passed on the current formatted development branch. The cloud-sync regression workflow is being rerun after the test assertions were made formatting-aware; PostgreSQL and local Supabase Storage integration jobs must also finish successfully before this batch is treated as fully verified. A fresh browser visual comparison has not been completed, and no production deployment has been made.
+The Workspace interaction suite passed (run `51465767231`), and the development deployment record passed (run `51465767207`). The full cloud-sync workflow passed on the current branch (run `51465895554`), including cloud-sync regression tests, real PostgreSQL cover-reservation concurrency tests, and isolated local Supabase Storage API integration. A fresh browser visual comparison has not been completed, and no production deployment has been made.
+
+
+### Remaining cascade policy
+
+Not every repeated selector is a defect. Some repeated entries are intentionally scoped to responsive breakpoints, active states, alternate theme palettes, or more-specific child controls. In particular, `07-glass.css` is the theme-contrast layer and retains a higher `!important` count by design. Do not flatten those rules or remove priority flags solely to lower a count; consolidate only when the computed outcome is preserved and a focused regression test covers it. Keep `11-ui-fixes.css` for genuinely cross-component final corrections until a move into an owning stylesheet can be shown not to lose the intended cascade order.
