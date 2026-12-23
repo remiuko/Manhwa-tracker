@@ -24,7 +24,7 @@ test('navigation reduced-motion preference removes animated transitions', () => 
 });
 
 test('navigation rules target the live brand, search and tracker controls',()=>{
-  assert.match(settingsCss, /#nav \.sch\{margin-left:auto\}/);
+  assert.match(settingsCss, /#nav\s+\.sch\s*\{\s*margin-left:\s*auto/);
   assert.match(css, /html #nav :is\(\.nl button,\.wm,\.sch input,\.sch button,#trk button,\.um button\):focus-visible/);
   assert.match(css, /html #nav #trk button/);
   assert.match(css, /html #nav :is\(\.wm,\.nl button,\.sch input,\.sch button,#trk button,\.um button\)/);
@@ -32,8 +32,8 @@ test('navigation rules target the live brand, search and tracker controls',()=>{
 
 
 test('Settings and Data shortcut rows remain visibly interactive and keyboard accessible', () => {
-  assert.match(settingsCss, /\.opt \.um-row:hover\{/);
-  assert.match(settingsCss, /\.opt \.um-row:focus-visible\{/);
-  assert.match(settingsCss, /outline:2px solid var\(--acc,#66e3f5\)/);
-  assert.match(settingsCss, /\.opt \.um-row\{[\s\S]*?cursor:pointer/);
+  assert.match(settingsCss, /\.opt\s+\.um-row:hover\s*\{/);
+  assert.match(settingsCss, /\.opt\s+\.um-row:focus-visible\s*\{/);
+  assert.match(settingsCss, /outline:\s*2px solid var\(--acc,#66e3f5\)/);
+  assert.match(settingsCss, /\.opt\s+\.um-row\s*\{[\s\S]*?cursor:\s*pointer/);
 });
