@@ -8,6 +8,7 @@ const { spawnSync } = require('node:child_process');
 const root = path.join(__dirname, '..');
 const js = fs.readFileSync(path.join(root, 'js/23-notion-editor.js'), 'utf8');
 const css = fs.readFileSync(path.join(root, 'css/10-notion-editor.css'), 'utf8');
+const settingsCss = fs.readFileSync(path.join(root, 'css/04-settings-nav.css'), 'utf8');
 
 test('global Workspace customisation entry point is available from every app page', () => {
   for (const token of ['nx_customize', 'nx_customizer', 'Workspace', 'Ctrl/⌘ + Shift + E', 'Customise workspace'])
@@ -52,4 +53,27 @@ test('Library grid stays responsive and consumes the minimum card-width preferen
   assert.match(js, /--nx-grid-template/);
   assert.match(css, /grid-template-columns:repeat\(auto-fill,minmax\(var\(--nx-card-min,160px\),1fr\)\)/);
   assert.match(css, /@media\(max-width:620px\)/);
+});
+
+
+test('Workspace preferences are isolated by the selected tracker tab', () => {
+  assert.match(js, /const nxTrackerId=\(\)=>String\(window\.TRK&&typeof TRK\.cur==='function'\?\(TRK\.cur\(\)\|\|'all'\):'all'\)/);
+  assert.match(js, /const nxStorageKey=id=>NX_KEY\+'\.'\+encodeURIComponent\(String\(id\|\|'all'\)\)/);
+  assert.match(js, /let nxActiveTracker=nxTrackerId\(\)/);
+  assert.match(js, /localStorage\.setItem\(nxStorageKey\(nxActiveTracker\),JSON\.stringify\(nxCfg\)\)/);
+  assert.match(js, /addEventListener\('shelf:trackerchange',e=>/);
+  assert.match(js, /nxActiveTracker=next;nxCfg=nxRead\(nxActiveTracker\);nxApply\(\);nxDraw\(\)/);
+  assert.match(js, /detail:\{trackerId:curT\}/);
+});
+
+test('Workspace shell matches Settings transparency, surface, accents and borders', () => {
+  for (const token of ['rgba(6,8,12,.35)', 'blur(4px)', 'background:var(--surf)', 'border:1px solid var(--line)', 'var(--acc)', 'border-bottom:1px solid var(--line)', 'nx-c-content::after'])
+    assert.ok(css.includes(token), 'missing Workspace surface treatment: ' + token);
+  for (const token of ['rgba(6,8,12,.35)', 'blur(4px)', 'background:var(--surf)', 'border:1px solid var(--line)', 'border-top:1px solid var(--line)'])
+    assert.ok(settingsCss.includes(token), 'Settings baseline changed: ' + token);
+  assert.ok(css.includes('width:min(380px,94vw)!important;'));
+  assert.ok(css.includes('border-radius:16px!important;'));
+  assert.ok(css.includes('grid-row:2!important;'));
+  assert.ok(css.includes('#nx_customizer .nx-c-window>.nx-c-head'));
+  assert.ok(css.includes('background:color-mix(in srgb,var(--acc) 12%,transparent)!important;'));
 });
