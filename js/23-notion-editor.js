@@ -224,26 +224,14 @@
 
 
   const NX_KEY='shelf.customizer.v1';
-  const NX_DEFAULT={width:1180,card:160,gap:14,rowGap:24,density:'comfortable',radius:8,font:100,pageGap:18,coverZoom:100,coverBrightness:100,border:35,shadow:55,navScale:100,titleScale:100,titleLines:2,coverFit:'cover',coverRatio:'portrait',showBadges:true,showChapters:true};
+  const NX_DEFAULT={width:1180,card:160,gap:14,rowGap:24,density:'comfortable',radius:8,font:100,pageGap:18,coverZoom:100,coverBrightness:100,coverSaturation:100,coverContrast:100,coverPosition:50,border:35,shadow:55,navScale:100,titleScale:100,titleLines:2,titleWeight:600,titleSpacing:0,titleLineHeight:125,hoverLift:4,coverFit:'cover',coverRatio:'hybrid',showBadges:true,showChapters:true,showTitle:true};
+  const nxClamp=(v,min,max,fallback)=>Math.max(min,Math.min(max,Number.isFinite(Number(v))?Number(v):fallback));
   const nxRead=()=>{try{const v=JSON.parse(localStorage.getItem(NX_KEY)||'{}');return {...NX_DEFAULT,...v,
-    width:Math.max(760,Math.min(1800,Number(v.width)||NX_DEFAULT.width)),
-    card:Math.max(100,Math.min(280,Number(v.card)||NX_DEFAULT.card)),
-    gap:Math.max(4,Math.min(36,Number(v.gap)||NX_DEFAULT.gap)),
-    rowGap:Math.max(8,Math.min(48,Number(v.rowGap)||NX_DEFAULT.rowGap)),
-    pageGap:Math.max(6,Math.min(48,Number(v.pageGap)||NX_DEFAULT.pageGap)),
-    radius:Math.max(0,Math.min(24,Number(v.radius)||0)),
-    font:Math.max(85,Math.min(125,Number(v.font)||NX_DEFAULT.font)),
-    coverZoom:Math.max(85,Math.min(140,Number(v.coverZoom)||NX_DEFAULT.coverZoom)),
-    coverBrightness:Math.max(60,Math.min(140,Number(v.coverBrightness)||NX_DEFAULT.coverBrightness)),
-    border:Math.max(0,Math.min(100,Number(v.border)||0)),
-    shadow:Math.max(0,Math.min(100,Number(v.shadow)||0)),
-    navScale:Math.max(85,Math.min(125,Number(v.navScale)||NX_DEFAULT.navScale)),
-    titleScale:Math.max(85,Math.min(130,Number(v.titleScale)||NX_DEFAULT.titleScale)),
-    titleLines:[1,2,3,4].includes(Number(v.titleLines))?Number(v.titleLines):2,
-    coverFit:['cover','contain'].includes(v.coverFit)?v.coverFit:'cover',
-    coverRatio:['portrait','tall','square'].includes(v.coverRatio)?v.coverRatio:'portrait',
-    showBadges:v.showBadges!==false,showChapters:v.showChapters!==false,
-    density:['compact','comfortable','spacious'].includes(v.density)?v.density:NX_DEFAULT.density
+    width:nxClamp(v.width,760,1800,NX_DEFAULT.width),card:nxClamp(v.card,100,280,NX_DEFAULT.card),gap:nxClamp(v.gap,4,36,NX_DEFAULT.gap),rowGap:nxClamp(v.rowGap,8,48,NX_DEFAULT.rowGap),pageGap:nxClamp(v.pageGap,0,48,NX_DEFAULT.pageGap),radius:nxClamp(v.radius,0,24,NX_DEFAULT.radius),
+    font:nxClamp(v.font,85,125,NX_DEFAULT.font),coverZoom:nxClamp(v.coverZoom,85,140,NX_DEFAULT.coverZoom),coverBrightness:nxClamp(v.coverBrightness,60,140,NX_DEFAULT.coverBrightness),coverSaturation:nxClamp(v.coverSaturation,0,160,NX_DEFAULT.coverSaturation),coverContrast:nxClamp(v.coverContrast,70,140,NX_DEFAULT.coverContrast),coverPosition:nxClamp(v.coverPosition,0,100,NX_DEFAULT.coverPosition),
+    border:nxClamp(v.border,0,100,NX_DEFAULT.border),shadow:nxClamp(v.shadow,0,100,NX_DEFAULT.shadow),navScale:nxClamp(v.navScale,85,125,NX_DEFAULT.navScale),titleScale:nxClamp(v.titleScale,85,130,NX_DEFAULT.titleScale),titleLines:[1,2,3,4].includes(Number(v.titleLines))?Number(v.titleLines):2,
+    titleWeight:nxClamp(v.titleWeight,400,800,NX_DEFAULT.titleWeight),titleSpacing:nxClamp(v.titleSpacing,-0.04,0.12,NX_DEFAULT.titleSpacing),titleLineHeight:nxClamp(v.titleLineHeight,100,160,NX_DEFAULT.titleLineHeight),hoverLift:nxClamp(v.hoverLift,0,12,NX_DEFAULT.hoverLift),
+    coverFit:['cover','contain'].includes(v.coverFit)?v.coverFit:'cover',coverRatio:['portrait','hybrid','landscape'].includes(v.coverRatio)?v.coverRatio:'hybrid',showBadges:v.showBadges!==false,showChapters:v.showChapters!==false,showTitle:v.showTitle!==false,density:['compact','comfortable','spacious'].includes(v.density)?v.density:NX_DEFAULT.density
   }}catch(_){return {...NX_DEFAULT}}};
   let nxCfg=nxRead(),nxReturnFocus=null;
   const nxSave=()=>{try{localStorage.setItem(NX_KEY,JSON.stringify(nxCfg))}catch(_){}};
