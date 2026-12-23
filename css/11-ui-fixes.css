@@ -1356,3 +1356,41 @@ dialog.wmx-on>.wmx-rz:hover{
   #dlg.nx *{scroll-behavior:auto!important;transition:none!important}
 }
 
+
+
+/* ---- title_header_responsive_v2 ---- */
+/* Keep long titles and genre labels from squeezing the cover or overflowing
+   the title header; let the review strip use its own full-width row. */
+#page .hd{
+  align-items:center;
+  flex-wrap:wrap;
+}
+#page .hd>div:nth-child(2){
+  flex:1 1 220px;
+  min-width:0;
+}
+#page .hd>div:nth-child(2)>h2{
+  min-width:0;
+  overflow-wrap:anywhere;
+}
+#page .hd .gn{
+  display:flex;
+  flex-wrap:wrap;
+  gap:5px;
+  min-width:0;
+}
+#page .hd .gn span{
+  max-width:100%;
+  overflow-wrap:anywhere;
+}
+#page .hd .rvch{
+  flex:1 1 100%;
+  min-width:0;
+  max-width:100%;
+}
+@media(max-width:600px){
+  #page .hd>div:nth-child(2){
+    flex:1 1 calc(100% - 120px);
+  }
+  #page .hd .rvch{flex-basis:100%}
+}
