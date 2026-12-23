@@ -17,10 +17,10 @@
 | `07-glass.css` | Glass/effect layer and many high-specificity visual overrides |
 | `08-fx-layout-polish.css` | Full-width layout, effects and final spacing polish |
 | `09-windows.css` | Floating-window grip, resize and interaction affordances |
-| `10-notion-editor.css` | Notion-style editor |
-| `11-ui-fixes.css` | Final compatibility, contrast, focus, reduced-motion and targeted UI corrections |
+| `10-notion-editor.css` | Notion-style editor and the single authoritative Workspace shell and control styles |
+| `11-ui-fixes.css` | Final compatibility, contrast, focus, reduced-motion and targeted UI corrections; no Workspace component styles |
 
-The 11-file order must remain unchanged unless every affected component and theme is checked. The final two visual layers are especially override-heavy: a source scan found 120 `!important` declarations in `07-glass.css` and 475 in `11-ui-fixes.css` (comments excluded). These are tracing targets, not a reason to remove declarations indiscriminately.
+The 11-file order must remain unchanged unless every affected component and theme is checked. The final two visual layers are especially override-heavy: a source scan found 120 `!important` declarations in `07-glass.css` and 280 in `11-ui-fixes.css` (comments excluded). These are tracing targets, not a reason to remove declarations indiscriminately.
 
 ## Core palette and runtime theme contract
 
@@ -108,3 +108,12 @@ This inventory is a static source audit. It does not claim computed-style inspec
 The first consolidation pass removed the superseded `workspace_window_chrome_v2` block from `11-ui-fixes.css`. The active `workspace_pages_parity_v1` block is now the single authoritative Workspace chrome definition. The shared window manager remains responsible for dragging, resizing, stacking and geometry persistence; the Workspace block retains minimise/restore presentation, hides the resize grip while minimised, and preserves reduced-motion behaviour. The no-Done-button/live-autosave behaviour is unchanged.
 
 This pass reduced `11-ui-fixes.css` from 57,852 to 49,735 characters and its non-comment `!important` count from 584 to 475. This is a targeted removal of 8,117 characters (about 14%), not a claim that all project CSS has been consolidated. Further component-by-component consolidation must preserve the 11-file load order and be checked against actual rendered behaviour.
+
+
+## CSS ownership consolidation (2026-12-23)
+
+Workspace ownership is now in `10-notion-editor.css`, beside its markup and editor controls. The previous Workspace shell rules were removed from `11-ui-fixes.css`; the latter no longer contains `#nx_customizer` or `.nx-c-*` selectors. Obsolete Workspace selectors for the former tab/sidebar/footer, demo preview, colour picker, ordering controls and density tiles were removed after checking all 26 JavaScript files and `index.html` for runtime use. The current live markup classes remain styled: header/actions, window/content, groups, range controls, options, switches, density and selects. Drag/resize/stacking remain in the shared window manager and `09-windows.css`.
+
+The compact Settings dialog in `04-settings-nav.css` now has its final compact values in its primary rules rather than a second override block. Arena ranking rows in `03-arena-visibility-titlepage.css` now have one consolidated rule while preserving their required cascade priority. The Reviewed-at strip's content-sized layout now lives in `05-dialogs-anilist-auth.css`, not in the global fixes layer.
+
+After these source-level consolidations, `10-notion-editor.css` is 38,369 characters (from 64,756 before this pass), and `11-ui-fixes.css` is 40,871 characters (from 49,365). The latter now has 280 non-comment `!important` declarations (from 475). These are source-size and declaration-count improvements, not browser-rendering performance claims. Browser visual verification remains a separate gate.
