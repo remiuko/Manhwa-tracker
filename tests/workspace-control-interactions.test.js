@@ -139,7 +139,7 @@ test('Title Page block sliders and buttons update and persist the selected block
 });
 
 
-function workspaceHandler(eventName) {
+function workspaceHandler(eventName, isTitlePage = true) {
   const marker = "p.addEventListener('" + eventName + "',e=>{";
   const start = workspace.indexOf(marker);
   assert.ok(start >= 0, 'missing ' + eventName + ' event listener');
@@ -149,7 +149,8 @@ function workspaceHandler(eventName) {
     : '\\n      p.addEventListener(\'input\'';
   const end = workspace.indexOf(endMarker, bodyStart);
   assert.ok(end > bodyStart, 'could not isolate ' + eventName + ' handler');
-  const snippet = workspace.slice(bodyStart, end);
+  let snippet = workspace.slice(bodyStart, end);
+  if (eventName === 'change') snippet = snippet.replace(/\\);\\s*$/, '');
   const context = {
     nxCfg: { pageWidth: 1180, width: 1180, showTitle: true, titleLines: 2, pageLayout: 'columns' },
     nxFormat: (key, value) => String(value),
@@ -157,7 +158,7 @@ function workspaceHandler(eventName) {
     nxApply() { this.applied = (this.applied || 0) + 1; },
     nxDraw() { this.drawn = (this.drawn || 0) + 1; },
     nxClose() { this.closed = true; },
-    nxOnTitlePage() { return true; },
+    nxOnTitlePage() { return isTitlePage; },
     NX_PAGE_KEYS: ['pageWidth', 'pageLayout'],
     NX_LIBRARY_KEYS: ['width', 'showTitle', 'titleLines'],
     NX_DEFAULT: { pageWidth: 1180, pageLayout: 'columns', width: 1180, showTitle: true, titleLines: 2 },
@@ -215,6 +216,13 @@ test('Workspace buttons select layouts, reset only the active view, and launch t
   assert.equal(reset.nxCfg.width, 1400, 'Title Page reset must preserve Library preferences');
   assert.equal(reset.saved, 1);
   assert.equal(reset.applied, 1);
+
+  const libraryReset = workspaceHandler('click', false);
+  libraryReset.nxCfg.width = 1500;
+  libraryReset.nxCfg.pageWidth = 1600;
+  libraryReset.handle({ target: { closest(selector) { return selector === '[data-nx-reset]' ? {} : null; } } });
+  assert.equal(libraryReset.nxCfg.width, 1180);
+  assert.equal(libraryReset.nxCfg.pageWidth, 1600, 'Library reset must preserve Title Page preferences');
 
   const action = workspaceHandler('click');
   action.handle({ target: { closest(selector) { return selector === '[data-nx-action="page-layout"]' ? {} : null; } } });
