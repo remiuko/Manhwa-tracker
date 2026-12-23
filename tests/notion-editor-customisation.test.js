@@ -45,8 +45,7 @@ test('customise workspace exposes working sliders and compact appearance choices
 test('workspace is a small modeless window with no blur and no left navigation', () => {
   assert.ok(source.includes("document.createElement('dialog')"));
   assert.ok(source.includes('p.show()'));
-  assert.match(source, /Customise workspace/);
-  assert.match(source, /Saved automatically/);
+  assert.match(source, /<h3 id="nx_c_title">Workspace<\/h3>/);
   assert.doesNotMatch(source, /nx-c-nav/);
   assert.match(css, /#nx_customizer\[open\]\{display:flex!important\}/);
   assert.match(css, /#nx_customizer\[open\]\{pointer-events:auto!important\}/, 'open customiser must accept taps and clicks');
