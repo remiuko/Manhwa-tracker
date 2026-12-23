@@ -55,8 +55,8 @@ test('Workspace is a small modeless glass window matching Settings chrome', () =
   assert.match(css, /width:min\(390px,calc\(100vw - 24px\)\)/);
   assert.ok(!source.includes("p.classList.add('wx-ready')"));
   assert.ok(css.includes('#nx_customizer{background:var(--guard-surface-strong,var(--surf))!important;-webkit-backdrop-filter:blur(22px) saturate(135%)!important;'));
-  assert.ok(css.includes('background:transparent!important;border-top:1px solid var(--guard-border,var(--line))!important}'));
-  assert.ok(css.includes('padding:12px 16px!important;background:transparent!important;'));
+  assert.ok(css.includes('background:#0000001a!important;border-top:1px solid var(--guard-border,var(--line))!important}'));
+  assert.ok(css.includes('padding:12px 16px!important;background:#0000001a!important;'));
   assert.ok(css.includes('width:28px!important;height:28px!important;flex:0 0 28px!important;'));
 
 
