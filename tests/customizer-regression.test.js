@@ -8,8 +8,8 @@ const { spawnSync } = require('node:child_process');
 const root = path.join(__dirname, '..');
 const js = fs.readFileSync(path.join(root, 'js/23-notion-editor.js'), 'utf8');
 const css = fs.readFileSync(path.join(root, 'css/10-notion-editor.css'), 'utf8');
-const compactCss = css.replace(/\\s+/g, '');
-const hasCss = token => compactCss.includes(String(token).replace(/\\s+/g, ''));
+const compactCss = css.replace(/\s+/g, '');
+const hasCss = token => compactCss.includes(String(token).replace(/\s+/g, ''));
 const settingsCss = fs.readFileSync(path.join(root, 'css/04-settings-nav.css'), 'utf8');
 const uiFixes = fs.readFileSync(path.join(root, 'css/11-ui-fixes.css'), 'utf8');
 
