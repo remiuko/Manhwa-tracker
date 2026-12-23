@@ -68,7 +68,7 @@
 /* top bar: search nearer the middle */
 @media(min-width:760px){#nav .sch{margin:0 auto;flex:0 1 420px}}
 /* Rated / New chapters chips: shorter */
-#tabs .rt{padding:6px 9px;font-size:12px;min-width:0;flex:0 0 auto}
+#tabs .rt{padding:5px 11px;font-size:12.5px;min-width:0;flex:0 0 auto}
 /* showcase: position pill, caption box, bin, manage focus */
 .scs .scpill{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:101;padding:4px 12px;border-radius:999px;background:rgba(10,12,16,.14);border:1px solid rgba(255,255,255,.07);color:rgba(255,255,255,.72);font:600 12px/1.4 system-ui,sans-serif;letter-spacing:.02em;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);pointer-events:none;white-space:nowrap}
 .scs .sccapbox{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:101;width:min(54%,240px);display:none;align-items:center;gap:8px;padding:5px 10px;border-radius:10px;background:rgba(10,12,16,.2);border:1px solid rgba(255,255,255,.1);color:#fff;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
@@ -145,8 +145,7 @@
 #au_dlg .aur2{color:#e8a03c;font-size:13px}
 
 /* ---- fixes-1 ---- */
-/* folder chips: Rated / New chapters same size as the other tabs */
-#tabs .rt{padding:5px 11px;font-size:12.5px;min-width:0;flex:0 0 auto}
+/* title header */
 /* title header */
 .hd{align-items:flex-start}
 .hd>div:nth-child(2){flex:1;min-width:0}
