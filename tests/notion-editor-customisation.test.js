@@ -92,3 +92,12 @@ test('every displayed slider has a live CSS property binding', () => {
     assert.ok(css.includes('var('+variable), variable+' must affect the interface');
   }
 });
+
+
+test('workspace header follows Settings placement and keeps only a left-aligned Reset action', () => {
+  assert.match(source, /<h3 id="nx_c_title">Workspace<\/h3>/);
+  assert.match(source, /<button type="button" data-nx-reset>Reset<\/button>/);
+  assert.doesNotMatch(source, /data-nx-close>Done<\/button>/);
+  assert.match(css, /#nx_customizer>\.nx-c-head\{[^}]*background:var\(--surf\)/);
+  assert.match(css, /#nx_customizer>\.nx-c-foot\{[^}]*justify-content:flex-start/);
+});
