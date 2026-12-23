@@ -48,7 +48,7 @@ test('Workspace is a small translucent window matching Settings header and upper
   assert.ok(source.includes('<header class="nx-c-head"><h3 id="nx_c_title">Workspace<small>Customise your Library and Title Page</small></h3><button type="button" data-nx-reset>Reset</button><button type="button" data-nx-close aria-label="Close">×</button></header>'));
   assert.ok(source.includes('<button type="button" data-nx-reset>Reset</button>'));
   assert.ok(source.includes('<div id="nx_c_content" class="nx-c-content"></div>'));
-  assert.doesNotMatch(source, /data-nx-close>Done<\\/button>/);
+  assert.equal(source.includes('data-nx-close>Done</button>'), false);
   assert.doesNotMatch(source, /nx-c-nav/);
   assert.match(css, /#nx_customizer\[open\]\{display:flex!important\}/);
   assert.match(css, /#nx_customizer\[open\]\{pointer-events:auto!important\}/, 'open customiser must accept taps and clicks');
@@ -112,7 +112,7 @@ test('every displayed slider has a live CSS property binding', () => {
 test('workspace header and lower action bar mirror Settings layout and accents', () => {
   assert.ok(source.includes('<h3 id="nx_c_title">Workspace<small>Customise your Library and Title Page</small></h3>'));
   assert.ok(source.includes('<button type="button" data-nx-reset>Reset</button>'));
-  assert.doesNotMatch(source, /data-nx-close>Done<\\/button>/);
+  assert.equal(source.includes('data-nx-close>Done</button>'), false);
   assert.ok(css.includes('#nx_customizer>.nx-c-head'));
   assert.ok(css.includes('#nx_customizer>.nx-c-foot'));
   assert.ok(css.includes('color-mix(in srgb,var(--acc)'));
