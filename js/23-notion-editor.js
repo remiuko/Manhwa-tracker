@@ -305,9 +305,9 @@
       });
       resizeGrip.addEventListener('pointermove',e=>{
         if(!resize||e.pointerId!==resize.id)return;
-        const vv=window.visualViewport,vw=vv?vv.width:innerWidth,vh=vv?vv.height:innerHeight;
-        p.style.width=Math.max(300,Math.min(resize.width+e.clientX-resize.x,vw-16))+'px';
-        p.style.height=Math.max(220,Math.min(resize.height+e.clientY-resize.y,vh-16))+'px';
+        const vv=window.visualViewport,vw=vv?vv.width:innerWidth,vh=vv?vv.height:innerHeight,rect=p.getBoundingClientRect();
+        p.style.width=Math.max(Math.min(300,vw-16),Math.min(resize.width+e.clientX-resize.x,vw-rect.left-8))+'px';
+        p.style.height=Math.max(Math.min(220,vh-16),Math.min(resize.height+e.clientY-resize.y,vh-rect.top-8))+'px';
       });
       const stopResize=e=>{if(resize&&(!e||e.pointerId===resize.id))resize=null};
       resizeGrip.addEventListener('pointerup',stopResize);resizeGrip.addEventListener('pointercancel',stopResize);resizeGrip.addEventListener('lostpointercapture',stopResize);
@@ -357,6 +357,13 @@
       });
     }
     nxReturnFocus=document.activeElement;
+    if(p.classList.contains('is-minimized')){
+      p.classList.remove('is-minimized');
+      p.style.width=p.dataset.nxRestoreWidth||'';
+      p.style.height=p.dataset.nxRestoreHeight||'';
+      const min=$('[data-nx-minimize]',p);
+      if(min){min.setAttribute('aria-expanded','true');min.setAttribute('aria-label','Minimise workspace');min.title='Minimise';min.textContent='—'}
+    }
     if(!p.open)p.show();
     nxDraw();
     $('button[data-nx-close]',p).focus({preventScroll:true});
