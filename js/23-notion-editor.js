@@ -283,7 +283,7 @@
         if(e.button!==0||e.target.closest('button,input,select,a'))return;
         const rect=p.getBoundingClientRect();
         drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:rect.left,top:rect.top};
-        p.style.transform='none';p.style.margin='0';p.style.left=rect.left+'px';p.style.top=rect.top+'px';
+        p.style.transform='none';p.style.margin='0';p.style.setProperty('left',rect.left+'px','important');p.style.setProperty('top',rect.top+'px','important');
         dragBar.setPointerCapture(e.pointerId);e.preventDefault();
       });
       dragBar.addEventListener('pointermove',e=>{
@@ -291,8 +291,8 @@
         const vv=window.visualViewport,vl=vv?vv.offsetLeft:0,vt=vv?vv.offsetTop:0;
         const vw=vv?vv.width:innerWidth,vh=vv?vv.height:innerHeight;
         const rect=p.getBoundingClientRect(),left=drag.left+e.clientX-drag.x,top=drag.top+e.clientY-drag.y;
-        p.style.left=Math.max(vl+8,Math.min(left,vl+vw-rect.width-8))+'px';
-        p.style.top=Math.max(vt+8,Math.min(top,vt+vh-48))+'px';
+        p.style.setProperty('left',Math.max(vl+8,Math.min(left,vl+vw-rect.width-8))+'px','important');
+        p.style.setProperty('top',Math.max(vt+8,Math.min(top,vt+vh-48))+'px','important');
       });
       const stopDrag=e=>{if(drag&&(!e||e.pointerId===drag.id))drag=null};
       dragBar.addEventListener('pointerup',stopDrag);dragBar.addEventListener('pointercancel',stopDrag);dragBar.addEventListener('lostpointercapture',stopDrag);
@@ -306,8 +306,8 @@
       resizeGrip.addEventListener('pointermove',e=>{
         if(!resize||e.pointerId!==resize.id)return;
         const vv=window.visualViewport,vw=vv?vv.width:innerWidth,vh=vv?vv.height:innerHeight,rect=p.getBoundingClientRect();
-        p.style.width=Math.max(Math.min(300,vw-16),Math.min(resize.width+e.clientX-resize.x,vw-rect.left-8))+'px';
-        p.style.height=Math.max(Math.min(220,vh-16),Math.min(resize.height+e.clientY-resize.y,vh-rect.top-8))+'px';
+        p.style.setProperty('width',Math.max(Math.min(300,vw-16),Math.min(resize.width+e.clientX-resize.x,vw-rect.left-8))+'px','important');
+        p.style.setProperty('height',Math.max(Math.min(220,vh-16),Math.min(resize.height+e.clientY-resize.y,vh-rect.top-8))+'px','important');
       });
       const stopResize=e=>{if(resize&&(!e||e.pointerId===resize.id))resize=null};
       resizeGrip.addEventListener('pointerup',stopResize);resizeGrip.addEventListener('pointercancel',stopResize);resizeGrip.addEventListener('lostpointercapture',stopResize);
@@ -322,10 +322,10 @@
           if(minimized){
             p.dataset.nxRestoreWidth=p.style.width||'';
             p.dataset.nxRestoreHeight=p.style.height||'';
-            p.style.width='min(360px, calc(100vw - 28px))';p.style.height='auto';
+            p.style.setProperty('width','min(360px, calc(100vw - 28px))','important');p.style.setProperty('height','auto','important');
           }else{
-            p.style.width=p.dataset.nxRestoreWidth||'';
-            p.style.height=p.dataset.nxRestoreHeight||'';
+            if(p.dataset.nxRestoreWidth)p.style.setProperty('width',p.dataset.nxRestoreWidth,'important');else p.style.removeProperty('width');
+            if(p.dataset.nxRestoreHeight)p.style.setProperty('height',p.dataset.nxRestoreHeight,'important');else p.style.removeProperty('height');
           }
           return;
         }
@@ -359,8 +359,8 @@
     nxReturnFocus=document.activeElement;
     if(p.classList.contains('is-minimized')){
       p.classList.remove('is-minimized');
-      p.style.width=p.dataset.nxRestoreWidth||'';
-      p.style.height=p.dataset.nxRestoreHeight||'';
+      if(p.dataset.nxRestoreWidth)p.style.setProperty('width',p.dataset.nxRestoreWidth,'important');else p.style.removeProperty('width');
+      if(p.dataset.nxRestoreHeight)p.style.setProperty('height',p.dataset.nxRestoreHeight,'important');else p.style.removeProperty('height');
       const min=$('[data-nx-minimize]',p);
       if(min){min.setAttribute('aria-expanded','true');min.setAttribute('aria-label','Minimise workspace');min.title='Minimise';min.textContent='—'}
     }
