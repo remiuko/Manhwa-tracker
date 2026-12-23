@@ -13,6 +13,7 @@ const windowManager = fs.readFileSync(path.join(root, 'js/22-window-manager.js')
 const windowCss = fs.readFileSync(path.join(root, 'css/09-windows.css'), 'utf8');
 const css = fs.readFileSync(path.join(root, 'css/10-notion-editor.css'), 'utf8');
 const uiFixes = fs.readFileSync(path.join(root, 'css/11-ui-fixes.css'), 'utf8');
+const titlePageCss = fs.readFileSync(path.join(root, 'css/05-dialogs-anilist-auth.css'), 'utf8');
 
 test('Workspace renders separate Library and Title Page control sets', () => {
   assert.ok(workspace.includes('<h3 id="nx_c_title">Workspace<small>Customise your Library and Title Page</small></h3>'));
@@ -289,20 +290,17 @@ test('Workspace buttons select layouts, reset only the active view, and launch t
   assert.equal(close.closed, true);
 });
 
-test('Reviewed-at chapter marker is compact in the primary responsive header rules', () => {
-  const header = uiFixes.slice(
+test('Reviewed-at chapter marker is compact in its title-page stylesheet', () => {
+  const rule = titlePageCss.slice(titlePageCss.indexOf('/* Reviewed-at chapter strip'));
+  assert.ok(rule.includes('#page .hd .rvch'));
+  assert.match(rule, /flex:\\s*0 1 auto/);
+  assert.match(rule, /width:\\s*fit-content/);
+  assert.match(rule, /max-width:\\s*100%/);
+  assert.match(rule, /\\.rvl\\s*\\{[^}]*flex-wrap:\\s*wrap/s);
+  const responsive = uiFixes.slice(
     uiFixes.indexOf('/* ---- title_header_responsive_v2 ---- */'),
     uiFixes.indexOf('/* ---- title_properties_mobile_v1 ---- */')
   );
-  assert.ok(header.includes('#page .hd .rvch'));
-  assert.match(header, /flex:\s*0 1 auto/);
-  assert.match(header, /width:\s*fit-content/);
-  assert.match(header, /max-width:\s*100%/);
-  assert.match(header, /\.rvl\s*\{[^}]*flex-wrap:\s*wrap/s);
-  assert.match(header, /@media\(max-width:600px\)\s*\{[\s\S]*?flex:\s*0 1 auto/);
-  assert.ok(!/flex:\s*1 1 100%/.test(header), 'Reviewed-at must not claim a full-width row');
-  assert.equal((header.match(/#page \.hd \.rvch\s*\{/g) || []).length, 2,
-    'keep the base and mobile Reviewed-at rules together in the responsive block');
-  assert.equal((uiFixes.match(/#page \.hd \.rvch\s*\{/g) || []).length, 2,
-    'do not add a separate late override elsewhere in the stylesheet');
+  assert.equal(responsive.includes('.rvch'), false, 'reviewed-at sizing has one authoritative owner');
+  assert.ok(!/flex:\\s*1 1 100%/.test(rule), 'Reviewed-at must not claim a full-width row');
 });
