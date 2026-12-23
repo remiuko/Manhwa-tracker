@@ -272,7 +272,7 @@
     if(!p){
       p=document.createElement('dialog');p.id='nx_customizer';
       p.setAttribute('aria-label','Customise workspace');
-      p.innerHTML='<header class="nx-c-head"><h3 id="nx_c_title">Customise workspace<small>Saved automatically</small></h3><button type="button" data-nx-close aria-label="Close">×</button></header><div id="nx_c_content" class="nx-c-content"></div><footer class="nx-c-foot"><button type="button" data-nx-reset>Reset</button><button type="button" class="main" data-nx-close>Done</button></footer>';
+      p.innerHTML='<header class="nx-c-head"><h3 id="nx_c_title">Workspace</h3><button type="button" data-nx-close aria-label="Close">×</button></header><div id="nx_c_content" class="nx-c-content"></div><footer class="nx-c-foot"><button type="button" data-nx-reset>Reset</button></footer>';
       document.body.append(p);
       p.addEventListener('click',e=>{
         if(e.target.closest('[data-nx-close]')){nxClose();return}
