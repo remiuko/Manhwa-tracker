@@ -103,7 +103,7 @@
   const fetchCover=async urls => {
     const us=[...new Set((urls||[]).filter(u=>typeof u==='string'&&/^https?:\/\//i.test(u)))];
     const proxies=us.flatMap(u=>{
-      const source=u.replace(/^https?:\/\//i,'');
+      const source=u;
       return [
         'https://images.weserv.nl/?url='+encodeURIComponent(source)+'&w=700&output=jpg',
         'https://wsrv.nl/?url='+encodeURIComponent(source)+'&w=700&output=jpg'
