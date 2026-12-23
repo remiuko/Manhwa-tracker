@@ -13,9 +13,12 @@ const css = fs.readFileSync(path.join(root, 'css/10-notion-editor.css'), 'utf8')
 
 test('Workspace renders separate Library and Title Page control sets', () => {
   assert.ok(workspace.includes('<h3 id="nx_c_title">Workspace<small>Customise your Library and Title Page</small></h3>'));
-  assert.ok(workspace.includes('<footer class="nx-c-foot"><button type="button" data-nx-reset>Reset</button><button type="button" class="main" data-nx-close>Done</button></footer>'));
+  assert.ok(workspace.includes('<button type="button" data-nx-reset>Reset</button>'));
+  assert.ok(workspace.includes('<button type="button" data-nx-close aria-label="Close">×</button>'));
+  assert.equal(workspace.includes('data-nx-close>Done</button>'), false);
   assert.ok(css.includes("#nx_customizer .nx-c-head h3 small"));
-  assert.ok(css.includes("#nx_customizer .nx-c-foot button.main"));
+  assert.ok(css.includes('#nx_customizer .nx-c-head>[data-nx-reset]'));
+  assert.ok(css.includes('#nx_customizer .nx-c-foot{display:none!important}'));
   assert.ok(css.includes("color-mix(in srgb,var(--acc)"));
 
   assert.ok(workspace.includes('const nxOnTitlePage=()=>'));
