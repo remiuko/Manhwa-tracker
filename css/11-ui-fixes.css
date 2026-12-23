@@ -726,16 +726,16 @@ html.pgm #um_dlg :is(.opt label,.um-row em,.um-sec span){
    draggable header, compact/minimise control and touch-friendly resize grip. */
 #nx_customizer{
   position:fixed!important;
-  inset:8vh auto auto 50%!important;
+  inset:8vh auto auto 50%;
   transform:translateX(-50%);
   z-index:10020!important;
   box-sizing:border-box!important;
-  width:min(620px,calc(100vw - 28px))!important;
-  height:min(740px,calc(100dvh - 32px))!important;
-  min-width:min(300px,calc(100vw - 20px))!important;
-  min-height:220px!important;
-  max-width:calc(100vw - 16px)!important;
-  max-height:calc(100dvh - 16px)!important;
+  width:min(620px,calc(100vw - 28px));
+  height:min(740px,calc(100dvh - 32px));
+  min-width:min(300px,calc(100vw - 20px));
+  min-height:220px;
+  max-width:calc(100vw - 16px);
+  max-height:calc(100dvh - 16px);
   margin:0!important;
   padding:0!important;
   overflow:hidden!important;
@@ -946,7 +946,7 @@ html.pgm #um_dlg :is(.opt label,.um-row em,.um-sec span){
 #nx_customizer.is-minimized .nx-c-resize{display:none!important}
 #nx_customizer.is-minimized .nx-c-head{border-bottom:0!important;padding-bottom:12px!important}
 @media(max-width:620px){
-  #nx_customizer{inset:6vh auto auto 50%!important;width:calc(100vw - 20px)!important;height:min(720px,calc(100dvh - 20px))!important}
+  #nx_customizer{inset:6vh auto auto 50%;width:calc(100vw - 20px);height:min(720px,calc(100dvh - 20px))}
   #nx_customizer .nx-c-head{padding:11px 12px 10px!important;gap:9px!important}
   #nx_customizer .nx-c-content{padding:10px 10px 20px}
   #nx_customizer .nx-c-content .nx-c-group{padding:10px}
