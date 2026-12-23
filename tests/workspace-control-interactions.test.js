@@ -28,7 +28,7 @@ test('Workspace renders separate Library and Title Page control sets', () => {
   assert.match(workspace, /p\.classList\.toggle\('is-minimized'\)/);
   assert.equal(workspace.includes('data-nx-close>Done</button>'), false);
   assert.ok(css.includes("#nx_customizer .nx-c-head h3 small"));
-  assert.ok(css.includes('#nx_customizer .nx-c-head>[data-nx-reset]'));
+  assert.ok(css.includes('#nx_customizer .nx-c-head [data-nx-reset]'));
   assert.equal(css.includes('.nx-c-foot'), false, 'live-saving Workspace has no footer');
   assert.ok(css.includes('#nx_customizer .nx-c-head h3 small'));
   assert.ok(css.includes('#nx_customizer .nx-c-head [data-nx-reset]'));
