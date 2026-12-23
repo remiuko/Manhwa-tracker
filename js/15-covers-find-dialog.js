@@ -40,9 +40,9 @@
       coverImage: { medium: pi.small||pi.medium||'',large: pi.large||pi.original||pi.medium||'' },desc: a.synopsis||'' }
   };
   /* Conservative title matching for manually added novels. */
-  const normaliseNovelTitle=value=>String(value||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'')
-    .toLowerCase().replace(/&/g,' and ').replace(/\b(web\s*novel|light\s*novel|novel)\b$/,' ')
-    .replace(/[^a-z0-9]+/g,' ').trim().replace(/\s+/g,' ');
+  const normaliseNovelTitle=value=>String(value||'').normalize('NFKD').replace(/[\\u0300-\\u036f]/g,'')
+    .toLowerCase().replace(/&/g,' and ').trim().replace(/\\b(web\\s*novel|light\\s*novel|novel)\\b$/,' ')
+    .replace(/[^a-z0-9]+/g,' ').trim().replace(/\\s+/g,' ');
   const editSimilarity=(a,b)=>{
     if(!a||!b)return 0;
     if(a===b)return 1;
@@ -66,7 +66,7 @@
         if(!norm)continue;
         const edit=editSimilarity(query,norm),qa=new Set(query.split(' ')),na=new Set(norm.split(' '));
         const overlap=[...qa].filter(x=>na.has(x)).length/Math.max(1,new Set([...qa,...na]).size);
-        const score=norm===query?1:edit*.78+overlap*.22;
+        const score=norm===query?1:edit*.92+overlap*.08;
         if(score>best){best=score;bestAlias=norm}
       }
       if(!bestAlias)continue;
