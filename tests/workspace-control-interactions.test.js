@@ -80,7 +80,7 @@ test('Title Page sliders write to real page CSS properties', () => {
     assert.ok(workspace.includes(key + ":'px'"), key + ' must display its unit');
   }
   assert.ok(hasCss('#page[data-nx-page-layout="stacked"] .cols'));
-  assert.ok(hasCss('#page .hd .cv{width:var(--nx-page-cover-width,112px)!important}'));
+  assert.ok(hasCss('#page .hd .cv{width:var(--nx-page-cover-width,112px)!important;}'));
 });
 
 test('Workspace slider, choice, toggle, select, reset, close and page-layout actions have handlers', () => {
