@@ -14,7 +14,7 @@ const render = fs.readFileSync(path.join(root, 'js/03-library-render.js'), 'utf8
 test('workspace preferences persist bounded slider values and a supported density', () => {
   assert.match(source, /const NX_DEFAULT=\{width:1180,card:160,gap:14,rowGap:24,density:'comfortable'/);
   assert.match(source, /localStorage\.setItem\(NX_KEY,JSON\.stringify\(nxCfg\)\)/);
-  assert.match(source, /Math\.max\(760,Math\.min\(1800,Number\(v\.width\)/);
+  assert.match(source, /nxClamp\(v\.width,760,1800,NX_DEFAULT\.width\)/);
   assert.match(source, /\['compact','comfortable','spacious'\]\.includes\(v\.density\)/);
   assert.match(source, /r\.dataset\.nxDensity=nxCfg\.density/);
 });
@@ -33,13 +33,23 @@ test('customise workspace exposes layout and appearance sliders only', () => {
   assert.match(css, /#list \.cv img\{scale:var\(--nx-cover-zoom,1\)/);
   assert.match(css, /html\[data-nx-cover-fit="contain"\]/);
   assert.match(css, /html\[data-nx-show-badges="false"\]/);
-  assert.match(css, /html\[data-nx-density="spacious"\]/);\n  assert.match(css, /--nx-content-width/);\n  assert.match(css, /--nx-card-gap/);\n  assert.match(css, /--nx-hover-lift/);\n  assert.match(css, /data-nx-show-title="false"/);
+  assert.match(css, /html\[data-nx-density="spacious"\]/);
+  assert.match(css, /--nx-content-width/);
+  assert.match(css, /--nx-card-gap/);
+  assert.match(css, /--nx-hover-lift/);
+  assert.match(css, /data-nx-show-title="false"/);
+  assert.match(css, /--nx-content-width/);
+  assert.match(css, /--nx-card-gap/);
+  assert.match(css, /--nx-hover-lift/);
+  assert.match(css, /data-nx-show-title="false"/);
 });
 
 test('workspace is a small modeless window with no blur and no left navigation', () => {
   assert.ok(source.includes("document.createElement('dialog')"));
   assert.ok(source.includes('p.show()'));
-  assert.match(source, /Customise workspace/);\n  assert.match(source, /Saved automatically/);
+  assert.match(source, /Customise workspace/);
+  assert.match(source, /Saved automatically/);
+  assert.match(source, /Saved automatically/);
   assert.doesNotMatch(source, /nx-c-nav/);
   assert.match(css, /#nx_customizer\[open\]\{display:flex!important\}/);
   assert.match(css, /#nx_customizer\[open\]\{pointer-events:auto!important\}/, 'open customiser must accept taps and clicks');
