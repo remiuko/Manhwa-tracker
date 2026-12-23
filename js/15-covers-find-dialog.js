@@ -130,8 +130,9 @@
           if(!prior.desc&&x.desc)prior.desc=x.desc;
         }
       }));
-      out.warnings=warnings;
-      return out.slice(0,16)
+      const result=out.slice(0,16);
+      result.warnings=warnings;
+      return result
     }
   };
   const $2=s => document.querySelector(s),nov=() => !!(window.TRK&&TRK.nov());
@@ -206,8 +207,8 @@
       const results=await NOVEL.search(m.title);
       if(results.warnings&&results.warnings.length)failed++;
       const found=novelMatch(m.title,results);
-      if(found.ambiguous){ambiguous++;return false}
-      if(!found.candidate){unmatched++;return false}
+      if(found.ambiguous){ambiguous++;return {saved:false,linked:false}}
+      if(!found.candidate){unmatched++;return {saved:false,linked:false}}
       const candidate=found.candidate,linked=!m.mal&&!!candidate.id;
       if(linked)m.mal=candidate.id;
       const saved=await attachCover(m,[candidate.coverImage.large,candidate.coverImage.medium].filter(Boolean));
