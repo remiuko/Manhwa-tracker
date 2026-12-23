@@ -224,14 +224,15 @@
 
 
   const NX_KEY='shelf.customizer.v1';
-  const NX_DEFAULT={width:1180,card:160,gap:14,rowGap:24,density:'comfortable',radius:8,font:100,pageGap:18,coverZoom:100,coverBrightness:100,coverSaturation:100,coverContrast:100,coverPosition:50,border:35,shadow:55,navScale:100,titleScale:100,titleLines:2,titleWeight:600,titleSpacing:0,titleLineHeight:125,hoverLift:4,coverFit:'cover',coverRatio:'hybrid',showBadges:true,showChapters:true,showTitle:true};
+  const NX_DEFAULT={width:1180,card:160,gap:14,rowGap:24,density:'comfortable',radius:8,font:100,pageGap:18,coverZoom:100,coverBrightness:100,coverSaturation:100,coverContrast:100,coverPosition:50,border:35,shadow:55,navScale:100,titleScale:100,titleLines:2,titleWeight:600,titleSpacing:0,titleLineHeight:125,hoverLift:4,coverFit:'cover',coverRatio:'hybrid',showBadges:true,showChapters:true,showTitle:true,pageWidth:1180,pageAside:300,pageColumnGap:16,pageCoverWidth:112,pageSectionGap:12,pageLayout:'columns'};
   const nxClamp=(v,min,max,fallback)=>Math.max(min,Math.min(max,Number.isFinite(Number(v))?Number(v):fallback));
   const nxRead=()=>{try{const v=JSON.parse(localStorage.getItem(NX_KEY)||'{}');return {...NX_DEFAULT,...v,
     width:nxClamp(v.width,760,1800,NX_DEFAULT.width),card:nxClamp(v.card,100,280,NX_DEFAULT.card),gap:nxClamp(v.gap,4,36,NX_DEFAULT.gap),rowGap:nxClamp(v.rowGap,8,48,NX_DEFAULT.rowGap),pageGap:nxClamp(v.pageGap,0,48,NX_DEFAULT.pageGap),radius:nxClamp(v.radius,0,24,NX_DEFAULT.radius),
     font:nxClamp(v.font,85,125,NX_DEFAULT.font),coverZoom:nxClamp(v.coverZoom,85,140,NX_DEFAULT.coverZoom),coverBrightness:nxClamp(v.coverBrightness,60,140,NX_DEFAULT.coverBrightness),coverSaturation:nxClamp(v.coverSaturation,0,160,NX_DEFAULT.coverSaturation),coverContrast:nxClamp(v.coverContrast,70,140,NX_DEFAULT.coverContrast),coverPosition:nxClamp(v.coverPosition,0,100,NX_DEFAULT.coverPosition),
     border:nxClamp(v.border,0,100,NX_DEFAULT.border),shadow:nxClamp(v.shadow,0,100,NX_DEFAULT.shadow),navScale:nxClamp(v.navScale,85,125,NX_DEFAULT.navScale),titleScale:nxClamp(v.titleScale,85,130,NX_DEFAULT.titleScale),titleLines:[1,2,3,4].includes(Number(v.titleLines))?Number(v.titleLines):2,
     titleWeight:nxClamp(v.titleWeight,400,800,NX_DEFAULT.titleWeight),titleSpacing:nxClamp(v.titleSpacing,-0.04,0.12,NX_DEFAULT.titleSpacing),titleLineHeight:nxClamp(v.titleLineHeight,100,160,NX_DEFAULT.titleLineHeight),hoverLift:nxClamp(v.hoverLift,0,12,NX_DEFAULT.hoverLift),
-    coverFit:['cover','contain'].includes(v.coverFit)?v.coverFit:'cover',coverRatio:['portrait','hybrid','landscape'].includes(v.coverRatio)?v.coverRatio:'hybrid',showBadges:v.showBadges!==false,showChapters:v.showChapters!==false,showTitle:v.showTitle!==false,density:['compact','comfortable','spacious'].includes(v.density)?v.density:NX_DEFAULT.density
+    coverFit:['cover','contain'].includes(v.coverFit)?v.coverFit:'cover',coverRatio:['portrait','hybrid','landscape'].includes(v.coverRatio)?v.coverRatio:'hybrid',showBadges:v.showBadges!==false,showChapters:v.showChapters!==false,showTitle:v.showTitle!==false,density:['compact','comfortable','spacious'].includes(v.density)?v.density:NX_DEFAULT.density,
+    pageWidth:nxClamp(v.pageWidth,760,1800,NX_DEFAULT.pageWidth),pageAside:nxClamp(v.pageAside,220,440,NX_DEFAULT.pageAside),pageColumnGap:nxClamp(v.pageColumnGap,4,40,NX_DEFAULT.pageColumnGap),pageCoverWidth:nxClamp(v.pageCoverWidth,72,240,NX_DEFAULT.pageCoverWidth),pageSectionGap:nxClamp(v.pageSectionGap,4,32,NX_DEFAULT.pageSectionGap),pageLayout:['columns','stacked'].includes(v.pageLayout)?v.pageLayout:NX_DEFAULT.pageLayout
   }}catch(_){return {...NX_DEFAULT}}};
   let nxCfg=nxRead(),nxReturnFocus=null;
   const nxSave=()=>{try{localStorage.setItem(NX_KEY,JSON.stringify(nxCfg))}catch(_){}};
@@ -242,15 +243,23 @@
     const vars=[
       ['--nx-content-width',nxCfg.width+'px'],['--nx-card-min',nxCfg.card+'px'],['--nx-card-gap',nxCfg.gap+'px'],['--nx-row-gap',nxCfg.rowGap+'px'],['--nx-radius',nxCfg.radius+'px'],['--nx-font-scale',nxCfg.font/100],
       ['--nx-page-gap',nxCfg.pageGap+'px'],['--nx-cover-zoom',nxCfg.coverZoom/100],['--nx-cover-brightness',nxCfg.coverBrightness+'%'],['--nx-cover-saturation',nxCfg.coverSaturation+'%'],['--nx-cover-contrast',nxCfg.coverContrast+'%'],['--nx-cover-position',nxCfg.coverPosition+'%'],
-      ['--nx-border-opacity',nxCfg.border+'%'],['--nx-shadow-strength',nxCfg.shadow+'%'],['--nx-nav-font',(13*nxCfg.navScale/100)+'px'],['--nx-title-scale',nxCfg.titleScale/100],['--nx-title-lines',nxCfg.titleLines],['--nx-title-weight',nxCfg.titleWeight],['--nx-title-spacing',nxCfg.titleSpacing+'em'],['--nx-title-line-height',nxCfg.titleLineHeight/100],['--nx-hover-lift',nxCfg.hoverLift+'px']
+      ['--nx-border-opacity',nxCfg.border+'%'],['--nx-shadow-strength',nxCfg.shadow+'%'],['--nx-page-width',nxCfg.pageWidth+'px'],['--nx-page-aside-width',nxCfg.pageAside+'px'],['--nx-page-column-gap',nxCfg.pageColumnGap+'px'],['--nx-page-cover-width',nxCfg.pageCoverWidth+'px'],['--nx-page-section-gap',nxCfg.pageSectionGap+'px'],['--nx-nav-font',(13*nxCfg.navScale/100)+'px'],['--nx-title-scale',nxCfg.titleScale/100],['--nx-title-lines',nxCfg.titleLines],['--nx-title-weight',nxCfg.titleWeight],['--nx-title-spacing',nxCfg.titleSpacing+'em'],['--nx-title-line-height',nxCfg.titleLineHeight/100],['--nx-hover-lift',nxCfg.hoverLift+'px']
     ];
     vars.forEach(([k,val])=>r.style.setProperty(k,val));
     r.style.setProperty('--nx-grid-template','repeat(auto-fill,minmax(var(--nx-card-min),1fr))');
     r.style.setProperty('--nx-cover-ratio',({portrait:'257/362',hybrid:'5/6',landscape:'4/3'})[nxCfg.coverRatio]);
-    r.dataset.nxDensity=nxCfg.density;r.dataset.nxCoverFit=nxCfg.coverFit;r.dataset.nxShowBadges=String(nxCfg.showBadges);r.dataset.nxShowChapters=String(nxCfg.showChapters);r.dataset.nxShowTitle=String(nxCfg.showTitle);
+    r.dataset.nxDensity=nxCfg.density;r.dataset.nxCoverFit=nxCfg.coverFit;const page=$('#page');if(page)page.dataset.nxPageLayout=nxCfg.pageLayout;r.dataset.nxShowBadges=String(nxCfg.showBadges);r.dataset.nxShowChapters=String(nxCfg.showChapters);r.dataset.nxShowTitle=String(nxCfg.showTitle);
   }
+  const nxOnTitlePage=()=>/^#t-\\d+$/.test(location.hash)&&!!$('#page')&&!$('#page').hidden;
   function nxDraw(){
     const host=$('#nx_c_content');if(!host)return;
+    if(nxOnTitlePage()){
+      const ranges=[['pageWidth','Page content width',760,1800,20],['pageAside','Sidebar width',220,440,10],['pageColumnGap','Column spacing',4,40,1],['pageCoverWidth','Cover width',72,240,4],['pageSectionGap','Section spacing',4,32,1]];
+      const slider=r=>'<label class="nx-c-control"><span>'+r[1]+'</span><output>'+nxFormat(r[0],nxCfg[r[0]])+'</output><input type="range" data-nx-value="'+r[0]+'" min="'+r[2]+'" max="'+r[3]+'" step="'+r[4]+'" value="'+nxCfg[r[0]]+'"></label>';
+      const tiles=(key,items)=>'<div class="nx-c-options" role="group" aria-label="'+key+'">'+items.map(([v,l])=>'<button type="button" data-nx-choice="'+key+'" data-nx-option="'+v+'" aria-pressed="'+(nxCfg[key]===v)+'">'+l+'</button>').join('')+'</div>';
+      host.innerHTML='<section class="nx-c-group"><h3>Title Page</h3><div class="nx-c-range-grid">'+ranges.map(slider).join('')+'</div><b class="nx-c-subhead">Page layout</b>'+tiles('pageLayout',[['columns','Content + sidebar'],['stacked','Stacked']])+'</section><section class="nx-c-group"><button type="button" data-nx-action="page-layout">Edit page blocks</button></section>';
+      nxApply();return;
+    }
     const ranges=[
       ['width','Content width',760,1800,20],['card','Minimum cover width',100,280,1],['gap','Column spacing',4,36,1],['rowGap','Row spacing',8,48,1],['pageGap','Section spacing',0,48,1],
       ['radius','Cover corner rounding',0,24,1],['font','Interface text scale',85,125,1],['titleScale','Card title size',85,130,1],['titleWeight','Title weight',400,800,100],['titleSpacing','Title letter spacing',-0.04,0.12,0.01],['titleLineHeight','Title line height',100,160,1],
@@ -278,7 +287,8 @@
         if(e.target.closest('[data-nx-close]')){nxClose();return}
         const choice=e.target.closest('[data-nx-choice]');
         if(choice){nxCfg[choice.dataset.nxChoice]=choice.dataset.nxOption;nxSave();nxDraw();return}
-        if(e.target.closest('[data-nx-reset]')){nxCfg={...NX_DEFAULT};nxSave();nxDraw();toast('Workspace reset')}
+        if(e.target.closest('[data-nx-reset]')){nxCfg={...NX_DEFAULT};nxSave();nxApply();nxDraw();toast('Workspace reset');return}
+        if(e.target.closest('[data-nx-action="page-layout"]')){if(window.STUDIO&&typeof window.STUDIO.openLayout==='function')window.STUDIO.openLayout();else toast('Page layout editor is unavailable');return}
       });
       p.addEventListener('input',e=>{
         const i=e.target;
@@ -308,7 +318,7 @@
   }
   function nxClose(){const p=$('#nx_customizer');if(p&&p.open)p.close();if(nxReturnFocus&&nxReturnFocus.isConnected)nxReturnFocus.focus({preventScroll:true});else $('#nx_customize')?.focus({preventScroll:true});nxReturnFocus=null}
   const nxButton=document.createElement('button');nxButton.id='nx_customize';nxButton.type='button';nxButton.innerHTML='<span aria-hidden="true">✎</span><span>Customise</span>';nxButton.setAttribute('aria-label','Customise workspace layout and appearance');nxButton.title='Customise workspace (Ctrl/⌘ + Shift + E)';nxButton.onclick=nxOpen;document.body.append(nxButton);
-  nxApply();addEventListener('hashchange',nxApply);
+  nxApply();addEventListener('hashchange',()=>{nxApply();if($('#nx_customizer')?.open)nxDraw()});
   addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.shiftKey&&e.key.toLowerCase()==='e'&&!e.target.closest('input,textarea,select,[contenteditable]')){e.preventDefault();nxOpen()}});
   /* ---------------- 4. Command palette: Ctrl/⌘ + K ---------------- */
 
