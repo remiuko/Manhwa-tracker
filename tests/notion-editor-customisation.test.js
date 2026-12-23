@@ -76,7 +76,7 @@ test('density choices are selectable tiles with a distinct active state', () => 
   assert.ok(source.includes("tiles('density'"));
   assert.match(source, /aria-pressed=/);
   assert.match(source, /nxCfg\[choice\.dataset\.nxChoice\]=choice\.dataset\.nxOption/);
-  assert.match(compactCss, /\.nx-c-options button\[aria-pressed=true\]/);
+  assert.ok(hasCss('.nx-c-options button[aria-pressed=true]'));
 });
 
 test('Buttons and features settings provide per-group ordering beside visibility eyes', () => {
@@ -85,7 +85,7 @@ test('Buttons and features settings provide per-group ordering beside visibility
   assert.match(visibility, /aria-label="Move .* up"/);
   assert.match(visibility, /aria-label="Move .* down"/);
   assert.match(visibility, /Eye icons show or hide items/);
-  assert.match(compactCss, /\.vis \.vis-actions/);
+  assert.ok(hasCss('.vis .vis-actions'));
 });
 
 test('customiser keyboard focus trap wraps in both directions', () => {
