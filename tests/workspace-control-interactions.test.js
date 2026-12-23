@@ -178,19 +178,29 @@ function workspaceHandler(eventName, isTitlePage = true) {
   return context;
 }
 
-test('Workspace range, toggle and selector inputs update state, output, storage and styling', () => {
-  const slider = workspaceHandler('input');
-  const output = { textContent: '' };
-  const range = {
-    dataset: { nxValue: 'pageWidth' }, value: '1540',
-    matches(selector) { return selector === '[data-nx-value]'; },
-    parentElement: { querySelector() { return output; } }
-  };
-  slider.handle({ target: range });
-  assert.equal(slider.nxCfg.pageWidth, 1540);
-  assert.equal(output.textContent, '1540');
-  assert.equal(slider.saved, 1);
-  assert.equal(slider.applied, 1);
+test('Every Library and Title Page slider updates its value, output, storage and live styling', () => {
+  const keys = [
+    'width','card','gap','rowGap','pageGap','radius','font','titleScale','titleWeight',
+    'titleSpacing','titleLineHeight','coverZoom','coverBrightness','coverSaturation',
+    'coverContrast','coverPosition','border','shadow','hoverLift','navScale',
+    'pageWidth','pageAside','pageColumnGap','pageCoverWidth','pageSectionGap'
+  ];
+  for (const key of keys) {
+    const slider = workspaceHandler('input');
+    const value = key === 'titleSpacing' ? '0.05' : '123';
+    const output = { textContent: '' };
+    slider.nxCfg[key] = 0;
+    const range = {
+      dataset: { nxValue: key }, value,
+      matches(selector) { return selector === '[data-nx-value]'; },
+      parentElement: { querySelector() { return output; } }
+    };
+    slider.handle({ target: range });
+    assert.equal(slider.nxCfg[key], Number(value), key + ' updates state');
+    assert.equal(output.textContent, value, key + ' updates its displayed value');
+    assert.equal(slider.saved, 1, key + ' persists');
+    assert.equal(slider.applied, 1, key + ' reapplies the live layout');
+  }
 
   const toggle = workspaceHandler('input');
   const checkbox = { dataset: { nxToggle: 'showTitle' }, checked: false, matches(selector) { return selector === '[data-nx-toggle]'; } };
@@ -206,7 +216,6 @@ test('Workspace range, toggle and selector inputs update state, output, storage 
   assert.equal(select.saved, 1);
   assert.equal(select.applied, 1);
 });
-
 test('Workspace buttons select layouts, reset only the active view, and launch the page editor', () => {
   const choice = workspaceHandler('click');
   choice.handle({ target: { closest(selector) {
