@@ -78,7 +78,7 @@ test('novel provider requests retry one transient network failure with a bounded
   const delays=[];
   let calls=0;
   const context={
-    sleep:async ms=>delays.push(ms),AbortController,
+    sleep:async ms=>delays.push(ms),AbortController,TypeError,
     setTimeout:()=>1,clearTimeout:()=>{},
     fetch:async()=>{calls++;if(calls===1)throw new TypeError('Failed to fetch');return {ok:true,json:async()=>({data:[]})}}
   };
