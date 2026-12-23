@@ -27,6 +27,7 @@
     id: 'm'+x.mal_id,status: ST[x.status]||'',chapters: x.chapters||0,
     genres: [...(x.genres||[]),...(x.themes||[])].map(g => g.name).slice(0,8),
     title: { english: x.title_english||x.title,romaji: x.title },
+    aliases: [x.title_english,x.title,x.title_japanese].filter(Boolean),
     coverImage: { medium: x.images&&x.images.jpg&&(x.images.jpg.image_url||''),large: x.images&&x.images.jpg&&(x.images.jpg.large_image_url||x.images.jpg.image_url||'') },
     desc: x.synopsis||''
   });
@@ -35,7 +36,48 @@
       ids=((x.relationships&&x.relationships.categories&&x.relationships.categories.data)||[]).map(r => cat.get(r.id)).filter(Boolean),pi=a.posterImage||{};
     return { id: 'k'+x.id,status: KS[a.status]||'',chapters: a.chapterCount||0,genres: ids.slice(0,8),
       title: { english: (a.titles&&a.titles.en)||a.canonicalTitle,romaji: a.canonicalTitle },
+      aliases: [...Object.values(a.titles||{}),a.canonicalTitle].filter(Boolean),
       coverImage: { medium: pi.small||pi.medium||'',large: pi.large||pi.original||pi.medium||'' },desc: a.synopsis||'' }
+  };
+  /* Conservative title matching for manually added novels. */
+  const normaliseNovelTitle=value=>String(value||'').normalize('NFKD').replace(/[\\u0300-\\u036f]/g,'')
+    .toLowerCase().replace(/&/g,' and ').replace(/\\b(web\\s*novel|light\\s*novel|novel)\\b$/,' ')
+    .replace(/[^a-z0-9]+/g,' ').trim().replace(/\\s+/g,' ');
+  const editSimilarity=(a,b)=>{
+    if(!a||!b)return 0;
+    if(a===b)return 1;
+    let prev=Array.from({length:b.length+1},(_,i)=>i);
+    for(let i=1;i<=a.length;i++){
+      const row=[i];
+      for(let j=1;j<=b.length;j++)row[j]=Math.min(row[j-1]+1,prev[j]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));
+      prev=row;
+    }
+    return 1-prev[b.length]/Math.max(a.length,b.length)
+  };
+  const novelMatch=(title,results)=>{
+    const query=normaliseNovelTitle(title);
+    if(!query||!Array.isArray(results)||!results.length)return {candidate:null,score:0,ambiguous:false};
+    const grouped=new Map();
+    for(const candidate of results){
+      const aliases=[candidate.title&&candidate.title.english,candidate.title&&candidate.title.romaji,...(candidate.aliases||[])].filter(Boolean);
+      let best=0,bestAlias='';
+      for(const alias of aliases){
+        const norm=normaliseNovelTitle(alias);
+        if(!norm)continue;
+        const edit=editSimilarity(query,norm),qa=new Set(query.split(' ')),na=new Set(norm.split(' '));
+        const overlap=[...qa].filter(x=>na.has(x)).length/Math.max(1,new Set([...qa,...na]).size);
+        const score=norm===query?1:edit*.78+overlap*.22;
+        if(score>best){best=score;bestAlias=norm}
+      }
+      if(!bestAlias)continue;
+      const prior=grouped.get(bestAlias);
+      if(!prior||(!prior.coverImage?.large&&!prior.coverImage?.medium&&(candidate.coverImage?.large||candidate.coverImage?.medium)))
+        grouped.set(bestAlias,{...candidate,_score:best});
+    }
+    const ranked=[...grouped.values()].sort((a,b)=>b._score-a._score);
+    const top=ranked[0],second=ranked[1],gap=top?top._score-(second?second._score:0):0;
+    const ambiguous=!!(top&&top._score>=.88&&second&&second._score>=.82&&gap<.08);
+    return {candidate:top&&top._score>=.88&&!ambiguous?top:null,score:top?top._score:0,ambiguous,runnerUp:second?second._score:0};
   };
   const detail=async id => {
     id=nid(id);
@@ -44,38 +86,52 @@
   };
   /* Cover images: try the site directly, then through an image proxy that allows browser requests (MyAnimeList's image host does not) */
   const fetchCover=async urls => {
-    const us=[...new Set((urls||[]).filter(Boolean))],tries=[...us,...us.map(u => 'https://images.weserv.nl/?url='+encodeURIComponent(u.replace(/^https?:\/\//,''))+'&w=700&output=jpg')];
+    const us=[...new Set((urls||[]).filter(u=>typeof u==='string'&&/^https?:\\/\\//i.test(u)))];
+    const proxies=us.flatMap(u=>{
+      const source=u.replace(/^https?:\\/\\//i,'');
+      return [
+        'https://images.weserv.nl/?url='+encodeURIComponent(source)+'&w=700&output=jpg',
+        'https://wsrv.nl/?url='+encodeURIComponent(source)+'&w=700&output=jpg'
+      ]
+    });
     let last;
-    for(const u of tries) {
-      const c=new AbortController(),t=setTimeout(() => c.abort(),12000);
+    for(const u of [...us,...proxies]) {
+      const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);
       try {
-        const r=await fetch(u,{ signal: c.signal });
-        if(!r.ok) throw new Error('status '+r.status);
+        const r=await fetch(u,{signal:c.signal});
+        if(!r.ok)throw new Error('image server replied '+r.status);
         const b=await r.blob();
-        if(!/^image\//.test(b.type)||b.size<500) throw new Error('not an image');
+        if(!/^image\\//i.test(b.type)||b.size<500)throw new Error('response was not a usable image');
         return b
       } catch(e) { last=e } finally { clearTimeout(t) }
     }
-    throw last||new Error('no cover found')
+    throw last||new Error('provider did not supply a cover image')
   };
   const hasCover=m => { try { return !!src(m) } catch(_) { return !!m.cover } };
   window.NOVEL={
     async search(q,sig) {
       const e=encodeURIComponent(q);
-      const kp=kf('/manga?filter[text]='+e+'&filter[subtype]=novel&include=categories&page[limit]=8',sig).then(r => (r.data||[]).map(x => shapeK(x,r.included)));
-      const jp=[jf('/manga?q='+e+'&type=novel&limit=6',sig).then(r => (r.data||[]).map(shape)),jf('/manga?q='+e+'&type=lightnovel&limit=4',sig).then(r => (r.data||[]).map(shape))];
-      jp.forEach(q => q.catch(() => { }));
-      /* Kitsu answered with matches: show them now instead of waiting for the slower source */
-      const first=await Promise.race([kp.catch(() => null),new Promise(r => setTimeout(() => r(null),3500))]);
-      if(first&&first.length) return first;
-      const rs=await Promise.allSettled([
-        kp,...jp
-      ]);
-      const ok=rs.filter(r => r.status==='fulfilled');
-      if(!ok.length) throw rs[0].reason;
-      const seen=new Set(),out=[],key=t => String(t).toLowerCase().replace(/[^a-z0-9]+/g,'');
-      ok.forEach(r => r.value.forEach(x => { const k=key(x.title.romaji); if(!seen.has(k)) { seen.add(k); out.push(x) } }));
-      return out.slice(0,10)
+      const kp=kf('/manga?filter[text]='+e+'&filter[subtype]=novel&include=categories&page[limit]=10',sig)
+        .then(r=>(r.data||[]).map(x=>shapeK(x,r.included)));
+      const jp=jf('/manga?q='+e+'&type=novel&limit=10',sig).then(r=>(r.data||[]).map(shape));
+      const rs=await Promise.allSettled([kp,jp]),ok=rs.filter(r=>r.status==='fulfilled');
+      if(!ok.length)throw new Error('Kitsu and MyAnimeList could not be reached: '+((rs[0].reason&&rs[0].reason.message)||'network error'));
+      const out=[],byTitle=new Map(),warnings=rs.filter(r=>r.status==='rejected').map(r=>r.reason&&r.reason.message||'provider unavailable');
+      ok.forEach(r=>r.value.forEach(x=>{
+        const aliases=[x.title.english,x.title.romaji,...(x.aliases||[])].filter(Boolean);
+        const key=normaliseNovelTitle(aliases[0]||aliases[1]||'');
+        if(!key){out.push(x);return}
+        const prior=byTitle.get(key);
+        if(!prior){byTitle.set(key,x);out.push(x)}
+        else {
+          prior.aliases=[...new Set([...(prior.aliases||[]),...aliases])];
+          if(!prior.coverImage.large&&x.coverImage.large)prior.coverImage.large=x.coverImage.large;
+          if(!prior.coverImage.medium&&x.coverImage.medium)prior.coverImage.medium=x.coverImage.medium;
+          if(!prior.desc&&x.desc)prior.desc=x.desc;
+        }
+      }));
+      out.warnings=warnings;
+      return out.slice(0,16)
     }
   };
   const $2=s => document.querySelector(s),nov=() => !!(window.TRK&&TRK.nov());
@@ -128,40 +184,77 @@
     },true)
   }
 
-  /* ---- Sync: check MyAnimeList for status and chapter count of linked novels ---- */
+  /* ---- Sync: refresh linked novels and discover covers for manually added titles ---- */
   let busy=false;
-  document.addEventListener('click',async e => {
-    if(!e.target.closest||!e.target.closest('#sync_b')||!nov()) return;
-    e.stopImmediatePropagation(); e.preventDefault();
-    if(busy||SYNC.al||!ready) return;
-    const items=list.filter(m => m.mal&&TRK.ok(m)),note=$2('#note');
-    if(!items.length) { note.textContent='No linked novels yet. Use the search button to add novels first.'; return }
-    busy=SYNC.al=1; SYNC.ae=false; syncUI();
-    let ch=0,done=0,cv=0,miss=0;
-    try {
-      for(const m of items) {
-        note.textContent='Checking for updates… '+(++done)+' of '+items.length;
-        const d=await detail(m.mal),rel=REL[d.status]||m.rel,n=d.chapters||0;
-        let c=false;
-        if(rel&&rel!==m.rel) { m.rel=rel; c=true }
-        if(n>(+m.latest||0)) { m.latest=n; c=true }
-        if(!hasCover(m)&&d.covers&&d.covers.length) {
-          note.textContent='Getting cover… '+done+' of '+items.length;
-          try {
-            const cd=await shrink(await fetchCover(d.covers)),ck='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-            if(await putCover(ck,cd)) { m.cover=ck; c=true; cv++ } else miss++
-          } catch(_) { miss++ }
-        }
-        if(c) { m.updated=Date.now(); ch++ }
-        await sleep(420)
+  document.addEventListener('click',async e=>{
+    if(!e.target.closest||!e.target.closest('#sync_b')||!nov())return;
+    e.stopImmediatePropagation();e.preventDefault();
+    if(busy||SYNC.al||!ready)return;
+    const items=list.filter(m=>TRK.ok(m)),note=$2('#note');
+    if(!items.length){note.textContent='There are no novels in this library to check.';return}
+    busy=SYNC.al=1;SYNC.ae=false;syncUI();
+    let changed=0,done=0,added=0,missing=0,ambiguous=0,unmatched=0,failed=0;
+    const attachCover=async(m,urls)=>{
+      if(hasCover(m))return false;
+      if(!urls||!urls.length){missing++;return false}
+      note.textContent='Downloading cover… '+done+' of '+items.length;
+      const data=await shrink(await fetchCover(urls)),key='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+      if(!await putCover(key,data))throw new Error('image could not be saved to this device');
+      m.cover=key;return true
+    };
+    const discover=async m=>{
+      const results=await NOVEL.search(m.title);
+      if(results.warnings&&results.warnings.length)failed++;
+      const found=novelMatch(m.title,results);
+      if(found.ambiguous){ambiguous++;return false}
+      if(!found.candidate){unmatched++;return false}
+      const candidate=found.candidate;
+      if(!m.mal&&candidate.id)m.mal=candidate.id;
+      return await attachCover(m,[candidate.coverImage.large,candidate.coverImage.medium].filter(Boolean))
+    };
+    try{
+      for(const m of items){
+        done++;
+        note.textContent='Checking novel '+done+' of '+items.length+'…';
+        let itemChanged=false,urls=[];
+        try{
+          if(m.mal){
+            try{
+              const d=await detail(m.mal),rel=REL[d.status]||m.rel,n=d.chapters||0;
+              if(rel&&rel!==m.rel){m.rel=rel;itemChanged=true}
+              if(n>(+m.latest||0)){m.latest=n;itemChanged=true}
+              urls=d.covers||[];
+            }catch(_){failed++}
+          }
+          if(!hasCover(m)){
+            let saved=false;
+            if(urls.length){
+              try{saved=await attachCover(m,urls)}catch(_){failed++}
+            }
+            if(!saved&&!hasCover(m)){
+              try{saved=await discover(m);if(saved)itemChanged=true}catch(_){failed++}
+            }
+            if(saved){itemChanged=true;added++}
+          }
+        }catch(_){failed++}
+        if(itemChanged){m.updated=Date.now();changed++}
+        await sleep(450)
       }
-      if(ch) save();
-      note.textContent=(ch? 'Updated '+ch+' novel'+(ch>1? 's':'')+(cv? ' ('+cv+' cover'+(cv>1? 's':'')+' added)':'')+'.':'Checked '+items.length+' novel'+(items.length>1? 's':'')+'. Nothing new.')+(miss? ' '+miss+' cover'+(miss>1? 's':'')+' couldn’t be downloaded.':'')
-    } catch(x) {
+      if(changed)save();
+      SYNC.ae=failed>0;
+      const parts=['Checked '+items.length+' novel'+(items.length===1?'':'s')+'.'];
+      if(added)parts.push(added+' cover'+(added===1?'':'s')+' added');
+      if(missing)parts.push(missing+' had no downloadable cover');
+      if(ambiguous)parts.push(ambiguous+' need a title match review');
+      if(unmatched)parts.push(unmatched+' had no confident match');
+      if(failed)parts.push(failed+' source or storage failure'+(failed===1?'':'s'));
+      if(!added&&!missing&&!ambiguous&&!unmatched&&!failed&&!changed)parts.push('Nothing new.');
+      note.textContent=parts.join(' ')
+    }catch(x){
       SYNC.ae=true;
-      note.textContent='Couldn’t finish checking for updates ('+((x&&x.message)||'network error')+'). '+(ch? 'Earlier updates were kept.':'');
-      if(ch) save()
-    } finally { busy=false; SYNC.al=0; syncUI() }
+      note.textContent='Novel sync stopped: '+((x&&x.message)||'unexpected error')+'. Earlier successful updates were kept.';
+      if(changed)save()
+    }finally{busy=false;SYNC.al=0;syncUI()}
   },true);
 
   /* ---- wording follows the page you are on ---- */
