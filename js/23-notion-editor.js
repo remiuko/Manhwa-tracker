@@ -236,7 +236,7 @@
   }}catch(_){return {...NX_DEFAULT}}};
   let nxCfg=nxRead(),nxReturnFocus=null;
   const nxSave=()=>{try{localStorage.setItem(NX_KEY,JSON.stringify(nxCfg))}catch(_){}};
-  const nxUnits={width:'px',card:'px',gap:'px',rowGap:'px',pageGap:'px',radius:'px',font:'%',titleScale:'%',coverZoom:'%',coverBrightness:'%',coverSaturation:'%',coverContrast:'%',coverPosition:'%',border:'%',shadow:'%',navScale:'%',titleWeight:'',titleSpacing:'em',titleLineHeight:'%',hoverLift:'px'};
+  const nxUnits={width:'px',card:'px',gap:'px',rowGap:'px',pageGap:'px',pageWidth:'px',pageAside:'px',pageColumnGap:'px',pageCoverWidth:'px',pageSectionGap:'px',radius:'px',font:'%',titleScale:'%',coverZoom:'%',coverBrightness:'%',coverSaturation:'%',coverContrast:'%',coverPosition:'%',border:'%',shadow:'%',navScale:'%',titleWeight:'',titleSpacing:'em',titleLineHeight:'%',hoverLift:'px'};
   const nxFormat=(key,value)=>{const n=Number(value);return (key==='titleSpacing'?n.toFixed(2):String(n))+(nxUnits[key]||'')};
   function nxApply(){
     const r=document.documentElement;
@@ -247,7 +247,7 @@
     ];
     vars.forEach(([k,val])=>r.style.setProperty(k,val));
     const page=$('#page'),titlePage=/^#t-\\d+$/.test(location.hash)&&!!page&&!page.hidden;
-    r.style.setProperty('--nx-main-width',(titlePage?nxCfg.pageWidth:nxCfg.width)+'px');
+    r.style.setProperty('--nx-content-width',(titlePage?nxCfg.pageWidth:nxCfg.width)+'px');
     r.style.setProperty('--nx-grid-template','repeat(auto-fill,minmax(var(--nx-card-min),1fr))');
     r.style.setProperty('--nx-cover-ratio',({portrait:'257/362',hybrid:'5/6',landscape:'4/3'})[nxCfg.coverRatio]);
     r.dataset.nxDensity=nxCfg.density;r.dataset.nxCoverFit=nxCfg.coverFit;const page=$('#page');if(page)page.dataset.nxPageLayout=nxCfg.pageLayout;r.dataset.nxShowBadges=String(nxCfg.showBadges);r.dataset.nxShowChapters=String(nxCfg.showChapters);r.dataset.nxShowTitle=String(nxCfg.showTitle);
