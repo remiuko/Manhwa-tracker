@@ -8,6 +8,7 @@ const path = require('node:path');
 const root = path.join(__dirname, '..');
 const source = fs.readFileSync(path.join(root, 'js/23-notion-editor.js'), 'utf8');
 const css = fs.readFileSync(path.join(root, 'css/10-notion-editor.css'), 'utf8');
+const uiFixes = fs.readFileSync(path.join(root, 'css/11-ui-fixes.css'), 'utf8');
 const visibility = fs.readFileSync(path.join(root, 'js/13-visibility.js'), 'utf8');
 const render = fs.readFileSync(path.join(root, 'js/03-library-render.js'), 'utf8');
 const trackers = fs.readFileSync(path.join(root, 'js/14-studio-trackers.js'), 'utf8');
@@ -46,7 +47,7 @@ test('customise workspace exposes working sliders and compact appearance choices
 test('Workspace is a small translucent window matching Settings header and upper/lower borders', () => {
   assert.ok(source.includes("document.createElement('dialog')"));
   assert.ok(source.includes('p.show()'));
-  assert.ok(source.includes('<header class="nx-c-head"><h3 id="nx_c_title">Workspace<small>Customise your Library and Title Page</small></h3><button type="button" data-nx-reset>Reset</button><button type="button" data-nx-close aria-label="Close">×</button></header>'));
+  assert.ok(source.includes('<header class="nx-c-head"><div class="nx-c-heading"><h3 id="nx_c_title">Workspace<small>Customise your Library and Title Page</small></h3><button type="button" data-nx-reset>Reset</button></div><div class="nx-c-actions"><button type="button" data-nx-minimize aria-label="Minimise workspace" aria-expanded="true" title="Minimise">—</button><button type="button" data-nx-close aria-label="Close workspace" title="Close">×</button></div></header>'));
   assert.ok(source.includes('<button type="button" data-nx-reset>Reset</button>'));
   assert.ok(source.includes('<div id="nx_c_content" class="nx-c-content"></div>'));
   assert.equal(source.includes('data-nx-close>Done</button>'), false);
@@ -145,14 +146,15 @@ test('workspace preferences are isolated by active tracker tab', () => {
   assert.match(source, /NX_MIGRATION_KEY/);
 });
 
-test('Workspace uses the Settings dialog surface, blur, accent and stacked Reset header', () => {
+test('Workspace uses the Settings glass surface and complete floating-window controls', () => {
   assert.ok(source.includes('<div class="nx-c-window"><header class="nx-c-head">'));
-  assert.ok(css.includes('width:min(380px,94vw)!important;'));
-  assert.ok(css.includes('border-radius:16px!important;'));
-  assert.ok(css.includes('background:var(--surf)!important;color:var(--t1)!important;'));
-  assert.ok(css.includes('background:rgba(6,8,12,.35)!important;'));
-  assert.ok(css.includes('backdrop-filter:blur(4px)!important;'));
-  assert.ok(css.includes('grid-row:2!important;'));
-  assert.ok(css.includes('color-mix(in srgb,var(--acc) 55%,var(--line))'));
-  assert.ok(css.includes('background:color-mix(in srgb,var(--acc) 12%,transparent)'));
+  for (const token of [
+    '#nx_customizer .nx-c-head', '.nx-c-heading', '.nx-c-actions',
+    'color-mix(in srgb,var(--surf) 60%,transparent)',
+    'backdrop-filter:blur(24px) saturate(145%)',
+    '#nx_customizer.is-minimized', '.nx-c-resize',
+    'cursor:grab', 'touch-action:none'
+  ]) assert.ok(uiFixes.includes(token), 'missing Workspace window styling: '+token);
+  for (const token of ["data-nx-minimize", "data-nx-resize", "dragBar.addEventListener('pointerdown'", "resizeGrip.addEventListener('pointermove'"])
+    assert.ok(source.includes(token), 'missing Workspace window interaction: '+token);
 });
