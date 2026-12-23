@@ -275,7 +275,7 @@
     if(!p){
       p=document.createElement('dialog');p.id='nx_customizer';
       p.setAttribute('aria-label','Customise workspace');
-      p.innerHTML='<div class="nx-c-window"><header class="nx-c-head"><div class="nx-c-heading"><h3 id="nx_c_title">Workspace<small>Customise your Library and Title Page</small></h3><button type="button" data-nx-reset>Reset</button></div><div class="nx-c-actions"><button type="button" data-nx-minimize aria-label="Minimise workspace" aria-expanded="true" title="Minimise">—</button><button type="button" data-nx-close aria-label="Close workspace" title="Close">×</button></div></header><div id="nx_c_content" class="nx-c-content"></div></div>';
+      p.innerHTML='<div class="nx-c-window"><header class="nx-c-head"><div class="nx-c-heading"><h3 id="nx_c_title">Workspace<small>Customise your Library and Title Page</small></h3><button type="button" data-nx-reset>Reset</button></div><div class="nx-c-actions"><button type="button" data-nx-minimize aria-label="Minimise workspace" aria-expanded="true" title="Minimise">—</button><button type="button" data-nx-close aria-label="Close workspace" title="Close">×</button></div></header><div id="nx_c_content" class="nx-c-content"></div><button type="button" class="nx-c-resize" data-nx-resize aria-label="Resize Workspace" title="Resize">◢</button></div>';
       document.body.append(p);
       const dragBar=p.querySelector('.nx-c-head');
       let drag=null;
@@ -296,6 +296,21 @@
       });
       const stopDrag=e=>{if(drag&&(!e||e.pointerId===drag.id))drag=null};
       dragBar.addEventListener('pointerup',stopDrag);dragBar.addEventListener('pointercancel',stopDrag);dragBar.addEventListener('lostpointercapture',stopDrag);
+      const resizeGrip=p.querySelector('[data-nx-resize]');
+      let resize=null;
+      resizeGrip.addEventListener('pointerdown',e=>{
+        if(e.button!==0)return;
+        const rect=p.getBoundingClientRect();resize={id:e.pointerId,x:e.clientX,y:e.clientY,width:rect.width,height:rect.height};
+        resizeGrip.setPointerCapture(e.pointerId);e.preventDefault();e.stopPropagation();
+      });
+      resizeGrip.addEventListener('pointermove',e=>{
+        if(!resize||e.pointerId!==resize.id)return;
+        const vv=window.visualViewport,vw=vv?vv.width:innerWidth,vh=vv?vv.height:innerHeight;
+        p.style.width=Math.max(300,Math.min(resize.width+e.clientX-resize.x,vw-16))+'px';
+        p.style.height=Math.max(220,Math.min(resize.height+e.clientY-resize.y,vh-16))+'px';
+      });
+      const stopResize=e=>{if(resize&&(!e||e.pointerId===resize.id))resize=null};
+      resizeGrip.addEventListener('pointerup',stopResize);resizeGrip.addEventListener('pointercancel',stopResize);resizeGrip.addEventListener('lostpointercapture',stopResize);
       p.addEventListener('click',e=>{
         if(e.target.closest('[data-nx-close]')){nxClose();return}
         const min=e.target.closest('[data-nx-minimize]');
