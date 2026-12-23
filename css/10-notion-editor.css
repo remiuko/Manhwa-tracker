@@ -2,25 +2,22 @@
 /* ---- nx_css ---- */
 /* ================= Notion-style editing ================= */
 #dlg.nx {
-  width:min(780px,96vw);
-  max-height:min(92vh,900px);
+  width:min(610px,94vw)!important;
+  max-height:min(84vh,760px)!important;
   padding:0;
-  overflow:auto;
-  border-radius:16px;
-  border:1px solid var(--line);
-  background:var(--surf);
-  color:var(--t1);
-  box-shadow:0 30px 80px #000c;
-}
-#dlg.nx::backdrop {
-  background:rgba(6,8,12,.6);
+  overflow:auto!important;
+  border-radius:12px!important;
+  border:1px solid var(--guard-border,var(--line))!important;
+  background:var(--guard-surface-strong,var(--surf))!important;
+  color:var(--guard-text,var(--t1))!important;
+  box-shadow:0 24px 64px rgba(0,0,0,.56),0 0 0 1px var(--line)!important;
 }
 #dlg.nx #f {
   display:block;
   padding:0;
   margin:0;
 }
-.nx-top {
+#dlg.nx .nx-top {
   position:sticky;
   top:0;
   z-index:5;
@@ -28,10 +25,10 @@
   align-items:center;
   gap:10px;
   padding:10px 16px 10px 22px;
-  background:color-mix(in srgb,var(--surf) 90%,transparent);
-  -webkit-backdrop-filter:blur(12px);
-  backdrop-filter:blur(12px);
-  border-bottom:1px solid var(--line);
+  background:var(--guard-surface-strong,var(--surf));
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
+  border-bottom:1px solid var(--guard-border,var(--line));
   font-size:13px;
   color:var(--t3);
 }
@@ -80,9 +77,9 @@
   padding:20px 26px 8px;
   align-items:start;
 }
-.nx-side {
+#dlg.nx .nx-side {
   display:grid;
-  gap:8px;
+  gap:6px;
   align-content:start;
 }
 .nx-main {
@@ -96,10 +93,6 @@
   .nx-side {
     justify-items:center;
   }
-}
-#dlg.nx #frame {
-  width:176px;
-  margin:0;
 }
 #dlg.nx .nx-side label.addpic {
   margin:0;
@@ -211,9 +204,9 @@
   gap:8px;
   margin:0;
   padding:2px 4px;
-  min-height:36px;
+  min-height:31px!important;
   border-radius:8px;
-  font-size:13.5px;
+  font-size:12px!important;
   color:var(--t3);
 }
 #dlg.nx .nx-props label:hover {
@@ -226,9 +219,9 @@
   margin:0;
   width:100%;
   min-width:0;
-  padding:7px 9px;
+  padding:5px 7px!important;
   font:inherit;
-  font-size:14px;
+  font-size:13px!important;
   color:var(--t1);
   background:transparent;
   border:1px solid transparent;
@@ -361,15 +354,16 @@
   display:flex;
   gap:8px;
   align-items:center;
-  margin:14px 0 0;
-  padding:12px 22px;
-  background:color-mix(in srgb,var(--surf) 92%,transparent);
-  -webkit-backdrop-filter:blur(12px);
-  backdrop-filter:blur(12px);
+  margin:8px 0 0!important;
+  padding:9px 16px!important;
+  background:var(--guard-surface-strong,var(--surf))!important;
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
   border-top:1px solid var(--line);
 }
 #dlg.nx #f>.bar button {
   margin:0;
+  padding:7px 12px;
 }
 #dlg.nx #f>.bar #del {
   margin-left:auto;
@@ -429,18 +423,6 @@
   border-radius:8px;
   outline:none;
 }
-#page .props label {
-  border-radius:8px;
-  transition:background .12s;
-}
-#page .props label:hover {
-  background:#ffffff08;
-}
-#page .props input,#page .props select {
-  border:1px solid transparent;
-  background:transparent;
-  border-radius:8px;
-}
 #page .props input:hover,#page .props select:hover {
   background:#ffffff0d;
 }
@@ -468,9 +450,6 @@
   cursor:pointer;
   opacity:0;
   transition:opacity .12s;
-}
-#page .props label:hover .nx-pnum button,#page .props label:focus-within .nx-pnum button {
-  opacity:1;
 }
 @media(pointer:coarse) {
   .nx-pnum button {
@@ -882,27 +861,10 @@ main>#sc,main>#stats,main>.head,main>#ins,main>#lib {
 }
 /* Shared window language: Settings,Palette and both editing surfaces share
    compact chrome,restrained borders,practical controls and consistent depth. */
-#dlg.nx {
-  width:min(610px,94vw)!important;
-  max-height:min(84vh,760px)!important;
-  border-radius:14px!important;
-  border:1px solid var(--guard-border,var(--line))!important;
-  background:var(--guard-surface-strong,var(--surf))!important;
-  color:var(--guard-text,var(--t1))!important;
-  box-shadow:0 24px 64px rgba(0,0,0,.56),0 0 0 1px var(--line)!important;
-  overflow:auto!important;
-}
 #dlg.nx::backdrop {
   background:rgba(6,8,12,.34);
   -webkit-backdrop-filter:blur(2px);
   backdrop-filter:blur(2px);
-}
-#dlg.nx .nx-top {
-  padding:10px 14px 10px 16px;
-  background:var(--guard-surface-strong,var(--surf));
-  border-bottom:1px solid var(--guard-border,var(--line));
-  -webkit-backdrop-filter:none;
-  backdrop-filter:none;
 }
 #dlg.nx .nx-body {
   grid-template-columns:112px minmax(0,1fr);
@@ -914,32 +876,11 @@ main>#sc,main>#stats,main>.head,main>#ins,main>#lib {
   max-height:168px;
   margin:0 auto 4px;
 }
-#dlg.nx .nx-side {
-  gap:6px;
-}
 #dlg.nx .nx-main .nx-title .tsw input {
   font-size:24px;
 }
 #dlg.nx .nx-h {
   margin:10px 0 3px;
-}
-#dlg.nx .nx-props label {
-  min-height:31px!important;
-  font-size:12px!important;
-}
-#dlg.nx .nx-props input:not([type=range]),#dlg.nx .nx-props select {
-  padding:5px 7px!important;
-  font-size:13px!important;
-}
-#dlg.nx #f>.bar {
-  padding:9px 16px!important;
-  margin-top:8px!important;
-  background:var(--guard-surface-strong,var(--surf));
-  -webkit-backdrop-filter:none;
-  backdrop-filter:none;
-}
-#dlg.nx #f>.bar button {
-  padding:7px 12px;
 }
 #dlg.nx .nx-kbd {
   display:none;
@@ -984,10 +925,6 @@ main>#sc,main>#stats,main>.head,main>#ins,main>#lib {
 /* Modeless workspace window shares drag/resize,stacking and saved geometry with Settings
    and the showcase Palette. No scrim: keep the live page legible while editing. */
 /* Title-page properties: compact,inline-editable controls with the full editor beside them. */
-#page .cols {
-  grid-template-columns:minmax(0,1fr) minmax(250px,320px);
-  gap:12px;
-}
 #page .cols>aside {
   display:block;
   min-width:0;
@@ -1041,6 +978,7 @@ main>#sc,main>#stats,main>.head,main>#ins,main>#lib {
   padding:6px 7px;
   border:1px solid transparent;
   border-radius:8px;
+  transition:background .12s;
   background:rgba(255,255,255,.025);
   font-size:10px;
   line-height:1.2;
@@ -1070,6 +1008,9 @@ main>#sc,main>#stats,main>.head,main>#ins,main>#lib {
   height:28px;
   padding:4px 5px!important;
   font-size:12px!important;
+  border:1px solid transparent;
+  background:transparent;
+  border-radius:8px;
 }
 #page .props .nx-pnum {
   gap:2px;
@@ -1125,15 +1066,6 @@ main>#sc,main>#stats,main>.head,main>#ins,main>#lib {
   flex:1 1 0;
   min-width:0;
   width:100%;
-}
-#dlg.nx {
-  border-radius:12px!important;
-}
-#dlg.nx .nx-top {
-  background:var(--guard-surface-strong,var(--surf))!important;
-}
-#dlg.nx #f>.bar {
-  background:var(--guard-surface-strong,var(--surf))!important;
 }
 /* Workspace customiser: compact,crisp,single-page inspector window. */
 /* Buttons & features ordering controls sit beside the existing visibility eye. */
