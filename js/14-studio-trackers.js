@@ -209,7 +209,7 @@ document.addEventListener('click',e => {
   const sum=t.closest&&t.closest('.lay-static>summary,.lay-static .sx-t[data-ai]');
   if(sum) { e.preventDefault(); e.stopPropagation(); return }
   const tb=t.closest&&t.closest('[data-trk]');
-  if(tb) { curT=tb.dataset.trk; saveTR(); trkBar(); draw(); return }
+  if(tb) { curT=tb.dataset.trk; saveTR(); trkBar(); window.dispatchEvent(new CustomEvent('shelf:trackerchange',{detail:{trackerId:curT}})); draw(); return }
   const lc=t.closest&&t.closest('[data-lc]');
   if(lc) {
     const [k,v]=lc.dataset.lc.split(':');
@@ -237,7 +237,7 @@ document.addEventListener('click',e => {
     const x=TR[i]; if(!x||TR.length<2) return;
     if(!confirm('Delete the "'+x.name+'" tracker? Its titles move to "'+(i? TR[0].name:TR[1].name)+'".')) return;
     const fall=i? TR[0].id:TR[1].id; list.forEach(m => { if(trOf(m).id===x.id) m.kind=fall });
-    TR.splice(i,1); if(curT===x.id) curT=''; saveTR(); trkBar(); save(); openTrk()
+    TR.splice(i,1); if(curT===x.id) curT=''; saveTR(); trkBar(); window.dispatchEvent(new CustomEvent('shelf:trackerchange',{detail:{trackerId:curT}})); save(); openTrk()
   }
 });
 document.addEventListener('input',e => {
