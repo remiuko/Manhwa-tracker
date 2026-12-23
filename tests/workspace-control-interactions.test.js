@@ -144,13 +144,11 @@ function workspaceHandler(eventName, isTitlePage = true) {
   const start = workspace.indexOf(marker);
   assert.ok(start >= 0, 'missing ' + eventName + ' event listener');
   const bodyStart = start + marker.indexOf('e=>{');
-  const endMarker = eventName === 'input' ? '\\n      });'
-    : eventName === 'change' ? '\\n      p.addEventListener(\'keydown\''
-    : '\\n      p.addEventListener(\'input\'';
+  const endMarker = eventName === 'change' ? '\n      p.addEventListener(\'keydown\'' : '\n      });';
   const end = workspace.indexOf(endMarker, bodyStart);
   assert.ok(end > bodyStart, 'could not isolate ' + eventName + ' handler');
   let snippet = workspace.slice(bodyStart, end);
-  if (eventName === 'change') snippet = snippet.replace(/\\);\\s*$/, '');
+  if (eventName === 'change') snippet = snippet.replace(/\);\s*$/, '');
   const context = {
     nxCfg: { pageWidth: 1180, width: 1180, showTitle: true, titleLines: 2, pageLayout: 'columns' },
     nxFormat: (key, value) => String(value),
