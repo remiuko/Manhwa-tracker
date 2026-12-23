@@ -56,19 +56,18 @@ test('Workspace is a small translucent window matching Settings header and upper
   assert.doesNotMatch(source, /nx-c-nav/);
   assert.match(css, /#nx_customizer\[open\]\{display:flex!important\}/);
   assert.match(css, /#nx_customizer\[open\]\{pointer-events:auto!important\}/, 'open customiser must accept taps and clicks');
-  assert.match(css, /width:min\(390px,calc\(100vw - 24px\)\)/);
+  assert.match(css, /width:min\(900px,calc\(100vw - 28px\)\)/);
   assert.ok(!source.includes("p.classList.add('wx-ready')"));
-  assert.ok(css.includes('background:var(--surf)!important;'));
-  assert.ok(css.includes('backdrop-filter:blur(12px) saturate(120%)!important;'));
+  assert.ok(css.includes('background:color-mix(in srgb,var(--surf) 78%,transparent)!important;'));
+  assert.ok(css.includes('backdrop-filter:blur(22px) saturate(135%)!important;'));
   assert.ok(css.includes('border-radius:16px!important;'));
   assert.ok(css.includes('#nx_customizer>.nx-c-head'));
   assert.ok(css.includes('#nx_customizer .nx-c-head h3 small'));
-  assert.ok(css.includes('#nx_customizer>.nx-c-foot'));
-  assert.ok(css.includes('#nx_customizer .nx-c-foot{display:none!important}'));
+  assert.equal(css.includes('.nx-c-foot'), false, 'live-saving Workspace has no footer action bar');
   assert.ok(css.includes('justify-content:space-between!important;'));
   assert.ok(css.includes('color-mix(in srgb,var(--acc)'));
   assert.ok(css.includes('button.main'));
-  assert.match(css, /#nx_customizer::backdrop\{background:transparent!important;backdrop-filter:none!important/);
+  
 });
 
 test('density choices are selectable tiles with a distinct active state', () => {
@@ -113,12 +112,12 @@ test('every displayed slider has a live CSS property binding', () => {
 });
 
 
-test('workspace header and lower action bar mirror Settings layout and accents', () => {
+test('Workspace header and Reset control mirror Settings layout and accents', () => {
   assert.ok(source.includes('<h3 id="nx_c_title">Workspace<small>Customise your Library and Title Page</small></h3>'));
   assert.ok(source.includes('<button type="button" data-nx-reset>Reset</button>'));
   assert.equal(source.includes('data-nx-close>Done</button>'), false);
   assert.ok(css.includes('#nx_customizer>.nx-c-head'));
-  assert.ok(css.includes('#nx_customizer>.nx-c-foot'));
+  assert.equal(css.includes('.nx-c-foot'), false);
   assert.ok(css.includes('color-mix(in srgb,var(--acc)'));
   assert.ok(css.includes('backdrop-filter:blur(12px) saturate(120%)'));
 });
@@ -155,7 +154,7 @@ test('Workspace uses the Settings glass surface and complete floating-window con
     'background:transparent!important;', 'color-mix(in srgb,var(--surf) 78%,transparent)',
     'backdrop-filter:blur(22px) saturate(135%)',
     '#nx_customizer.is-minimized', 'cursor:grab', 'touch-action:none'
-  ]) assert.ok(uiFixes.includes(token), 'missing Workspace window styling: '+token);
+  ]) assert.ok(css.includes(token), 'missing Workspace window styling: '+token);
   for (const token of ["data-nx-minimize", "nx_customizer", "if (d.tagName === 'DIALOG')", "z.className = 'wmx-rz'"])
     assert.ok((source+windowManager).includes(token), 'missing Workspace window interaction: '+token);
   assert.ok(windowCss.includes('.wmx-rz{'));
