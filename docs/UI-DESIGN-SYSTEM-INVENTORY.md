@@ -40,7 +40,7 @@ The default design-system palette in `02-design-system.css` defines:
 | `--r` | `6px` | Base radius |
 | `--font` | Inter/Geist/system stack | Main type stack |
 
-The Settings theme engine in `js/07-settings-theme-data.js` applies the saved palette by injecting `#um_theme` into the document head. It overrides the shared variables with `!important`, so later visual work must account for these runtime theme overrides rather than relying only on stylesheet declarations. That injected style is a runtime layer rather than relying only on stylesheet declarations, so later visual work must account for these runtime theme overrides. The applied variable contract is `--bg`, `--surf`, `--well`, `--line`, `--ln`, `--acc`, `--t1`, `--tx`, `--t2`, `--t3` and `--acc2`; it also sets `color-scheme` and the page/nav background.
+The Settings theme engine in `js/07-settings-theme-data.js` applies the saved palette by injecting `#um_theme` into the document head. It overrides the shared variables with `!important`, so later visual work must account for these runtime theme overrides rather than relying only on stylesheet declarations.  The applied variable contract is `--bg`, `--surf`, `--well`, `--line`, `--ln`, `--acc`, `--t1`, `--tx`, `--t2`, `--t3` and `--acc2`; it also sets `color-scheme` and the page/nav background.
 
 ### Theme presets
 
@@ -100,7 +100,7 @@ These are not substitutes for manual Safari/iPad and VoiceOver validation. The p
 4. Compare screenshots at 390×844, 700×900, 768×1024, 1024×768 and 1366×900, including both sides of the 701px breakpoint.
 5. Run the complete regression suite and manually verify keyboard, touch, VoiceOver, rotation and data-preservation workflows before release.
 
-This inventory is a static source audit. It does not claim computed-style inspection, pixel-perfect reproduction or real-device rendering validation. Avoid broad CSS consolidation until browser screenshots and theme-specific regression checks are available.
+This inventory is a static source audit. It does not claim computed-style inspection, pixel-perfect reproduction or real-device rendering validation. Source-level consolidation is approved on the development branch; browser visual comparison and theme-specific checks remain release gates.
 
 
 ## Consolidation baseline (2026-12-23)
@@ -116,10 +116,10 @@ Workspace ownership is now in `10-notion-editor.css`, beside its markup and edit
 
 The compact Settings dialog in `04-settings-nav.css` now has its final compact values in its primary rules rather than a second override block. Arena ranking rows in `03-arena-visibility-titlepage.css` now have one consolidated rule while preserving their required cascade priority. The Reviewed-at strip's content-sized layout now lives in `05-dialogs-anilist-auth.css`, not in the global fixes layer.
 
-After these source-level consolidations, `10-notion-editor.css` is 38,369 characters (from 64,756 before this pass), and `11-ui-fixes.css` is 40,871 characters (from 49,365). The latter now has 280 non-comment `!important` declarations (from 475). These are source-size and declaration-count improvements, not browser-rendering performance claims. Browser visual verification remains a separate gate.
 
 
-The Showcase foundation in `02-design-system.css` has also been consolidated: the final responsive panel sizes, image placement, caption treatment, card overlay and background wash now live in their base component rules rather than being repeatedly redefined later. The Arena row styling in `03-arena-visibility-titlepage.css` and compact Settings row styling in `04-settings-nav.css` likewise have fewer competing definitions. The final Workspace interaction test and development deployment record passed before the latest Showcase-only cleanup; the full cloud-sync regression workflow remains a separate release gate.
+
+The Showcase foundation in `02-design-system.css` has also been consolidated: the final responsive panel sizes, image placement, caption treatment, card overlay and background wash now live in their base component rules rather than being repeatedly redefined later. The Arena row styling in `03-arena-visibility-titlepage.css`, compact Settings row styling in `04-settings-nav.css`, and find-panel rules in `08-fx-layout-polish.css` likewise have fewer competing definitions. The current cloud-sync regression workflow passed, including PostgreSQL and isolated Supabase Storage integration. Browser visual comparison remains pending.
 
 
 ## Current source snapshot (2026-12-23)
