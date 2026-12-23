@@ -275,10 +275,45 @@
     if(!p){
       p=document.createElement('dialog');p.id='nx_customizer';
       p.setAttribute('aria-label','Customise workspace');
-      p.innerHTML='<div class="nx-c-window"><header class="nx-c-head"><h3 id="nx_c_title">Workspace<small>Customise your Library and Title Page</small></h3><button type="button" data-nx-reset>Reset</button><button type="button" data-nx-close aria-label="Close">×</button></header><div id="nx_c_content" class="nx-c-content"></div></div>';
+      p.innerHTML='<div class="nx-c-window"><header class="nx-c-head"><div class="nx-c-heading"><h3 id="nx_c_title">Workspace<small>Customise your Library and Title Page</small></h3><button type="button" data-nx-reset>Reset</button></div><div class="nx-c-actions"><button type="button" data-nx-minimize aria-label="Minimise workspace" aria-expanded="true" title="Minimise">—</button><button type="button" data-nx-close aria-label="Close workspace" title="Close">×</button></div></header><div id="nx_c_content" class="nx-c-content"></div></div>';
       document.body.append(p);
+      const dragBar=p.querySelector('.nx-c-head');
+      let drag=null;
+      dragBar.addEventListener('pointerdown',e=>{
+        if(e.button!==0||e.target.closest('button,input,select,a'))return;
+        const rect=p.getBoundingClientRect();
+        drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:rect.left,top:rect.top};
+        p.style.transform='none';p.style.margin='0';p.style.left=rect.left+'px';p.style.top=rect.top+'px';
+        dragBar.setPointerCapture(e.pointerId);e.preventDefault();
+      });
+      dragBar.addEventListener('pointermove',e=>{
+        if(!drag||e.pointerId!==drag.id)return;
+        const vv=window.visualViewport,vl=vv?vv.offsetLeft:0,vt=vv?vv.offsetTop:0;
+        const vw=vv?vv.width:innerWidth,vh=vv?vv.height:innerHeight;
+        const rect=p.getBoundingClientRect(),left=drag.left+e.clientX-drag.x,top=drag.top+e.clientY-drag.y;
+        p.style.left=Math.max(vl+8,Math.min(left,vl+vw-rect.width-8))+'px';
+        p.style.top=Math.max(vt+8,Math.min(top,vt+vh-48))+'px';
+      });
+      const stopDrag=e=>{if(drag&&(!e||e.pointerId===drag.id))drag=null};
+      dragBar.addEventListener('pointerup',stopDrag);dragBar.addEventListener('pointercancel',stopDrag);dragBar.addEventListener('lostpointercapture',stopDrag);
       p.addEventListener('click',e=>{
         if(e.target.closest('[data-nx-close]')){nxClose();return}
+        const min=e.target.closest('[data-nx-minimize]');
+        if(min){
+          const minimized=p.classList.toggle('is-minimized');
+          min.setAttribute('aria-expanded',String(!minimized));
+          min.setAttribute('aria-label',minimized?'Restore workspace':'Minimise workspace');
+          min.title=minimized?'Restore':'Minimise';min.textContent=minimized?'□':'—';
+          if(minimized){
+            p.dataset.nxRestoreWidth=p.style.width||'';
+            p.dataset.nxRestoreHeight=p.style.height||'';
+            p.style.width='min(360px, calc(100vw - 28px))';p.style.height='auto';
+          }else{
+            p.style.width=p.dataset.nxRestoreWidth||'';
+            p.style.height=p.dataset.nxRestoreHeight||'';
+          }
+          return;
+        }
         const choice=e.target.closest('[data-nx-choice]');
         if(choice){nxCfg[choice.dataset.nxChoice]=choice.dataset.nxOption;nxSave();nxDraw();return}
         if(e.target.closest('[data-nx-reset]')){const keys=nxOnTitlePage()?NX_PAGE_KEYS:NX_LIBRARY_KEYS;keys.forEach(k=>nxCfg[k]=NX_DEFAULT[k]);nxSave();nxApply();nxDraw();toast(nxOnTitlePage()?'Title Page reset':'Library reset');return}
