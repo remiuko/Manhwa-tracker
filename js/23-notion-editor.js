@@ -305,6 +305,7 @@
         if(i.matches('[data-nx-toggle]')){nxCfg[i.dataset.nxToggle]=i.checked;nxSave();nxApply();return}
         if(i.matches('[data-nx-select]')){nxCfg[i.dataset.nxSelect]=Number(i.value);nxSave();nxApply()}
       });
+      p.addEventListener('change',e=>{const i=e.target;if(i.matches('[data-nx-select]')){nxCfg[i.dataset.nxSelect]=Number(i.value);nxSave();nxApply()}});
       p.addEventListener('keydown',e=>{
         if(e.key==='Escape'){e.preventDefault();nxClose();return}
         if(e.key!=='Tab')return;
