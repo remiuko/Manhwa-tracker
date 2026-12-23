@@ -224,18 +224,25 @@
 
 
   const NX_KEY='shelf.customizer.v1';
-  const NX_DEFAULT={width:1180,card:160,gap:14,density:'comfortable',radius:8,font:100,pageGap:18,coverZoom:100,border:35,shadow:55,navScale:100};
+  const NX_DEFAULT={width:1180,card:160,gap:14,rowGap:24,density:'comfortable',radius:8,font:100,pageGap:18,coverZoom:100,coverBrightness:100,border:35,shadow:55,navScale:100,titleScale:100,titleLines:2,coverFit:'cover',coverRatio:'portrait',showBadges:true,showChapters:true};
   const nxRead=()=>{try{const v=JSON.parse(localStorage.getItem(NX_KEY)||'{}');return {...NX_DEFAULT,...v,
-    width:Math.max(900,Math.min(1600,Number(v.width)||NX_DEFAULT.width)),
-    card:Math.max(120,Math.min(240,Number(v.card)||NX_DEFAULT.card)),
-    gap:Math.max(4,Math.min(32,Number(v.gap)||NX_DEFAULT.gap)),
-    pageGap:Math.max(8,Math.min(40,Number(v.pageGap)||NX_DEFAULT.pageGap)),
+    width:Math.max(760,Math.min(1800,Number(v.width)||NX_DEFAULT.width)),
+    card:Math.max(100,Math.min(280,Number(v.card)||NX_DEFAULT.card)),
+    gap:Math.max(4,Math.min(36,Number(v.gap)||NX_DEFAULT.gap)),
+    rowGap:Math.max(8,Math.min(48,Number(v.rowGap)||NX_DEFAULT.rowGap)),
+    pageGap:Math.max(6,Math.min(48,Number(v.pageGap)||NX_DEFAULT.pageGap)),
     radius:Math.max(0,Math.min(24,Number(v.radius)||0)),
-    font:Math.max(85,Math.min(120,Number(v.font)||NX_DEFAULT.font)),
-    coverZoom:Math.max(90,Math.min(115,Number(v.coverZoom)||NX_DEFAULT.coverZoom)),
+    font:Math.max(85,Math.min(125,Number(v.font)||NX_DEFAULT.font)),
+    coverZoom:Math.max(85,Math.min(140,Number(v.coverZoom)||NX_DEFAULT.coverZoom)),
+    coverBrightness:Math.max(60,Math.min(140,Number(v.coverBrightness)||NX_DEFAULT.coverBrightness)),
     border:Math.max(0,Math.min(100,Number(v.border)||0)),
     shadow:Math.max(0,Math.min(100,Number(v.shadow)||0)),
-    navScale:Math.max(85,Math.min(120,Number(v.navScale)||NX_DEFAULT.navScale)),
+    navScale:Math.max(85,Math.min(125,Number(v.navScale)||NX_DEFAULT.navScale)),
+    titleScale:Math.max(85,Math.min(130,Number(v.titleScale)||NX_DEFAULT.titleScale)),
+    titleLines:[1,2,3,4].includes(Number(v.titleLines))?Number(v.titleLines):2,
+    coverFit:['cover','contain'].includes(v.coverFit)?v.coverFit:'cover',
+    coverRatio:['portrait','tall','square'].includes(v.coverRatio)?v.coverRatio:'portrait',
+    showBadges:v.showBadges!==false,showChapters:v.showChapters!==false,
     density:['compact','comfortable','spacious'].includes(v.density)?v.density:NX_DEFAULT.density
   }}catch(_){return {...NX_DEFAULT}}};
   let nxCfg=nxRead(),nxReturnFocus=null;
@@ -243,34 +250,43 @@
   function nxApply(){
     const r=document.documentElement;
     [['--nx-content-width',nxCfg.width+'px'],['--nx-card-min',nxCfg.card+'px'],['--nx-card-gap',nxCfg.gap+'px'],
-      ['--nx-radius',nxCfg.radius+'px'],['--nx-font-scale',nxCfg.font/100],['--nx-page-gap',nxCfg.pageGap+'px'],
-      ['--nx-cover-zoom',nxCfg.coverZoom/100],['--nx-border-opacity',nxCfg.border+'%'],
-      ['--nx-shadow-strength',nxCfg.shadow+'%'],['--nx-nav-font',(13*nxCfg.navScale/100)+'px']]
+      ['--nx-row-gap',nxCfg.rowGap+'px'],['--nx-radius',nxCfg.radius+'px'],['--nx-font-scale',nxCfg.font/100],
+      ['--nx-page-gap',nxCfg.pageGap+'px'],['--nx-cover-zoom',nxCfg.coverZoom/100],
+      ['--nx-cover-brightness',nxCfg.coverBrightness+'%'],['--nx-border-opacity',nxCfg.border+'%'],
+      ['--nx-shadow-strength',nxCfg.shadow+'%'],['--nx-nav-font',(13*nxCfg.navScale/100)+'px'],
+      ['--nx-title-scale',nxCfg.titleScale/100],['--nx-title-lines',nxCfg.titleLines]]
       .forEach(([k,val])=>r.style.setProperty(k,val));
     r.style.setProperty('--nx-grid-template','repeat(auto-fill,minmax(var(--nx-card-min),1fr))');
-    r.style.setProperty('--nx-cover-ratio','257/362');
-    r.dataset.nxDensity=nxCfg.density;
+    r.style.setProperty('--nx-cover-ratio',({portrait:'257/362',tall:'2/3',square:'1/1'})[nxCfg.coverRatio]);
+    r.dataset.nxDensity=nxCfg.density;r.dataset.nxCoverFit=nxCfg.coverFit;
+    r.dataset.nxShowBadges=String(nxCfg.showBadges);r.dataset.nxShowChapters=String(nxCfg.showChapters);
   }
   function nxDraw(){
     const host=$('#nx_c_content');if(!host)return;
     const ranges=[
-      ['width','Content width',900,1600,20,'px'],
-      ['card','Minimum cover width',120,240,1,'px'],
-      ['gap','Grid spacing',4,32,1,'px'],
-      ['pageGap','Section spacing',8,40,1,'px'],
+      ['width','Content width',760,1800,20,'px'],
+      ['card','Minimum cover width',100,280,1,'px'],
+      ['gap','Column spacing',4,36,1,'px'],
+      ['rowGap','Row spacing',8,48,1,'px'],
+      ['pageGap','Section spacing',6,48,1,'px'],
       ['radius','Corner rounding',0,24,1,'px'],
-      ['font','Typography scale',85,120,1,'%'],
-      ['coverZoom','Cover image zoom',90,115,1,'%'],
+      ['font','Interface text scale',85,125,1,'%'],
+      ['titleScale','Card title size',85,130,1,'%'],
+      ['coverZoom','Cover zoom',85,140,1,'%'],
+      ['coverBrightness','Cover brightness',60,140,1,'%'],
       ['border','Border strength',0,100,1,'%'],
       ['shadow','Shadow depth',0,100,1,'%'],
-      ['navScale','Navigation scale',85,120,1,'%']
+      ['navScale','Navigation scale',85,125,1,'%']
     ];
     const slider=(r)=>'<label class="nx-c-control"><span>'+r[1]+'</span><output>'+nxCfg[r[0]]+r[5]+'</output><input type="range" data-nx-value="'+r[0]+'" min="'+r[2]+'" max="'+r[3]+'" step="'+r[4]+'" value="'+nxCfg[r[0]]+'"></label>';
-    host.innerHTML='<section class="nx-c-group"><h3>Layout</h3><p>Set the width and spacing of your library.</p><div class="nx-c-range-grid">'+ranges.slice(0,4).map(slider).join('')+'</div></section>'+
-      '<section class="nx-c-group"><h3>Appearance</h3><p>Fine-tune the details while seeing the page update behind this window.</p><div class="nx-c-range-grid">'+ranges.slice(4).map(slider).join('')+'</div></section>'+
-      '<section class="nx-c-group nx-c-density"><h3>Library density</h3><p>Choose how tightly titles sit together.</p><div class="nx-c-density-options">'+
-      [['compact','Compact','More titles on screen'],['comfortable','Comfortable','Balanced spacing'],['spacious','Spacious','More room around titles']].map(([v,l,d])=>'<button type="button" data-nx-density="'+v+'" aria-pressed="'+(nxCfg.density===v)+'"><b>'+l+'</b><small>'+d+'</small></button>').join('')+
-      '</div></section>';
+    const tiles=(key,items)=>'<div class="nx-c-density-options">'+items.map(([v,l,d])=>'<button type="button" data-nx-choice="'+key+'" data-nx-option="'+v+'" aria-pressed="'+(nxCfg[key]===v)+'"><b>'+l+'</b><small>'+d+'</small></button>').join('')+'</div>';
+    host.innerHTML='<section class="nx-c-group"><h3>Library layout</h3><p>Control the library width, card sizing and both spacing directions.</p><div class="nx-c-range-grid">'+ranges.slice(0,5).map(slider).join('')+'</div></section>'+
+      '<section class="nx-c-group"><h3>Appearance</h3><p>These controls directly change the covers, titles and interface.</p><div class="nx-c-range-grid">'+ranges.slice(5).map(slider).join('')+'</div>'+
+      '<label class="nx-c-select">Title lines <select data-nx-select="titleLines">'+[1,2,3,4].map(n=>'<option value="'+n+'" '+(nxCfg.titleLines===n?'selected':'')+'>'+n+' line'+(n===1?'':'s')+'</option>').join('')+'</select></label></section>'+
+      '<section class="nx-c-group"><h3>Cover display</h3><p>Choose how artwork is fitted and shaped.</p><b class="nx-c-subhead">Image fit</b>'+tiles('coverFit',[['cover','Fill frame','Crop to fill the cover'],['contain','Show full image','Fit the whole image']])+
+      '<b class="nx-c-subhead">Cover shape</b>'+tiles('coverRatio',[['portrait','Portrait','Original library shape'],['tall','Tall','Slightly taller cards'],['square','Square','Square artwork tiles']])+
+      '<div class="nx-c-switches"><label><input type="checkbox" data-nx-toggle="showBadges" '+(nxCfg.showBadges?'checked':'')+'> Show update badges</label><label><input type="checkbox" data-nx-toggle="showChapters" '+(nxCfg.showChapters?'checked':'')+'> Show chapter details</label></div></section>'+
+      '<section class="nx-c-group nx-c-density"><h3>Library density</h3><p>Choose how tightly titles sit together.</p>'+tiles('density',[['compact','Compact','More titles on screen'],['comfortable','Comfortable','Balanced spacing'],['spacious','Spacious','More room around titles']])+'</section>';
     nxApply();
   }
   function nxOpen(){
@@ -282,16 +298,20 @@
       document.body.append(p);
       p.addEventListener('click',e=>{
         if(e.target.closest('[data-nx-close]')){nxClose();return}
-        const b=e.target.closest('[data-nx-density]');
-        if(b){nxCfg.density=b.dataset.nxDensity;nxSave();nxDraw();return}
+        const choice=e.target.closest('[data-nx-choice]');
+        if(choice){nxCfg[choice.dataset.nxChoice]=choice.dataset.nxOption;nxSave();nxDraw();return}
         if(e.target.closest('[data-nx-reset]')){nxCfg={...NX_DEFAULT};nxSave();nxDraw();toast('Workspace reset')}
       });
       p.addEventListener('input',e=>{
-        const i=e.target;if(!i.matches('[data-nx-value]'))return;
-        const k=i.dataset.nxValue;nxCfg[k]=Number(i.value);
-        const o=i.parentElement.querySelector('output');
-        if(o)o.textContent=i.value+(['font','coverZoom','border','shadow','navScale'].includes(k)?'%':' px');
-        nxSave();nxApply();
+        const i=e.target;
+        if(i.matches('[data-nx-value]')){
+          const k=i.dataset.nxValue;nxCfg[k]=Number(i.value);
+          const o=i.parentElement.querySelector('output');
+          if(o)o.textContent=i.value+(['font','titleScale','coverZoom','coverBrightness','border','shadow','navScale'].includes(k)?'%':' px');
+          nxSave();nxApply();return;
+        }
+        if(i.matches('[data-nx-toggle]')){nxCfg[i.dataset.nxToggle]=i.checked;nxSave();nxApply();return}
+        if(i.matches('[data-nx-select]')){nxCfg[i.dataset.nxSelect]=Number(i.value);nxSave();nxApply()}
       });
       p.addEventListener('keydown',e=>{
         if(e.key==='Escape'){e.preventDefault();nxClose();return}
