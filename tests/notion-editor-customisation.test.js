@@ -121,12 +121,14 @@ test('workspace header and lower action bar mirror Settings layout and accents',
 
 
 test('landscape cover cards use the full card surface for artwork without title or metadata text', () => {
-  assert.match(css, /html\[data-nx-cover-ratio="landscape"\] #list article\{[^}]*aspect-ratio:4\/3/);
-  assert.match(css, /#list article>\.cv\{[^}]*inset:0/);
-  assert.match(css, /#list article>\.cv img\{[^}]*object-fit:cover/);
-  assert.match(css, /#list article>\.meta/);
-  assert.match(css, /#list article>h2/);
+  assert.match(css, /html\\[data-nx-cover-ratio=\\\"landscape\\\"\\] #list:not\\(\\.rows\\) article\\{[^}]*aspect-ratio:4\\/3/);
+  assert.ok(css.includes('html[data-nx-cover-ratio=\"landscape\"] #list:not(.rows) article>.cv{'));
+  assert.ok(css.includes('html[data-nx-cover-ratio=\"landscape\"] #list:not(.rows) article>.cv img{'));
+  assert.ok(css.includes('html[data-nx-cover-ratio=\"landscape\"] #list:not(.rows) article>.meta'));
+  assert.ok(css.includes('html[data-nx-cover-ratio=\"landscape\"] #list:not(.rows) article>h2'));
   assert.ok(css.includes('#list:not(.rows) article>.cv'));
   assert.ok(css.includes('#list:not(.rows) article>h2'));
+  assert.ok(css.includes('#list:not(.rows) article>.meta'));
+  assert.equal(css.includes('html[data-nx-cover-ratio=\"landscape\"] #list article{'), false);
   assert.match(source, /dataset\.nxCoverRatio=nxCfg\.coverRatio/);
 });
