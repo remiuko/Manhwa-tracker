@@ -16,6 +16,17 @@ const notionCss = fs.readFileSync(path.join(root, 'css/10-notion-editor.css'), '
 const compactNotionCss = notionCss.replace(/\s+/g, '');
 const uiPass = fs.readFileSync(path.join(root, 'js/21-ui-pass.js'), 'utf8');
 
+test('dialog placement clears centring transforms before applying viewport coordinates', () => {
+  const start = source.indexOf('function place(el, L, T, W, H)');
+  const end = source.indexOf('function remember(el)', start);
+  assert.ok(start >= 0 && end > start, 'shared placement function exists');
+  const place = source.slice(start, end);
+  const clearTransform = place.indexOf("setP(el, 'transform', 'none')");
+  const setLeft = place.indexOf("setP(el, 'left', L + 'px')");
+  assert.ok(clearTransform >= 0 && clearTransform < setLeft,
+    'clear translate-based centring before writing absolute left/top geometry');
+});
+
 test('resize grip keeps a compact hit area away from most footer controls', () => {
   assert.match(source, /z\.style\.setProperty\('width', '18px'/);
   assert.match(source, /z\.style\.setProperty\('height', '18px'/);
