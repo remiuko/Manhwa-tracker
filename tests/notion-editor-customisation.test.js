@@ -95,7 +95,10 @@ test('title page keeps compact inline properties and its full cover editor', () 
 test('every displayed slider has a live CSS property binding', () => {
   const bindings = {width:'--nx-content-width',card:'--nx-card-min',gap:'--nx-card-gap',rowGap:'--nx-row-gap',pageGap:'--nx-page-gap',radius:'--nx-radius',font:'--nx-font-scale',titleScale:'--nx-title-scale',titleWeight:'--nx-title-weight',titleSpacing:'--nx-title-spacing',titleLineHeight:'--nx-title-line-height',coverZoom:'--nx-cover-zoom',coverBrightness:'--nx-cover-brightness',coverSaturation:'--nx-cover-saturation',coverContrast:'--nx-cover-contrast',coverPosition:'--nx-cover-position',border:'--nx-border-opacity',shadow:'--nx-shadow-strength',hoverLift:'--nx-hover-lift',navScale:'--nx-nav-font'};
   for (const [key, variable] of Object.entries(bindings)) {
-    assert.ok(source.includes("['"+variable+"',nxCfg."+key), key+' must be applied');
+    const applied = key === 'navScale'
+      ? source.includes("['--nx-nav-font',(13*nxCfg.navScale/100)+'px']")
+      : source.includes("['"+variable+"',nxCfg."+key);
+    assert.ok(applied, key+' must be applied');
     assert.ok(css.includes('var('+variable), variable+' must affect the interface');
   }
 });
