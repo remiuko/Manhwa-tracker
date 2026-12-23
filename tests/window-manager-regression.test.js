@@ -128,7 +128,8 @@ test('floating panels restore preferred geometry after temporary viewport constr
 });
 
 
-test('Showcase stays beneath floating windows even when Palette is opened or focused', () => {
-  assert.match(source, /if \(owner === scOwner\) stack\.unshift\(owner\);[\s\S]*?else stack\.push\(owner\)/);
-  assert.match(source, /addEventListener\('focusin', front, true\)/);
+test('Showcase is not promoted as a proxy for the Palette window', () => {
+  assert.ok(!source.includes('scOwner'));
+  assert.ok(source.includes('const palette = studio && studio.querySelector'));
+  assert.ok(source.includes('bringToFront(palette)'));
 });
