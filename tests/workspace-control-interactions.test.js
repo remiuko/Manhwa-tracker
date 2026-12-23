@@ -12,6 +12,8 @@ const studio = fs.readFileSync(path.join(root, 'js/14-studio-trackers.js'), 'utf
 const windowManager = fs.readFileSync(path.join(root, 'js/22-window-manager.js'), 'utf8');
 const windowCss = fs.readFileSync(path.join(root, 'css/09-windows.css'), 'utf8');
 const css = fs.readFileSync(path.join(root, 'css/10-notion-editor.css'), 'utf8');
+const compactCss = css.replace(/\\s+/g, '');
+const hasCss = token => compactCss.includes(String(token).replace(/\\s+/g, ''));
 const uiFixes = fs.readFileSync(path.join(root, 'css/11-ui-fixes.css'), 'utf8');
 const titlePageCss = fs.readFileSync(path.join(root, 'css/05-dialogs-anilist-auth.css'), 'utf8');
 
@@ -27,28 +29,29 @@ test('Workspace renders separate Library and Title Page control sets', () => {
   assert.ok(windowCss.includes('.wmx-rz{'));
   assert.match(workspace, /p\.classList\.toggle\('is-minimized'\)/);
   assert.equal(workspace.includes('data-nx-close>Done</button>'), false);
-  assert.ok(css.includes("#nx_customizer .nx-c-head h3 small"));
-  assert.ok(css.includes('#nx_customizer .nx-c-head [data-nx-reset]'));
-  assert.equal(css.includes('.nx-c-foot'), false, 'live-saving Workspace has no footer');
-  assert.ok(css.includes('#nx_customizer .nx-c-head h3 small'));
-  assert.ok(css.includes('#nx_customizer .nx-c-head [data-nx-reset]'));
-  assert.ok(css.includes('color-mix(in srgb,var(--surf) 78%,transparent)'));
+  assert.ok(hasCss("#nx_customizer .nx-c-head h3 small"));
+  assert.ok(hasCss('#nx_customizer .nx-c-head [data-nx-reset]'));
+  assert.equal(hasCss('.nx-c-foot'), false, 'live-saving Workspace has no footer');
+  assert.ok(hasCss('#nx_customizer .nx-c-head h3 small'));
+  assert.ok(hasCss('#nx_customizer .nx-c-head [data-nx-reset]'));
+  assert.ok(hasCss('color-mix(in srgb,var(--surf) 78%,transparent)'));
   assert.equal(uiFixes.includes('workspace_window_chrome_v2'), false);
   assert.equal((css.match(/workspace_pages_parity_v1/g)||[]).length, 1);
   assert.equal((uiFixes.match(/workspace_pages_parity_v1/g)||[]).length, 0);
-  assert.ok(css.includes('backdrop-filter:blur(22px) saturate(135%)'));
-  assert.ok(css.includes('#nx_customizer>.nx-c-head'));
-  assert.ok(css.includes('#nx_customizer.is-minimized'));
+  assert.ok(hasCss('backdrop-filter:blur(22px) saturate(135%)'));
+  assert.ok(hasCss('#nx_customizer>.nx-c-head'));
+  assert.ok(hasCss('#nx_customizer.is-minimized'));
 
-  const pagesParity = css.slice(css.lastIndexOf('workspace_pages_parity_v1'));
-  assert.ok(pagesParity.includes('#nx_customizer.is-minimized>.wmx-rz{display:none!important}'));
-  assert.ok(pagesParity.includes('@media(prefers-reduced-motion:reduce)'));
-  assert.ok(pagesParity.includes('width:min(900px,calc(100vw - 28px))!important'));
-  assert.ok(pagesParity.includes('#nx_customizer>.nx-c-head{'));
-  assert.ok(pagesParity.includes('display:flex!important'));
-  assert.ok(pagesParity.includes('#nx_customizer .nx-c-window>.nx-c-content'));
-  assert.ok(pagesParity.includes('#nx_customizer.is-minimized .nx-c-window,'));
-  assert.ok(pagesParity.includes('@media(max-width:700px)'));
+  const pagesParity = compactCss.slice(compactCss.lastIndexOf('workspace_pages_parity_v1'));
+  const hasPages = token => hasPages(String(token).replace(/\\s+/g, ''));
+  assert.ok(hasPages('#nx_customizer.is-minimized>.wmx-rz{display:none!important}'));
+  assert.ok(hasPages('@media(prefers-reduced-motion:reduce)'));
+  assert.ok(hasPages('width:min(900px,calc(100vw - 28px))!important'));
+  assert.ok(hasPages('#nx_customizer>.nx-c-head{'));
+  assert.ok(hasPages('display:flex!important'));
+  assert.ok(hasPages('#nx_customizer .nx-c-window>.nx-c-content'));
+  assert.ok(hasPages('#nx_customizer.is-minimized .nx-c-window,'));
+  assert.ok(hasPages('@media(max-width:700px)'));
   assert.equal(workspace.includes('data-nx-close>Done</button>'), false,
     'Workspace remains live-saving without a Done button');
 
@@ -73,11 +76,11 @@ test('Title Page sliders write to real page CSS properties', () => {
   };
   for (const [key, property] of Object.entries(bindings)) {
     assert.ok(workspace.includes("['" + property + "',nxCfg." + key + "+'px']"), key + ' must be applied');
-    assert.ok(css.includes('var(' + property), property + ' must affect the Title Page');
+    assert.ok(hasCss('var(' + property), property + ' must affect the Title Page');
     assert.ok(workspace.includes(key + ":'px'"), key + ' must display its unit');
   }
-  assert.ok(css.includes('#page[data-nx-page-layout="stacked"] .cols'));
-  assert.ok(css.includes('#page .hd .cv{width:var(--nx-page-cover-width,112px)!important}'));
+  assert.ok(hasCss('#page[data-nx-page-layout="stacked"] .cols'));
+  assert.ok(hasCss('#page .hd .cv{width:var(--nx-page-cover-width,112px)!important}'));
 });
 
 test('Workspace slider, choice, toggle, select, reset, close and page-layout actions have handlers', () => {
