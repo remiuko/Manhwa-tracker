@@ -172,3 +172,11 @@ test('Reviewed-at chapter strip is content-sized in its owning title-header styl
   const responsive = fixesCss.slice(fixesCss.indexOf('/* ---- title_header_responsive_v2 ---- */'), fixesCss.indexOf('/* ---- title_properties_mobile_v1 ---- */'));
   assert.equal(responsive.includes('.rvch'), false, 'reviewed-at sizing has one authoritative owner');
 });
+
+
+test('Library customisation leaves row-view grid columns to the base row layout', () => {
+  assert.ok(hasCss('#list:not(.rows){grid-template-columns:repeat(auto-fill,minmax(var(--nx-card-min,160px),1fr))!important;}'));
+  assert.doesNotMatch(css, /#list\\s*\\{\\s*grid-template-columns/);
+  assert.equal((css.match(/:root\\s*\\{/g)||[]).length, 1, 'Workspace design tokens have one root block');
+  assert.equal((css.match(/#list \\.cv img\\s*\\{/g)||[]).length, 3, 'one base image rule plus cover-fit variants');
+});
