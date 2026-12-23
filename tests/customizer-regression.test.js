@@ -9,6 +9,7 @@ const root = path.join(__dirname, '..');
 const js = fs.readFileSync(path.join(root, 'js/23-notion-editor.js'), 'utf8');
 const css = fs.readFileSync(path.join(root, 'css/10-notion-editor.css'), 'utf8');
 const settingsCss = fs.readFileSync(path.join(root, 'css/04-settings-nav.css'), 'utf8');
+const uiFixes = fs.readFileSync(path.join(root, 'css/11-ui-fixes.css'), 'utf8');
 
 test('global Workspace customisation entry point is available from every app page', () => {
   for (const token of ['nx_customize', 'nx_customizer', 'Workspace', 'Ctrl/⌘ + Shift + E', 'Customise workspace'])
