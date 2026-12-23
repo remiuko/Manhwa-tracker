@@ -9,6 +9,7 @@ const vm = require('node:vm');
 const root = path.join(__dirname, '..');
 const source = fs.readFileSync(path.join(root, 'js/22-window-manager.js'), 'utf8');
 const css = fs.readFileSync(path.join(root, 'css/09-windows.css'), 'utf8');
+const uiPass = fs.readFileSync(path.join(root, 'js/21-ui-pass.js'), 'utf8');
 
 test('resize grip keeps a compact hit area away from most footer controls', () => {
   assert.match(source, /z\.style\.setProperty\('width', '18px'/);
@@ -92,6 +93,7 @@ test('Palette is portalled out of Showcase stacking context and restored when cl
   assert.ok(css.includes('.scsb.wmx-portal{position:fixed!important'));
   assert.ok(css.includes('background:rgba(16,13,16,.95)!important'));
   assert.ok(css.includes('backdrop-filter:blur(22px)'));
+  assert.ok(uiPass.includes("t.closest('#sc,.scsb,#rg_ui,dialog,#nav,.pop,#selbar')"), 'outside-click handling must treat the portalled Palette as inside');
 });
 
 function clampFor(viewport){
