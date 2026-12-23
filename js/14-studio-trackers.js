@@ -274,11 +274,11 @@ addEventListener('hashchange',() => { if(!/^#t-\d+$/.test(location.hash)) { edit
 #tabrow #tabs{flex:0 1 auto;min-width:0;overflow-x:auto;margin:0}
 #tabrow #add{margin-left:auto;flex:none}
 @media(max-width:700px){
-#nav{flex-wrap:wrap;height:auto!important;row-gap:8px;padding-top:8px;padding-bottom:8px}
-#nav .wm{display:none}
-#nav #trk{order:1;margin:0;flex:1 1 0;min-width:0;max-width:none}
-#nav .um{order:2;margin-left:8px}
-#nav .sch{order:3;flex:1 1 100%;margin:0;min-width:0}}`;
+#nav{display:flex;flex-wrap:wrap;align-items:center;height:auto!important;row-gap:8px;padding-top:8px;padding-bottom:8px}
+#nav .wm{display:inline-flex!important;order:1;flex:0 0 auto;min-width:0}
+#nav .um{order:2;display:flex;flex:0 0 auto;margin:0 0 0 auto;gap:6px}
+#nav #trk{order:3;flex:1 1 100%;width:100%;max-width:none;min-width:0;margin:0;overflow-x:auto;overscroll-behavior-x:contain}
+#nav .sch{order:4;flex:1 1 100%;width:100%;margin:0;min-width:0;max-width:none}}`;
   document.head.appendChild(st)
 }
 trkBar(); watch(); run();
