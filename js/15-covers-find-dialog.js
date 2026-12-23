@@ -40,9 +40,9 @@
       coverImage: { medium: pi.small||pi.medium||'',large: pi.large||pi.original||pi.medium||'' },desc: a.synopsis||'' }
   };
   /* Conservative title matching for manually added novels. */
-  const normaliseNovelTitle=value=>String(value||'').normalize('NFKD').replace(/[\\u0300-\\u036f]/g,'')
-    .toLowerCase().replace(/&/g,' and ').trim().replace(/\\b(web\\s*novel|light\\s*novel|novel)\\b$/,' ')
-    .replace(/[^a-z0-9]+/g,' ').trim().replace(/\\s+/g,' ');
+  const normaliseNovelTitle=value=>String(value||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'')
+    .toLowerCase().replace(/&/g,' and ').trim().replace(/\b(web\s*novel|light\s*novel|novel)\b$/,' ')
+    .replace(/[^a-z0-9]+/g,' ').trim().replace(/\s+/g,' ');
   const editSimilarity=(a,b)=>{
     if(!a||!b)return 0;
     if(a===b)return 1;
