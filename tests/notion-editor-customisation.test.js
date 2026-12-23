@@ -148,7 +148,7 @@ test('workspace preferences are isolated by active tracker tab', () => {
 test('Workspace uses the Settings dialog surface, blur, accent and stacked Reset header', () => {
   assert.ok(source.includes('<div class="nx-c-window"><header class="nx-c-head">'));
   assert.ok(css.includes('width:min(380px,94vw)!important;'));
-  assert.ok(css.includes('border-radius:18px!important;'));
+  assert.ok(css.includes('border-radius:16px!important;'));
   assert.ok(css.includes('background:var(--surf)!important;color:var(--t1)!important;'));
   assert.ok(css.includes('background:rgba(6,8,12,.35)!important;'));
   assert.ok(css.includes('backdrop-filter:blur(4px)!important;'));
