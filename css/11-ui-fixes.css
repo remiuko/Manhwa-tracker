@@ -12,9 +12,10 @@ html.is-scrolling #pgbg:not([data-t="5"]),html.is-scrolling .sctb:not(#pgbg),htm
 /* 3. Top bar: folder tabs, search, then the buttons, all on one row; dropdowns sit above everything */
 @media(min-width:701px){
   html:root:not(.g1):not(.g2):not(.g3) #nav{flex-wrap:nowrap!important;gap:0 10px!important}
-  html:root:not(.g1):not(.g2):not(.g3) #nav .wm{order:1!important;flex:0 0 auto!important;min-width:0}
-  html:root:not(.g1):not(.g2):not(.g3) #nav .sch{order:2!important;flex:1 1 0!important;width:auto!important;min-width:150px!important;max-width:none!important;margin:0 !important;height:38px!important}
-  html:root:not(.g1):not(.g2):not(.g3) #nav .nl{order:3!important;flex:0 1 auto!important;min-width:0;margin:0 0 0 auto!important}
+  html:root:not(.g1):not(.g2):not(.g3) #nav .wm{order:1!important;display:inline-flex!important;flex:0 0 auto!important;min-width:0}
+  html:root:not(.g1):not(.g2):not(.g3) #nav #trk{order:2!important;flex:0 1 auto!important;min-width:0;max-width:38vw!important;margin:0!important}
+  html:root:not(.g1):not(.g2):not(.g3) #nav .sch{order:3!important;flex:1 1 0!important;width:auto!important;min-width:150px!important;max-width:none!important;margin:0!important;height:38px!important}
+  html:root:not(.g1):not(.g2):not(.g3) #nav .um{order:4!important;flex:0 0 auto!important;margin:0 0 0 auto!important}
   html:root:not(.g1):not(.g2):not(.g3) #nav .sch kbd{display:none}
 }
 html body .pop{z-index:2147483350!important}
@@ -349,7 +350,7 @@ html.wx-interacting .wx-ready{
 
 
 /* Navigation keyboard focus: retain a visible, high-contrast cue across themes. */
-html #nav :is(.nl button,.wm,.sch input,.sch button):focus-visible{
+html #nav :is(.nl button,.wm,.sch input,.sch button,#trk button,.um button):focus-visible{
   outline:2px solid var(--acc,#60a5fa)!important;
   outline-offset:3px!important;
   box-shadow:0 0 0 2px color-mix(in srgb,var(--bg-base,#0b0d11) 78%,transparent)!important;
@@ -357,7 +358,7 @@ html #nav :is(.nl button,.wm,.sch input,.sch button):focus-visible{
   z-index:2;
 }
 @media(prefers-reduced-motion:reduce){
-  html #nav :is(.wm,.nl button,.sch input,.sch button){
+  html #nav :is(.wm,.nl button,.sch input,.sch button,#trk button,.um button){
     scroll-behavior:auto!important;
     transition-duration:0s!important;
     animation-duration:0.01ms!important;
