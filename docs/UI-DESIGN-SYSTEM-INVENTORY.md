@@ -20,7 +20,7 @@
 | `10-notion-editor.css` | Notion-style editor and the single authoritative Workspace shell and control styles |
 | `11-ui-fixes.css` | Final compatibility, contrast, focus, reduced-motion and targeted UI corrections; no Workspace component styles |
 
-The 11-file order must remain unchanged unless every affected component and theme is checked. The final two visual layers are especially override-heavy: a source scan found 120 `!important` declarations in `07-glass.css` and 280 in `11-ui-fixes.css` (comments excluded). These are tracing targets, not a reason to remove declarations indiscriminately.
+The 11-file order must remain unchanged unless every affected component and theme is checked. The final two visual layers are especially override-heavy: a source scan found 120 `!important` declarations in `07-glass.css` and 277 in `11-ui-fixes.css` (comments excluded). These are tracing targets, not a reason to remove declarations indiscriminately.
 
 ## Core palette and runtime theme contract
 
@@ -107,7 +107,7 @@ This inventory is a static source audit. It does not claim computed-style inspec
 
 The first consolidation pass removed the superseded `workspace_window_chrome_v2` block from `11-ui-fixes.css`. The active `workspace_pages_parity_v1` block is now the single authoritative Workspace chrome definition. The shared window manager remains responsible for dragging, resizing, stacking and geometry persistence; the Workspace block retains minimise/restore presentation, hides the resize grip while minimised, and preserves reduced-motion behaviour. The no-Done-button/live-autosave behaviour is unchanged.
 
-This pass reduced `11-ui-fixes.css` from 57,852 to 49,735 characters and its non-comment `!important` count from 584 to 475. This is a targeted removal of 8,117 characters (about 14%), not a claim that all project CSS has been consolidated. Further component-by-component consolidation must preserve the 11-file load order and be checked against actual rendered behaviour.
+This pass reduced `11-ui-fixes.css` from 57,852 to 40,236 characters and its non-comment `!important` count from 584 to 277. Workspace styles were moved into `10-notion-editor.css`, whose size fell from 64,756 to 38,369 characters. Together, those two files shrank from 114,121 to 78,605 characters (about 31%), and their combined non-comment `!important` count fell from 1,076 to 616 (about 43%). These are source-size and declaration-count improvements, not browser-rendering performance claims.
 
 
 ## CSS ownership consolidation (2026-12-23)
@@ -117,3 +117,6 @@ Workspace ownership is now in `10-notion-editor.css`, beside its markup and edit
 The compact Settings dialog in `04-settings-nav.css` now has its final compact values in its primary rules rather than a second override block. Arena ranking rows in `03-arena-visibility-titlepage.css` now have one consolidated rule while preserving their required cascade priority. The Reviewed-at strip's content-sized layout now lives in `05-dialogs-anilist-auth.css`, not in the global fixes layer.
 
 After these source-level consolidations, `10-notion-editor.css` is 38,369 characters (from 64,756 before this pass), and `11-ui-fixes.css` is 40,871 characters (from 49,365). The latter now has 280 non-comment `!important` declarations (from 475). These are source-size and declaration-count improvements, not browser-rendering performance claims. Browser visual verification remains a separate gate.
+
+
+The Showcase foundation in `02-design-system.css` has also been consolidated: the final responsive panel sizes, image placement, caption treatment, card overlay and background wash now live in their base component rules rather than being repeatedly redefined later. The Arena row styling in `03-arena-visibility-titlepage.css` and compact Settings row styling in `04-settings-nav.css` likewise have fewer competing definitions. The final Workspace interaction test and development deployment record passed before the latest Showcase-only cleanup; the full cloud-sync regression workflow remains a separate release gate.
