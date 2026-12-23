@@ -160,6 +160,7 @@ html body .scsb::-webkit-scrollbar,html body .scsb *::-webkit-scrollbar,html bod
   display:none!important;
 }
 /* ---- contrast_guard ---- */
+/* Cross-component contrast overrides; palette ownership: css/07-glass.css. */
 /* Background-agnostic readability across every page, card, rail, panel, and dialog */
 :root {
   --guard-surface:rgba(15,19,26,.82);
@@ -359,6 +360,7 @@ html.pgm #pgbg::after {
   background:radial-gradient(circle at 50% 25%,rgba(10,13,18,.28),rgba(10,13,18,.65))!important;
 }
 /* ---- window_ux_v2 ---- */
+/* Final floating-window overrides; base ownership: css/09-windows.css. */
 /* Figma / Linear / macOS-grade responsive floating panels & drag/resize handles */
 dialog.wx-ready,
 #um_dlg.wx-ready,
@@ -624,6 +626,7 @@ html.pgm #um_dlg :is(.opt label,.um-row em,.um-sec span) {
   color:#fecaca;
 }
 /* ---- library_overview_v1 ---- */
+/* Final Library overview overrides; base ownership: css/01-base.css. */
 /* Give the existing Library controls a clearer hierarchy without replacing
    their markup, handlers, saved views, or tracker-specific behaviour. */
 #lib>.head {
@@ -748,6 +751,7 @@ html.pgm #um_dlg :is(.opt label,.um-row em,.um-sec span) {
   }
 }
 /* ---- library_cards_v1 ---- */
+/* Final Library card overrides; base ownership: css/02-design-system.css. */
 /* Refine the existing cover-first cards; keep the current data and click targets. */
 #lib #list:not(.rows) {
   align-items:stretch;
@@ -858,6 +862,7 @@ html.pgm #um_dlg :is(.opt label,.um-row em,.um-sec span) {
   }
 }
 /* ---- data_workspace_v1 ---- */
+/* Final Data Insights overrides; base ownership: css/04-settings-nav.css. */
 /* Bring Insights, Analytics and Trends into the same visual system as Settings
    without changing their data, chart rendering, navigation or controls. */
 #dp .dp-grid {
@@ -972,6 +977,7 @@ html.pgm #um_dlg :is(.opt label,.um-row em,.um-sec span) {
   }
 }
 /* ---- settings_controls_v1 ---- */
+/* Final Settings overrides; base ownership: css/04-settings-nav.css. */
 /* Give Settings, theme selection and section controls one consistent control language. */
 #um_dlg .um-body {
   scrollbar-color:var(--guard-border) transparent;
@@ -1055,6 +1061,7 @@ html.pgm #um_dlg :is(.opt label,.um-row em,.um-sec span) {
   }
 }
 /* ---- app_controls_v1 ---- */
+/* Cross-component final overrides; base owners: css/04-settings-nav.css, css/06-studio-trackers.css and css/09-windows.css. */
 /* Harmonise tracker switching, studio dialogs and managed-window chrome. */
 html #nav #trk {
   align-items:center;
@@ -1176,6 +1183,7 @@ dialog.wmx-on>.wmx-rz:hover {
   }
 }
 /* ---- title_header_refinement_v1 ---- */
+/* Final Title Page header overrides; base ownership: css/03-arena-visibility-titlepage.css. */
 /* Give the title header more breathing room while keeping its existing
    cover, chapter controls, release state and review strip intact. */
 #page .hd {
@@ -1246,6 +1254,7 @@ dialog.wmx-on>.wmx-rz:hover {
   }
 }
 /* ---- edit_title_settings_parity_v1 ---- */
+/* Final Edit Title overrides; base ownership: css/10-notion-editor.css. */
 /* A focused editor: use the same quiet, practical surface language as Settings. */
 #dlg.nx {
   width:min(620px,94vw)!important;
@@ -1469,6 +1478,7 @@ dialog.wmx-on>.wmx-rz:hover {
   }
 }
 /* ---- title_header_responsive_v2 ---- */
+/* Final Title Page responsive overrides; base ownership: css/03-arena-visibility-titlepage.css. */
 /* Keep long titles and genre labels from squeezing the cover or overflowing.
    The Reviewed-at marker stays compact instead of becoming a full-width row. */
 #page .hd {
@@ -1496,6 +1506,7 @@ dialog.wmx-on>.wmx-rz:hover {
   }
 }
 /* ---- title_properties_mobile_v1 ---- */
+/* Final Quick Properties mobile overrides; base ownership: css/03-arena-visibility-titlepage.css. */
 /* Keep Quick Properties readable on narrow screens without letting the
    fixed desktop label column squeeze the editable fields. */
 #page .props label {
