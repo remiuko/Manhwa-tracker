@@ -1,58 +1,55 @@
 'use strict';
-const test=require('node:test');
-const assert=require('node:assert/strict');
-const fs=require('node:fs');
-const path=require('node:path');
-const {spawnSync}=require('node:child_process');
-const root=path.join(__dirname,'..');
-const js=fs.readFileSync(path.join(root,'js/23-notion-editor.js'),'utf8');
-const css=fs.readFileSync(path.join(root,'css/10-notion-editor.css'),'utf8');
 
-test('global customisation workspace is reachable from all app pages',()=>{
-  for(const token of ['nx_customize','nx_customizer','Customise your space','Ctrl/⌘ + Shift + E','Customise workspace'])
-    assert.ok(js.includes(token),'missing customisation entry point: '+token);
-  for(const tab of ['layout','appearance','visibility'])
-    assert.ok(js.includes('data-nx-tab="'+tab+'"'),'missing customisation tab: '+tab);
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { spawnSync } = require('node:child_process');
+const root = path.join(__dirname, '..');
+const js = fs.readFileSync(path.join(root, 'js/23-notion-editor.js'), 'utf8');
+const css = fs.readFileSync(path.join(root, 'css/10-notion-editor.css'), 'utf8');
+
+test('global Workspace customisation entry point is available from every app page', () => {
+  for (const token of ['nx_customize', 'nx_customizer', 'Workspace', 'Ctrl/⌘ + Shift + E', 'Customise workspace'])
+    assert.ok(js.includes(token), 'missing Workspace entry point: ' + token);
+  assert.match(js, /document\.body\.append\(nxButton\)/);
 });
 
-test('customisation preferences persist and update live layout controls',()=>{
-  for(const token of ['shelf.customizer.v1','nxSave','nxApply','--nx-content-width','--nx-card-min','--nx-card-gap','--nx-radius','--nx-font-scale','--nx-accent','--nx-cover-ratio','data-nx-cover','data-nx-order','data-nx-visible'])
-    assert.ok(js.includes(token),'missing customisation behaviour: '+token);
+test('Workspace preferences persist and update the live library layout', () => {
+  for (const token of ['shelf.customizer.v1', 'nxSave', 'nxApply', '--nx-content-width', '--nx-card-min', '--nx-card-gap', '--nx-radius', '--nx-font-scale', '--nx-nav-font', '--nx-cover-ratio', 'data-nx-cover-fit', 'data-nx-density'])
+    assert.ok(js.includes(token), 'missing Workspace behaviour: ' + token);
+  assert.match(css, /var\(--nx-grid-template/);
 });
 
-test('customisation UI has responsive preview and visibility styling',()=>{
-  for(const token of ['#nx_customizer','.nx-c-preview','.nx-c-toggles','body.nx-hide-sc','@media(max-width:620px)'])
-    assert.ok(css.includes(token),'missing customisation style: '+token);
+test('Workspace controls use compact responsive styling without a legacy tab rail', () => {
+  for (const token of ['#nx_customizer', '.nx-c-options', '.nx-c-switches', '@media(max-width:620px)'])
+    assert.ok(css.includes(token), 'missing Workspace style: ' + token);
+  assert.doesNotMatch(js, /data-nx-tab=/);
 });
 
-test('website editor script passes the Node syntax parser',()=>{
-  const result=spawnSync(process.execPath,['--check',path.join(root,'js/23-notion-editor.js')],{encoding:'utf8'});
-  assert.equal(result.status,0,result.stderr||result.stdout);
+test('Workspace editor script passes the Node syntax parser', () => {
+  const result = spawnSync(process.execPath, ['--check', path.join(root, 'js/23-notion-editor.js')], { encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr || result.stdout);
 });
 
-test('cover shape presets update the Library and live preview without touching title data',()=>{
-  for(const token of ["cover:'257/362'","data-nx-cover","nxCfg.cover=b.dataset.nxCover","--nx-cover-ratio"])
-    assert.ok(js.includes(token),'missing cover shape control: '+token);
-  assert.match(css, /#list \.cv\{aspect-ratio:var\(--nx-cover-ratio,257\/362\)!important\}/);
-  assert.match(css, /\.nx-c-sample>i\{aspect-ratio:var\(--nx-cover-ratio,257\/362\)\}/);
+test('cover shape presets update the Library through the shared ratio variable', () => {
+  for (const token of ["coverRatio:'hybrid'", "hybrid:'5/6'", '--nx-cover-ratio', 'data-nx-cover-fit'])
+    assert.ok(js.includes(token), 'missing cover shape behaviour: ' + token);
+  assert.match(css, /#list \.cv\{aspect-ratio:var\(--nx-cover-ratio,5\/6\)!important\}/);
+  assert.match(css, /html\[data-nx-cover-fit="contain"\]/);
 });
 
-test('customisation dialog traps keyboard focus and restores focus without blocking the page',()=>{
-  for(const token of ['nxReturnFocus=document.activeElement','if(!p.open)p.show()', "e.key!=='Tab'", 'e.shiftKey','nxReturnFocus.focus({preventScroll:true})'])
-    assert.ok(js.includes(token),'missing dialog accessibility behaviour: '+token);
-  assert.ok(!js.includes("document.body.style.overflow='hidden'"),'modeless customiser must leave the page usable behind it');
+test('Workspace keeps the page modeless and traps then restores keyboard focus', () => {
+  for (const token of ['nxReturnFocus=document.activeElement', 'if(!p.open)p.show()', "e.key!=='Tab'", 'e.shiftKey', 'nxReturnFocus.focus({preventScroll:true})'])
+    assert.ok(js.includes(token), 'missing Workspace accessibility behaviour: ' + token);
+  assert.doesNotMatch(js, /document\.body\.style\.overflow\s*=\s*['"]hidden/);
+  assert.match(js, /const focusable=\$\$\(/);
+  assert.match(js, /\.filter\(el=>!el\.hidden&&el\.getClientRects\(\)\.length\)/);
 });
 
-test('customisation focus trap collects all visible focusable controls',()=>{
-  assert.match(js,/const focusable=\$\$\(/);
-  assert.doesNotMatch(js,/const focusable=\$\(/);
-  assert.ok(js.includes('.filter(el=>!el.hidden&&el.getClientRects().length)'));
-});
-
-test('Library grid column preference is persisted and remains responsive',()=>{
-  assert.ok(js.includes("columns:'auto'"),'automatic columns must be the default');
-  assert.ok(js.includes('data-nx-columns'),'column presets must be available in the editor');
-  assert.ok(js.includes("'--nx-grid-template'"),'grid preference must apply through a CSS variable');
-  assert.ok(css.includes('var(--nx-grid-template'),'Library grid must consume the configured template');
-  assert.ok(css.includes('@media(max-width:620px){#list{grid-template-columns:repeat(2'),'mobile grid must remain two columns');
+test('Library grid stays responsive and consumes the minimum card-width preference', () => {
+  assert.match(js, /card:160/);
+  assert.match(js, /--nx-grid-template/);
+  assert.match(css, /grid-template-columns:repeat\(auto-fill,minmax\(var\(--nx-card-min,160px\),1fr\)\)/);
+  assert.match(css, /@media\(max-width:620px\)/);
 });
