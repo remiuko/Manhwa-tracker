@@ -65,4 +65,9 @@ test('the application entry point delegates storage and offline bootstrap to the
     'storage keeps cover writes as internal implementation functions');
   assert.doesNotMatch(storage, /function (?:putCover|putCovers|thumb)\s*\(/,
     'cover implementation functions are no longer globals');
+  for (const file of ['02-storage-sync.js','03-library-render.js','04-import-export.js','05-reviews-insights.js','06-showcase.js','07-settings-theme-data.js','08-anilist-backup-reminder.js','12-arena.js','15-covers-find-dialog.js']) {
+    const source = fs.readFileSync(path.join(root, 'js', file), 'utf8');
+    assert.ok(source.includes('window.ShelfCovers.'), file + ' uses the shared cover service');
+    assert.doesNotMatch(source, /\b(?:putCover|putCovers|thumb|src)\s*\(/, file + ' does not depend on legacy cover globals');
+  }
 });
