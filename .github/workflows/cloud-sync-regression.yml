@@ -11,10 +11,8 @@ on:
     branches:
       - main
 
-# Keep only the newest validation run for each branch while iterative fixes land.
-concurrency:
-  group: cloud-sync-regression-${{ github.ref }}
-  cancel-in-progress: true
+# Do not cancel an active database integration run when a follow-up commit lands.
+# A newer push may queue, but the current validation must finish and report its result.
 
 permissions:
   contents: read
