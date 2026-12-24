@@ -50,7 +50,7 @@
     b.forEach(m=>{const o=map.get(keyOf(m));if(!o||(+m.updated||0)>(+o.updated||0))map.set(keyOf(m),m)});
     return [...map.values()];
   }
-  const readLib=async()=>(await run('readonly',o=>o.get(LIB)))?.items||null;
+  const readLib=()=>window.ShelfStorage.library.read();
 
   function parseContentRange(value){
     if(typeof value!=='string')throw new Error('Cloud metadata pagination stopped: Content-Range is missing.');
@@ -331,7 +331,7 @@
     });
   }
 
-  const writeLib=items=>run('readwrite',o=>o.put({items},LIB));
+  const writeLib=items=>window.ShelfStorage.library.write(items);
 
   /* Covers live in Supabase Storage as covers/<user id>/<hex of key>. Picture-only covers are stored as real image files. */
   const enc=k=>Array.from(new TextEncoder().encode(k),x=>x.toString(16).padStart(2,'0')).join('');
@@ -746,8 +746,7 @@
     return result;
   }
   async function covers(t,id){
-    const range=IDBKeyRange.bound(COV,COV+'\\uffff');
-    const local=validateLocalCoverKeys(await run('readonly',o=>o.getAllKeys(range)));
+    const local=validateLocalCoverKeys(await window.ShelfStorage.covers.listKeys());
     const localKeys=new Set(local),stored=[],storedKeys=new Set();
     for(let offset=0;;offset+=1000){
       const page=await call('/storage/v1/object/list/covers',{method:'POST',token:t,body:{prefix:id,limit:1000,offset}});
@@ -775,7 +774,7 @@
     for(const k of local){
       if(!remoteKeys.has(k))continue;
       say('Checking shared covers…');
-      const localValue=await run('readonly',o=>o.get(COV+k));
+      const localValue=await window.ShelfStorage.covers.read(k);
       let remoteValue;
       if(storedSet.has(k))
         remoteValue=await unpack(await(await file(`authenticated/covers/${id}/${enc(k)}`,t)).blob());
@@ -786,7 +785,7 @@
     for(const k of local){
       if(storedSet.has(k))continue;
       say('Uploading covers…');
-      const value=await run('readonly',o=>o.get(COV+k));
+      const value=await window.ShelfStorage.covers.read(k);
       validateDownloadedCover(value,k);
       const body=await pack(value);
       /* A stale listing must never let this device overwrite a cover another device just uploaded. */
@@ -807,16 +806,7 @@
       /* A cover may be added locally while remote downloads are in flight.
          Re-check each key inside the write transaction and only fill a still-
          missing slot; never replace a newer local edit with a staged download. */
-      await run('readwrite',o=>{
-        const checks=downloads.map(([key,value])=>{
-          const check=o.get(COV+key);
-          check.onsuccess=()=>{
-            if(check.result===undefined)o.put(value,COV+key);
-          };
-          return check;
-        });
-        return checks[0]
-      })
+      await window.ShelfStorage.covers.writeMissing(downloads)
     }
     return downloads.length;
   }
