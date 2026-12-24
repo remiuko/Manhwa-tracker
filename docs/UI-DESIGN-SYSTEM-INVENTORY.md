@@ -19,8 +19,9 @@
 | `09-windows.css` | Floating-window grip, resize and interaction affordances |
 | `10-notion-editor.css` | Notion-style editor and the single authoritative Workspace shell and control styles |
 | `11-ui-fixes.css` | Final compatibility, contrast, focus, reduced-motion and targeted UI corrections; no Workspace component styles |
+| `12-panel-parity.css` | Settings glass parity and landscape-card presentation; Workspace shell remains owned by `10-notion-editor.css` |
 
-The 11-file order must remain unchanged unless every affected component and theme is checked. The final two visual layers are especially override-heavy: a source scan found 110 `!important` declarations in `07-glass.css` and 110 in `11-ui-fixes.css` (comments excluded). These are tracing targets, not a reason to remove declarations indiscriminately.
+The 12-file order must remain unchanged unless every affected component and theme is checked. The final two visual layers are especially override-heavy: a source scan found 110 `!important` declarations in `07-glass.css` and 110 in `11-ui-fixes.css` (comments excluded). These are tracing targets, not a reason to remove declarations indiscriminately.
 
 ## Core palette and runtime theme contract
 
