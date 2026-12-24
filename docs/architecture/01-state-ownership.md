@@ -46,6 +46,18 @@ These are real boundaries already enforced in part by `tests/core-bootstrap-owne
 4. **Feature-service boundaries.** Consolidate settings/theme, showcase, visual effects and tracker interactions behind narrow APIs. Remove obsolete globals and duplicated cross-module helpers where tests demonstrate safe replacement.
 5. **Consolidation and release verification.** Remove transitional compatibility paths, update ownership checks and documentation, run full regression/integration CI, obtain a fresh development deployment, and visually verify the affected interfaces. Production remains untouched until separately authorised.
 
+## Milestone 3 progress — navigation and rendering coordination
+
+The development branch now uses an explicit route lifecycle contract rather than a cross-module wrapper around the library renderer:
+
+- `ShelfNavigation.registerPageRoute(id, matches, render, prepare)` registers a feature-owned route matcher, renderer and optional pre-navigation preparation hook. Registration returns a disposer, and duplicate route IDs are rejected.
+- The library renderer remains the owner of ordinary library/title-page rendering. It yields when a registered feature route owns the current hash.
+- The library module owns the single hash-change dispatch point: registered route preparation and rendering run before the normal library redraw. The profile/data module no longer installs a second hash-change redraw or wraps `page()`.
+- Profile and Data pages use the route lifecycle to close transient UI, update route-related view state, restore moved DOM sections when leaving, and render their own page. This keeps the URL/hash contract while avoiding duplicate library redraws.
+- `tests/render-performance-regression.test.js` checks route ownership, registration disposal, lifecycle dispatch for both owned and ordinary routes, and the absence of the old page monkey-patch.
+
+The route lifecycle implementation is committed in `a14f2b3` and `74d971f`; test alignment is in progress. The workflow for the combined batch must pass before this milestone is considered complete. A fresh visual deployment has not been verified; the development deployment record remains distinct from a live preview.
+
 ## Milestone 2 progress — in progress
 
 The first core-state migration batch is committed on the development branch:
