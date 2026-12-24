@@ -26,6 +26,11 @@ test('the application entry point delegates storage and offline bootstrap to the
   assert.ok(core.includes('library:shelfLibrary'), 'the storage API owns library reads and writes');
   assert.ok(core.includes('covers:shelfCovers'), 'the storage API owns cover reads, listings and safe writes');
   assert.ok(core.includes('writeMissing:entries=>'), 'cover downloads do not overwrite newer local images');
+  assert.ok(core.includes("if(stored===undefined)return null"), 'a missing library is distinct from a malformed saved record');
+  assert.ok(core.includes("!Array.isArray(stored.items)"), 'malformed library records fail closed');
+  assert.ok(core.includes("if(!Array.isArray(items))return Promise.reject"), 'library writes accept only title arrays');
+  assert.ok(core.includes("typeof x[1]!=='string'"), 'cover writes accept only string image payloads');
+  assert.ok(core.includes("new Set(entries.map(x=>x[0])).size!==entries.length"), 'duplicate cover keys are rejected before writing');
   assert.ok(core.includes("STORAGE_COVER_PREFIX+'\\uffff'"), 'cover-key listing uses the full IndexedDB key range');
   assert.match(core, /serviceWorker\.register\('sw\.js'/, 'the core module owns service-worker registration');
 
