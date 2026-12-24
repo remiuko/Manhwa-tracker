@@ -264,7 +264,7 @@ A durable backlog for ideas raised by the user and proposals the user accepted d
 - **Area:** Product / UI / UX / Customisation
 - **Idea:** Make the Workspace feel like a visual editor for the whole website, not only a Library settings panel. Allow individual page/component layouts and spacing/sizing/positioning, button and interface styling beyond the Library, and visual-only Data Insights customisation. Preserve immediate local saving and avoid changing reading records or Cloud Sync data.
 - **Implemented and source/test verified:**
-  - Floating Workspace shell is translucent and Settings-aligned: 78% surface mix, 22px saturated blur, matching border/accent, 16px radius.
+  - Floating Workspace shell is translucent and Settings-aligned: 54% surface mix, 26px saturated blur, matching border/accent, 16px radius.
   - Reset is beneath and left-aligned with the Workspace heading; minimise and close are separate controls; no Done/footer button because changes save immediately.
   - Workspace window uses the shared draggable/resizable/pinch-aware window manager and has minimise/restore behaviour.
   - Library controls cover content width, card width, row/column/section spacing, density, cover shape/fit/zoom/brightness/saturation/contrast/position, borders, shadows, typography, navigation scale, hover lift and title/badge/chapter visibility.

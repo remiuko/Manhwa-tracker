@@ -1,7 +1,7 @@
 # Manhwa shelf - how to add to it
 
 ## Add a feature
-With Node: `node tools/new-feature.js reading-goals`
+With Node: `node js/new-feature.js reading-goals`
 
 Without Node (e.g. on iPad):
 1. Create `js/NN-name.js` (and `css/NN-name.css` if needed) with the next free number.
