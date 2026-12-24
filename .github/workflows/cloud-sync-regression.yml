@@ -112,6 +112,7 @@ jobs:
           config.write_text(updated)
           print(f"Using isolated Supabase database port {os.environ['DB_PORT']}")
           PY
+          supabase config validate
           mkdir -p supabase/.temp supabase/migrations
           printf '%s\n' '1.112.1-node-26.15.1' > supabase/.temp/storage-version
           cp cover-storage-guard.sql supabase/migrations/20261222000000_cover_storage_guard.sql
