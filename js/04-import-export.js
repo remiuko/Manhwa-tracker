@@ -122,7 +122,7 @@ function csvBackupParts(items=list) {
 }
 $('#xc').onclick=() => dl('manhwa-backup.csv',new Blob(csvBackupParts(),{type:'text/csv;charset=utf-8'}));
 $('#xr').onclick=async()=>{
-  const library=window.getCorruptLibraryRaw?.(),images=window.getCorruptCoversRaw?.();
+  const library=window.ShelfRecovery?.libraryRaw?.(),images=window.ShelfRecovery?.coversRaw?.();
   let exported=0;
   if(typeof library==='string'){
     await dl('manhwa-library-raw-recovery.json',new Blob([library],{type:'application/json'}));
