@@ -81,6 +81,10 @@ jobs:
         working-directory: tests/supabase-storage-integration
         run: |
           supabase init
+          # Supabase CLI 3.4+ creates config.jsonc; convert explicitly so the
+          # isolated port override below edits the active TOML configuration.
+          supabase config convert --to toml
+          test -f supabase/config.toml
           # GitHub-hosted runners can have Supabase's default PostgreSQL port (54322)
           # occupied. Select an available host port for this isolated integration project.
           DB_PORT="$(python3 - <<'PY'
