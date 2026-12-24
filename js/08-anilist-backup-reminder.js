@@ -19,7 +19,7 @@ $('#f').addEventListener('click',e => {
   window.alGenres(f.elements.title.value,x => {
     const gi=f.elements.genre,n=$('#f_agn'),cur=String(gi.value).split(',').map(t => t.trim()).filter(Boolean),all=x.genres||[],add=all.filter(g => !cur.some(c => c.toLowerCase()===g.toLowerCase()));
     gi.value=[...cur,...add].join(', ');
-    if(f.elements.al&&!(+f.elements.al.value>0)&&!list.some((t,i) => +t.al===x.id&&i!==editing)) f.elements.al.value=x.id;
+    if(f.elements.al&&!(+f.elements.al.value>0)&&!list.some((t,i) => +t.al===x.id&&i!==window.ShelfEditorState.index)) f.elements.al.value=x.id;
     n.textContent=!all.length? 'AniList has no genres listed for that title.':add.length? 'Added '+add.join(', ')+'. Press Save title to keep it.':'This title already has all of AniList’s genres.'
   })
 });
