@@ -151,8 +151,8 @@ async function runSync({ localItems, baselineItems, remoteItems, tombstonePages 
     __SHELF_TEST__: testApi,
     ShelfStorage: {
       library: {
-        read: async () => (await run('readonly', o => o.get(LIB)))?.items || null,
-        write: items => run('readwrite', o => o.put({ items }, LIB))
+        read: async () => { localReads++; return store.get(LIB)?.items || null; },
+        write: async items => { store.set(LIB, structuredClone({ items })); return LIB; }
       },
       covers: {
         listKeys: () => run('readonly', o => o.getAllKeys(IDBKeyRange.bound(LIB + '/covers/', LIB + '/covers/\uffff'))),
