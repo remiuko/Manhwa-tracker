@@ -94,8 +94,8 @@ test('Title Page and Quick Properties styles live with their owning components',
   const notionCss = fs.readFileSync(path.join(root, 'css/10-notion-editor.css'), 'utf8');
   for (const token of ['#page .rj-pill', '#page .rj-status-pill', '#page .hd .step button', '@media(max-width:600px)'])
     assert.ok(titlePageCss.includes(token), 'Title Page stylesheet must own ' + token);
-  for (const token of ['#page .props label{grid-template-columns:minmax(96px,34%)', '@media(max-width:420px)'])
-    assert.ok(notionCss.replace(/\s+/g, '').includes(token.replace(/\s+/g, '')), 'Notion editor stylesheet must own ' + token);
+  assert.match(notionCss, /#page \.props label\s*\{\s*grid-template-columns:minmax\(96px,34%\) minmax\(0,1fr\)/);
+  assert.match(notionCss, /@media\(max-width:420px\)[\s\S]*?#page \.props label/);
   assert.doesNotMatch(uiFixes, /#page\s+\.hd|#page\s+\.rj-|title_properties_mobile_v1/,
     'the final compatibility layer must not own Title Page component styling');
 });
