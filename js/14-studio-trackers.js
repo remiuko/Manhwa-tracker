@@ -104,6 +104,11 @@ function applyBlock(el) {
   if(b.style==='colour'&&b.color) el.style.setProperty('--lc',b.color); else el.style.removeProperty('--lc');
   el.style.maxHeight=b.h? b.h+'px':''; el.style.overflowY=b.h? 'auto':'';
   el.style.width=b.w&&b.w<100? b.w+'%':'';
+  el.style.padding=[0,6,10,14,18,22].includes(Number(b.padding))?Number(b.padding)+'px':'';
+  el.style.borderRadius=[0,6,10,14,18,22].includes(Number(b.radius))?Number(b.radius)+'px':'';
+  el.style.marginBottom=[0,4,8,12,16,20,24].includes(Number(b.spacing))?Number(b.spacing)+'px':'';
+  el.style.fontSize=[90,95,100,105,110,115,120].includes(Number(b.scale))?Number(b.scale)+'%':'';
+  el.style.textAlign=['left','center','right'].includes(b.align)?b.align:'';
   const stat=b.open==='always';
   el.classList.toggle('lay-static',stat);
   if(stat) {
@@ -175,15 +180,26 @@ ${st==='colour'? `<div class="sw">${SW.map(c => `<button data-lc="color:${c}" st
 <div class="g">Height</div><div class="seg2">${[[0,'Auto'],[120,'Short'],[220,'Medium'],[360,'Tall']].map(([v,l]) => seg('h',v,l,h===v)).join('')}</div>
 <input type="range" min="60" max="600" step="10" value="${h||220}" data-lcr="h" aria-label="Custom height">
 <div class="g">Width</div><div class="seg2">${[[100,'Full'],[75,'¾'],[50,'½']].map(([v,l]) => seg('w',v,l,w===v)).join('')}</div>
+<div class="g">Inner spacing</div><div class="seg2">${[0,6,10,14,18,22].map(v=>seg('padding',v,v===0?'None':v+'px',Number(b.padding||0)===v)).join('')}</div>
+<div class="g">Corner rounding</div><div class="seg2">${[0,6,10,14,18,22].map(v=>seg('radius',v,v===0?'Square':v+'px',Number(b.radius||0)===v)).join('')}</div>
+<div class="g">Space below</div><div class="seg2">${[0,4,8,12,16,20,24].map(v=>seg('spacing',v,v===0?'None':v+'px',Number(b.spacing||0)===v)).join('')}</div>
+<div class="g">Text size</div><div class="seg2">${[90,95,100,105,110,115,120].map(v=>seg('scale',v,v+'%',Number(b.scale||100)===v)).join('')}</div>
+<div class="g">Text alignment</div><div class="seg2">${[['left','Left'],['center','Centre'],['right','Right']].map(([v,l])=>seg('align',v,l,(b.align||'left')===v)).join('')}</div>
 <div class="row2"><button data-lc="reset:1">Reset this block</button><button data-lc="close:1" class="main">Done</button></div>`
 }
 let cfgId='';
 function openCfg(id) { cfgId=id; const d=$1('#lay_dlg'); d.innerHTML=cfgHtml(id); if(!d.open) d.showModal() }
 function setB(k,v) {
   const b=LAY.blocks[cfgId]=LAY.blocks[cfgId]||{};
-  if(k==='h'||k==='w') v=+v;
+  if(k==='h') v=Math.max(60,Math.min(600,Number(v)||0));
+  if(k==='w') v=[50,75,100].includes(Number(v))?Number(v):100;
+  if(k==='padding') v=[0,6,10,14,18,22].includes(Number(v))?Number(v):0;
+  if(k==='radius') v=[0,6,10,14,18,22].includes(Number(v))?Number(v):0;
+  if(k==='spacing') v=[0,4,8,12,16,20,24].includes(Number(v))?Number(v):0;
+  if(k==='scale') v=[90,95,100,105,110,115,120].includes(Number(v))?Number(v):100;
+  if(k==='align'&&!['left','center','right'].includes(v)) v='left';
   if(k==='color') b.style='colour';
-  if(k==='h'&&!v) delete b.h; else if(k==='w'&&v>=100) delete b.w; else b[k]=v;
+  if((k==='h'||k==='w'||k==='padding'||k==='radius'||k==='spacing'||k==='scale')&&!v) delete b[k]; else b[k]=v;
   saveLay();
   const el=pg().querySelector(`[data-blk="${cfgId}"]`); if(el) applyBlock(el)
 }
