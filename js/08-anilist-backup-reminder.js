@@ -70,8 +70,7 @@ const show=() => {
   if(bk.hidden) return;
   bk.innerHTML=`<span>${ch? ch+' change'+(ch>1? 's':'')+' since':'Last backup:'} ${days<1? 'today':Math.floor(days)+' day'+(Math.floor(days)===1? '':'s')+' ago'}. Titles and covers live only on this device, so keep a copy somewhere safe.</span><button class="main" data-bk="now">Back up now</button><button data-bk="later">Later</button>`
 };
-const sv=save;
-save=function() { sv.apply(this,arguments); p('chg',+g('chg',0)+1); show() };
+window.addEventListener('shelf:librarysave',() => { p('chg',+g('chg',0)+1); show() });
 bk.onclick=e => {
   const a=e.target.closest('[data-bk]')?.dataset.bk;
   if(a==='now') $('#xj').click();
@@ -110,8 +109,7 @@ svb.onclick=e => {
     draw()
   }
 };
-const dr=draw;
-draw=function() { dr.apply(this,arguments); renderSv() };
+window.addEventListener('shelf:libraryrendered',renderSv);
 renderSv();
 /* ---- reading log: counts chapters added to "read" per day, for pace, streaks and the yearly summary ---- */
 const lk='shelf.log',ll=() => { try { return JSON.parse(localStorage.getItem(lk)||'{}') } catch(_) { return {} } },day=t => { const d=new Date(t); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0') };
@@ -416,8 +414,7 @@ window.shelfAlu=() => {
 };
 })();
 
-const sv2=save;
-save=function() {
+window.addEventListener('shelf:librarysave',() => {
   if(ready&&pT!==null) {
     const t=tot(),d=t-pT;
     // Imports, deletes and bulk edits change the title count, so they are not logged as reading.
@@ -425,8 +422,7 @@ save=function() {
     if(window.ShelfLibraryState.items.length<pN) showUndo(pN-window.ShelfLibraryState.items.length);
     pT=t; pN=window.ShelfLibraryState.items.length; snap=JSON.stringify(window.ShelfLibraryState.items)
   }
-  return sv2.apply(this,arguments)
-};
+});
 /** Counts titles added in a year and finds the highest-rated eligible title in one pass. */
 function annualTitleMetrics(items,year) {
   let added=0,top=null;
