@@ -463,7 +463,7 @@ setTimeout(async () => {
   if(!ready||!list.some(m => m.al)||navigator.onLine===false||Date.now()-(+g('chk',0))<432e5) return;
   $('#sync_b').click();
   const t0=Date.now();
-  while(SYNC.al&&Date.now()-t0<12e4) await new Promise(r => setTimeout(r,500));
-  if(!SYNC.ae) p('chk',Date.now())
+  while(window.ShelfSyncState.get('al')&&Date.now()-t0<12e4) await new Promise(r => setTimeout(r,500));
+  if(!window.ShelfSyncState.get('ae')) p('chk',Date.now())
 },3000)
 })();
