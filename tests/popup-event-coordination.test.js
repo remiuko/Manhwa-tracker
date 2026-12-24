@@ -22,16 +22,16 @@ test('dialog backdrop dismissal requires a genuine pointer sequence on the dialo
 });
 
 test('mobile dialog focus handling uses a shared service without patching the native prototype',()=>{
-  assert.match(popup,/window\\.ShelfDialogs=Object\\.freeze\\(/);
-  assert.match(popup,/showModal\\(dialog\\)/);
-  assert.match(popup,/dialog\\.showModal\\(\\)/);
-  assert.match(popup,/active\\.blur\\(\\)/);
-  assert.match(popup,/setTimeout\\(off,120\\)/);
-  assert.doesNotMatch(popup,/HTMLDialogElement\\.prototype\\.showModal\\s*=/);
+  assert.ok(popup.includes('window.ShelfDialogs=Object.freeze('));
+  assert.ok(popup.includes('showModal(dialog)'));
+  assert.ok(popup.includes('dialog.showModal()'));
+  assert.ok(popup.includes('active.blur()'));
+  assert.ok(popup.includes('setTimeout(off,120)'));
+  assert.ok(!popup.includes('HTMLDialogElement.prototype.showModal='));
   for(const file of ['js/02-storage-sync.js','js/03-library-render.js','js/04-import-export.js','js/08-anilist-backup-reminder.js','js/12-arena.js','js/14-studio-trackers.js','js/15-covers-find-dialog.js']) {
     const source=read(file);
-    assert.match(source,/window\\.ShelfDialogs\\.showModal\\(/,file+' should use the shared service');
-    assert.doesNotMatch(source,/\\.showModal\\(\\)/,file+' should not bypass the shared service');
+    assert.ok(source.includes('window.ShelfDialogs.showModal('),file+' should use the shared service');
+    assert.ok(!source.includes('.showModal()'),file+' should not bypass the shared service');
   }
 });
 test('visual viewport keyboard variables are updated from the same viewport source used by floating windows',()=>{
