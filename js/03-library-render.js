@@ -52,10 +52,18 @@ async function shrink(file,o={}) {
   }
 }
 
-const src=m => {
+const coverSource=m => {
   const d=covers[m.cover];
   return /^data:image\//.test(d)? esc(d):''
 };
+
+/* Public cover operations: callers use this API instead of storage/render globals. */
+window.ShelfCovers=Object.freeze({
+  put: (...args) => putCoverLocal(...args),
+  putBatch: (...args) => putCoversLocal(...args),
+  thumbnail: (...args) => coverThumbnail(...args),
+  source: coverSource
+});
 
 const avg=m => {
   const a=CATS.map(k => m[k]).filter(v => v!==''&&v!=null).map(Number).filter(Number.isFinite);
@@ -130,7 +138,7 @@ function draw(refreshInsights=true) {
 
   if(refreshInsights||searchNamesSource!==list) { searchNamesSource=list; searchNames=list.map(m => m.title) }
   const hits=fuzzy(q,() => searchNames);
-  let v=FL.filter(x => (!tab||x.m.status===tab)&&(!onlyNew||behind(x.m))&&(!rated||x.a!==null)&&(!hits||hits.has(x.i))&&(!g||x.genres.includes(g))&&(!(selOn&&onlySel)||sel.has(x.i))&&(!nc||!src(x.m))&&(!min||(min==='none'? x.a===null:x.a!==null&&x.a>=+min)));
+  let v=FL.filter(x => (!tab||x.m.status===tab)&&(!onlyNew||behind(x.m))&&(!rated||x.a!==null)&&(!hits||hits.has(x.i))&&(!g||x.genres.includes(g))&&(!(selOn&&onlySel)||sel.has(x.i))&&(!nc||!window.ShelfCovers.source(x.m))&&(!min||(min==='none'? x.a===null:x.a!==null&&x.a>=+min)));
 
   const od=so,rem=m => {
     const t=+m.latest>0? +m.latest:+m.total;
@@ -160,7 +168,7 @@ function draw(refreshInsights=true) {
 
   const pic_=(m,i) => {
     const L2=+m.latest,bh=L2-(+m.read||0);
-    return `<div class="cv">${src(m)? `<img loading="lazy" decoding="async" draggable="false" data-th="${esc(m.cover)}" src="${thumb(m)}" alt="" style="${look(m)}">`:'<span class="ph"></span>'}<div class="bd">${m.rel? `<span class="rl" style="--d:${RC[m.rel]}">${m.rel}</span>`:''}${L2>0? (bh<=0? '<span class="ok">Up to date</span>':`<span>${bh} new</span>`):''}</div>${selOn? `<i class="ck">${sel.has(i)? '✓':''}</i>`:''}</div>`
+    return `<div class="cv">${window.ShelfCovers.source(m)? `<img loading="lazy" decoding="async" draggable="false" data-th="${esc(m.cover)}" src="${window.ShelfCovers.thumbnail(m)}" alt="" style="${look(m)}">`:'<span class="ph"></span>'}<div class="bd">${m.rel? `<span class="rl" style="--d:${RC[m.rel]}">${m.rel}</span>`:''}${L2>0? (bh<=0? '<span class="ok">Up to date</span>':`<span>${bh} new</span>`):''}</div>${selOn? `<i class="ck">${sel.has(i)? '✓':''}</i>`:''}</div>`
   };
 
   $('#list').className=(view==='rows'? 'rows':'')+(sortOn()&&window.Sortable? ' sortable-on':'');
@@ -300,7 +308,7 @@ function page(refreshShowcase=true) {
   const block=(k,t,icon) => c[k].length? `<h3>${t} (${c[k].length})</h3>`+c[k].map(x => `<div class="com ${k}"><b aria-hidden="true">${icon}</b><div>${esc(x)}</div></div>`).join(''):'';
 
   const fa=document.activeElement,fk=fa&&fa.dataset&&fa.dataset.d,fp=fa&&fa.selectionStart;
-  $('#page').innerHTML=`<button class="back" data-p="back">← Library</button><div class="hd"><button class="cv" data-p="cover" aria-label="Cover images">${src(m)? `<img src="${src(m)}" alt="" style="${look(m)}">`:'<span class="ph">Add cover</span>'}</button><div><h2>${esc(m.title)}</h2><p>${score(a)} overall score</p><div class="step"><button data-p="-1" aria-label="One chapter back">−</button><span>Ch. ${chap(m)}</span><button data-p="1" aria-label="One chapter forward">+</button></div>${journey(m)}</div>${revBox(m)}</div>
+  $('#page').innerHTML=`<button class="back" data-p="back">← Library</button><div class="hd"><button class="cv" data-p="cover" aria-label="Cover images">${window.ShelfCovers.source(m)? `<img src="${window.ShelfCovers.source(m)}" alt="" style="${look(m)}">`:'<span class="ph">Add cover</span>'}</button><div><h2>${esc(m.title)}</h2><p>${score(a)} overall score</p><div class="step"><button data-p="-1" aria-label="One chapter back">−</button><span>Ch. ${chap(m)}</span><button data-p="1" aria-label="One chapter forward">+</button></div>${journey(m)}</div>${revBox(m)}</div>
 <div class="cols"><div class="mc">${descBox(m)}${dash(m)}${reviewsUI(m)}</div><aside><div class="props"><div class="props-head"><b>Quick properties</b><button type="button" data-p="edit" aria-label="Open full title and cover editor">Cover &amp; more</button></div>${row('read','Current chapter')}${m.rel==='Ongoing'? '':row('latest','Latest chapter')+row('total','Total chapters')}${row('genre','Genres','type="text"')}${row('link','Link','type="url" inputmode="url"')}${/^https?:\/\//i.test(m.link||'')? `<a class="lnk" href="${esc(m.link)}" target="_blank" rel="noopener noreferrer">Open link ↗</a>`:''}<label>Added<span>${day(m.added)}</span></label><label>Last updated<span>${day(m.updated)}</span></label></div></aside></div>`;
   if(fk) {
     const e=$('#page [data-d="'+fk+'"]');
@@ -393,7 +401,7 @@ function open_(i) {
 
   pic=[];
 
-  $('#f').innerHTML=`<label>Title<div class="tsw"><input name="title" value="${esc(m.title)}" required autocomplete="off" placeholder="Type to search ${window.TRK&&(editing===null? TRK.nov():TRK.nov(m))? 'novels':'AniList'}"><span class="tsi" aria-hidden="true">⌕</span><div id="ts_res" hidden></div></div></label><input type="hidden" name="genre" value="${esc(m.genre)}"><input type="hidden" name="al" value="${esc(m.al||'')}"><input type="hidden" name="mal" value="${esc(m.mal||'')}"><input type="hidden" name="latest" value="${esc(m.latest)}"><div id="frame"><img id="prev" alt="Cover preview, drag to reposition" draggable="false" style="${look(m)}" ${src(m)? `src="${src(m)}"`:'hidden'}></div><input type="hidden" name="pos" value="${xy(m.pos).join(' ')}"><input type="hidden" name="fit" value="${m.fit==='contain'? 'contain':'cover'}"><div class="cvp"><div class="cvr"><small>Drag the preview to reposition</small><button type="button" id="rs" class="ghost">Reset</button></div><div class="cvr"><span>Cover size</span><div class="seg" role="group" aria-label="Cover size"><button type="button" data-fit="cover" aria-pressed="${m.fit==='contain'? 'false':'true'}">Fill</button><button type="button" data-fit="contain" aria-pressed="${m.fit==='contain'? 'true':'false'}">Fit</button></div></div><div class="zrow"><div class="cvr"><span>Zoom</span><b id="zv"></b></div><input type="range" class="zr" name="zoom" min="1" max="3" step="0.05" value="${zoomOf(m)}" aria-label="Zoom"></div><div class="cvr"><span>Cover quality</span><div class="seg" role="group" aria-label="Cover quality"><button type="button" data-cq="standard" title="Up to about 400 KB" aria-pressed="${cq()==='high'? 'false':'true'}">Standard</button><button type="button" data-cq="high" title="Up to about 800 KB" aria-pressed="${cq()==='high'? 'true':'false'}">High</button></div></div></div><label class="addpic"><span class="plus" aria-hidden="true">+</span><span class="at">${src(m)? 'Add more images':'Add cover and images'}</span><input type="file" id="pic" accept="image/*" multiple></label><small id="picn"></small><div class="two"><label>Status<select name="status">${TABS.map(s => `<option value="${s}" ${s===m.status? 'selected':''}>${L(s)}</option>`).join('')}</select></label><label>Release<select name="rel"><option value="">Unknown</option>${RELS.map(r => `<option value="${r}" ${r===m.rel? 'selected':''}>${r}</option>`).join('')}</select></label></div><div class="two">${inp('read','Chapters read')}${inp('total','Total chapters')}</div><label>Link (where you read it)<input name="link" type="url" inputmode="url" autocomplete="off" placeholder="Paste a page link" value="${esc(m.link||'')}"></label><small id="f_rn"></small>
+  $('#f').innerHTML=`<label>Title<div class="tsw"><input name="title" value="${esc(m.title)}" required autocomplete="off" placeholder="Type to search ${window.TRK&&(editing===null? TRK.nov():TRK.nov(m))? 'novels':'AniList'}"><span class="tsi" aria-hidden="true">⌕</span><div id="ts_res" hidden></div></div></label><input type="hidden" name="genre" value="${esc(m.genre)}"><input type="hidden" name="al" value="${esc(m.al||'')}"><input type="hidden" name="mal" value="${esc(m.mal||'')}"><input type="hidden" name="latest" value="${esc(m.latest)}"><div id="frame"><img id="prev" alt="Cover preview, drag to reposition" draggable="false" style="${look(m)}" ${window.ShelfCovers.source(m)? `src="${window.ShelfCovers.source(m)}"`:'hidden'}></div><input type="hidden" name="pos" value="${xy(m.pos).join(' ')}"><input type="hidden" name="fit" value="${m.fit==='contain'? 'contain':'cover'}"><div class="cvp"><div class="cvr"><small>Drag the preview to reposition</small><button type="button" id="rs" class="ghost">Reset</button></div><div class="cvr"><span>Cover size</span><div class="seg" role="group" aria-label="Cover size"><button type="button" data-fit="cover" aria-pressed="${m.fit==='contain'? 'false':'true'}">Fill</button><button type="button" data-fit="contain" aria-pressed="${m.fit==='contain'? 'true':'false'}">Fit</button></div></div><div class="zrow"><div class="cvr"><span>Zoom</span><b id="zv"></b></div><input type="range" class="zr" name="zoom" min="1" max="3" step="0.05" value="${zoomOf(m)}" aria-label="Zoom"></div><div class="cvr"><span>Cover quality</span><div class="seg" role="group" aria-label="Cover quality"><button type="button" data-cq="standard" title="Up to about 400 KB" aria-pressed="${cq()==='high'? 'false':'true'}">Standard</button><button type="button" data-cq="high" title="Up to about 800 KB" aria-pressed="${cq()==='high'? 'true':'false'}">High</button></div></div></div><label class="addpic"><span class="plus" aria-hidden="true">+</span><span class="at">${window.ShelfCovers.source(m)? 'Add more images':'Add cover and images'}</span><input type="file" id="pic" accept="image/*" multiple></label><small id="picn"></small><div class="two"><label>Status<select name="status">${TABS.map(s => `<option value="${s}" ${s===m.status? 'selected':''}>${L(s)}</option>`).join('')}</select></label><label>Release<select name="rel"><option value="">Unknown</option>${RELS.map(r => `<option value="${r}" ${r===m.rel? 'selected':''}>${r}</option>`).join('')}</select></label></div><div class="two">${inp('read','Chapters read')}${inp('total','Total chapters')}</div><label>Link (where you read it)<input name="link" type="url" inputmode="url" autocomplete="off" placeholder="Paste a page link" value="${esc(m.link||'')}"></label><small id="f_rn"></small>
 <div class="bar"><button class="main" value="save">Save title</button><button value="x" formnovalidate>Cancel</button>${i===null? '':'<button type="button" id="del">Delete</button>'}</div>`;
 
   $('#dlg').returnValue='';
@@ -417,7 +425,7 @@ $('#dlg').onclose=async() => {
     const entries=pic.map((data,n)=>[
       'c'+Date.now().toString(36)+n+Math.random().toString(36).slice(2,6),data
     ]);
-    if(!await putCovers(entries)){
+    if(!await window.ShelfCovers.putBatch(entries)){
       warn('One or more images could not be saved. The title was not changed. Reopen the editor and add the images again.');
       return
     }
@@ -679,7 +687,7 @@ async function syncRun() {
         const r=await fetch(u);
         if(!r.ok) throw 0;
         const data=await shrink(await r.blob()),k='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-        if(!await putCover(k,data)) throw new Error('cover save failed');
+        if(!await window.ShelfCovers.put(k,data)) throw new Error('cover save failed');
         if(!m.cover) {
           m.cover=k;
           cv++
