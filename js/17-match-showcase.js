@@ -37,8 +37,8 @@ html.pgm .lnk{color:var(--acc)}
   document.head.append(css,sty);
   document.body.prepend(L);
   /* retire the old fixed sunset page background: anyone who had it selected goes back to theme colours */
-  try { if(localStorage.getItem('shelf.ui.match')==='fs') localStorage.setItem('shelf.ui.match','off') } catch(_) { }
-  const mode=() => { try { return localStorage.getItem('shelf.ui.match')||'off' } catch(_) { return 'off' } },
+  if(window.ShelfSettings.get('match','off')==='fs') window.ShelfSettings.set('match','off');
+  const mode=() => window.ShelfSettings.get('match','off'),
     on=() => mode()==='on';
   const tokens=() => {
     if(typeof SCP!=='undefined'&&SCP.tok) return SCP.tok;
@@ -65,6 +65,7 @@ html.pgm .lnk{color:var(--acc)}
 })();
 window.PGM=PGM;
 window.addEventListener('shelf:showcasechange',PGM.sync);
+window.addEventListener('shelf:settingchange',e=>{if(e.detail?.key==='match')PGM.sync()});
 PGM.sync();
 
 /* ---- back_to_library ---- */
