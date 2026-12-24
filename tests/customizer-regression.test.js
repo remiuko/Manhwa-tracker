@@ -86,3 +86,19 @@ test('Workspace shell has one translucent Settings-aligned owner and no obsolete
   assert.equal(hasCss('.nx-c-foot'), false, 'live-saving Workspace has no footer action bar');
   assert.equal(uiFixes.includes('#nx_customizer'), false, 'Workspace styling belongs to the editor stylesheet');
 });
+
+
+test('Title Page and Quick Properties styles live with their owning components', () => {
+  const titlePageCss = fs.readFileSync(path.join(root, 'css/03-arena-visibility-titlepage.css'), 'utf8');
+  const notionCss = fs.readFileSync(path.join(root, 'css/10-notion-editor.css'), 'utf8');
+  for (const token of ['#page .rj-pill', '#page .rj-status-pill', '#page .hd .step button', '@media(max-width:600px)'])
+    assert.ok(titlePageCss.includes(token), 'Title Page stylesheet must own ' + token);
+  for (const token of ['#page .props label{grid-template-columns:minmax(96px,34%)', '@media(max-width:420px)'])
+    assert.ok(notionCss.replace(/\\s+/g, '').includes(token.replace(/\\s+/g, '')), 'Notion editor stylesheet must own ' + token);
+  assert.doesNotMatch(uiFixes, /#page \\.hd|#page \\.rj-|title_properties_mobile_v1/,
+    'the final compatibility layer must not own Title Page component styling');
+});
+
+test('Match Showcase largest-viewport override keeps valid CSS declarations', () => {
+  assert.match(uiFixes, /bottom:auto!important;\\s*height:100vh!important;\\s*height:100lvh!important;/);
+});
