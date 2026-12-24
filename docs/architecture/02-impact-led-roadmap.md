@@ -52,6 +52,8 @@ The existing numbered JavaScript and CSS files and classic-script loading order 
 
 **Done when:** Major user actions update the views they affect without triggering unrelated feature work, and focused performance/regression checks cover the changed paths.
 
+**Status: Complete — 2026-12-24.** Arena duel and undo actions previously called the full Library renderer solely to refresh the Top Rankings panel. That unnecessarily rebuilt Library content and recalculated Library/Insights data even though no Library title data had changed. Arena now calls its own `topPanel()` after updating its duel dialog; the existing `shelf:libraryrendered` event remains the route for genuine Library redraws. The now-unused `ShelfLibraryView.refresh()` bridge was removed. A focused regression test protects this separation. JavaScript syntax checks and the Workspace GitHub Actions test job passed on commit `1d1b5823a82bb222e6c5a891e8ab8588f2b6a83c`. Cloud Sync was not changed; its separate workflow was left outside this rendering-only change.
+
 ### 4. Finish the UI-system architecture where it still creates change risk
 
 **Why:** CSS ownership consolidation has already substantially reduced the final compatibility layer. Remaining work should target genuine duplication, conflicting ownership or brittle theme/responsive overrides—not declaration counts.
