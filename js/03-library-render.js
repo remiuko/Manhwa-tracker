@@ -343,7 +343,7 @@ function page(refreshShowcase=true) {
   $('#profile').hidden=!rt||rt[1]!=='profile';
   if(rt) {
     $('#lib').hidden=$('#page').hidden=true;
-    window[rt[1]==='trends'? 'renderTrends':'renderProfile']?.();
+    window.ShelfSettingsPages?.[rt[1]==='trends'? 'renderTrends':'renderProfile']?.();
     return
   }
   const h=/^#t-(\d+)$/.exec(location.hash),i=h? +h[1]:-1,m=window.ShelfLibraryState.items[i];
