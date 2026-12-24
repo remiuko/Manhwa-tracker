@@ -98,7 +98,7 @@ jobs:
           config = Path("supabase/config.toml")
           source = config.read_text()
           updated, count = re.subn(
-              r"(?ms)(^\\[db\\]\\s*\\n.*?^\\s*port\\s*=\\s*)\\d+",
+              r"(?ms)(^\[db\]\s*\n.*?^\s*port\s*=\s*)\d+",
               lambda match: match.group(1) + os.environ["DB_PORT"],
               source,
               count=1,
