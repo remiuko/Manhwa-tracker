@@ -69,7 +69,7 @@ function local() {
     const s=localStorage.getItem(KEY);
     if(s) {
       try {
-        list=parseLocalLibrary(s)
+        window.ShelfLibraryState.replace(parseLocalLibrary(s))
       } catch(e) {
         corruptLibraryRaw=s;
         /* Preserve the image store too, even when the library fails first. */
@@ -138,7 +138,7 @@ async function start() {
 
     ref.onSnapshot(sn => {
       if(writing||pending||$('#dlg').open) return;
-      if(sn.exists) list=sn.data().items.map(m => window.ShelfDomain.cleanTitle({ ...m }));
+      if(sn.exists) window.ShelfLibraryState.replace(sn.data().items.map(m => window.ShelfDomain.cleanTitle({ ...m })));
       if(!sn.metadata.fromCache) {
         ready=true;
         syncState.pe=false;
