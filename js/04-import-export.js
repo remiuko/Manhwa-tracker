@@ -325,7 +325,7 @@ function merge(inc) {
     if(!m) {
       const t=Date.now();
       {
-        const c=clean({ ...n,added: t,updated: t });
+        const c=window.ShelfDomain.cleanTitle({ ...n,added: t,updated: t });
         out.push(c);
         seen.add(c)
       }
@@ -525,7 +525,7 @@ $('#file').onchange=async e => {
             try { item[k]=JSON.parse(item[k]) } catch(_) { if(k==='reviewDraft') item[k]=null }
           }
         }
-        const m=clean(item);
+        const m=window.ShelfDomain.cleanTitle(item);
         if(!/^[\w-]*$/.test(m.cover)) m.cover='';
         if(m.cover) {
           addBackupPicture(pics,seenPics,m.cover,o.coverData);
@@ -571,7 +571,7 @@ $('#dm').onclick=() => {
     return { id: 'demo'+k+'_'+i,t: now-(D.r.length-i)*864e5*7,ch,mode: 'Reading',context: '',...c,text: 'Demo review at chapter '+ch+'.',good: g,bad: b,attachments: [] }
   });
 
-  list.push(clean({ title: 'Demo · '+D.n,status: D.s,rel: D.rel,read: D.read,total: D.total??'',latest: D.latest??'',doneAt: D.done??'',added: now,updated: now,reviews: rv }));
+  list.push(window.ShelfDomain.cleanTitle({ title: 'Demo · '+D.n,status: D.s,rel: D.rel,read: D.read,total: D.total??'',latest: D.latest??'',doneAt: D.done??'',added: now,updated: now,reviews: rv }));
   save();
   location.hash='#t-'+(list.length-1)
 };
