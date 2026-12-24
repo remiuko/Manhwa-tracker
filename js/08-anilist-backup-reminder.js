@@ -436,9 +436,6 @@ function annualTitleMetrics(items,year) {
   return { added,top };
 }
 
-const ins0=insights;
-insights=function() {
-  ins0.apply(this,arguments);
   const el=$('#ins');
   if(!insOn||!window.ShelfLibraryState.items.length||!el) return;
   const L=ll(),now=new Date(),sum=(a,b) => { let n=0; for(let i=a;i<b;i++) n+=L[day(Date.now()-i*864e5)]||0; return n },
@@ -453,7 +450,8 @@ insights=function() {
   const y=document.createElement('div');
   y.setAttribute('data-g','i'); y.innerHTML=`<h3>${yr} so far</h3><p class="cap">${yl} chapter${yl===1? '':'s'} logged · ${added} title${added===1? '':'s'} added</p>${top? `<p class="cap">Top-rated new title: ${esc(top.m.title)} (${top.score.toFixed(2)})</p>`:''}<p class="cap">Chapter history starts the day this was added, so older reading isn’t counted.</p>`;
   el.append(c,y)
-};
+}
+window.addEventListener('shelf:insightsrendered',renderAnnualInsights);
 /* ---- new-chapter check: runs the AniList refresh on open, at most every 12 hours ---- */
 setTimeout(async () => {
   if(!ready||!window.ShelfLibraryState.items.some(m => m.al)||navigator.onLine===false||Date.now()-(+g('chk',0))<432e5) return;
