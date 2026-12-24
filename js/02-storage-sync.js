@@ -26,7 +26,7 @@ window.ShelfSyncState=Object.freeze({
 });
 function syncUI() {
   const b=document.getElementById('sync_b');
-  if(!b) return;
+  if(!b) { window.dispatchEvent(new Event('shelf:syncui')); return }
   const on=navigator.onLine!==false,st=(syncState.pe||syncState.ae)? 'error':(syncState.p||syncState.al||!ready)? 'syncing':(!on||!ref)? 'offline':'synced',
     msg={ synced: 'Synced. Tap to check AniList for new chapters',syncing: 'Syncing…',offline: on? 'Saved on this device only. Tap to check AniList':'Offline. Changes are saved on this device',error: syncState.pe? 'Couldn’t save. Tap to check again':'Couldn’t reach AniList. Tap to retry' }[st],
     was=b.dataset.state;
@@ -38,6 +38,7 @@ function syncUI() {
     clearTimeout(b._dt);
     b._dt=setTimeout(() => b.classList.remove('is-done'),1800)
   } else if(st==='syncing'||st==='error') { clearTimeout(b._dt); b.classList.remove('is-done') }
+  window.dispatchEvent(new Event('shelf:syncui'));
 }
 addEventListener('online',() => { syncState.ae=false; syncUI() });
 addEventListener('offline',syncUI);
@@ -201,17 +202,21 @@ async function push() {
  * Saves the library once it has loaded.
  */
 function save() {
+  const notify=() => window.dispatchEvent(new Event('shelf:librarysave'));
   if(!ready) {
     warn('Still loading, so that change wasn’t saved.');
+    notify();
     return
   }
   if(ref) {
     push();
+    notify();
     return
   }
   if(!canSave) {
     warn('Saving is paused because browser storage is unavailable. Export the CSV backup for title details; it does not include images. Do not reload until you have a backup.');
     syncUI();
+    notify();
     return
   }
   try {
@@ -221,9 +226,11 @@ function save() {
     syncState.pe=true;
     warn(storageFailureMessage(e,'save')+' Your current in-memory changes may still be exported; export the CSV backup for title details if the image backup cannot be created, then do not reload until you have a backup.');
     syncUI();
+    notify();
     return
   }
-  draw()
+  draw();
+  notify()
 }
 
 
