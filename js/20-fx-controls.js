@@ -324,9 +324,6 @@ void main(){
   return { sync,animOn }
 })();
 window.FX=FX;
-(() => {
-  const a0=scApply; scApply=function() { const r=a0.apply(this,arguments); FX.sync(); return r };
-  const t0=scSetTpl; scSetTpl=function() { const r=t0.apply(this,arguments); FX.sync(); return r };
-  FX.sync();
-  addEventListener('load',() => FX.sync())
-})();
+window.addEventListener('shelf:showcasechange',FX.sync);
+FX.sync();
+addEventListener('load',() => FX.sync());
