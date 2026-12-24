@@ -64,13 +64,8 @@ html.pgm .lnk{color:var(--acc)}
   return { sync,on }
 })();
 window.PGM=PGM;
-(() => {
-  const a0=scApply;
-  scApply=function() { const r=a0.apply(this,arguments); PGM.sync(); return r };
-  const t0=scSetTpl;
-  scSetTpl=function() { const r=t0.apply(this,arguments); PGM.sync(); return r };
-  PGM.sync()
-})();
+window.addEventListener('shelf:showcasechange',PGM.sync);
+PGM.sync();
 
 /* ---- back_to_library ---- */
 /* Add matching "← Library" buttons to the Profile (#me) and Data (#dp) pages only. */
