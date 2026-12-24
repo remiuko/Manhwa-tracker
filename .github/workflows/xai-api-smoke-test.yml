@@ -38,7 +38,9 @@ jobs:
             --data '{"model":"grok-4.7","input":"Reply with exactly GROK_API_OK.","store":false}')"
 
           if [[ "$status_code" != "200" ]]; then
-            echo "::error::xAI API returned HTTP $status_code. Response body is suppressed to avoid exposing sensitive data."
+            error_type="$(jq -r '.error.type // .error.code // "unknown"' "$response_file" 2>/dev/null || echo unknown)"
+            error_message="$(jq -r '.error.message // .message // "No diagnostic message returned"' "$response_file" 2>/dev/null | head -c 300 || true)"
+            echo "::error::xAI API returned HTTP $status_code (type: $error_type). Diagnostic: $error_message"
             rm -f "$response_file"
             exit 1
           fi
