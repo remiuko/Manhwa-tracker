@@ -6,12 +6,27 @@
   const put=(k,v)=>v?localStorage.setItem(k,JSON.stringify(v)):localStorage.removeItem(k);
   let busy=false,status='',adoptionRequired=false;
 
+  /* Bound network waits so a stalled request cannot leave sync permanently busy. */
+  async function request(url,options={},timeout=20000){
+    const controller=new AbortController();
+    let expired=false;
+    const timer=setTimeout(()=>{expired=true;controller.abort()},timeout);
+    try{
+      return await fetch(url,{...options,signal:controller.signal});
+    }catch(e){
+      if(expired)throw new Error('Cloud request timed out. Check your connection and retry.');
+      throw e;
+    }finally{
+      clearTimeout(timer);
+    }
+  }
+
   const say=t=>{status=t;const e=document.getElementById('cl_status');if(e)e.textContent=t};
   async function call(path,{method='GET',body,token,prefer,responseMeta}={}){
     const h={apikey:PUB,'Content-Type':'application/json'};
     if(token)h.Authorization='Bearer '+token;
     if(prefer)h.Prefer=prefer;
-    const r=await fetch(URL_+path,{method,headers:h,body:body&&JSON.stringify(body)});
+    const r=await request(URL_+path,{method,headers:h,body:body&&JSON.stringify(body)});
     if(responseMeta){responseMeta.status=r.status;responseMeta.contentRange=r.headers?.get?.('content-range')||null}
     const t=await r.text();let j=null;
     if(t){try{j=JSON.parse(t)}catch(_){throw new Error('The server returned an invalid JSON response.')}}
@@ -321,7 +336,7 @@
   const enc=k=>Array.from(new TextEncoder().encode(k),x=>x.toString(16).padStart(2,'0')).join('');
   const dec=h=>new TextDecoder().decode(new Uint8Array((h.match(/../g)||[]).map(x=>parseInt(x,16))));
   async function file(path,t,opt={}){
-    const r=await fetch(URL_+'/storage/v1/object/'+path,{...opt,headers:{apikey:PUB,Authorization:'Bearer '+t,...opt.headers}});
+    const r=await request(URL_+'/storage/v1/object/'+path,{...opt,headers:{apikey:PUB,Authorization:'Bearer '+t,...opt.headers}},45000);
     if(!r.ok){const error=new Error('Cover transfer failed ('+r.status+')');error.status=r.status;throw error}
     return r;
   }
