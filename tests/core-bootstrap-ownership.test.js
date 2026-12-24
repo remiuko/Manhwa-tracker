@@ -73,6 +73,8 @@ test('the application entry point delegates storage and offline bootstrap to the
   assert.ok(storageSource.includes('window.ShelfLibraryState.replace(sn.data().items.map'), 'remote snapshots replace library data through its owner');
   assert.ok(core.includes('window.ShelfLibraryState.replace(next)'), 'manual reordering publishes a new collection through its owner');
   assert.ok(covers.includes("window.ShelfLibraryState.update(i,{...list[i],bm:on? 1:''})"), 'bulk bookmark updates use the library-state owner');
+  const notion = fs.readFileSync(path.join(root, 'js', '23-notion-editor.js'), 'utf8');
+  assert.ok(notion.includes('window.ShelfLibraryState.insert(c,i+1)'), 'title duplication inserts through the library-state owner');
 
   const editorContext = vm.createContext({});
   editorContext.window = editorContext;
