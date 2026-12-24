@@ -76,7 +76,7 @@ test('the application entry point delegates storage and offline bootstrap to the
   const notion = fs.readFileSync(path.join(root, 'js', '23-notion-editor.js'), 'utf8');
   assert.ok(notion.includes('window.ShelfLibraryState.insert(c,i+1)'), 'title duplication inserts through the library-state owner');
   for (const [file, source] of [['02-storage-sync.js', storageSource], ['03-library-render.js', covers], ['04-import-export.js', importExport], ['08-anilist-backup-reminder.js', fs.readFileSync(path.join(root, 'js', '08-anilist-backup-reminder.js'), 'utf8')], ['15-covers-find-dialog.js', fs.readFileSync(path.join(root, 'js', '15-covers-find-dialog.js'), 'utf8')], ['23-notion-editor.js', notion]]) {
-    assert.doesNotMatch(source, /\\blist\\.(?:push|pop|splice|sort|reverse|shift|unshift)\\s*\\(/, file + ' no longer mutates the shared collection directly');
+    assert.doesNotMatch(source, /\blist\.(?:push|pop|splice|sort|reverse|shift|unshift)\s*\(/, file + ' no longer mutates the shared collection directly');
   }
 
   const editorContext = vm.createContext({});
