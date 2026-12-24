@@ -143,7 +143,7 @@ The unused legacy `wx-ready` / `wx-rz` floating-window styling was removed after
 
 The Vercel desktop sandbox was used as authorised. The Vercel preview itself is protected by Deployment Protection, so the browser was not given a bypass secret and protection was not changed. Instead, the exact development branch was cloned into the sandbox and opened locally for actual browser inspection. Computed-style comparisons were run at 1280px and 390px for Library, Settings, Data Insights, tracker controls, Studio dialog/window chrome and Edit Title. The migrations above preserved the measured styles; the Title Page trial that did not preserve them was reverted.
 
-The full local Node regression suite currently contains 336 tests. The one failure encountered during this pass was a stale stylesheet-count expectation; the source count was refreshed in the inventory test. GitHub Actions and a fresh Vercel preview must still complete for the final current commit. No production deployment or changes to `main` were made.
+The full local Node regression suite currently contains 338 tests. The one failure encountered during this pass was a stale stylesheet-count expectation; the source count was refreshed in the inventory test. GitHub Actions and a fresh Vercel preview must still complete for the final current commit. No production deployment or changes to `main` were made.
 
 ### Current source snapshot (2026-12-24)
 
