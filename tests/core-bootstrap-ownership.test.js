@@ -56,6 +56,12 @@ test('the application entry point delegates storage and offline bootstrap to the
   vm.runInContext('const SEED=[];\n' + core.slice(libraryStateStart, libraryStateEnd), libraryContext);
   vm.runInContext("window.ShelfLibraryState.replace([{title:'Example'}])", libraryContext);
   assert.equal(libraryContext.ShelfLibraryState.items[0].title, 'Example', 'the library-state owner exposes its current collection to legacy readers');
+  assert.equal(vm.runInContext('Object.isFrozen(window.ShelfLibraryState.items)', libraryContext), true, 'the library collection cannot be mutated outside its owner');
+  assert.throws(() => vm.runInContext("list.push({title:'Bypass'})", libraryContext), /read only|extensible|Cannot add property/,
+    'legacy readers cannot mutate the collection structure directly');
+  const beforeInsert = libraryContext.ShelfLibraryState.items;
+  vm.runInContext("window.ShelfLibraryState.insert({title:'Second'})", libraryContext);
+  assert.notEqual(libraryContext.ShelfLibraryState.items, beforeInsert, 'each library mutation publishes a new immutable collection snapshot');
   assert.throws(() => vm.runInContext('window.ShelfLibraryState.replace({})', libraryContext), /The library must be an array/,
     'the library service rejects malformed replacements at runtime');
   assert.throws(() => vm.runInContext('list = {}', libraryContext), /Replace the library through ShelfLibraryState/,
