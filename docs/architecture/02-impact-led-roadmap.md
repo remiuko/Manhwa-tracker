@@ -40,6 +40,8 @@ The existing numbered JavaScript and CSS files and classic-script loading order 
 
 **Status: Complete — 2026-12-24.** Removed the high-impact Library/Arena coupling: Arena no longer wraps the global `draw` function. Library owns the `shelf:libraryrendered` event after genuine Library redraws, and Arena listens to refresh its rankings panel. Arena duel/undo actions refresh only Arena's own `topPanel()` and do not trigger a full Library redraw. The now-unnecessary `ShelfLibraryView.refresh()` bridge was removed. Focused regression coverage and Workspace GitHub Actions passed on commit `1d1b5823a82bb222e6c5a891e8ab8588f2b6a83c`.
 
+**Follow-up boundary work — 2026-12-24.** The `ShelfShowcase` public API was extended with read-only template/palette access and shared colour utilities. Match Showcase, visual-effects controls and WebGL sky no longer inspect `SCP` or call private Showcase colour helpers. The WebGL sky retains the same template-5 gate and palette fallback through the API. A regression test now guards all three consumers. The Workspace interaction workflow passed on commit `c9ba7e6dd778f0726b5fcce0f803541821a675e7`; Cloud Sync's latest run remains pending. This is a boundary improvement, not browser-level proof of unchanged visuals.
+
 ### 3. Make rendering and application updates more independently owned
 
 **Why:** Rendering coordination has improved, and Library redraws already avoid some unnecessary Insights and Showcase work. The next gains should come from remaining cases where one feature's update causes unrelated rendering, duplicated computation, or fragile invalidation.
