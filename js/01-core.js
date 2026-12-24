@@ -40,20 +40,20 @@ doc: k => doc(p+'/'+k),onSnapshot: async (cb,err) => {
   }
 });
 
-window.claude={  
-use: async n => ({    
-db: { doc,collection },user: { id: async () => 'me' },downloads: {      
-save: async ({ filename,data }) => {
-        const a=document.createElement('a');
-        const url=URL.createObjectURL(data instanceof Blob?data:new Blob([data]));
-        a.href=url;
-        a.download=filename;
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(url),60000)
-      }    
-}  
-}[n])
-};
+window.ShelfStorage=Object.freeze({
+  db:Object.freeze({doc,collection}),
+  user:Object.freeze({id:async () => 'me'}),
+  downloads:Object.freeze({
+    save:async ({filename,data}) => {
+      const a=document.createElement('a');
+      const url=URL.createObjectURL(data instanceof Blob?data:new Blob([data]));
+      a.href=url;
+      a.download=filename;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url),60000)
+    }
+  })
+});
 
 Promise.resolve(navigator.storage?.persist?.()).catch(() => {});
 if('serviceWorker' in navigator) addEventListener('load',() => {
