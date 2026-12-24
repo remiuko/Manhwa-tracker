@@ -90,10 +90,14 @@ test('title and review averages are cached and invalidate when scores change', (
   assert.match(source, /v: cachedAverage\(x\)/);
 });
 
-test('presentation-only redraws skip the unchanged image showcase refresh', () => {
+test('presentation-only redraws keep Library rendering independent from Showcase refreshes', () => {
   assert.match(source, /page\(refreshInsights\);/);
-  assert.match(source, /function page\(refreshShowcase=true\)/);
-  assert.match(source, /if\(refreshShowcase\) window\.renderShowcase&&renderShowcase\(\)/);
+  assert.match(source, /function page\(\)/);
+  const start = source.indexOf('function page() {');
+  const end = source.indexOf('\nfunction split(', start);
+  assert.ok(start >= 0 && end > start, 'Library page renderer is present');
+  const pageRenderer = source.slice(start, end);
+  assert.doesNotMatch(pageRenderer, /renderShowcase|refreshShowcase/);
   assert.match(source, /function draw\(refreshInsights=true\)/);
 });
 
