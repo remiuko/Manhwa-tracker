@@ -86,7 +86,7 @@ function render(){const d=$('#ar_dlg');if(!d||!d.open)return;
   h+=(flag.concat(g).map(t=>`<p class="mut">• ${E(t)}</p>`).join(''))||`<p class="mut">No divergences flagged yet. Per-pillar flags unlock at ${MIN_P} duels each.</p>`;
   h+=`<div class="mut" style="margin-top:8px">Top blended picks: ${E([...R].sort((x,y)=>y.blend-x.blend).slice(0,3).map(x=>x.m.title).join(' · '))}</div>`}
  h+=`<div class="ar_row"><button data-o="CLOSE">Close</button></div>`;d.innerHTML=h}
-function open(){const d=$('#ar_dlg');if(!cur)next();d.showModal();render()}
+function open(){const d=$('#ar_dlg');if(!cur)next();window.ShelfDialogs.showModal(d);render()}
 function mount(){
  if($('#ar_b'))return;const add=$('#add');if(!add)return;
  const b=document.createElement('button');b.id='ar_b';b.className='main ic1';b.setAttribute('aria-label','Face-Off');b.title='Face-Off';b.innerHTML='<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="13.2" width="5" height="7.5" rx="1.4" style="fill:currentColor;stroke:none"/><rect x="17" y="9.5" width="5" height="11.3" rx="1.4" style="fill:currentColor;stroke:none"/><path d="M12 21.5V4.6M8.5 7.2L12 4.6l3.5 2.6" style="fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round"/></svg>';add.before(b);b.onclick=open;
