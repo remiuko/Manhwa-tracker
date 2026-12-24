@@ -66,7 +66,7 @@ test('local save failure pauses future writes but preserves in-memory changes fo
   assert.ok(match,'save function exists');
   const warnings=[],writes=[];
   const context={
-    ready:true,ref:null,canSave:true,list:[{title:'Unsaved title'}],KEY:'shelf',
+    ready:true,ref:null,canSave:true,window:{ShelfLibraryState:{items:[{title:'Unsaved title'}]}},KEY:'shelf',
     syncState:{p:0,pe:false,al:0,ae:false},
     localStorage:{setItem:(key,value)=>{writes.push([key,value]);const e=new Error('full');e.name='QuotaExceededError';throw e}},
     storageFailureMessage:()=> 'Browser storage is full.',
@@ -76,7 +76,7 @@ test('local save failure pauses future writes but preserves in-memory changes fo
   context.runSave();
   assert.equal(context.canSave,false);
   assert.equal(context.syncState.pe,true);
-  assert.equal(context.list[0].title,'Unsaved title');
+  assert.equal(context.window.ShelfLibraryState.items[0].title,'Unsaved title');
   assert.equal(writes.length,1);
   assert.match(warnings[0],/may still be exported/);
   assert.equal(context.synced,true);
@@ -415,7 +415,7 @@ test('persistent-storage permission denial is handled as a normal browser outcom
 
 
 test('CSV backup Blob parts preserve the existing BOM, quoting, fields and line endings', () => {
-  const match=importSource.match(/function csvBackupParts\(items=list\) \{[\s\S]*?\n\}/);
+  const match=importSource.match(/function csvBackupParts\(items=window\.ShelfLibraryState\.items\) \{[\s\S]*?\n\}/);
   assert.ok(match,'CSV backup parts helper exists');
   const fields=['title','status','reviews','reviewDraft'];
   const context={FIELDS:fields};

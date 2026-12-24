@@ -48,7 +48,7 @@ test('unrelated search results are never selected as a novel cover',()=>{
 
 test('novel sync includes manually added titles and continues after per-title failures',()=>{
   const sync=source.slice(source.indexOf('Sync: refresh linked novels'),source.indexOf('wording follows the page'));
-  assert.match(sync,/const items=list\.filter\(m=>TRK\.ok\(m\)\)/);
+  assert.match(sync,/const items=window\.ShelfLibraryState\.items\.filter\(m=>TRK\.ok\(m\)\)/);
   assert.doesNotMatch(sync,/list\.filter\(m=>m\.mal&&TRK\.ok\(m\)\)/);
   assert.match(sync,/NOVEL\.search\(m\.title\)/);
   assert.match(sync,/try\{saved=await attachCover\(m,urls\)\}catch\(_\)\{failed\+\+\}/);
