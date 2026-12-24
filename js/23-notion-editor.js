@@ -270,6 +270,8 @@
       '<section class="nx-c-group nx-c-density"><h3>Density</h3>'+tiles('density',[['compact','Compact'],['comfortable','Comfortable'],['spacious','Spacious']])+'<b class="nx-c-subhead">Library columns</b>'+tiles('columns',[['auto','Automatic'],['2','2'],['3','3'],['4','4'],['5','5'],['6','6']])+'</section>'+
       '<section class="nx-c-group"><h3>Website appearance</h3><label class="nx-c-color"><span>Accent colour</span><input type="color" data-nx-accent value="'+(nxCfg.accent||'#7c9cff')+'"><button type="button" data-nx-accent-clear>Use theme colour</button></label><b class="nx-c-subhead">Button shape</b>'+tiles('buttonShape',[['square','Square'],['rounded','Rounded'],['pill','Pill']])+'<b class="nx-c-subhead">Button size</b>'+tiles('buttonSize',[['compact','Compact'],['comfortable','Comfortable'],['large','Large']])+'<b class="nx-c-subhead">Button style</b>'+tiles('buttonStyle',[['subtle','Subtle'],['balanced','Balanced'],['solid','Solid']])+'</section>'+
       '<section class="nx-c-group"><h3>Data Insights</h3><b class="nx-c-subhead">Card columns</b>'+tiles('insightColumns',[['auto','Automatic'],['1','1'],['2','2'],['3','3']])+'<b class="nx-c-subhead">Density</b>'+tiles('insightDensity',[['compact','Compact'],['comfortable','Comfortable'],['spacious','Spacious']])+'<p class="nx-c-note">These settings change presentation only. Your reading records and statistics stay unchanged.</p></section>';
+    const onData=/^#data/.test(location.hash);
+    host.querySelectorAll(':scope>section').forEach(x=>{if((x.querySelector('h3').textContent==='Data Insights')!==onData)x.remove()});
     nxApply();
   }
   function nxOpen(){
@@ -277,7 +279,7 @@
     if(!p){
       p=document.createElement('dialog');p.id='nx_customizer';
       p.setAttribute('aria-label','Customise workspace');
-      p.innerHTML='<header class="nx-c-head"><div class="nx-c-heading"><h3 id="nx_c_title">Workspace<small>Customise your Library and Title Page</small></h3><button type="button" data-nx-reset>Reset</button></div><div class="nx-c-actions"><button type="button" data-nx-minimize aria-label="Minimise workspace" aria-expanded="true" title="Minimise">—</button><button type="button" data-nx-close aria-label="Close workspace" title="Close">×</button></div></header><div class="nx-c-window"><div id="nx_c_content" class="nx-c-content"></div></div>';
+      p.innerHTML='<header class="nx-c-head"><h3 id="nx_c_title">Workspace<small>Saved on this device</small></h3><button type="button" data-nx-close aria-label="Close workspace">×</button></header><div class="nx-c-window"><div id="nx_c_content" class="nx-c-content"></div></div><footer><span></span><button type="button" data-nx-reset>Reset</button></footer>';
       document.body.append(p);
       /* js/22-window-manager.js supplies shared drag, resize, pinch, stacking and geometry persistence. */
       p.addEventListener('click',e=>{
@@ -342,6 +344,7 @@
   function nxClose(){const p=$('#nx_customizer');if(p&&p.open)p.close();if(nxReturnFocus&&nxReturnFocus.isConnected)nxReturnFocus.focus({preventScroll:true});else $('#nx_customize')?.focus({preventScroll:true});nxReturnFocus=null}
   const nxButton=document.createElement('button');nxButton.id='nx_customize';nxButton.type='button';nxButton.innerHTML='<span aria-hidden="true">✎</span><span>Customise</span>';nxButton.setAttribute('aria-label','Customise workspace layout and appearance');nxButton.title='Customise workspace (Ctrl/⌘ + Shift + E)';nxButton.onclick=nxOpen;document.body.append(nxButton);
   nxApply();addEventListener('hashchange',()=>{nxApply();if($('#nx_customizer')?.open)nxDraw()});
+  addEventListener('hashchange',()=>setTimeout(()=>{if($('#nx_customizer')?.open)nxRender()}));
   addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.shiftKey&&e.key.toLowerCase()==='e'&&!e.target.closest('input,textarea,select,[contenteditable]')){e.preventDefault();nxOpen()}});
   /* ---------------- 4. Command palette: Ctrl/⌘ + K ---------------- */
 
