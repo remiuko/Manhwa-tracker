@@ -1110,3 +1110,89 @@
     transform:none;
   }
 }
+
+/* ---- Settings control component rules ---- */
+/* ---- settings_controls_v1 ---- */
+/* Settings control component rules. */
+/* Give Settings, theme selection and section controls one consistent control language. */
+#um_dlg .um-body {
+  scrollbar-color:var(--guard-border) transparent;
+}
+#um_dlg .opt h4 {
+  margin:16px 2px 8px;
+  color:var(--guard-text-subtle);
+  letter-spacing:.12em;
+}
+#um_dlg .opt .um-row {
+  min-height:54px;
+  box-sizing:border-box;
+  border:1px solid transparent;
+  background:color-mix(in srgb,var(--guard-surface) 78%,transparent);
+  transition:background-color .16s ease,border-color .16s ease;
+}
+#um_dlg .opt .um-row:hover {
+  border-color:var(--guard-border);
+  background:color-mix(in srgb,var(--guard-surface-strong) 90%,transparent);
+}
+#um_dlg .um-ri {
+  border:1px solid color-mix(in srgb,var(--guard-border) 82%,transparent);
+  background:color-mix(in srgb,var(--guard-surface-strong) 80%,transparent);
+}
+#um_dlg .opt .um-seg {
+  gap:5px;
+  padding:3px;
+  border:1px solid var(--guard-border);
+  border-radius:10px;
+  background:color-mix(in srgb,var(--guard-surface) 82%,transparent);
+}
+#um_dlg .opt .um-seg button {
+  min-height:36px;
+  padding:8px 10px;
+  border:1px solid transparent;
+  border-radius:7px;
+  background:transparent;
+  color:var(--guard-text-muted);
+  transition:background-color .16s ease,border-color .16s ease,color .16s ease;
+}
+#um_dlg .opt .um-seg button:hover {
+  background:rgba(255,255,255,.06);
+  color:var(--guard-text);
+}
+#um_dlg .opt .um-seg button.on {
+  border-color:color-mix(in srgb,var(--acc) 38%,var(--guard-border));
+  background:color-mix(in srgb,var(--acc) 15%,var(--guard-surface-strong));
+  color:var(--guard-text);
+}
+#um_dlg .opt .um-card {
+  border:1px solid var(--guard-border);
+  background:color-mix(in srgb,var(--guard-surface) 82%,transparent);
+  transition:border-color .16s ease,background-color .16s ease;
+}
+#um_dlg .opt .um-card:hover {
+  background:color-mix(in srgb,var(--guard-surface-strong) 92%,transparent);
+}
+#um_dlg .opt .um-card.on {
+  border-color:color-mix(in srgb,var(--acc) 70%,var(--guard-border));
+  background:color-mix(in srgb,var(--acc) 9%,var(--guard-surface));
+}
+#um_dlg .opt .um-sec {
+  border:1px solid var(--guard-border);
+  background:color-mix(in srgb,var(--guard-surface) 78%,transparent);
+}
+#um_dlg .opt .um-sec button {
+  border:1px solid transparent;
+  border-radius:7px;
+}
+#um_dlg .opt .um-sec button:not(:disabled):hover {
+  border-color:var(--guard-border);
+  background:rgba(255,255,255,.07);
+}
+#um_dlg .opt :is(button,input,select):focus-visible {
+  outline:2px solid var(--acc)!important;
+  outline-offset:2px!important;
+}
+@media(prefers-reduced-motion:reduce) {
+  #um_dlg .opt :is(.um-row,.um-seg button,.um-card) {
+    transition:none;
+  }
+}
