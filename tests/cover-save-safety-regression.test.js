@@ -15,24 +15,24 @@ const novelCovers = read('15-covers-find-dialog.js');
 const showcase = read('06-showcase.js');
 
 test('AniList add flow links a cover only after storage confirms success', () => {
-  assert.match(anilist, /if\(await putCover\(k,d\)\) \{ m\.cover=k; cv=true \}/);
+  assert.match(anilist, /if\(await window\.ShelfCovers\.put\(k,d\)\) \{ m\.cover=k; cv=true \}/);
 });
 
 test('AniList batch update does not attach covers when batch persistence fails', () => {
   const apply = anilist.slice(anilist.indexOf('async function apply()'), anilist.indexOf("body.addEventListener('change'"));
-  assert.match(apply, /if\(await putCovers\(coverEntries\)\) \{[\s\S]*?coverTargets\.forEach\(\(\{ m,k \}\) => \{ m\.cover=k/);
+  assert.match(apply, /if\(await window\.ShelfCovers\.putBatch\(coverEntries\)\) \{[\s\S]*?coverTargets\.forEach\(\(\{ m,k \}\) => \{ m\.cover=k/);
 });
 
 test('novel search does not attach an unsaved cover', () => {
-  assert.match(novelCovers, /if\(await putCover\(k,d\)\) \{ m\.cover=k; cv=true \}/);
+  assert.match(novelCovers, /if\(await window\.ShelfCovers\.put\(k,d\)\) \{ m\.cover=k; cv=true \}/);
 });
 
 test('novel cover sync links an image only after local persistence succeeds', () => {
-  assert.match(novelCovers, /if\(!await putCover\(key,data\)\)throw new Error\('image could not be saved to this device'\);\s*m\.cover=key/);
+  assert.match(novelCovers, /if\(!await window\.ShelfCovers\.put\(key,data\)\)throw new Error\('image could not be saved to this device'\);\s*m\.cover=key/);
   assert.match(novelCovers, /if\(hasCover\(m\)\)return false/);
 });
 test('showcase requires all image variants to persist before publishing the item', () => {
-  assert.match(showcase, /if\(!await putCovers\(\[\[id\+'t',thumbOf\(im\)\],\[id\+'m',midOf\(im\)\],\[id,full\]\]\)\) throw/);
+  assert.match(showcase, /if\(!await window\.ShelfCovers\.putBatch\(\[\[id\+'t',thumbOf\(im\)\],\[id\+'m',midOf\(im\)\],\[id,full\]\]\)\) throw/);
   assert.match(showcase, /if\(!await scSave\(man\)\) warn/);
 });
 
@@ -43,7 +43,7 @@ test('showcase releases decoded image memory after each import attempt', () => {
 const storage = fs.readFileSync(path.join(root, 'js', '02-storage-sync.js'), 'utf8');
 
 test('batch cover writes serialize the local cover store once', () => {
-  const match = storage.match(/async function putCovers\(entries\) \{([\s\S]*?)\n\}\nasync function putCover/);
+  const match = storage.match(/async function putCoversLocal\(entries\) \{([\s\S]*?)\n\}\nasync function putCover/);
   assert.ok(match, 'putCovers helper exists');
   assert.equal((match[1].match(/JSON\.stringify\(covers\)/g)||[]).length, 1);
   assert.match(match[1], /entries\.forEach\(\(\[k\]\) => \{\s*thVersions\.set\(k,\(thVersions\.get\(k\)\|\|0\)\+1\);\s*delete covers\[k\+'_th600'\];\s*delete covers\[k\+'_th900'\]/);
@@ -51,7 +51,7 @@ test('batch cover writes serialize the local cover store once', () => {
 });
 
 test('single local cover replacement persists image and thumbnail invalidation in one write', async () => {
-  const match=storage.match(/async function putCover\(k,d\) \{[\s\S]*?\n\}/);
+  const match=storage.match(/async function putCoverLocal\(k,d\) \{[\s\S]*?\n\}/);
   assert.ok(match,'single-cover persistence helper exists');
   const writes=[];
   const context={
@@ -62,7 +62,7 @@ test('single local cover replacement persists image and thumbnail invalidation i
     invalidateThumbnails:()=>{throw new Error('local path must not persist a second time')},
     queueDraw:()=>{}
   };
-  vm.runInNewContext(match[0]+'\nglobalThis.saveCover=putCover;',context);
+  vm.runInNewContext(match[0]+'\nglobalThis.saveCover=putCoverLocal;',context);
   assert.equal(await context.saveCover('cover','new'),true);
   assert.equal(writes.length,1);
   assert.equal(context.covers.cover,'new');
@@ -71,7 +71,7 @@ test('single local cover replacement persists image and thumbnail invalidation i
 });
 
 test('failed single local cover replacement restores original image and thumbnails', async () => {
-  const match=storage.match(/async function putCover\(k,d\) \{[\s\S]*?\n\}/);
+  const match=storage.match(/async function putCoverLocal\(k,d\) \{[\s\S]*?\n\}/);
   const warnings=[];
   const context={
     covers:{cover:'old',cover_th600:'old-600',cover_th900:'old-900'},
@@ -80,7 +80,7 @@ test('failed single local cover replacement restores original image and thumbnai
     storageFailureMessage:()=> 'quota warning',warn:m=>warnings.push(m),
     invalidateThumbnails:()=>{},queueDraw:()=>{}
   };
-  vm.runInNewContext(match[0]+'\nglobalThis.saveCover=putCover;',context);
+  vm.runInNewContext(match[0]+'\nglobalThis.saveCover=putCoverLocal;',context);
   assert.equal(await context.saveCover('cover','new'),false);
   assert.equal(context.covers.cover,'old');
   assert.equal(context.covers.cover_th600,'old-600');
@@ -89,15 +89,15 @@ test('failed single local cover replacement restores original image and thumbnai
 });
 
 test('single-cover writes retain the existing public helper', () => {
-  assert.match(storage, /async function putCover\(k,d\) \{[\s\S]*?invalidateThumbnails\(k\);\s*queueDraw\(\);\s*return true\s*\}/);
+  assert.match(storage, /async function putCoverLocal\(k,d\) \{[\s\S]*?invalidateThumbnails\(k\);\s*queueDraw\(\);\s*return true\s*\}/);
 });
 
 test('Showcase saves thumbnail, preview and original in one batch', () => {
-  assert.match(showcase, /putCovers\(\[\[id\+'t',thumbOf\(im\)\],\[id\+'m',midOf\(im\)\],\[id,full\]\]\)/);
+  assert.match(showcase, /window\.ShelfCovers\.putBatch\(\[\[id\+'t',thumbOf\(im\)\],\[id\+'m',midOf\(im\)\],\[id,full\]\]\)/);
 });
 
 test('batched local cover writes invalidate derived thumbnails before one durable serialization', () => {
-  const match = storage.match(/async function putCovers\(entries\) \{([\s\S]*?)\n\}\nasync function putCover/);
+  const match = storage.match(/async function putCoversLocal\(entries\) \{([\s\S]*?)\n\}\nasync function putCover/);
   assert.ok(match);
   assert.match(match[1], /delete covers\[k\+'_th600'\]/);
   assert.ok(match[1].indexOf("delete covers[k+'_th600']") < match[1].indexOf("localStorage.setItem(KEY+'.c',JSON.stringify(covers))"));
@@ -114,29 +114,29 @@ test('Showcase deletion keeps image records when the updated manifest cannot be 
 test('AniList bulk updates persist all downloaded covers as one batch before linking titles', () => {
   const apply = anilist.slice(anilist.indexOf('async function apply()'), anilist.indexOf("body.addEventListener('change'"));
   assert.match(apply, /coverEntries\.push\(\[k,got\.get\(m\)\]\)/);
-  assert.match(apply, /if\(await putCovers\(coverEntries\)\) \{[\s\S]*?coverTargets\.forEach\(\(\{ m,k \}\) => \{ m\.cover=k/);
+  assert.match(apply, /if\(await window\.ShelfCovers\.putBatch\(coverEntries\)\) \{[\s\S]*?coverTargets\.forEach\(\(\{ m,k \}\) => \{ m\.cover=k/);
   assert.ok(apply.indexOf('if(await putCovers(coverEntries))') < apply.indexOf('m.cover=k'));
 });
 
 test('review attachments are linked only after their image is persisted', () => {
-  assert.match(reviews, /if\(!await putCover\(key,data\)\) throw new Error\('attachment save failed'\);\s*draft\.attachments\.push\(key\)/);
+  assert.match(reviews, /if\(!await window\.ShelfCovers\.put\(key,data\)\) throw new Error\('attachment save failed'\);\s*draft\.attachments\.push\(key\)/);
 });
 
 test('Showcase derivative generation clears pending locks after save attempts', () => {
-  assert.match(showcase, /im\.onload=async\(\) => \{\s*try \{ await putCover\(x\.id\+'m',midOf\(im\)\) \}\s*finally \{ scMidPend\.delete\(x\.id\) \}/);
-  assert.match(showcase, /im\.onload=async\(\) => \{\s*try \{ await putCover\(x\.id\+'s',softOf\(im\)\) \}\s*finally \{ scPend\.delete\(x\.id\) \}/);
+  assert.match(showcase, /im\.onload=async\(\) => \{\s*try \{ await window\.ShelfCovers\.put\(x\.id\+'m',midOf\(im\)\) \}\s*finally \{ scMidPend\.delete\(x\.id\) \}/);
+  assert.match(showcase, /im\.onload=async\(\) => \{\s*try \{ await window\.ShelfCovers\.put\(x\.id\+'s',softOf\(im\)\) \}\s*finally \{ scPend\.delete\(x\.id\) \}/);
   assert.match(showcase, /im\.onerror=\(\) => scPend\.delete\(x\.id\)/);
 });
 
 test('AniList bulk cover sync does not link a cover after a failed save', () => {
-  assert.match(libraryRender, /if\(!await putCover\(k,data\)\) throw new Error\('cover save failed'\);\s*if\(!m\.cover\) \{\s*m\.cover=k;/);
+  assert.match(libraryRender, /if\(!await window\.ShelfCovers\.put\(k,data\)\) throw new Error\('cover save failed'\);\s*if\(!m\.cover\) \{\s*m\.cover=k;/);
 });
 
 test('title editor persists newly selected covers through one batch write', () => {
   assert.match(libraryRender, /const entries=pic\.map\(\(data,n\)=>\[/);
-  assert.match(libraryRender, /if\(!await putCovers\(entries\)\)\{[\s\S]*?title was not changed/);
+  assert.match(libraryRender, /if\(!await window\.ShelfCovers\.putBatch\(entries\)\)\{[\s\S]*?title was not changed/);
   assert.match(libraryRender, /keys\.push\(\.\.\.entries\.map\(\(\[key\]\)=>key\)\)/);
-  assert.doesNotMatch(libraryRender, /for\(let n=0;n<pic\.length;n\+\+\)\{[\s\S]{0,300}?await putCover\(k,pic\[n\]\)/);
+  assert.doesNotMatch(libraryRender, /for\(let n=0;n<pic\.length;n\+\+\)\{[\s\S]{0,300}?await window\.ShelfCovers\.put\(k,pic\[n\]\)/);
 });
 
 
