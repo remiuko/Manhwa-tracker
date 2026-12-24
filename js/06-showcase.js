@@ -7,8 +7,8 @@ const SC={ n: 0,i: 0,items: [],sig: '',w: 0,hold: 0,t: null,manage: false,bg: 0 
 
 const scAll=() => {
   try {
-    const j=JSON.parse(covers.showcase||'[]');
-    return Array.isArray(j)? j.filter(x => x&&/^[\w-]+$/.test(x.id)&&x.w>0&&x.h>0&&/^data:image\//.test(covers[x.id+'t']||'')):[]
+    const j=JSON.parse(window.ShelfCovers.get('showcase')||'[]');
+    return Array.isArray(j)? j.filter(x => x&&/^[\w-]+$/.test(x.id)&&x.w>0&&x.h>0&&/^data:image\//.test(window.ShelfCovers.get(x.id+'t')||'')):[]
   } catch(e) {
     return []
   }
@@ -57,8 +57,8 @@ const midOf=im => {
 },scMidPend=new Set();
 
 function ensureMid(x) {
-  if(covers[x.id+'m']||scMidPend.has(x.id)) return;
-  const d=covers[x.id]||covers[x.id+'t'];
+  if(window.ShelfCovers.get(x.id+'m')||scMidPend.has(x.id)) return;
+  const d=window.ShelfCovers.get(x.id)||window.ShelfCovers.get(x.id+'t');
   if(!/^data:image\//.test(d||'')) return;
   scMidPend.add(x.id);
   const im=new Image();
@@ -71,7 +71,7 @@ function ensureMid(x) {
 }
 
 function ensureSoft(x) {
-  if(covers[x.id+'s']||scPend.has(x.id)) return;
+  if(window.ShelfCovers.get(x.id+'s')||scPend.has(x.id)) return;
   scPend.add(x.id);
   const im=new Image();
   im.onload=async() => {
@@ -79,7 +79,7 @@ function ensureSoft(x) {
     finally { scPend.delete(x.id) }
   };
   im.onerror=() => scPend.delete(x.id);
-  im.src=covers[x.id+'t']
+  im.src=window.ShelfCovers.get(x.id+'t')
 }
 
 
@@ -121,7 +121,7 @@ function renderShowcase() {
     SC.vel=0;
     SC.goal=null;
 
-    $('#sc_order').innerHTML=it.map((x,j) => `<figure data-id="${esc(x.id)}"><img loading="lazy" decoding="async" alt="" draggable="false" src="${esc(covers[x.id+'t'])}"><span>${j+1}</span></figure>`).join('');
+    $('#sc_order').innerHTML=it.map((x,j) => `<figure data-id="${esc(x.id)}"><img loading="lazy" decoding="async" alt="" draggable="false" src="${esc(window.ShelfCovers.get(x.id+'t'))}"><span>${j+1}</span></figure>`).join('');
 
     $('#sc_order').hidden=!(SC.manage&&SC.n>1);
 
@@ -144,7 +144,7 @@ function renderShowcase() {
 const scMod=(a,n) => ((a%n)+n)%n,scU=new Map();
 
 function scUrl(key) {
-  const d=covers[key];
+  const d=window.ShelfCovers.get(key);
   if(!/^data:image\//.test(d||'')) return '';
   const c=scU.get(key);
   if(c&&c.d===d) return c.u;
@@ -164,7 +164,7 @@ function scUrl(key) {
   return u
 }
 
-const scKey=j => { const x=SC.items[j]; return covers[x.id+'m']? x.id+'m':x.id+'t' };
+const scKey=j => { const x=SC.items[j]; return window.ShelfCovers.get(x.id+'m')? x.id+'m':x.id+'t' };
 
 function scSet(el,a) {
   const n=SC.n,j=scMod(a,n),m=SC.items[j],u=scUrl(scKey(j)),w=SC.wd[j];
@@ -628,9 +628,9 @@ async function scPalette(m) {
   if(SCP.pal[m.id]) return SCP.pal[m.id];
   let p;
   for(const k of ['t','m','']) {
-    if(!covers[m.id+k]) continue;
+    if(!window.ShelfCovers.get(m.id+k)) continue;
     try {
-      p=await scPaletteFromUrl(covers[m.id+k]);
+      p=await scPaletteFromUrl(window.ShelfCovers.get(m.id+k));
       break
     } catch(e) { }
   }
@@ -737,8 +737,8 @@ const rgCap=k => k[0].toUpperCase()+k.slice(1);
 /** Best-quality copy of a showcase image (full size first, thumbnail last). */
 async function scBest(m) {
   for(const k of ['','m','t']) {
-    if(!covers[m.id+k]) continue;
-    try { return await scImg(covers[m.id+k]) } catch(e) { }
+    if(!window.ShelfCovers.get(m.id+k)) continue;
+    try { return await scImg(window.ShelfCovers.get(m.id+k)) } catch(e) { }
   }
   throw new Error('no image')
 }
