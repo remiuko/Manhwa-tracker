@@ -40,9 +40,35 @@ doc: k => doc(p+'/'+k),onSnapshot: async (cb,err) => {
   }
 });
 
+const STORAGE_LIBRARY_KEY='data/users/me/shelf';
+const STORAGE_COVER_PREFIX=STORAGE_LIBRARY_KEY+'/covers/';
+const shelfLibrary=Object.freeze({
+  read:async()=>(await run('readonly',o=>o.get(STORAGE_LIBRARY_KEY)))?.items||null,
+  write:items=>run('readwrite',o=>o.put({items},STORAGE_LIBRARY_KEY))
+});
+const shelfCovers=Object.freeze({
+  listKeys:()=>run('readonly',o=>o.getAllKeys(IDBKeyRange.bound(STORAGE_COVER_PREFIX,STORAGE_COVER_PREFIX+'\\uffff'))),
+  read:key=>run('readonly',o=>o.get(STORAGE_COVER_PREFIX+key)),
+  writeMissing:entries=>{
+    if(!Array.isArray(entries)||entries.some(x=>!Array.isArray(x)||x.length!==2||typeof x[0]!=='string'||!x[0]))
+      return Promise.reject(new Error('The local cover batch is invalid.'));
+    if(!entries.length)return Promise.resolve();
+    return run('readwrite',o=>{
+      let first=null;
+      entries.forEach(([key,value])=>{
+        const check=o.get(STORAGE_COVER_PREFIX+key);
+        if(!first)first=check;
+        check.onsuccess=()=>{if(check.result===undefined)o.put(value,STORAGE_COVER_PREFIX+key)};
+      });
+      return first;
+    })
+  }
+});
 window.ShelfStorage=Object.freeze({
   db:Object.freeze({doc,collection}),
   user:Object.freeze({id:async () => 'me'}),
+  library:shelfLibrary,
+  covers:shelfCovers,
   downloads:Object.freeze({
     save:async ({filename,data}) => {
       const a=document.createElement('a');
