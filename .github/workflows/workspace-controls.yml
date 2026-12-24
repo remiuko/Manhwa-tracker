@@ -23,6 +23,7 @@ jobs:
       - name: Check edited JavaScript syntax
         run: |
           node --check js/03-library-render.js
+          node --check js/06-showcase-color-engine.js
           node --check js/06-showcase.js
           node --check js/07-settings-theme-data.js
           node --check js/17-match-showcase.js
@@ -32,4 +33,4 @@ jobs:
           node --check js/23-notion-editor.js
           node --check js/14-studio-trackers.js
       - name: Test architecture, core ownership, Workspace and Title Page interactions
-        run: node --test tests/library-showcase-boundary.test.js tests/render-performance-regression.test.js tests/core-bootstrap-ownership.test.js tests/workspace-control-interactions.test.js tests/notion-editor-customisation.test.js tests/customizer-regression.test.js tests/window-manager-regression.test.js
+        run: node --test tests/showcase-color-boundary.test.js tests/library-showcase-boundary.test.js tests/render-performance-regression.test.js tests/core-bootstrap-ownership.test.js tests/workspace-control-interactions.test.js tests/notion-editor-customisation.test.js tests/customizer-regression.test.js tests/window-manager-regression.test.js
