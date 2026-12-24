@@ -85,32 +85,41 @@ jobs:
           # isolated port override below edits the active TOML configuration.
           supabase config convert --to toml
           test -f supabase/config.toml
-          # GitHub-hosted runners can have Supabase's default PostgreSQL port (54322)
-          # occupied. Select an available host port for this isolated integration project.
-          DB_PORT="$(python3 - <<'PY'
+          # GitHub-hosted runners can have Supabase's default PostgreSQL and shadow
+          # database ports occupied. Give both services independent available ports.
+          read -r DB_PORT DB_SHADOW_PORT <<< "$(python3 - <<'PY'
           import socket
-          with socket.socket() as sock:
-              sock.bind(("127.0.0.1", 0))
-              print(sock.getsockname()[1])
+
+          ports = []
+          while len(ports) < 2:
+              with socket.socket() as sock:
+                  sock.bind(("127.0.0.1", 0))
+                  port = sock.getsockname()[1]
+              if port not in ports:
+                  ports.append(port)
+          print(*ports)
           PY
           )"
-          DB_PORT="$DB_PORT" python3 - <<'PY'
+          DB_PORT="$DB_PORT" DB_SHADOW_PORT="$DB_SHADOW_PORT" python3 - <<'PY'
           import os
           import re
           from pathlib import Path
 
           config = Path("supabase/config.toml")
           source = config.read_text()
-          updated, count = re.subn(
-              r"(?ms)(^\[db\]\s*\n.*?^\s*port\s*=\s*)\d+",
-              lambda match: match.group(1) + os.environ["DB_PORT"],
-              source,
-              count=1,
-          )
-          if count != 1:
-              raise SystemExit("Could not safely locate the [db].port setting")
-          config.write_text(updated)
+          for setting, env_name in (("port", "DB_PORT"), ("shadow_port", "DB_SHADOW_PORT")):
+              updated, count = re.subn(
+                  rf"(?ms)(^\[db\]\s*\n.*?^\s*{setting}\s*=\s*)\d+",
+                  lambda match: match.group(1) + os.environ[env_name],
+                  source,
+                  count=1,
+              )
+              if count != 1:
+                  raise SystemExit(f"Could not safely locate the [db].{setting} setting")
+              source = updated
+          config.write_text(source)
           print(f"Using isolated Supabase database port {os.environ['DB_PORT']}")
+          print(f"Using isolated Supabase shadow port {os.environ['DB_SHADOW_PORT']}")
           PY
           supabase config validate
           mkdir -p supabase/.temp supabase/migrations
