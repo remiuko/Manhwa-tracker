@@ -8,33 +8,7 @@
  * Returns:
  *   Object: Record with every known field.
  */
-window.ShelfDomain=Object.freeze({
-  cleanTitle(o) {
-    const r={};
-    FIELDS.forEach(k => r[k]=o[k]??'');
-    r.title=String(r.title).trim();
-    if(['Marinating','On Hold','Plan to Read'].includes(r.status)) r.status='Backlog';
-    if(!ST.includes(r.status)) r.status='Reading';
-  
-    if(!RELS.includes(r.rel)) r.rel='';
-    ['read','total','latest','doneAt',...CATS].forEach(k => {
-      let n=r[k]===''? NaN:Number(r[k]);
-      r[k]=Number.isFinite(n)&&n>=0? (CATS.includes(k)? Math.min(n,10):n):''
-    });
-    r.reviews=revs(r);
-    r.reviewDraft=normalDraft(r.reviewDraft);
-    if(!r.reviews.length&&(CATS.some(k => r[k]!=='')||String(r.notes).trim())) {
-      const q=split(r.notes);
-      r.reviews=[{ id: 'old',t: +r.updated||+r.added||0,ch: r.read,...Object.fromEntries(CATS.map(k => [k,r[k]])),text: q.other.join('\n'),good: q.good,bad: q.bad,attachments: [] }]
-    }
-    {
-      const L=[...r.reviews].sort((a,b) => b.t-a.t).find(x => avg(x)!==null);
-      if(L) CATS.forEach(k => r[k]=L[k])
-    }
-    r.notes='';
-    return r
-  }
-});
+
 
 let ready=false,ref=null,dl_=null,pending=false,writing=false,corruptLibraryRaw=null,corruptCoversRaw=null;
 window.getCorruptLibraryRaw=()=>corruptLibraryRaw;
