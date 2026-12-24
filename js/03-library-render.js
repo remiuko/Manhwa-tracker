@@ -1,4 +1,5 @@
 /* Manhwa shelf - Library rendering, sorts, selection bar, insights, progress */
+let editing=null;
 /**
  * Compresses an image to fit size limits.
  *
