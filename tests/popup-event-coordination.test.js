@@ -47,7 +47,9 @@ test('feature modules subscribe to library lifecycle events instead of replacing
   assert.ok(novel.includes("addEventListener('shelf:syncui'"));
   assert.ok(novel.includes("addEventListener('shelf:libraryrendered'"));
   for(const source of [reminders,announce,novel]) {
-    assert.doesNotMatch(source,/(?:^|\\n)\\s*(?:save|draw|syncUI)\\s*=\\s*function/m);
+    assert.ok(!source.includes('save=function'));
+    assert.ok(!source.includes('draw=function'));
+    assert.ok(!source.includes('syncUI=function'));
   }
 });
 
