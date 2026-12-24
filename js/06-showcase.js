@@ -1467,11 +1467,11 @@ draggable: 'figure',animation: 150,delay: 150,delayOnTouchOnly: true,forceFallba
       if(!confirm('Remove this image from the showcase?')) return;
       const [r]=man.splice(j,1);
       gone=[r.id,r.id+'t',r.id+'s',r.id+'m'];
-      for(const k of gone) { removed.set(k,covers[k]); delete covers[k] }
+      removed=window.ShelfCovers.remove(gone);
     }
 
     if(!await scSave(man)) {
-      removed.forEach((v,k) => { if(v!==undefined) covers[k]=v });
+      window.ShelfCovers.restore(removed);
       warn('The Showcase could not be updated; the image has not been removed.');
       return
     }
