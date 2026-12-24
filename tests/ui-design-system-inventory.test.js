@@ -8,14 +8,14 @@ const path=require('node:path');
 const root=path.join(__dirname,'..');
 const read=file=>fs.readFileSync(path.join(root,file),'utf8');
 
-test('design-system inventory preserves the actual 11-layer stylesheet load order',()=>{
+test('design-system inventory preserves the actual 12-layer stylesheet load order',()=>{
   const html=read('index.html');
   const inventory=read('docs/UI-DESIGN-SYSTEM-INVENTORY.md');
   const actual=[...html.matchAll(/href="css\/(\d{2}-[^"]+\.css)"/g)].map(match=>match[1]);
   const expected=[
     '01-base.css','02-design-system.css','03-arena-visibility-titlepage.css',
     '04-settings-nav.css','05-dialogs-anilist-auth.css','06-studio-trackers.css',
-    '07-glass.css','08-fx-layout-polish.css','09-windows.css','10-notion-editor.css','11-ui-fixes.css'
+    '07-glass.css','08-fx-layout-polish.css','09-windows.css','10-notion-editor.css','11-ui-fixes.css','12-panel-parity.css'
   ];
   assert.deepEqual(actual,expected);
   for(const file of expected)assert.ok(inventory.includes(file),`inventory records ${file}`);
