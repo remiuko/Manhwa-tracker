@@ -104,3 +104,8 @@ The first implementation batch should therefore start with the Showcase ownershi
 - Preserve existing user data, local-first behaviour, tested cloud safety and public feature behaviour.
 - Prefer a few substantial, coherent improvements over many tiny commits.
 - Do not overcorrect small issues, chase cosmetic metrics, or add tests for low-risk details without a clear benefit.
+
+
+### Follow-up boundary — Showcase public consumer API
+
+**Completed in this batch:** Added a narrow `window.ShelfShowcase` API for carousel navigation and read-only palette-token access. The glass-header module now calls the public navigation method and consumes palette tokens from the `shelf:showcasechange` event (with the public getter for initial state), rather than reaching into the Showcase module's private `scGo` and `SCP` bindings. The palette getter returns a frozen snapshot so consumers cannot mutate Showcase state. A focused regression assertion protects this boundary. This is a small but concrete removal of hidden cross-module coupling; it does not claim the wider Showcase or JavaScript architecture programme is complete. Runtime/browser verification and the relevant CI workflow remain to be checked.
