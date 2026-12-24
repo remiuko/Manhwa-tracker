@@ -210,7 +210,7 @@
         const d=await shrink(await fetchCover([x.coverImage.large,x.coverImage.medium])),k='c'+now.toString(36)+Math.random().toString(36).slice(2,6);
         if(await window.ShelfCovers.put(k,d)) { m.cover=k; cv=true }
       } catch(_) { }
-      list.push(m); save();
+      window.ShelfLibraryState.insert(m); save();
       $2('#note').textContent='Added '+t+(cv? '.':' without a cover (it couldn’t be downloaded).');
       dlg.close()
     },true)
