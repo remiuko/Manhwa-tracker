@@ -114,7 +114,7 @@ This inventory is a static source audit. It does not claim computed-style inspec
 
 ### Consolidation completed
 
-The final compatibility stylesheet has been reduced from 42,471 to 18,453 characters (**56.6% smaller**) and from 277 to 110 non-comment `!important` declarations (**60.3% fewer**). This is primarily ownership migration, not deletion of working features. The glass layer retains 132 `!important` declarations; the final compatibility layer now has 110 in `11-ui-fixes.css`.
+The final compatibility stylesheet currently contains 13,441 characters across 432 lines and 110 non-comment `!important` declarations. Against the earlier 42,471-character / 277-declaration baseline, that is about 68.4% fewer characters and 60.3% fewer `!important` declarations. This is primarily ownership migration, not deletion of working features. The glass layer retains 132 `!important` declarations; the final compatibility layer now has 110 in `11-ui-fixes.css`.
 
 | Component | Owning stylesheet |
 |---|---|
@@ -126,9 +126,9 @@ The final compatibility stylesheet has been reduced from 42,471 to 18,453 charac
 | Tracker-switcher theme treatment | `07-glass.css` |
 | Managed-window drag/resize affordances | `09-windows.css` |
 | Workspace and Edit Title dialog styling | `10-notion-editor.css` |
-| Cross-component final corrections and title-header rules | `11-ui-fixes.css` |
+| Cross-component final corrections, contrast guards and accessibility rules | `11-ui-fixes.css` |
 
-The tracker-switcher theme treatment belongs after the shared glass palette, so it is in `07-glass.css`, not the earlier navigation foundation. The Title Page header refinement remains in the final layer deliberately: a trial move into `03-arena-visibility-titlepage.css` changed the header surface and caused chapter-step buttons to disappear. The trial was reverted after computed-style comparison. This is an example of preserving the cascade rather than forcing a tidy-looking but incorrect file split.
+The tracker-switcher theme treatment belongs after the shared glass palette, so it is in `07-glass.css`, not the earlier navigation foundation. Title Page release/status pills and responsive header refinements now live in `03-arena-visibility-titlepage.css`; Quick Properties mobile layout rules live in `10-notion-editor.css`. The shared contrast and accessibility rules remain in the final layer because they intentionally span components.
 
 The unused legacy `wx-ready` / `wx-rz` floating-window styling was removed after checking the 26 JavaScript modules and `index.html`: the live implementation uses the shared `wmx` manager instead. The high-contrast palette and keyboard-focus rules were retained.
 
@@ -159,11 +159,11 @@ The full local Node regression suite currently contains 338 tests. The one failu
 | `08-fx-layout-polish.css` | 11,323 | 487 | 52 |
 | `09-windows.css` | 3,399 | 155 | 16 |
 | `10-notion-editor.css` | 46,198 | 1,814 | 413 |
-| `11-ui-fixes.css` | 18,453 | 611 | 120 |
+| `11-ui-fixes.css` | 13,441 | 432 | 110 |
 | **Total** | **206,306** | **10,384** | **850** |
 
 Counts are source-level measurements taken from the development branch; comments are excluded from `!important` counts. These numbers describe source organisation, not browser rendering speed. The total CSS source is only about 1.4% smaller than the previous snapshot because most declarations were moved into their owning files rather than deleted. The substantial improvement is that the final override layer is much smaller and each component family is easier to locate and change.
 
 ### Remaining final-layer contents
 
-`11-ui-fixes.css` now contains the cross-component `ui_fix_pass`, `contrast_guard`, `accessibility_final_v1`, first visual-refresh rules, and the Title Page header/responsive refinements that depend on the final cascade. These are intentionally retained until a computed-style comparison proves a safe destination. The next architecture phase is a focused audit of JavaScript module boundaries and shared utilities, while preserving the numbered 01–26 module structure and the current runtime behaviour.
+`11-ui-fixes.css` now contains the cross-component `ui_fix_pass`, `contrast_guard`, `accessibility_final_v1`, first visual-refresh rules and shared corrections. Title Page-specific header/status rules and Quick Properties mobile rules have been moved to their owning component stylesheets. The next architecture phase is a focused audit of JavaScript module boundaries and shared utilities, while preserving the numbered 01–26 module structure and the current runtime behaviour.
