@@ -116,8 +116,5 @@
   };
   try { if(navigator.storage&&navigator.storage.persist) navigator.storage.persist() } catch(_) { }
   setTimeout(check,2500);
-  if(typeof save==='function') {
-    const sv3=save;
-    save=function() { const r=sv3.apply(this,arguments); check(); return r };
-  }
+  window.addEventListener('shelf:librarysave',check);
 })();
