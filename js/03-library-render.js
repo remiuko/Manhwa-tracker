@@ -461,7 +461,7 @@ $('#dlg').onclose=async() => {
   m.readAt=m.read!==(window.ShelfEditorState.index===null? '':o.read)? t:o.readAt;
 
   if(window.ShelfEditorState.index===null&&window.TRK&&TRK.cur()) m.kind=TRK.cur();
-  window.ShelfEditorState.index===null? list.push(m):list[window.ShelfEditorState.index]=m;
+  window.ShelfEditorState.index===null? window.ShelfLibraryState.insert(m):window.ShelfLibraryState.update(window.ShelfEditorState.index,m);
   save()
 };
 
@@ -504,7 +504,7 @@ $('#f').onclick=e => {
       e.target.textContent='Tap again to delete';
       return
     }
-    list.splice(window.ShelfEditorState.index,1);
+    window.ShelfLibraryState.removeAt(window.ShelfEditorState.index);
     leave();
     $('#dlg').close();
     save()
@@ -644,7 +644,7 @@ $('#selbar').onclick=e => {
     return
   } else if(a==='show') onlySel=!onlySel; else if(a==='trash'&&sel.size) askDel=true; else if(a==='no') askDel=false; else if(a==='yes') {
     if(!ready) return;
-    [...sel].sort((x,y) => y-x).forEach(i => list.splice(i,1));
+    window.ShelfLibraryState.removeMany([...sel]);
     sel.clear();
     selOn=onlySel=askDel=false;
     save();
