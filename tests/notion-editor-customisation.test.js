@@ -223,7 +223,7 @@ test('Workspace provides a safe theme accent override and button appearance cont
 test('Data Insights controls only change visual density and card columns', () => {
   assert.match(source, /insightColumns:'auto'/);
   assert.match(source, /insightDensity:\['compact','comfortable','spacious'\]/);
-  assert.match(source, /data-nx-insight-columns=/);
+  assert.match(source, /document\.body\.dataset\.nxInsightColumns=nxCfg\.insightColumns/);
   assert.match(source, /document\.body\.dataset\.nxInsightDensity=nxCfg\.insightDensity/);
   assert.match(css, /body\[data-nx-insight-density="comfortable"\] \.vw \.vg/);
   assert.match(css, /body\[data-nx-insight-density="spacious"\] \.vw \.jd/);
