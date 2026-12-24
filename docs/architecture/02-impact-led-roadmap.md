@@ -38,7 +38,7 @@ The existing numbered JavaScript and CSS files and classic-script loading order 
 
 **Done when:** The important feature-to-feature interactions have clear ownership and documented contracts, with transitional hooks removed only where all consumers have been verified.
 
-**Status: Complete — 2026-12-24.** Removed the remaining high-impact Library/Arena coupling: Arena no longer replaces or wraps the global `draw` function. Library now owns a narrow `ShelfLibraryView.refresh()` entry point and emits `shelf:libraryrendered` after completing a redraw; Arena listens for that event to refresh its rankings panel and uses the Library contract after duel/undo actions. This preserves the existing redraw behaviour while preventing Arena from intercepting every Library draw call. A focused regression assertion was added to the existing render-performance test suite. The Workspace GitHub Actions test job passed on commit `762cd67efb0d35383e1792d2f127c0b71e36c61d`. Cloud Sync was not changed.
+**Status: Complete — 2026-12-24.** Removed the high-impact Library/Arena coupling: Arena no longer wraps the global `draw` function. Library owns the `shelf:libraryrendered` event after genuine Library redraws, and Arena listens to refresh its rankings panel. Arena duel/undo actions refresh only Arena's own `topPanel()` and do not trigger a full Library redraw. The now-unnecessary `ShelfLibraryView.refresh()` bridge was removed. Focused regression coverage and Workspace GitHub Actions passed on commit `1d1b5823a82bb222e6c5a891e8ab8588f2b6a83c`.
 
 ### 3. Make rendering and application updates more independently owned
 
