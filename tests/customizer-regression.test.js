@@ -72,8 +72,8 @@ test('Workspace preferences are isolated by the selected tracker tab', () => {
 
 test('Workspace shell has one translucent Settings-aligned owner and no obsolete sidebar/footer', () => {
   for (const token of [
-    'color-mix(in srgb,var(--surf) 78%,transparent)!important',
-    'blur(22px) saturate(135%)!important',
+    'color-mix(in srgb,var(--surf) 54%,transparent)!important',
+    'blur(26px) saturate(145%)!important',
     'border:1px solid color-mix(in srgb,var(--line) 76%,transparent)!important',
     'border-bottom:1px solid color-mix(in srgb,var(--line) 78%,transparent)!important',
     'width:min(900px,calc(100vw - 28px))!important;',
