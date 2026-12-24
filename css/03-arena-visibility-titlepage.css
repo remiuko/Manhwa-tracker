@@ -722,3 +722,166 @@ html.scmode #sc {
     white-space:nowrap;
   }
 }
+
+/* ---- Title Page status and responsive header ownership ---- */
+/* Release state beside the title cover is informational, not an inline editor. */
+#page .rj-pill {
+  display:inline-flex;
+  align-items:center;
+  min-height:28px;
+  box-sizing:border-box;
+  padding:5px 11px;
+  border:1px solid color-mix(in srgb,var(--acc,#9fc1ff) 34%,transparent);
+  border-radius:999px;
+  background:color-mix(in srgb,var(--acc,#9fc1ff) 13%,transparent);
+  color:var(--t1,#f1f5f9);
+  font-size:12px;
+  font-weight:600;
+  line-height:1;
+}
+#page .rj-pill[data-release="completed"] {
+  border-color:rgba(196,162,255,.4);
+  background:rgba(196,162,255,.14);
+  color:#e5d5ff;
+}
+#page .rj-pill[data-release="ongoing"] {
+  border-color:rgba(74,222,128,.35);
+  background:rgba(74,222,128,.12);
+  color:#bbf7d0;
+}
+
+/* Reading status on a title page is informational; editing remains in the Library table. */
+#page .rj-status-pill {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:28px;
+  box-sizing:border-box;
+  padding:5px 11px;
+  border:1px solid var(--guard-border,rgba(241,245,249,.2));
+  border-radius:999px;
+  background:var(--guard-surface,rgba(15,19,26,.72));
+  color:var(--guard-text,#f8fafc);
+  font-size:12px;
+  font-weight:650;
+  line-height:1;
+  white-space:nowrap;
+}
+#page .rj-status-pill[data-reading-status="completed"] {
+  border-color:rgba(196,162,255,.4);
+  background:rgba(196,162,255,.14);
+  color:#e5d5ff;
+}
+#page .rj-status-pill[data-reading-status="reading"],
+#page .rj-status-pill[data-reading-status="ongoing"] {
+  border-color:rgba(74,222,128,.35);
+  background:rgba(74,222,128,.12);
+  color:#bbf7d0;
+}
+#page .rj-status-pill[data-reading-status="dropped"] {
+  border-color:rgba(248,113,113,.35);
+  background:rgba(248,113,113,.12);
+  color:#fecaca;
+}
+
+/* ---- Title Page header and responsive component rules ---- */
+/* ---- title_header_refinement_v1 ---- */
+/* Final Title Page header overrides; base ownership: css/03-arena-visibility-titlepage.css. */
+/* Give the title header more breathing room while keeping its existing
+   cover, chapter controls, release state and review strip intact. */
+#page .hd {
+  gap:14px;
+  padding:14px;
+  border:1px solid var(--guard-border,rgba(241,245,249,.16))!important;
+  border-radius:14px;
+  background:color-mix(in srgb,var(--guard-surface,rgba(15,19,26,.72)) 92%,transparent)!important;
+}
+#page .hd>div:nth-child(2)>h2 {
+  margin:0 0 5px;
+  min-width:0;
+  font-size:clamp(19px,2.4vw,27px);
+  line-height:1.18;
+  letter-spacing:-.025em;
+  overflow-wrap:anywhere;
+}
+#page .hd>div:nth-child(2)>p {
+  margin:0 0 7px;
+  color:var(--guard-text-muted)!important;
+  font-size:13px;
+}
+#page .hd .step {
+  display:flex;
+  align-items:center;
+  gap:7px;
+  min-height:34px;
+  color:var(--guard-text-muted);
+  font-size:13px;
+  font-variant-numeric:tabular-nums;
+}
+#page .hd .step button {
+  display:grid!important;
+  place-items:center;
+  width:30px;
+  height:30px;
+  margin:0;
+  padding:0;
+  border:1px solid var(--guard-border)!important;
+  border-radius:9px;
+  background:color-mix(in srgb,var(--guard-surface-strong) 72%,transparent)!important;
+  color:var(--guard-text)!important;
+}
+#page .hd .step button:hover {
+  border-color:color-mix(in srgb,var(--acc) 48%,var(--guard-border))!important;
+  background:color-mix(in srgb,var(--acc) 12%,var(--guard-surface-strong))!important;
+}
+#page .hd :is(.rj-pill,.rj-status-pill) {
+  margin:3px 4px 0 0;
+}
+@media(max-width:600px) {
+  #page .hd {
+    gap:10px;
+    padding:11px;
+    border-radius:12px;
+  }
+  #page .hd>div:nth-child(2) {
+    align-self:start;
+    padding-top:2px;
+  }
+  #page .hd>div:nth-child(2)>h2 {
+    font-size:clamp(17px,5vw,22px);
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  #page .hd .step button {
+    transition:none!important;
+  }
+}
+
+/* ---- title_header_responsive_v2 ---- */
+/* Final Title Page responsive overrides; base ownership: css/03-arena-visibility-titlepage.css. */
+/* Keep long titles and genre labels from squeezing the cover or overflowing.
+   The Reviewed-at marker stays compact instead of becoming a full-width row. */
+#page .hd {
+  align-items:center;
+  flex-wrap:wrap;
+}
+#page .hd>div:nth-child(2) {
+  align-self:center;
+  flex:1 1 220px;
+  min-width:0;
+}
+#page .hd .gn {
+  display:flex;
+  flex-wrap:wrap;
+  gap:5px;
+  min-width:0;
+}
+#page .hd .gn span {
+  max-width:100%;
+  overflow-wrap:anywhere;
+}
+@media(max-width:600px) {
+  #page .hd>div:nth-child(2) {
+    flex:1 1 calc(100% - 120px);
+  }
+}
