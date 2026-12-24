@@ -303,6 +303,12 @@ test('Reviewed-at chapter marker is compact in its title-page stylesheet', () =>
   assert.match(rule, /width:\s*fit-content/);
   assert.match(rule, /max-width:\s*100%/);
   assert.match(rule, /\.rvch\s+\.rvl\s*\{[^}]*flex-wrap:\s*wrap/);
+  const base = titlePageCss.slice(titlePageCss.indexOf('.rvch {'), titlePageCss.indexOf('.rvch b {'));
+  const list = titlePageCss.slice(titlePageCss.indexOf('.rvl {'), titlePageCss.indexOf('.rvl span {'));
+  assert.match(base, /height:\s*auto;/);
+  assert.match(base, /max-height:\s*112px;/);
+  assert.match(list, /flex:\s*0 1 auto;/);
+  assert.match(list, /max-height:\s*82px;/);
   const responsive = uiFixes.slice(
     uiFixes.indexOf('/* ---- title_header_responsive_v2 ---- */'),
     uiFixes.indexOf('/* ---- title_properties_mobile_v1 ---- */')
