@@ -146,13 +146,13 @@ window.ShelfLibraryState=Object.freeze({
     return removed.reverse()
   }
 });
-/* Temporary compatibility bridge: legacy readers still resolve the list,
-   while collection replacement is validated by the library-state owner. */
+/* Read-only compatibility bridge for legacy readers. All collection writes
+   must go through the validated library-state owner. */
 Object.defineProperty(window,'list',{
   configurable:false,
   enumerable:false,
   get:()=>window.ShelfLibraryState.items,
-  set:items=>window.ShelfLibraryState.replace(items)
+  set:()=>{throw new TypeError('Replace the library through ShelfLibraryState.')}
 });
 
 const esc=v => String(v??'').replace(/[&<>"']/g,c => '&#'+c.charCodeAt(0)+';');
