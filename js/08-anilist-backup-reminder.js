@@ -436,6 +436,7 @@ function annualTitleMetrics(items,year) {
   return { added,top };
 }
 
+function renderAnnualInsights() {
   const el=$('#ins');
   if(!insOn||!window.ShelfLibraryState.items.length||!el) return;
   const L=ll(),now=new Date(),sum=(a,b) => { let n=0; for(let i=a;i<b;i++) n+=L[day(Date.now()-i*864e5)]||0; return n },
