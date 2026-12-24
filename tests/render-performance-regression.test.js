@@ -271,12 +271,14 @@ test('navigation route registry dispatches route lifecycle hooks for every locat
   assert.equal(nav.ownsPageRoute('#temporary'), false);
 });
 
-test('Arena refreshes through the Library render contract instead of wrapping its global draw function', () => {
+
+test('Arena duel and undo refresh only Arena rankings, not the whole Library', () => {
   const library = fs.readFileSync(path.join(root, 'js/03-library-render.js'), 'utf8');
   const arena = fs.readFileSync(path.join(root, 'js/12-arena.js'), 'utf8');
-  assert.match(library, /window\.ShelfLibraryView=Object\.freeze\(\{refresh:\(\)=>draw\(\)\}\)/);
   assert.match(library, /window\.dispatchEvent\(new CustomEvent\('shelf:libraryrendered'\)\)/);
   assert.match(arena, /window\.addEventListener\('shelf:libraryrendered',topPanel\)/);
-  assert.match(arena, /window\.ShelfLibraryView\?\.refresh\(\)/);
-  assert.doesNotMatch(arena, /const od=window\.draw|draw=function\(/);
+  assert.equal((arena.match(/render\(\);topPanel\(\)/g) || []).length, 2,
+    'duel and undo update Arena's own rankings panel directly');
+  assert.doesNotMatch(arena, /ShelfLibraryView|window\.draw|draw=function\(/);
+  assert.doesNotMatch(arena, /render\(\);\s*draw\(/);
 });
