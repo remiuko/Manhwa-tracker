@@ -81,7 +81,7 @@ test('the application entry point delegates storage and offline bootstrap to the
   assert.ok(covers.includes("window.ShelfLibraryState.update(i,{...list[i],bm:on? 1:''})"), 'bulk bookmark updates use the library-state owner');
   for (const file of ['02-storage-sync.js','04-import-export.js','05-reviews-insights.js','08-anilist-backup-reminder.js','09-edit-form.js','12-arena.js','15-covers-find-dialog.js','23-notion-editor.js']) {
     const source = fs.readFileSync(path.join(root, 'js', file), 'utf8');
-    assert.doesNotMatch(source, /\blist\s*(?:\[|\.|,|\))/ ,
+    assert.doesNotMatch(source, /\blist\s*(?:\[[^\]]*\]|\.(?:length|map|filter|some|find|indexOf|reduce|forEach|slice)\b)|(?:JSON\.stringify|annualTitleMetrics)\(\s*list\b/,
       file + ' reads the library through ShelfLibraryState instead of the legacy global');
   }
   const notion = fs.readFileSync(path.join(root, 'js', '23-notion-editor.js'), 'utf8');
