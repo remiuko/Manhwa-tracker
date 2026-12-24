@@ -78,42 +78,6 @@ async function shrink(file,o={}) {
   }
 }
 
-const coverSource=m => {
-  const d=covers[m.cover];
-  return /^data:image\//.test(d)? esc(d):''
-};
-
-/* Public cover operations: callers use this API instead of storage/render globals. */
-const removeCoverEntries=keys=>{
-  if(!Array.isArray(keys)) throw new TypeError('Cover keys must be an array.');
-  const removed=new Map();
-  [...new Set(keys.filter(k=>typeof k==='string'&&k))].forEach(k=>{
-    if(Object.prototype.hasOwnProperty.call(covers,k)) {
-      removed.set(k,covers[k]);
-      delete covers[k]
-    }
-  });
-  return removed
-};
-const restoreCoverEntries=entries=>{
-  if(!(entries instanceof Map)) throw new TypeError('Cover recovery entries must be a Map.');
-  entries.forEach((value,key)=>{
-    if(typeof key!=='string'||!key) throw new TypeError('Cover recovery keys must be non-empty strings.');
-    if(value!==undefined) covers[key]=value
-  });
-  return true
-};
-window.ShelfCovers=Object.freeze({
-  put: (...args) => putCoverLocal(...args),
-  putBatch: (...args) => putCoversLocal(...args),
-  thumbnail: (...args) => coverThumbnail(...args),
-  source: coverSource,
-  get: key => covers[key],
-  keys: () => Object.keys(covers),
-  remove: removeCoverEntries,
-  restore: restoreCoverEntries
-});
-
 const avg=m => {
   const a=CATS.map(k => m[k]).filter(v => v!==''&&v!=null).map(Number).filter(Number.isFinite);
   return a.length? a.reduce((x,y) => x+y,0)/a.length:null
