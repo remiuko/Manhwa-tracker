@@ -81,6 +81,33 @@ jobs:
         working-directory: tests/supabase-storage-integration
         run: |
           supabase init
+          # GitHub-hosted runners can have Supabase's default PostgreSQL port (54322)
+          # occupied. Select an available host port for this isolated integration project.
+          DB_PORT="$(python3 - <<'PY'
+          import socket
+          with socket.socket() as sock:
+              sock.bind(("127.0.0.1", 0))
+              print(sock.getsockname()[1])
+          PY
+          )"
+          DB_PORT="$DB_PORT" python3 - <<'PY'
+          import os
+          import re
+          from pathlib import Path
+
+          config = Path("supabase/config.toml")
+          source = config.read_text()
+          updated, count = re.subn(
+              r"(?ms)(^\\[db\\]\\s*\\n.*?^\\s*port\\s*=\\s*)\\d+",
+              lambda match: match.group(1) + os.environ["DB_PORT"],
+              source,
+              count=1,
+          )
+          if count != 1:
+              raise SystemExit("Could not safely locate the [db].port setting")
+          config.write_text(updated)
+          print(f"Using isolated Supabase database port {os.environ['DB_PORT']}")
+          PY
           mkdir -p supabase/.temp supabase/migrations
           printf '%s\n' '1.112.1-node-26.15.1' > supabase/.temp/storage-version
           cp cover-storage-guard.sql supabase/migrations/20261222000000_cover_storage_guard.sql
