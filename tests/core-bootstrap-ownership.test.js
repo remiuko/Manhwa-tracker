@@ -27,6 +27,10 @@ test('the application entry point delegates storage and offline bootstrap to the
   assert.ok(core.indexOf('})();', core.indexOf('/* Local-first storage and offline app bootstrap.')) < core.indexOf('const SEED=[]'),
     'only the public ShelfStorage API escapes the bootstrap scope');
   assert.match(core, /window\.ShelfStorage=/, 'the explicit local storage API is available to feature modules');
+  assert.doesNotMatch(core, /\bcanSave\b|\bediting\b/, 'the core bootstrap does not own feature lifecycle state');
+  assert.match(storage, /let ready=false,canSave=true,/, 'storage orchestration owns the local-save safety gate');
+  assert.match(covers, /^\/\* Manhwa shelf - Library rendering[^\n]*\*\/\nlet editing=null;/, 'library rendering owns its title-editor state');
+  assert.doesNotMatch(storage, /\bediting\b/, 'storage does not own title-editor state');
   assert.ok(core.includes('library:shelfLibrary'), 'the storage API owns library reads and writes');
   assert.ok(core.includes('covers:shelfCovers'), 'the storage API owns cover reads, listings and safe writes');
   assert.ok(core.includes('writeMissing:entries=>'), 'cover downloads do not overwrite newer local images');
