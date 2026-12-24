@@ -13,12 +13,22 @@ function parseLocalLibrary(raw) {
   return value.map(window.ShelfDomain.cleanTitle)
 }
 /* sync status: p = saving to the cloud, pe = a save/load failed, al = checking AniList, ae = AniList failed */
-const SYNC={ p: 0,pe: false,al: 0,ae: false };
+const syncState={ p: 0,pe: false,al: 0,ae: false };
+const syncKeys=new Set(Object.keys(syncState));
+window.ShelfSyncState=Object.freeze({
+  get:key=>syncKeys.has(key)?syncState[key]:undefined,
+  set:(key,value)=>{
+    if(!syncKeys.has(key)) throw new Error('Unknown sync state: '+key);
+    syncState[key]=value;
+    return value
+  },
+  snapshot:()=>Object.freeze({ ...syncState })
+});
 function syncUI() {
   const b=document.getElementById('sync_b');
   if(!b) return;
-  const on=navigator.onLine!==false,st=(SYNC.pe||SYNC.ae)? 'error':(SYNC.p||SYNC.al||!ready)? 'syncing':(!on||!ref)? 'offline':'synced',
-    msg={ synced: 'Synced. Tap to check AniList for new chapters',syncing: 'Syncing…',offline: on? 'Saved on this device only. Tap to check AniList':'Offline. Changes are saved on this device',error: SYNC.pe? 'Couldn’t save. Tap to check again':'Couldn’t reach AniList. Tap to retry' }[st],
+  const on=navigator.onLine!==false,st=(syncState.pe||syncState.ae)? 'error':(syncState.p||syncState.al||!ready)? 'syncing':(!on||!ref)? 'offline':'synced',
+    msg={ synced: 'Synced. Tap to check AniList for new chapters',syncing: 'Syncing…',offline: on? 'Saved on this device only. Tap to check AniList':'Offline. Changes are saved on this device',error: syncState.pe? 'Couldn’t save. Tap to check again':'Couldn’t reach AniList. Tap to retry' }[st],
     was=b.dataset.state;
   b.title=msg;
   b.setAttribute('aria-label',msg);
@@ -29,7 +39,7 @@ function syncUI() {
     b._dt=setTimeout(() => b.classList.remove('is-done'),1800)
   } else if(st==='syncing'||st==='error') { clearTimeout(b._dt); b.classList.remove('is-done') }
 }
-addEventListener('online',() => { SYNC.ae=false; syncUI() });
+addEventListener('online',() => { syncState.ae=false; syncUI() });
 addEventListener('offline',syncUI);
 
 const warn=t => $('#warn').textContent=t;
@@ -68,7 +78,7 @@ function local() {
         catch(_) { corruptCoversRaw=rawCovers; covers={} }
         canSave=false;
         ready=true;
-        SYNC.pe=true;
+        syncState.pe=true;
         const rawButton=document.getElementById('xr');
         if(rawButton) rawButton.hidden=false;
         ['xj','xc'].forEach(id=>{const b=document.getElementById(id);if(b)b.disabled=true});
@@ -85,7 +95,7 @@ function local() {
       corruptCoversRaw=rawCovers;
       covers={};
       canSave=false;
-      SYNC.pe=true;
+      syncState.pe=true;
       coverLoadFailed=true;
       const rawButton=document.getElementById('xr');
       if(rawButton) rawButton.hidden=false
@@ -97,7 +107,7 @@ function local() {
   } catch(e) {
     canSave=false;
     ready=true;
-    SYNC.pe=true;
+    syncState.pe=true;
     warn('Saving isn’t working here. Export a backup to keep your changes.')
   }
   syncUI();
@@ -131,14 +141,14 @@ async function start() {
       if(sn.exists) list=sn.data().items.map(m => window.ShelfDomain.cleanTitle({ ...m }));
       if(!sn.metadata.fromCache) {
         ready=true;
-        SYNC.pe=false;
+        syncState.pe=false;
         warn('');
         syncUI()
       }
       draw()
     },() => {
       ready=false;
-      SYNC.pe=true;
+      syncState.pe=true;
       warn('Couldn’t load your saved list. Reload to try again.');
       syncUI()
     })
@@ -168,21 +178,21 @@ async function push() {
   pending=true;
   if(writing) return;
   writing=true;
-  SYNC.p=1;
+  syncState.p=1;
   syncUI();
   while(pending) {
     pending=false;
     const snapshot=JSON.parse(JSON.stringify(list));
     if(await writeLibrarySnapshot(snapshot)) {
       warn('');
-      SYNC.pe=false
+      syncState.pe=false
     } else {
-      SYNC.pe=true;
+      syncState.pe=true;
       warn('Couldn’t save after several attempts. Your latest changes remain in this session; export a backup before reloading and retry when your connection is stable.')
     }
   }
   writing=false;
-  SYNC.p=0;
+  syncState.p=0;
   syncUI()
 }
 
@@ -208,7 +218,7 @@ function save() {
     localStorage.setItem(KEY,JSON.stringify(list))
   } catch(e) {
     canSave=false;
-    SYNC.pe=true;
+    syncState.pe=true;
     warn(storageFailureMessage(e,'save')+' Your current in-memory changes may still be exported; export the CSV backup for title details if the image backup cannot be created, then do not reload until you have a backup.');
     syncUI();
     return
