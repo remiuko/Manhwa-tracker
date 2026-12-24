@@ -1492,7 +1492,7 @@ draggable: 'figure',animation: 150,delay: 150,delayOnTouchOnly: true,forceFallba
   };
 
   window.scShow=() => {
-    const m=SC.items[SC.i%SC.n],d=covers[m.id]||covers[m.id+'t'],im=$('#sc_vi');
+    const m=SC.items[SC.i%SC.n],d=window.ShelfCovers.get(m.id)||window.ShelfCovers.get(m.id+'t'),im=$('#sc_vi');
     im.src=d;
     im.alt='';
     $('#sc_vc').textContent=(SC.i%SC.n+1)+' / '+SC.n;
