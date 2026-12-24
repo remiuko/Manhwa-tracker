@@ -30,8 +30,14 @@ test('the application entry point delegates storage and offline bootstrap to the
   assert.match(core, /window\.ShelfStorage=/, 'the explicit local storage API is available to feature modules');
   assert.doesNotMatch(core, /\bcanSave\b|\bediting\b/, 'the core bootstrap does not own feature lifecycle state');
   assert.match(storage, /let ready=false,canSave=true,/, 'storage orchestration owns the local-save safety gate');
-  assert.match(editForm, /^let editing=null;/, 'the edit-form module owns its title-editor state');
-  assert.doesNotMatch(covers, /\b(?:let|const|var)\s+editing\b/, 'library rendering consumes editor state without declaring it');
+  assert.match(editForm, /const editorState=\{index:null\};/, 'the edit-form module privately owns its active title index');
+  assert.match(editForm, /window\.ShelfEditorState=Object\.freeze\(\{/, 'the edit form exposes a narrow editor-state service');
+  assert.match(editForm, /get index\(\)\{return editorState\.index\}/, 'editor index reads are mediated by the service');
+  assert.match(editForm, /set index\(value\)/, 'editor index writes are mediated by the service');
+  for (const [file, source] of [['03-library-render.js', covers], ['08-anilist-backup-reminder.js', fs.readFileSync(path.join(root, 'js', '08-anilist-backup-reminder.js'), 'utf8')], ['09-edit-form.js', editForm]]) {
+    assert.doesNotMatch(source, /\bediting\b/, file + ' no longer depends on the shared editing binding');
+    if (file !== '09-edit-form.js') assert.ok(source.includes('window.ShelfEditorState.index'), file + ' consumes the editor-state service');
+  }
   assert.doesNotMatch(storage, /\bediting\b/, 'storage does not own title-editor state');
   assert.ok(core.includes('library:shelfLibrary'), 'the storage API owns library reads and writes');
   assert.ok(core.includes('covers:shelfCovers'), 'the storage API owns cover reads, listings and safe writes');
