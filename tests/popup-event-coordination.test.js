@@ -78,3 +78,11 @@ test('novel search capture deliberately owns the AniList dialog event before the
   assert.match(novel,/dlg\.addEventListener\('submit',[\s\S]*?e\.stopImmediatePropagation\(\); e\.preventDefault\(\)/);
   assert.match(novel,/dlg\.addEventListener\('click',[\s\S]*?e\.stopImmediatePropagation\(\)/);
 });
+
+test('annual reading insights subscribe to the explicit insights-rendered lifecycle event',()=>{
+  const renderer=read('js/03-library-render.js');
+  const reminder=read('js/08-anilist-backup-reminder.js');
+  assert.ok(renderer.includes("new Event('shelf:insightsrendered')"));
+  assert.ok(reminder.includes("addEventListener('shelf:insightsrendered',renderAnnualInsights)"));
+  assert.ok(!reminder.includes('insights=function'));
+});
