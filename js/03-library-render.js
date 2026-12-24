@@ -814,4 +814,50 @@ $('#fb').onclick=() => {
   $('#fb').setAttribute('aria-expanded',!h)
 };
 
+(() => {
+  const q=$('#q'),clean=() => {
+    if(location.hash) history.replaceState(null,'',location.pathname+location.search)
+  };
+
+  addEventListener('keydown',e => {
+    const t=document.activeElement.tagName;
+    if(e.key==='/'&&!e.metaKey&&!e.ctrlKey&&!/^(INPUT|TEXTAREA|SELECT)$/.test(t)) {
+      e.preventDefault();
+      q.focus();
+      q.select()
+    } else if(e.key==='Escape'&&document.activeElement===q) q.blur()
+  });
+
+  // Search also needs to refresh the library when no title/page hash is active.
+  // Debouncing keeps rapid typing from rebuilding the full library DOM on every key.
+  let searchTimer=0;
+  q.addEventListener('input',() => {
+    if(location.hash) window.ShelfDomain.cleanTitle();
+    if(searchTimer) clearTimeout(searchTimer);
+    searchTimer=setTimeout(() => { searchTimer=0; draw() },120)
+  });
+
+  $('#nav').addEventListener('click',e => {
+    const b=e.target.closest('[data-nav]');
+    if(!b) return;
+    const k=b.dataset.nav;
+    if(k!=='an') scrollTo(0,0);
+    if(k==='trends'||k==='profile') {
+      selOn=false;
+      sel.clear();
+      location.hash=k;
+      return
+    }
+    window.ShelfDomain.cleanTitle();
+    insOn=k==='an';
+    draw();
+    if(insOn) goTo('#ins')
+  });
+
+  $('#nav .wm').addEventListener('click',e => {
+    e.preventDefault();
+    window.ShelfDomain.cleanTitle();
+    draw()
+  })
+})();
 
