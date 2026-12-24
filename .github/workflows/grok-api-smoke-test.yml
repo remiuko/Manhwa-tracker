@@ -18,15 +18,22 @@ jobs:
     steps:
       - name: Check xAI API key without exposing it
         env:
-          XAI_API_KEY: ${{ secrets.XAI_API_KEY }}
+          XAI_API_KEY: ${{ secrets.GROK_BUILD }}
         shell: bash
         run: |
           if [ -z "${XAI_API_KEY:-}" ]; then
-            echo "::error::XAI_API_KEY is not available to this workflow."
+            echo "::error::GROK_BUILD is not available to this workflow."
             exit 1
           fi
 
-          curl --fail --silent --show-error --output /dev/null \
-            --write-out 'xAI API authentication succeeded (HTTP %{http_code})\n' \
+          status=$(curl --silent --show-error --output /dev/null \
+            --write-out '%{http_code}' \
             --header "Authorization: Bearer ${XAI_API_KEY}" \
-            https://api.x.ai/v1/api-key
+            https://api.x.ai/v1/api-key)
+
+          if [[ "$status" =~ ^2[0-9][0-9]$ ]]; then
+            echo "xAI API authentication succeeded (HTTP $status)."
+          else
+            echo "::error::xAI API check returned HTTP $status. Check the key and its access in the xAI console."
+            exit 1
+          fi
