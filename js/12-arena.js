@@ -46,10 +46,10 @@ function duel(out,str){str=str||'win';
   e.globalDeltaA=.35*mv*K(A.matches,d)*gap*(OA-Eg);e.globalDeltaB=.35*mv*K(B.matches,d)*gap*(OB-(1-Eg));
   const up=(o,x,del,O)=>{o.elo+=del;o.matches++;if(d)o.draws++;else if(O>.5)o.wins++;else o.losses++};
   up(pa,0,e.pillarDeltaA,OA);up(pb,0,e.pillarDeltaB,OB);up(A,0,e.globalDeltaA,OA);up(B,0,e.globalDeltaB,OB)}
- db.log.push(e);if(out!=='SKIP')sess++;persist();cur=null;next();render();window.ShelfLibraryView?.refresh()}
+ db.log.push(e);if(out!=='SKIP')sess++;persist();cur=null;next();render();topPanel()}
 function undo(){const e=db.log.pop();if(!e)return;if(e.outcome!=='SKIP'){const ma=window.ShelfLibraryState.items.find(m=>sid(m)===e.aId),mb=window.ShelfLibraryState.items.find(m=>sid(m)===e.bId);
   [[e.aId,e.pillarEloABefore,e.globalBeforeA],[e.bId,e.pillarEloBBefore,e.globalBeforeB]].forEach(([k,pb,gb])=>{const r=db.series[k];if(!r)return;Object.assign(r.pillarElo[e.pillar],pb);r.elo=gb.elo;r.matches=gb.matches;r.wins=gb.wins;r.losses=gb.losses;r.draws=gb.draws})}
- persist();cur=null;next();render();window.ShelfLibraryView?.refresh()}
+ persist();cur=null;next();render();topPanel()}
 function next(){cur=pickPair()}
 /* ranking */
 function ranks(){const R=pool().map(m=>({m,r:rec(m),P:P(m)}));
