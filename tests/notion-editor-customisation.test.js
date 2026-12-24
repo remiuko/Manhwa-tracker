@@ -6,6 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const root = path.join(__dirname, '..');
+const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const source = fs.readFileSync(path.join(root, 'js/23-notion-editor.js'), 'utf8');
 const css = fs.readFileSync(path.join(root, 'css/10-notion-editor.css'), 'utf8');
 const compactCss = css.replace(/\s+/g, '');
@@ -17,6 +18,16 @@ const trackers = fs.readFileSync(path.join(root, 'js/14-studio-trackers.js'), 'u
 const windowManager = fs.readFileSync(path.join(root, 'js/22-window-manager.js'), 'utf8');
 const windowCss = fs.readFileSync(path.join(root, 'css/09-windows.css'), 'utf8');
 const compactWindowCss = windowCss.replace(/\s+/g, '');
+
+test('deferred script order preserves the shared runtime API contract', () => {
+  const modules = ['01-core','02-storage-sync','03-library-render','04-import-export','05-reviews-insights','06-showcase','07-settings-theme-data','26-cloud-sync','08-anilist-backup-reminder','09-edit-form','10-popup-behaviour','11-announce-undo-titlepage','12-arena','13-visibility','14-studio-trackers','15-covers-find-dialog','16-number-boxes','17-match-showcase','18-webgl-sky','19-glass-header','20-fx-controls','21-ui-pass','22-window-manager','23-notion-editor','24-scroll-flag','25-showcase-add-tap'];
+  const positions = modules.map(name => index.indexOf('src="js/'+name+'.js"'));
+  assert.ok(positions.every((position, i) => position >= 0 && (i === 0 || position > positions[i-1])),
+    'all 26 numbered scripts keep their established deferred execution order');
+  for (const name of modules) assert.ok(index.includes('<script defer src="js/'+name+'.js"></script>'), name+' remains deferred');
+  assert.ok(trackers.includes("new CustomEvent('shelf:trackerchange'"), 'tracker switching publishes the shared tracker-change event');
+  assert.ok(source.includes("addEventListener('shelf:trackerchange'"), 'Workspace consumes the tracker-change event');
+});
 
 test('workspace preferences persist bounded slider values and a supported density', () => {
   assert.match(source, /const NX_DEFAULT=\{width:1180,card:160,gap:14,rowGap:24,density:'comfortable'/);
