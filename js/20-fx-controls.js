@@ -7,7 +7,7 @@ const FX=(() => {
     root=document.documentElement,mq=window.matchMedia? matchMedia('(prefers-reduced-motion:reduce)'):null;
   const rd=(k,d) => { try { const v=localStorage.getItem(k); return v==null? d:v } catch(_) { return d } };
   let vals={}; try { vals=JSON.parse(rd(KEY,'{}'))||{} } catch(_) { vals={} }
-  const tpl=() => (typeof SCP!=='undefined'&&SCP.tpl)||3;
+  const tpl=() => window.ShelfShowcase?.getTemplate()||3;
   const cur=() => Object.assign({},DEF,vals[tpl()]||{});
   const reduced=() => !!(mq&&mq.matches),animOn=() => { const v=window.ShelfSettings.get('anim',null); return v==='on'||(v===null&&!reduced()) };  /* an explicit choice wins over the device's Reduce Motion; with no choice, Reduce Motion keeps it still */
   const save=() => { try { localStorage.setItem(KEY,JSON.stringify(vals)) } catch(_) { } };
@@ -206,13 +206,9 @@ void main(){
   let cv,gl,U,vsh,ok=null,curT=0,progs={},bad={},gone=false,ro,io,host=null,raf=0,last=0,T=0,vis=true,cs=null,tgt=null;
   const cc=document.createElement('canvas').getContext('2d');
   const rgb=c => { cc.fillStyle='#000'; cc.fillStyle=c; const h=cc.fillStyle; return [1,3,5].map(i => parseInt(h.substr(i,2),16)/255) };
-  const tokens=() => {
-    let t=null; try { t=typeof SCP!=='undefined'&&SCP.tok } catch(_) { }
-    if(!t) { try { const q=JSON.parse(localStorage.getItem('shelf.sc.last')); if(q&&q.primary) t=scTokens(q) } catch(_) { } }
-    return t||null
-  };
+  const tokens=() => window.ShelfShowcase?.getPaletteTokens()||null;
   const palette=t => { const pr=t['--color-primary'],se=t['--color-secondary'],ac=t['--color-accent'],hi=t['--color-highlight'];
-    return [scMix(pr,'#000000',.15),scMix(pr,ac,.4),ac,scMix(hi,'#ffffff',.55),scMix(scMix(pr,ac,.5),se,.2)].map(rgb) };
+    return [window.ShelfShowcase.mixColors(pr,'#000000',.15),window.ShelfShowcase.mixColors(pr,ac,.4),ac,window.ShelfShowcase.mixColors(hi,'#ffffff',.55),window.ShelfShowcase.mixColors(window.ShelfShowcase.mixColors(pr,ac,.5),se,.2)].map(rgb) };
   function init() {
     if(ok!==null) return ok;
     try {
