@@ -11,6 +11,7 @@ const storageSource = fs.readFileSync(path.join(root, 'js/02-storage-sync.js'), 
 const editorSource = fs.readFileSync(path.join(root, 'js/03-library-render.js'), 'utf8');
 const importSource = fs.readFileSync(path.join(root, 'js/04-import-export.js'), 'utf8');
 const htmlSource = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const coreSource = fs.readFileSync(path.join(root, 'js/01-core.js'), 'utf8');
 
 function loadPutCover({ initial = {}, storageWrite, cloudWrite } = {}) {
   const covers = { ...initial };
@@ -373,8 +374,8 @@ test('JSON backup stores a shared image payload once per title while preserving 
 });
 
 test('download adapter reuses Blob payloads and releases object URLs', () => {
-  assert.match(htmlSource, /data instanceof Blob\?data:new Blob\(\[data\]\)/);
-  assert.match(htmlSource, /URL\.revokeObjectURL\(url\)/);
+  assert.match(coreSource, /data instanceof Blob\?data:new Blob\(\[data\]\)/);
+  assert.match(coreSource, /URL\.revokeObjectURL\(url\)/);
 });
 
 test('backup import persists each unique image key once', () => {
@@ -395,21 +396,21 @@ test('backup import persists each unique image key once', () => {
 });
 
 test('IndexedDB transaction failures preserve the request error for quota diagnostics', () => {
-  assert.match(htmlSource, /const fail=\(\) => no\(t\.error\|\|q\?\.error\|\|new DOMException\('IndexedDB transaction failed','UnknownError'\)\)/);
-  assert.match(htmlSource, /t\.onerror=t\.onabort=fail/);
-  assert.match(htmlSource, /if\(q\) q\.onerror=fail/);
+  assert.match(coreSource, /const fail=\(\) => no\(t\.error\|\|q\?\.error\|\|new DOMException\('IndexedDB transaction failed','UnknownError'\)\)/);
+  assert.match(coreSource, /t\.onerror=t\.onabort=fail/);
+  assert.match(coreSource, /if\(q\) q\.onerror=fail/);
 });
 
 test('IndexedDB collection keys and values come from one consistent readonly transaction', () => {
-  assert.ok(htmlSource.includes("const db=await idb;"));
-  assert.ok(htmlSource.includes("const t=db.transaction('d','readonly'),o=t.objectStore('d'),r=IDBKeyRange.bound(p+'/',p+'/\\uffff');"));
-  assert.ok(htmlSource.includes("const keys=o.getAllKeys(r),vals=o.getAll(r);"));
-  assert.ok(htmlSource.includes("t.oncomplete=() => ok(keys.result.map((k,n) => ({id:k.slice(p.length+1),data:() => vals.result[n]})));"));
-  assert.doesNotMatch(htmlSource, /keys=await run\('readonly',o => o\.getAllKeys\(r\)\),vals=await run\('readonly',o => o\.getAll\(r\)\)/);
+  assert.ok(coreSource.includes("const db=await idb;"));
+  assert.ok(coreSource.includes("const t=db.transaction('d','readonly'),o=t.objectStore('d'),r=IDBKeyRange.bound(p+'/',p+'/\\uffff');"));
+  assert.ok(coreSource.includes("const keys=o.getAllKeys(r),vals=o.getAll(r);"));
+  assert.ok(coreSource.includes("t.oncomplete=() => ok(keys.result.map((k,n) => ({id:k.slice(p.length+1),data:() => vals.result[n]})));"));
+  assert.doesNotMatch(coreSource, /keys=await run\('readonly',o => o\.getAllKeys\(r\)\),vals=await run\('readonly',o => o\.getAll\(r\)\)/);
 });
 
 test('persistent-storage permission denial is handled as a normal browser outcome', () => {
-  assert.match(htmlSource, /Promise\.resolve\(navigator\.storage\?\.persist\?\.\(\)\)\.catch\(\(\) => \{\}\)/);
+  assert.match(coreSource, /Promise\.resolve\(navigator\.storage\?\.persist\?\.\(\)\)\.catch\(\(\) => \{\}\)/);
 });
 
 
