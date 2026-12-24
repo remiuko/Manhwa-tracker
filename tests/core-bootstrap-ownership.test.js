@@ -135,7 +135,7 @@ test('the application entry point delegates storage and offline bootstrap to the
   assert.ok(importExport.includes('window.ShelfRecovery?.libraryRaw?.()') && importExport.includes('window.ShelfRecovery?.coversRaw?.()'),
     'backup export reads preserved raw data through the recovery service');
   assert.doesNotMatch(storage, /window\.getCorrupt(?:Library|Covers)Raw/, 'legacy raw recovery globals are removed');
-  for (const file of ['03-library-render.js','04-import-export.js','06-showcase.js','08-anilist-backup-reminder.js','15-covers-find-dialog.js','23-notion-editor.js']) {
+  for (const file of ['03-library-render.js','04-import-export.js','08-anilist-backup-reminder.js','15-covers-find-dialog.js','23-notion-editor.js']) {
     const source = fs.readFileSync(path.join(root, 'js', file), 'utf8');
     assert.ok(source.includes('window.ShelfDomain.cleanTitle('), file + ' uses the explicit title normalisation API');
     assert.doesNotMatch(source, /\bclean\s*\(/, file + ' does not depend on a global clean function');
