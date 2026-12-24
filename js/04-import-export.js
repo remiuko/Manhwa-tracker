@@ -571,7 +571,7 @@ $('#dm').onclick=() => {
     return { id: 'demo'+k+'_'+i,t: now-(D.r.length-i)*864e5*7,ch,mode: 'Reading',context: '',...c,text: 'Demo review at chapter '+ch+'.',good: g,bad: b,attachments: [] }
   });
 
-  list.push(window.ShelfDomain.cleanTitle({ title: 'Demo · '+D.n,status: D.s,rel: D.rel,read: D.read,total: D.total??'',latest: D.latest??'',doneAt: D.done??'',added: now,updated: now,reviews: rv }));
+  window.ShelfLibraryState.insert(window.ShelfDomain.cleanTitle({ title: 'Demo · '+D.n,status: D.s,rel: D.rel,read: D.read,total: D.total??'',latest: D.latest??'',doneAt: D.done??'',added: now,updated: now,reviews: rv }));
   save();
   location.hash='#t-'+(list.length-1)
 };
