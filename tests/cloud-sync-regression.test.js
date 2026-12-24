@@ -166,6 +166,8 @@ async function runSync({ localItems, baselineItems, remoteItems, tombstonePages 
     navigator: { onLine: true },
     IDBKeyRange: { bound: () => ({}) },
     addEventListener(name, fn) { listeners[name] = fn; },
+    setTimeout() { return 1; },
+    clearTimeout() {},
     setInterval() {},
     location: { reload() {} },
     TextEncoder, TextDecoder, Uint8Array, Blob, FileReader: class {},
