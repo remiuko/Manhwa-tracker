@@ -43,7 +43,7 @@ These are real boundaries already enforced in part by `tests/core-bootstrap-owne
 1. **State ownership and dependency map — this milestone.** Record actual owners, consumers, risks and safe migration boundaries. Establish the migration order and prevent unsafe blanket rewrites.
 2. **Core application state — complete.** Establish a focused library-state boundary, migrate high-risk replacement/deletion paths for `list` and `covers`, and test compatibility and rollback behaviour. Remove remaining direct shared-state access before marking this milestone complete.
 3. **Navigation and rendering coordination — in progress.** Replace the `page()` wrapper dependency with one route coordinator and explicit feature lifecycle registration. Preserve deep links and title navigation.
-4. **Feature-service boundaries.** Consolidate settings/theme, showcase, visual effects and tracker interactions behind narrow APIs. Remove obsolete globals and duplicated cross-module helpers where tests demonstrate safe replacement.
+4. **Feature-service boundaries — in progress.** Consolidate settings/theme, Showcase, visual effects and tracker interactions behind narrow APIs. The first Showcase lifecycle event now replaces cross-module scApply / scSetTpl monkey-patches in page matching, glass tint and effects consumers. Continue with settings/theme ownership and remaining shared-state dependencies.
 5. **Consolidation and release verification.** Remove transitional compatibility paths, update ownership checks and documentation, run full regression/integration CI, obtain a fresh development deployment, and visually verify the affected interfaces. Production remains untouched until separately authorised.
 
 ## Milestone 3 progress — navigation and rendering coordination
@@ -57,6 +57,19 @@ The development branch now uses an explicit route lifecycle contract rather than
 - `tests/render-performance-regression.test.js` checks route ownership, registration disposal, lifecycle dispatch for both owned and ordinary routes, and the absence of the old page monkey-patch.
 
 The route lifecycle implementation is committed in `a14f2b3` and `74d971f`; test alignment is in progress. The workflow for the combined batch must pass before this milestone is considered complete. A fresh visual deployment has not been verified; the development deployment record remains distinct from a live preview.
+
+## Milestone 4 progress — feature-service boundaries
+
+The first Showcase/visual-effects boundary is now implemented on the development branch:
+
+- `js/06-showcase.js` publishes a `shelf:showcasechange` event after palette application and template selection. The event carries the current palette tokens and template identifier.
+- `js/17-match-showcase.js` listens for the event and synchronises the matched page background.
+- `js/19-glass-header.js` listens for the event and refreshes the glass tint.
+- `js/20-fx-controls.js` listens for the event and refreshes effect styling and the live sky.
+- The three consumers no longer replace the shared `scApply` or `scSetTpl` functions. Their reactions are explicit subscriptions rather than hidden function wrapping.
+- `tests/render-performance-regression.test.js` now checks event publication, consumer subscriptions and absence of the old monkey-patches.
+
+This is an architectural decoupling change, not a claim of a measurable frame-rate or load-time improvement. The event is emitted only when Showcase palette/template state changes; each consumer then performs its own relevant refresh. Runtime and CI verification is required before this boundary is considered complete.
 
 ## Milestone 2 progress — complete
 
