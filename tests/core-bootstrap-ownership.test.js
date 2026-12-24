@@ -31,7 +31,7 @@ test('the application entry point delegates storage and offline bootstrap to the
   assert.match(core, /window\.ShelfStorage=/, 'the explicit local storage API is available to feature modules');
   assert.doesNotMatch(core, /\bcanSave\b|\bediting\b/, 'the core bootstrap does not own feature lifecycle state');
   assert.match(core, /window\.ShelfLibraryState=Object\.freeze\(\{/, 'the core module exposes the library-state owner');
-  assert.match(core, /const libraryState=\{items:SEED\};/, 'the library collection is held inside the state owner');
+  assert.match(core, /const libraryState=\{items:Object\.freeze\(SEED\.slice\(\)\)\};/, 'the library collection is held inside the state owner as a frozen snapshot');
   assert.match(core, /replace\(items\)\{\s*if\(!Array\.isArray\(items\)\)/, 'library replacement rejects non-array values');
   assert.match(core, /Object\.defineProperty\(window,'list'/, 'legacy readers use a temporary compatibility bridge');
   assert.match(core, /set:\(\)=>\{throw new TypeError\('Replace the library through ShelfLibraryState\.'\)\}/, 'legacy collection replacement is rejected in favour of the state owner');
@@ -48,7 +48,7 @@ test('the application entry point delegates storage and offline bootstrap to the
   }
   assert.doesNotMatch(storage, /\bediting\b/, 'storage does not own title-editor state');
 
-  const libraryStateStart = core.indexOf('const libraryState={items:SEED};');
+  const libraryStateStart = core.indexOf('const libraryState={items:Object.freeze(SEED.slice())};');
   const libraryStateEnd = core.indexOf('\n\nconst esc=', libraryStateStart);
   assert.ok(libraryStateStart >= 0 && libraryStateEnd > libraryStateStart, 'the library state service has a bounded bootstrap section');
   const libraryContext = vm.createContext({});
