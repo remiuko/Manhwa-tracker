@@ -66,12 +66,12 @@ This status combines the December 2026 audit findings with the v1.16 fixes and t
 
 ## JavaScript architecture baseline (2026-12-24)
 
-The project still has the original 26 numbered JavaScript files; the current source totals about 8,739 lines and 469,782 bytes. The files are feature-oriented, but they do not yet share one module convention:
+The project still has the original 26 numbered JavaScript files; the current source totals about 8,740 lines and 469,762 bytes. The files are feature-oriented, but they do not yet share one module convention:
 
 - The foundation modules `01-core.js` through `05-reviews-insights.js` expose top-level declarations used across classic deferred scripts. Several feature modules also expose explicit `window` APIs; most later UI modules are wrapped in IIFEs.
 - `index.html` deliberately loads `01`–`07`, then `26-cloud-sync.js`, then `08`–`25`. The number is a stable file identity, not a promise of numerical execution order. All numbered scripts are deferred and execute in document order.
 - Cross-module contracts include `TRK`/`STUDIO`, `VIS`, `ARENA`, `NOVEL`, `PGM`, `GLSKY`, `FX`, cloud helpers and the `shelf:trackerchange` event dispatched by `14-studio-trackers.js` and consumed by `23-notion-editor.js`.
-- Largest modules by source size are `06-showcase.js` (~69KB), `26-cloud-sync.js` (~58KB), `03-library-render.js` (~34KB), `23-notion-editor.js` (~32KB), and `08-anilist-backup-reminder.js` (~29KB). Size alone is not a reason to split a cohesive feature.
+- Moved the Trends and Profile renderers out of `06-showcase.js` and into `07-settings-theme-data.js`, where the Data page and Profile routes are owned. The Showcase module fell from about 69KB to 60KB (roughly 13% smaller); the Data module grew to about 31KB. A browser comparison with representative dated review data confirmed the rendered Trends and Profile HTML remained byte-for-byte identical. Largest modules are now `06-showcase.js` (~60KB), `26-cloud-sync.js` (~58KB), `03-library-render.js` (~34KB), `23-notion-editor.js` (~32KB), and `07-settings-theme-data.js` (~31KB). Size alone is not a reason to split a cohesive feature.
 
 The next refactor phase should map each large module's internal feature boundaries, shared state and public APIs before moving code. Preserve the 01–26 file identities and current script order; do not convert all scripts to ES modules or reorder them in one pass. Start with the Showcase and cloud-sync boundaries, then extract only cohesive pieces that can be tested independently. A new module/file is justified only when it reduces coupling rather than merely moving lines.
 
