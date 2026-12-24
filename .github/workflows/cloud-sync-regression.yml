@@ -11,8 +11,10 @@ on:
     branches:
       - main
 
-# Do not cancel an active database integration run when a follow-up commit lands.
-# A newer push may queue, but the current validation must finish and report its result.
+# Let active database validation finish; keep only the newest pending run per branch.
+concurrency:
+  group: cloud-sync-regression-${{ github.ref }}
+  cancel-in-progress: false
 
 permissions:
   contents: read
