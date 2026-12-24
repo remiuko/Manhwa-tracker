@@ -1,3 +1,4 @@
+let editing=null;
 /* Manhwa shelf - Add/edit form: AniList search, release-status checks, cover controls */
 /** Add/edit form: AniList search in the title bar, release-status checks, cover controls. */
 (() => {
