@@ -282,3 +282,15 @@ test('Arena duel and undo refresh only Arena rankings, not the whole Library', (
   assert.doesNotMatch(arena, /ShelfLibraryView|window\.draw|draw=function\(/);
   assert.doesNotMatch(arena, /render\(\);\s*draw\(/);
 });
+
+
+test('Showcase consumers use a narrow public API instead of private carousel and palette bindings', () => {
+  const showcase = fs.readFileSync(path.join(root, 'js/06-showcase.js'), 'utf8');
+  const glass = fs.readFileSync(path.join(root, 'js/19-glass-header.js'), 'utf8');
+  assert.match(showcase, /window\\.ShelfShowcase=Object\\.freeze\\(\\{/);
+  assert.match(showcase, /navigate:\\s*scGo/);
+  assert.match(showcase, /getPaletteTokens:\\s*\\(\\) => SCP\\.tok\\?/);
+  assert.match(glass, /window\\.ShelfShowcase\\?\\.navigate\\(d\\)/);
+  assert.match(glass, /e=>tint\\(e\\.detail\\?\\.tokens\\)/);
+  assert.doesNotMatch(glass, /\\bscGo\\b|\\bSCP\\b/);
+});
