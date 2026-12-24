@@ -67,7 +67,7 @@ test('local save failure pauses future writes but preserves in-memory changes fo
   const warnings=[],writes=[];
   const context={
     ready:true,ref:null,canSave:true,list:[{title:'Unsaved title'}],KEY:'shelf',
-    SYNC:{pe:false},
+    syncState:{p:0,pe:false,al:0,ae:false},
     localStorage:{setItem:(key,value)=>{writes.push([key,value]);const e=new Error('full');e.name='QuotaExceededError';throw e}},
     storageFailureMessage:()=> 'Browser storage is full.',
     warn:m=>warnings.push(m),syncUI:()=>{context.synced=true},draw:()=>{context.drawn=true}
@@ -75,7 +75,7 @@ test('local save failure pauses future writes but preserves in-memory changes fo
   vm.runInNewContext(match[0]+';globalThis.runSave=save;',context);
   context.runSave();
   assert.equal(context.canSave,false);
-  assert.equal(context.SYNC.pe,true);
+  assert.equal(context.syncState.pe,true);
   assert.equal(context.list[0].title,'Unsaved title');
   assert.equal(writes.length,1);
   assert.match(warnings[0],/may still be exported/);
@@ -230,7 +230,7 @@ test('title editor waits for all selected images before saving the title', () =>
   assert.match(editorSource, /\$\('#dlg'\)\.onclose=async\(\) => \{/);
   assert.match(editorSource, /const entries=pic\.map\(\(data,n\)=>\[/);
   assert.match(editorSource, /if\(!await window\.ShelfCovers\.putBatch\(entries\)\)/);
-  assert.ok(editorSource.indexOf('if(!await window.ShelfCovers.putBatch(entries))') < editorSource.indexOf('editing===null? list.push(m):list[editing]=m'));
+  assert.ok(editorSource.indexOf('if(!await window.ShelfCovers.putBatch(entries))') < editorSource.indexOf('window.ShelfLibraryState.insert(m):window.ShelfLibraryState.update('));
 });
 
 test('JSON backup parser retains per-title images for single-title recovery', () => {
@@ -323,7 +323,7 @@ test('backup import recognises Showcase metadata and restores image keys in the 
 test('backup import batches image writes and leaves the library untouched on failure', () => {
   assert.match(importSource, /\$\('#im'\)\.onclick=async\(\) => \{/);
   assert.match(importSource, /if\(imageWrites\.length&&!await window\.ShelfCovers\.putBatch\(imageWrites\)\)/);
-  assert.ok(importSource.indexOf('if(imageWrites.length&&!await window.ShelfCovers.putBatch(imageWrites))') < importSource.indexOf('list=imp.items'));
+  assert.ok(importSource.indexOf('if(imageWrites.length&&!await window.ShelfCovers.putBatch(imageWrites))') < importSource.indexOf('window.ShelfLibraryState.replace(imp.items)'));
   assert.match(importSource, /Your library was not replaced/);
 });
 
