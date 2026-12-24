@@ -221,10 +221,10 @@
   document.addEventListener('click',async e=>{
     if(!e.target.closest||!e.target.closest('#sync_b')||!nov())return;
     e.stopImmediatePropagation();e.preventDefault();
-    if(busy||SYNC.al||!ready)return;
+    if(busy||window.ShelfSyncState.get('al')||!ready)return;
     const items=list.filter(m=>TRK.ok(m)),note=$2('#note');
     if(!items.length){note.textContent='There are no novels in this library to check.';return}
-    busy=SYNC.al=1;SYNC.ae=false;syncUI();
+    busy=true;window.ShelfSyncState.set('al',1);window.ShelfSyncState.set('ae',false);syncUI();
     let changed=0,done=0,added=0,missing=0,ambiguous=0,unmatched=0,failed=0;
     const attachCover=async(m,urls)=>{
       if(hasCover(m))return false;
@@ -275,7 +275,7 @@
         await sleep(450)
       }
       if(changed)save();
-      SYNC.ae=failed>0;
+      window.ShelfSyncState.set('ae',failed>0);
       const parts=['Checked '+items.length+' novel'+(items.length===1?'':'s')+'.'];
       if(added)parts.push(added+' cover'+(added===1?'':'s')+' added');
       if(missing)parts.push(missing+' had no downloadable cover');
@@ -285,10 +285,10 @@
       if(!added&&!missing&&!ambiguous&&!unmatched&&!failed&&!changed)parts.push('Nothing new.');
       note.textContent=parts.join(' ')
     }catch(x){
-      SYNC.ae=true;
+      window.ShelfSyncState.set('ae',true);
       note.textContent='Novel sync stopped: '+((x&&x.message)||'unexpected error')+'. Earlier successful updates were kept.';
       if(changed)save()
-    }finally{busy=false;SYNC.al=0;syncUI()}
+    }finally{busy=false;window.ShelfSyncState.set('al',0);syncUI()}
   },true);
 
   /* ---- wording follows the page you are on ---- */
