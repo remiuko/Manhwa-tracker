@@ -13,6 +13,7 @@ test('the application entry point delegates storage and offline bootstrap to the
   const storage = fs.readFileSync(path.join(root, 'js', '02-storage-sync.js'), 'utf8');
   const covers = fs.readFileSync(path.join(root, 'js', '03-library-render.js'), 'utf8');
   const domain = fs.readFileSync(path.join(root, 'js', '04-import-export.js'), 'utf8');
+  const importExport = domain;
   const inlineScripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(match => match[1]);
 
   assert.equal(inlineScripts.length, 1, 'the entry point keeps its small global error-reporting fallback');
@@ -44,6 +45,10 @@ test('the application entry point delegates storage and offline bootstrap to the
   assert.ok(domain.indexOf('window.ShelfDomain=Object.freeze({') > domain.indexOf('function revs(r)'), 'domain normalisation follows the review parser it depends on');
   assert.ok(storage.includes('window.ShelfDomain.cleanTitle('), 'storage uses the domain API rather than owning a duplicate normaliser');
   assert.doesNotMatch(storage, /function clean\s*\(/, 'the old global clean function is removed');
+  assert.ok(storage.includes('window.ShelfRecovery=Object.freeze({'), 'raw recovery data is exposed through a dedicated service');
+  assert.ok(importExport.includes('window.ShelfRecovery?.libraryRaw?.()') && importExport.includes('window.ShelfRecovery?.coversRaw?.()'),
+    'backup export reads preserved raw data through the recovery service');
+  assert.doesNotMatch(storage, /window\.getCorrupt(?:Library|Covers)Raw/, 'legacy raw recovery globals are removed');
   for (const file of ['03-library-render.js','04-import-export.js','06-showcase.js','08-anilist-backup-reminder.js','15-covers-find-dialog.js','23-notion-editor.js']) {
     const source = fs.readFileSync(path.join(root, 'js', file), 'utf8');
     assert.ok(source.includes('window.ShelfDomain.cleanTitle('), file + ' uses the explicit title normalisation API');
