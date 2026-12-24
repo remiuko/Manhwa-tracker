@@ -34,11 +34,11 @@ function loadPutCover({ initial = {}, storageWrite, cloudWrite } = {}) {
     invalidateThumbnails: () => {},
     queueDraw: () => { draws++; }
   };
-  const match = storageSource.match(/async function putCover\(k,d\)\s*\{[\s\S]*?\n\}/);
+  const match = storageSource.match(/async function putCoverLocal\\(k,d\\)\s*\{[\s\S]*?\n\}/);
   assert.ok(match, 'putCover implementation is present');
   const failureHelper = storageSource.match(/function storageFailureMessage\(e,action='save'\) \{[\s\S]*?\n\}/);
   assert.ok(failureHelper, 'storage failure message helper is present');
-  vm.runInNewContext(failureHelper[0] + '\n' + match[0] + '\nglobalThis.testPutCover=putCover;', context);
+  vm.runInNewContext(failureHelper[0] + '\n' + match[0] + '\nglobalThis.testPutCover=putCoverLocal;', context);
   return { putCover: context.testPutCover, covers, saved, warnings, get draws() { return draws; } };
 }
 
@@ -53,11 +53,11 @@ function loadPutCovers({ initial = {}, storageWrite, cloudWrite } = {}) {
     invalidateThumbnails: () => { invalidations++; },
     queueDraw: () => { draws++; }
   };
-  const match = storageSource.match(/async function putCovers\(entries\)\s*\{[\s\S]*?\n\}/);
+  const match = storageSource.match(/async function putCoversLocal\\(entries\\)\s*\{[\s\S]*?\n\}/);
   assert.ok(match, 'putCovers implementation is present');
   const helper = storageSource.match(/function storageFailureMessage\(e,action='save'\) \{[\s\S]*?\n\}/);
   assert.ok(helper);
-  vm.runInNewContext(helper[0] + '\n' + match[0] + '\nglobalThis.testPutCovers=putCovers;', context);
+  vm.runInNewContext(helper[0] + '\n' + match[0] + '\nglobalThis.testPutCovers=putCoversLocal;', context);
   return { putCovers: context.testPutCovers, covers, saved, warnings, get draws() { return draws; }, get invalidations() { return invalidations; } };
 }
 
@@ -104,8 +104,8 @@ test('unreadable local cover store pauses subsequent local image writes', () => 
   assert.match(local,/covers=loadLocalCovers\(rawCovers\)/);
   assert.match(local,/canSave=false/);
   assert.match(local,/Saved images could not be read/);
-  const batch=storageSource.match(/async function putCovers\(entries\) \{([\s\S]*?)\n\}/);
-  const single=storageSource.match(/async function putCover\(k,d\) \{([\s\S]*?)\n\}/);
+  const batch=storageSource.match(/async function putCoversLocal\\(entries\\) \{([\s\S]*?)\n\}/);
+  const single=storageSource.match(/async function putCoverLocal\\(k,d\\) \{([\s\S]*?)\n\}/);
   assert.match(batch[1],/if\(!covRef&&!canSave\)/);
   assert.match(single[1],/if\(!covRef&&!canSave\)/);
 });
@@ -230,7 +230,7 @@ test('title editor waits for all selected images before saving the title', () =>
   assert.match(editorSource, /\$\('#dlg'\)\.onclose=async\(\) => \{/);
   assert.match(editorSource, /const entries=pic\.map\(\(data,n\)=>\[/);
   assert.match(editorSource, /if\(!await putCovers\(entries\)\)/);
-  assert.ok(editorSource.indexOf('if(!await putCovers(entries))') < editorSource.indexOf('editing===null? list.push(m):list[editing]=m'));
+  assert.ok(editorSource.indexOf('if(!await window.ShelfCovers.putBatch(entries))') < editorSource.indexOf('editing===null? list.push(m):list[editing]=m'));
 });
 
 test('JSON backup parser retains per-title images for single-title recovery', () => {
@@ -323,7 +323,7 @@ test('backup import recognises Showcase metadata and restores image keys in the 
 test('backup import batches image writes and leaves the library untouched on failure', () => {
   assert.match(importSource, /\$\('#im'\)\.onclick=async\(\) => \{/);
   assert.match(importSource, /if\(imageWrites\.length&&!await putCovers\(imageWrites\)\)/);
-  assert.ok(importSource.indexOf('if(imageWrites.length&&!await putCovers(imageWrites))') < importSource.indexOf('list=imp.items'));
+  assert.ok(importSource.indexOf('if(imageWrites.length&&!await window.ShelfCovers.putBatch(imageWrites))') < importSource.indexOf('list=imp.items'));
   assert.match(importSource, /Your library was not replaced/);
 });
 
