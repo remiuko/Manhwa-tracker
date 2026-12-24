@@ -435,7 +435,7 @@ test('CSV backup Blob parts preserve the existing BOM, quoting, fields and line 
 test('malformed library JSON is rejected without discarding its original raw text', () => {
   const helper=storageSource.match(/function parseLocalLibrary\(raw\) \{[\s\S]*?\n\}/);
   assert.ok(helper,'strict local library parser exists');
-  const context={clean:item=>{if(!item||typeof item!=='object'||Array.isArray(item))throw new Error('invalid title');return item}};
+  const context={window:{ShelfDomain:{cleanTitle:item=>{if(!item||typeof item!=='object'||Array.isArray(item))throw new Error('invalid title');return item}}}};
   vm.runInNewContext(helper[0]+';globalThis.parse=parseLocalLibrary;',context);
   assert.deepEqual(JSON.parse(JSON.stringify(context.parse('[{"title":"A"}]'))),[{title:'A'}]);
   for(const raw of ['not-json','{}','null','42','"text"','[null]','[1]'])
