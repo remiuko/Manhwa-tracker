@@ -117,10 +117,10 @@ test('nxApply selects the correct content width and applies Title Page settings 
         pageWidth: 1460, pageAside: 360, pageColumnGap: 24, pageCoverWidth: 180,
         pageSectionGap: 20, navScale: 100, titleScale: 100, titleLines: 2,
         titleWeight: 600, titleSpacing: 0, titleLineHeight: 125, hoverLift: 4,
-        density: 'comfortable', coverFit: 'cover', coverRatio: 'hybrid',
+        density: 'comfortable', columns: 'auto', accent: '', buttonShape: 'rounded', buttonSize: 'comfortable', buttonStyle: 'balanced', insightColumns: 'auto', insightDensity: 'comfortable', coverFit: 'cover', coverRatio: 'hybrid',
         showBadges: true, showChapters: true, showTitle: true, pageLayout: 'stacked'
       },
-      document: { documentElement: { style: { setProperty(k, v) { values[k] = v; } }, dataset: {} } },
+      document: { body: { dataset: {}, style: { setProperty(k, v) { values['body:'+k] = v; } } }, documentElement: { style: { setProperty(k, v) { values[k] = v; }, removeProperty(k) { delete values[k]; } }, dataset: {} } },
       location: { hash },
       $: () => page
     };
