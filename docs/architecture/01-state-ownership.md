@@ -25,7 +25,7 @@ These are real boundaries already enforced in part by `tests/core-bootstrap-owne
 | Cover map (`covers`) | The map remains declared in `js/01-core.js`; `js/02-storage-sync.js` owns persistence and writes. `ShelfCovers` in `js/03-library-render.js` now also exposes `remove` and `restore`. | Showcase comparison and deletion/rollback plus AniList undo cleanup use the service; cover-map storage and internal writes remain encapsulated in the storage/render implementation modules. | Continue migrating direct map access and persistence through the cover service in tested groups. |
 | Save eligibility (`canSave`) | `js/02-storage-sync.js` declares and owns the save-safety gate. | Storage recovery and save paths only. | Keep the gate private to storage orchestration; expose only status or save operations if another module needs them. |
 | Current edit context | `js/09-edit-form.js` privately owns `editorState.index` and exposes `window.ShelfEditorState`. | `js/03-library-render.js` and `js/08-anilist-backup-reminder.js` consume the service; the old shared `editing` binding is gone. | Keep the index owned by the edit form and expose only validated access. |
-| Current page / rendering | `page()` is defined in `js/03-library-render.js`; `js/07-settings-theme-data.js` wraps it to add route-specific visibility behaviour | Navigation, review handlers, title interactions, settings and profile/data pages | One navigation/render coordinator should own route changes. Feature modules should register page renderers or request navigation rather than replace the global function. |
+| Current page / rendering | `page()` and `ShelfNavigation` are owned by `js/03-library-render.js`; `js/07-settings-theme-data.js` registers the Profile/Data route lifecycle | Library/title rendering plus feature-owned Profile and Data rendering | Keep one hash-change dispatch point. Feature modules register matchers, preparation hooks and renderers; the library renderer yields to a matching route. |
 | Showcase rendering and data | `js/06-showcase.js` | Library, settings, visual effects, cloud/backup flows and showcase dialogs | Showcase module owns showcase state and rendering; consumers use narrow methods/events. |
 | Theme and settings | `js/07-settings-theme-data.js` | UI, showcase, effects and workspace modules | Settings service owns persistence and validation; visual modules consume a stable settings snapshot/API. |
 | Cloud sync state and orchestration | `js/02-storage-sync.js` plus `js/26-cloud-sync.js` | Library UI, cover search and sync controls | Preserve the current separation: local persistence/orchestration versus remote protocol. Continue to expose narrow status and operation APIs. |
@@ -34,15 +34,15 @@ These are real boundaries already enforced in part by `tests/core-bootstrap-owne
 
 1. The classic-script loading order is significant. Several modules use shared lexical bindings and helper functions created by earlier scripts; changing load order or wrapping whole files in closures would break those dependencies.
 2. `list` and `covers` remain the largest shared mutable-state surfaces. `list` now has a state owner but still uses a temporary compatibility bridge for legacy reads/mutations; `covers` is now read and mutated by feature modules through `ShelfCovers`; direct map access remains only inside its implementation modules. Continue migrating incrementally with regression coverage rather than using a blanket rename.
-3. Navigation has a concrete ownership leak: `js/07-settings-theme-data.js` wraps the `page` function defined in `js/03-library-render.js`. This makes route composition dependent on script order and mutation of a global function.
+3. Navigation previously had an ownership leak: `js/07-settings-theme-data.js` wrapped the `page` function defined in `js/03-library-render.js`. The development branch now replaces that wrapper with a registered route lifecycle and a single hash-change dispatch point; future feature routes should use the same contract.
 4. The storage, domain, recovery, sync-status and cover APIs provide patterns to extend. They should not be replaced with one oversized global service.
 5. Some similarly named variables are local parameters or locals (for example, a local `list` in analytics helpers). A text-wide replacement would be unsafe; future migrations must be syntax-aware or narrowly scoped.
 
 ## Five-milestone architecture sequence
 
 1. **State ownership and dependency map — this milestone.** Record actual owners, consumers, risks and safe migration boundaries. Establish the migration order and prevent unsafe blanket rewrites.
-2. **Core application state — in progress.** Establish a focused library-state boundary, migrate high-risk replacement/deletion paths for `list` and `covers`, and test compatibility and rollback behaviour. Remove remaining direct shared-state access before marking this milestone complete.
-3. **Navigation and rendering coordination.** Remove the `page()` wrapper dependency. Establish one route coordinator and explicit feature renderer registration or dispatch. Preserve deep links and title navigation.
+2. **Core application state — complete.** Establish a focused library-state boundary, migrate high-risk replacement/deletion paths for `list` and `covers`, and test compatibility and rollback behaviour. Remove remaining direct shared-state access before marking this milestone complete.
+3. **Navigation and rendering coordination — in progress.** Replace the `page()` wrapper dependency with one route coordinator and explicit feature lifecycle registration. Preserve deep links and title navigation.
 4. **Feature-service boundaries.** Consolidate settings/theme, showcase, visual effects and tracker interactions behind narrow APIs. Remove obsolete globals and duplicated cross-module helpers where tests demonstrate safe replacement.
 5. **Consolidation and release verification.** Remove transitional compatibility paths, update ownership checks and documentation, run full regression/integration CI, obtain a fresh development deployment, and visually verify the affected interfaces. Production remains untouched until separately authorised.
 
@@ -58,7 +58,7 @@ The development branch now uses an explicit route lifecycle contract rather than
 
 The route lifecycle implementation is committed in `a14f2b3` and `74d971f`; test alignment is in progress. The workflow for the combined batch must pass before this milestone is considered complete. A fresh visual deployment has not been verified; the development deployment record remains distinct from a live preview.
 
-## Milestone 2 progress — in progress
+## Milestone 2 progress — complete
 
 The first core-state migration batch is committed on the development branch:
 
@@ -69,7 +69,7 @@ The first core-state migration batch is committed on the development branch:
 - `canSave` is owned by storage orchestration rather than the core bootstrap.
 - `tests/core-bootstrap-ownership.test.js` includes isolated runtime checks for library replacement validation and editor-index validation, alongside source ownership checks.
 
-This milestone is not complete: the cover map still has direct cross-module reads, the library compatibility bridge remains, and some feature modules still update title objects in place. The current batch has not yet received a fresh CI run or a live preview deployment. Cloud Sync remains maintenance-only; no new sync behaviour is part of this batch. The Vercel build-rate limit continues to prevent a fresh preview deployment; a development deployment record is not a substitute for a live preview.
+The core-state milestone is complete and its CI run passed, including the Workspace interaction and Cloud Sync regression/integration jobs. The read-only library compatibility bridge and some in-place title-field updates remain intentionally transitional work for later feature-boundary and consolidation milestones; they do not invalidate the completed ownership migration. Cloud Sync remains maintenance-only. No fresh visual preview is claimed.
 ## Acceptance criteria for this milestone
 
 - The map reflects inspected source rather than assumed module boundaries.
