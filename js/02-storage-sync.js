@@ -407,6 +407,42 @@ async function putCoverLocal(k,d) {
   return true
 }
 
+const coverSource=m => {
+  const d=covers[m.cover];
+  return /^data:image\\//.test(d)? esc(d):''
+};
+
+/* Cover state and persistence stay behind this storage-owned service. */
+const removeCoverEntries=keys=>{
+  if(!Array.isArray(keys)) throw new TypeError('Cover keys must be an array.');
+  const removed=new Map();
+  [...new Set(keys.filter(k=>typeof k==='string'&&k))].forEach(k=>{
+    if(Object.prototype.hasOwnProperty.call(covers,k)) {
+      removed.set(k,covers[k]);
+      delete covers[k]
+    }
+  });
+  return removed
+};
+const restoreCoverEntries=entries=>{
+  if(!(entries instanceof Map)) throw new TypeError('Cover recovery entries must be a Map.');
+  entries.forEach((value,key)=>{
+    if(typeof key!=='string'||!key) throw new TypeError('Cover recovery keys must be non-empty strings.');
+    if(value!==undefined) covers[key]=value
+  });
+  return true
+};
+window.ShelfCovers=Object.freeze({
+  put: (...args) => putCoverLocal(...args),
+  putBatch: (...args) => putCoversLocal(...args),
+  thumbnail: (...args) => coverThumbnail(...args),
+  source: coverSource,
+  get: key => covers[key],
+  keys: () => Object.keys(covers),
+  remove: removeCoverEntries,
+  restore: restoreCoverEntries
+});
+
 const extra=m => String(m.gallery||'').split(',').filter(k => /^[\w-]+$/.test(k));
 
 const imgs=m => [m.cover,...extra(m)].filter(k => k&&window.ShelfCovers.source({ cover: k }));
