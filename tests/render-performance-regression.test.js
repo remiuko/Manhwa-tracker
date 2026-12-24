@@ -17,6 +17,7 @@ test('Trends and Profile renderers live with the Data page rather than the Showc
   assert.match(data, /window\.renderTrends=renderTrends/);
   assert.match(data, /window\.renderProfile=renderProfile/);
   assert.match(showcase, /window\.ICN=ICN/);
+  assert.match(showcase, /window\.renderShowcase=renderShowcase/);
   assert.match(data, /const ICN=window\.ICN/);
   assert.match(data, /const MN=\['Jan','Feb','Mar'/);
   assert.match(data, /\$\('#trends'\)\.onclick=/);
