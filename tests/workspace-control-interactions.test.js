@@ -331,9 +331,9 @@ test('Reviewed-at chapter marker is compact in its title-page stylesheet', () =>
 
 test('Title Page block editor exposes per-component spacing, typography and alignment controls', () => {
   for (const key of ['padding','radius','spacing','scale','align']) assert.match(studio, new RegExp("seg\\('"+key+"'"), 'missing block control '+key);
-  assert.match(studio, /el\\.style\\.padding=/);
-  assert.match(studio, /el\\.style\\.borderRadius=/);
-  assert.match(studio, /el\\.style\\.marginBottom=/);
-  assert.match(studio, /el\\.style\\.fontSize=/);
-  assert.match(studio, /el\\.style\\.textAlign=/);
+  assert.ok(studio.includes('el.style.padding='));
+  assert.ok(studio.includes('el.style.borderRadius='));
+  assert.ok(studio.includes('el.style.marginBottom='));
+  assert.ok(studio.includes('el.style.fontSize='));
+  assert.ok(studio.includes('el.style.textAlign='));
 });
