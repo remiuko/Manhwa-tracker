@@ -82,6 +82,8 @@ window.ShelfCovers=Object.freeze({
   putBatch: (...args) => putCoversLocal(...args),
   thumbnail: (...args) => coverThumbnail(...args),
   source: coverSource,
+  get: key => covers[key],
+  keys: () => Object.keys(covers),
   remove: removeCoverEntries,
   restore: restoreCoverEntries
 });
