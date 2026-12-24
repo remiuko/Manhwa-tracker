@@ -242,12 +242,12 @@ test('Library cover defaults restore the pre-Workspace appearance and migrate un
   assert.match(source, /radius:4/);
   assert.match(source, /border:100,shadow:0/);
   assert.match(source, /coverFit:'cover',coverRatio:'portrait'/);
-  assert.match(source, /portrait:'2\\/3'/);
-  assert.match(source, /NX_COVER_DEFAULT_VERSION=1/);
-  assert.match(source, /v\\.coverRatio==='hybrid'\\)v\\.coverRatio='portrait'/);
-  assert.match(source, /Number\\(v\\.radius\\)===8\\)v\\.radius=4/);
-  assert.match(source, /Number\\(v\\.border\\)===35\\)v\\.border=100/);
-  assert.match(source, /Number\\(v\\.shadow\\)===55\\)v\\.shadow=0/);
+  assert.ok(source.includes("portrait:'2/3'"));
+  assert.ok(source.includes("NX_COVER_DEFAULT_VERSION=1"));
+  assert.ok(source.includes("v.coverRatio==='hybrid')v.coverRatio='portrait'"));
+  assert.ok(source.includes("Number(v.radius)===8)v.radius=4"));
+  assert.ok(source.includes("Number(v.border)===35)v.border=100"));
+  assert.ok(source.includes("Number(v.shadow)===55)v.shadow=0"));
   assert.ok(hasCss('aspect-ratio:var(--nx-cover-ratio,2/3)!important;'));
   assert.ok(hasCss('border-radius:var(--nx-radius,4px)!important;'));
   assert.ok(hasCss('--nx-border-opacity,100%'));
