@@ -165,7 +165,7 @@ const btn=(a,k,on,t) => `<button data-${a}="${k}" aria-pressed="${on}">${t}</but
  */
 const behind=m => +m.latest>(+m.read||0)&&m.status!=='Completed';
 
-function scopedList() { return window.TRK? list.filter(TRK.ok):list }
+function scopedList() { const items=window.ShelfLibraryState.items; return window.TRK? items.filter(TRK.ok):items }
 
 // Keep each title's average score with its original library index for one render pass.
 // The same values feed filtering, sorting and the summary stats below.
@@ -174,7 +174,7 @@ function libraryRows(source,include=() => true) {
 }
 
 function draw(refreshInsights=true) {
-  const FL=libraryRows(list,m => !window.TRK||TRK.ok(m));
+  const FL=libraryRows(window.ShelfLibraryState.items,m => !window.TRK||TRK.ok(m));
   const q=$('#q').value.toLowerCase(),min=$('#min').value,nc=$('#nc').checked;
 
   const genres=[...new Set(FL.flatMap(x => x.genres))].sort(),g=genres.includes($('#fg').value)? $('#fg').value:'';
@@ -185,7 +185,7 @@ function draw(refreshInsights=true) {
   $('#fs').innerHTML='<option value="">Any</option>'+TABS.map(x => `<option value="${x}">${L(x)}</option>`).join('');
   $('#fs').value=tab;
 
-  if(refreshInsights||searchNamesSource!==list) { searchNamesSource=list; searchNames=list.map(m => m.title) }
+  if(refreshInsights||searchNamesSource!==window.ShelfLibraryState.items) { searchNamesSource=window.ShelfLibraryState.items; searchNames=window.ShelfLibraryState.items.map(m => m.title) }
   const hits=fuzzy(q,() => searchNames);
   let v=FL.filter(x => (!tab||x.m.status===tab)&&(!onlyNew||behind(x.m))&&(!rated||x.a!==null)&&(!hits||hits.has(x.i))&&(!g||x.genres.includes(g))&&(!(selOn&&onlySel)||sel.has(x.i))&&(!nc||!window.ShelfCovers.source(x.m))&&(!min||(min==='none'? x.a===null:x.a!==null&&x.a>=+min)));
 
@@ -236,7 +236,7 @@ function draw(refreshInsights=true) {
 function selbar() {
   $('#sel_b').textContent=selOn? 'Cancel':'Select';
   $('#all_b').hidden=!selOn;
-  const b=$('#selbar'),n=sel.size,allBm=n>0&&[...sel].every(i => list[i]&&list[i].bm);
+  const b=$('#selbar'),n=sel.size,allBm=n>0&&[...sel].every(i => window.ShelfLibraryState.items[i]&&window.ShelfLibraryState.items[i].bm);
   b.hidden=!selOn||!$('#page').hidden||/^#(trends|profile)$/.test(location.hash);
 
   b.innerHTML=askDel? `<span class="q">Delete ${n} title${n>1? 's':''}?</span><button data-sa="yes" class="dng">Delete</button><button data-sa="no">Keep</button>`:`<span class="stw"><button data-sa="status" aria-expanded="${stOpen&&n>0}" ${n? '':'disabled'}>Status</button>${stOpen&&n? `<div class="stmenu">${TABS.map(x => `<button data-sa="set:${x}">${x}</button>`).join('')}</div>`:''}</span><button data-sa="show">${onlySel? 'Show all':`Show Selected (${n})`}</button><button data-sa="genre" ${n? '':'disabled'}>Genres</button><button data-sa="alg" ${n? '':'disabled'}>AniList genres</button><button data-sa="bm" class="rnd" aria-label="${allBm? 'Remove bookmark':'Bookmark selected'}" title="Bookmark" ${n? '':'disabled'}><svg width="22" height="22" viewBox="0 0 24 24" fill="${allBm? 'currentColor':'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg></button><button data-sa="trash" class="rnd" aria-label="Delete selected" ${n? '':'disabled'}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button>`
@@ -346,7 +346,7 @@ function page(refreshShowcase=true) {
     window[rt[1]==='trends'? 'renderTrends':'renderProfile']?.();
     return
   }
-  const h=/^#t-(\d+)$/.exec(location.hash),i=h? +h[1]:-1,m=list[i];
+  const h=/^#t-(\d+)$/.exec(location.hash),i=h? +h[1]:-1,m=window.ShelfLibraryState.items[i];
   $('#lib').hidden=!!m;
   $('#page').hidden=!m;
   if(!m) return;
@@ -445,7 +445,7 @@ $('#f').addEventListener('click',e => {
 function open_(i) {
   if(!ready) return;
   window.ShelfEditorState.index=i;
-  const m=i===null? window.ShelfDomain.cleanTitle({}):list[i];
+  const m=i===null? window.ShelfDomain.cleanTitle({}):window.ShelfLibraryState.items[i];
 
   const inp=(k,l,x='type="number" min="0" step="any"') => `<label>${l}<input name="${k}" value="${esc(m[k])}" ${x}></label>`;
 
@@ -465,7 +465,7 @@ $('#dlg').onclose=async() => {
     return a.length? mark+a.join(' • '):''
   };
   fd.notes=[join('good','✔ '),join('bad','✘ '),join('other','')].filter(Boolean).join('\n');
-  const prior=list[window.ShelfEditorState.index]||{},m=window.ShelfDomain.cleanTitle({ ...prior,...fd });
+  const prior=window.ShelfLibraryState.items[window.ShelfEditorState.index]||{},m=window.ShelfDomain.cleanTitle({ ...prior,...fd });
   if(!m.title) return;
   const keys=[prior.cover,...extra(prior)].filter(Boolean);
   m.cover=prior.cover||'';
@@ -484,7 +484,7 @@ $('#dlg').onclose=async() => {
     m.gallery=keys.slice(1).join(',')
   }
 
-  const o=list[window.ShelfEditorState.index]||{},t=Date.now();
+  const o=window.ShelfLibraryState.items[window.ShelfEditorState.index]||{},t=Date.now();
   m.added=window.ShelfEditorState.index===null? t:o.added;
   m.updated=t;
   m.readAt=m.read!==(window.ShelfEditorState.index===null? '':o.read)? t:o.readAt;
@@ -571,7 +571,7 @@ addEventListener('hashchange',()=>{window.ShelfNavigation.dispatchPageRoutes(loc
 $('#page').onclick=e => {
   const b=e.target.closest('[data-p]');
   if(!b) return;
-  const a=b.dataset.p,i=cur(),m=list[i];
+  const a=b.dataset.p,i=cur(),m=window.ShelfLibraryState.items[i];
 
   if(a==='back') {
     leave();
@@ -593,7 +593,7 @@ $('#page').onclick=e => {
 $('#page').onchange=e => {
   const k=e.target.dataset.f;
   if(!k||!ready) return;
-  const m=list[cur()],n=window.ShelfDomain.cleanTitle({ ...m,[k]: e.target.value });
+  const m=window.ShelfLibraryState.items[cur()],n=window.ShelfDomain.cleanTitle({ ...m,[k]: e.target.value });
   if(n[k]!==m[k]) {
     m[k]=n[k];
     m.updated=Date.now();
@@ -611,7 +611,7 @@ $('#sel_b').onclick=() => {
 };
 
 $('#all_b').onclick=() => {
-  document.querySelectorAll('#list [data-open]').forEach(c => sel.add(+c.dataset.open));
+  document.querySelectorAll('#window.ShelfLibraryState.items [data-open]').forEach(c => sel.add(+c.dataset.open));
   draw()
 };
 
@@ -625,7 +625,7 @@ $('#selbar').onclick=e => {
     if(!ready||!sel.size) return;
     const t=a.slice(4),now=Date.now(),c=sel.size;
     sel.forEach(i => {
-      const m=list[i];
+      const m=window.ShelfLibraryState.items[i];
       if(m&&m.status!==t) {
         m.status=t;
         m.updated=now;
@@ -644,7 +644,7 @@ $('#selbar').onclick=e => {
     const add=[],rm=[],now=Date.now();
     t.split(',').map(x => x.trim()).filter(Boolean).forEach(x => x[0]==='-'? rm.push(x.slice(1).trim().toLowerCase()):add.push(x));
     sel.forEach(i => {
-      const m=list[i];
+      const m=window.ShelfLibraryState.items[i];
       if(!m) return;
       const g=GS(m).filter(x => !rm.includes(x.toLowerCase()));
       add.forEach(x => { if(!g.some(y => y.toLowerCase()===x.toLowerCase())) g.push(x) });
@@ -658,13 +658,13 @@ $('#selbar').onclick=e => {
     return
   } else if(a==='alg') {
     if(!ready||!sel.size) return;
-    window.shelfAlg([...sel].map(i => list[i]).filter(Boolean));
+    window.shelfAlg([...sel].map(i => window.ShelfLibraryState.items[i]).filter(Boolean));
     return
   } else if(a==='bm') {
     if(!ready||!sel.size) return;
-    const on=![...sel].every(i => list[i]&&list[i].bm),c=sel.size;
+    const on=![...sel].every(i => window.ShelfLibraryState.items[i]&&window.ShelfLibraryState.items[i].bm),c=sel.size;
     sel.forEach(i => {
-      if(list[i]) window.ShelfLibraryState.update(i,{...list[i],bm:on? 1:''})
+      if(window.ShelfLibraryState.items[i]) window.ShelfLibraryState.update(i,{...window.ShelfLibraryState.items[i],bm:on? 1:''})
     });
     $('#note').textContent=on? `Bookmarked ${c} title${c>1? 's':''}. Find them under Followed titles.`:`Removed ${c} bookmark${c>1? 's':''}.`;
     sel.clear();
@@ -684,7 +684,7 @@ $('#selbar').onclick=e => {
 
 async function syncRun() {
   if(!ready) return;
-  const ids=list.filter(m => m.al),n=$('#note');
+  const ids=window.ShelfLibraryState.items.filter(m => m.al),n=$('#note');
   if(!ids.length) {
     n.textContent='Import your Comix spreadsheet first, so each title is linked to AniList.';
     return
@@ -706,7 +706,7 @@ async function syncRun() {
   }
 
   let ch=0;
-  list.forEach(m => {
+  window.ShelfLibraryState.items.forEach(m => {
     const x=found[m.al];
     if(!x) return;
     const rel=M[x.status]||m.rel,lt=x.status==='FINISHED'&&x.chapters>0? x.chapters:m.latest;
@@ -718,7 +718,7 @@ async function syncRun() {
   });
   const plain=h => (new DOMParser().parseFromString(String(h||'').replace(/<br\s*\/?>/gi,'\n'),'text/html').body.textContent||'').replace(/\n{3,}/g,'\n\n').trim();
   let ds=0,cv=0,bad=0,gn=0;
-  for(const m of list) {
+  for(const m of window.ShelfLibraryState.items) {
     const x=found[m.al];
     if(!x) continue;
     if(!GS(m).length&&(x.genres||[]).length) {
@@ -748,7 +748,7 @@ async function syncRun() {
     }
   }
 
-  const un=list.length-ids.length,tail=un? ` ${un} title${un>1? 's have':' has'} no AniList link.`:'';
+  const un=window.ShelfLibraryState.items.length-ids.length,tail=un? ` ${un} title${un>1? 's have':' has'} no AniList link.`:'';
   n.textContent=(ch? `Updated ${ch} of ${ids.length} linked titles from AniList.`:'Everything linked was already up to date.')+tail+` Added ${cv} covers, ${ds} descriptions and ${gn} genre lists.`+(bad? ` ${bad} covers couldn’t be downloaded.`:'');
   if(ch||ds||cv||gn) {
     save();

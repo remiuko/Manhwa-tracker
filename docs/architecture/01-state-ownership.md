@@ -21,7 +21,7 @@ These are real boundaries already enforced in part by `tests/core-bootstrap-owne
 
 | State or responsibility | Current owner / definition | Current consumers and coupling | Intended boundary |
 | --- | --- | --- | --- |
-| Main title collection (`list`) | `js/01-core.js` holds the array in private `libraryState` and exposes `window.ShelfLibraryState` (`items`, validated `replace`, `insert`, `update`, `removeAt`, `removeMany`). A read-only `window.list` getter remains as a shrinking compatibility bridge; attempts to replace the collection through the old global still fail fast. | Core editing/deletion, bulk deletion, manual reorder, bookmark updates, local/remote hydration, import/demo, AniList add/undo/merge, cover-search additions, and title duplication use explicit state operations. Storage, import/export, reviews, AniList, edit-form, Arena, cover lookup and Notion readers now use `ShelfLibraryState.items`. | Migrate remaining in-place title-field updates and any remaining legacy readers, then remove the bridge. |
+| Main title collection | `js/01-core.js` privately owns the collection and exposes `window.ShelfLibraryState` (`items`, validated `replace`, `insert`, `update`, `removeAt`, `removeMany`). The legacy `window.list` bridge has been removed after migrating all application script readers. | Core rendering/editing, storage, import/export, reviews, AniList, trackers, undo/share, Arena, cover lookup, Notion and feature routes read through the state service; collection mutations publish replacement snapshots through the owner. | Keep all future reads and writes on the state service; do not reintroduce a global collection alias. |
 | Cover map (`covers`) | The map remains declared in `js/01-core.js`; `js/02-storage-sync.js` owns persistence and writes. `ShelfCovers` in `js/03-library-render.js` now also exposes `remove` and `restore`. | Showcase comparison and deletion/rollback plus AniList undo cleanup use the service; cover-map storage and internal writes remain encapsulated in the storage/render implementation modules. | Continue migrating direct map access and persistence through the cover service in tested groups. |
 | Save eligibility (`canSave`) | `js/02-storage-sync.js` declares and owns the save-safety gate. | Storage recovery and save paths only. | Keep the gate private to storage orchestration; expose only status or save operations if another module needs them. |
 | Current edit context | `js/09-edit-form.js` privately owns `editorState.index` and exposes `window.ShelfEditorState`. | `js/03-library-render.js` and `js/08-anilist-backup-reminder.js` consume the service; the old shared `editing` binding is gone. | Keep the index owned by the edit form and expose only validated access. |
@@ -33,7 +33,7 @@ These are real boundaries already enforced in part by `tests/core-bootstrap-owne
 ## Dependency findings
 
 1. The classic-script loading order is significant. Several modules use shared lexical bindings and helper functions created by earlier scripts; changing load order or wrapping whole files in closures would break those dependencies.
-2. `list` and `covers` remain the largest shared mutable-state surfaces. `list` now has a state owner but still uses a temporary compatibility bridge for legacy reads/mutations; `covers` is now read and mutated by feature modules through `ShelfCovers`; direct map access remains only inside its implementation modules. Continue migrating incrementally with regression coverage rather than using a blanket rename.
+2. `covers` remains the main shared-state surface. The title collection now has a single explicit owner and no legacy global alias; consumers read immutable collection snapshots and route updates through validated state operations. Covers are read and mutated by feature modules through `ShelfCovers`; direct map access remains only inside its implementation modules.
 3. Navigation previously had an ownership leak: `js/07-settings-theme-data.js` wrapped the `page` function defined in `js/03-library-render.js`. The development branch now replaces that wrapper with a registered route lifecycle and a single hash-change dispatch point; future feature routes should use the same contract.
 4. The storage, domain, recovery, sync-status and cover APIs provide patterns to extend. They should not be replaced with one oversized global service.
 5. Some similarly named variables are local parameters or locals (for example, a local `list` in analytics helpers). A text-wide replacement would be unsafe; future migrations must be syntax-aware or narrowly scoped.
@@ -122,3 +122,11 @@ Remaining release-verification gates: complete the current full Cloud Sync/Supab
 - Migrated eight non-owner modules to read the current immutable collection through `window.ShelfLibraryState.items` rather than the legacy `list` global.
 - Extended `core-bootstrap-ownership.test.js` to reject direct collection reads in those modules, alongside its existing mutation-ownership checks.
 - The compatibility getter is retained for now: this batch does not claim that every script has been audited or that the bridge is safe to remove yet.
+
+
+### Legacy library bridge removal
+
+- Migrated the final application-script readers in the library renderer, settings/profile/data routes, undo/share actions and tracker layout module to `ShelfLibraryState.items`.
+- Tracker reassignment now uses `ShelfLibraryState.update` rather than mutating title records in place.
+- Removed the `window.list` compatibility getter after auditing all 26 numbered JavaScript modules; no application module now reads or writes the library through the old global name.
+- Updated the ownership regression suite to enforce bridge removal and the remaining reader boundaries. The library-state owner remains the sole collection publication and mutation API.

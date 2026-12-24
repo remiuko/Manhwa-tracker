@@ -20,12 +20,12 @@
     let pre='',act='';
     sb.addEventListener('click',e => {
       act=e.target.closest('[data-sa]')?.dataset.sa||'';
-      pre=/^(set:|genre$|bm$)/.test(act)&&typeof list!=='undefined'? JSON.stringify(list):''
+      pre=/^(set:|genre$|bm$)/.test(act)? JSON.stringify(window.ShelfLibraryState.items):''
     },true);
     sb.addEventListener('click',() => {
       if(!pre||typeof window.shelfUndo!=='function') return;
       const before=pre; pre='';
-      if(JSON.stringify(list)===before) return;
+      if(JSON.stringify(window.ShelfLibraryState.items)===before) return;
       const msg=($1('#note')?.textContent||'Changes applied.').replace(/\.$/,'')+'.';
       window.shelfUndo(0,msg,before)
     });
@@ -83,7 +83,7 @@
   }
   if(page) page.addEventListener('click',e => {
     if(!e.target.closest('[data-share]')) return;
-    const m=list[+location.hash.slice(3)];
+    const m=window.ShelfLibraryState.items[+location.hash.slice(3)];
     if(m) shareTitle(m).catch(() => { if(typeof warn==='function') warn('Couldn’t share that title.') })
   });
 

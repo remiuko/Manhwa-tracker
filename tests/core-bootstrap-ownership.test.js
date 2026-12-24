@@ -33,8 +33,7 @@ test('the application entry point delegates storage and offline bootstrap to the
   assert.match(core, /window\.ShelfLibraryState=Object\.freeze\(\{/, 'the core module exposes the library-state owner');
   assert.match(core, /const libraryState=\{items:Object\.freeze\(SEED\.slice\(\)\)\};/, 'the library collection is held inside the state owner as a frozen snapshot');
   assert.match(core, /replace\(items\)\{\s*if\(!Array\.isArray\(items\)\)/, 'library replacement rejects non-array values');
-  assert.match(core, /Object\.defineProperty\(window,'list'/, 'legacy readers use a temporary compatibility bridge');
-  assert.match(core, /set:\(\)=>\{throw new TypeError\('Replace the library through ShelfLibraryState\.'\)\}/, 'legacy collection replacement is rejected in favour of the state owner');
+  assert.doesNotMatch(core, /Object\.defineProperty\(window,'list'/, 'the legacy global collection bridge has been removed');
   assert.ok(importExport.includes('window.ShelfLibraryState.replace(imp.items)'), 'backup import replaces the library through its state owner');
   assert.ok(importExport.includes("window.ShelfLibraryState.replace(window.ShelfLibraryState.items.filter(m => !m.title.startsWith('Demo · ')))"), 'demo cleanup replaces the library through its state owner');
   assert.match(storage, /let ready=false,canSave=true,/, 'storage orchestration owns the local-save safety gate');
@@ -55,17 +54,14 @@ test('the application entry point delegates storage and offline bootstrap to the
   libraryContext.window = libraryContext;
   vm.runInContext('const SEED=[];\n' + core.slice(libraryStateStart, libraryStateEnd), libraryContext);
   vm.runInContext("window.ShelfLibraryState.replace([{title:'Example'}])", libraryContext);
-  assert.equal(libraryContext.ShelfLibraryState.items[0].title, 'Example', 'the library-state owner exposes its current collection to legacy readers');
+  assert.equal(libraryContext.ShelfLibraryState.items[0].title, 'Example', 'the library-state owner exposes its current collection snapshot');
   assert.equal(vm.runInContext('Object.isFrozen(window.ShelfLibraryState.items)', libraryContext), true, 'the library collection cannot be mutated outside its owner');
-  assert.throws(() => vm.runInContext("list.push({title:'Bypass'})", libraryContext), /read only|extensible|Cannot add property/,
-    'legacy readers cannot mutate the collection structure directly');
+  assert.equal(vm.runInContext('typeof window.list', libraryContext), 'undefined', 'the legacy global collection name is no longer published');
   const beforeInsert = libraryContext.ShelfLibraryState.items;
   vm.runInContext("window.ShelfLibraryState.insert({title:'Second'})", libraryContext);
   assert.notEqual(libraryContext.ShelfLibraryState.items, beforeInsert, 'each library mutation publishes a new immutable collection snapshot');
   assert.throws(() => vm.runInContext('window.ShelfLibraryState.replace({})', libraryContext), /The library must be an array/,
     'the library service rejects malformed replacements at runtime');
-  assert.throws(() => vm.runInContext('list = {}', libraryContext), /Replace the library through ShelfLibraryState/,
-    'legacy collection replacement fails fast instead of bypassing the state owner');
   vm.runInContext("window.ShelfLibraryState.insert({title:'Second'}); window.ShelfLibraryState.update(0,{title:'Updated'});", libraryContext);
   assert.equal(libraryContext.ShelfLibraryState.items[0].title, 'Updated', 'the library service owns indexed title updates');
   vm.runInContext("window.ShelfLibraryState.removeMany([0,1,2]);", libraryContext);
@@ -78,12 +74,21 @@ test('the application entry point delegates storage and offline bootstrap to the
   assert.ok(storageSource.includes('window.ShelfLibraryState.replace(parseLocalLibrary(s))'), 'local recovery restores library data through its owner');
   assert.ok(storageSource.includes('window.ShelfLibraryState.replace(sn.data().items.map'), 'remote snapshots replace library data through its owner');
   assert.ok(core.includes('window.ShelfLibraryState.replace(next)'), 'manual reordering publishes a new collection through its owner');
-  assert.ok(covers.includes("window.ShelfLibraryState.update(i,{...list[i],bm:on? 1:''})"), 'bulk bookmark updates use the library-state owner');
-  for (const file of ['02-storage-sync.js','04-import-export.js','05-reviews-insights.js','08-anilist-backup-reminder.js','09-edit-form.js','12-arena.js','15-covers-find-dialog.js','23-notion-editor.js']) {
+  assert.ok(covers.includes("window.ShelfLibraryState.update(i,{...window.ShelfLibraryState.items[i],bm:on? 1:''})"), 'bulk bookmark updates use the library-state owner');
+  for (const file of ['02-storage-sync.js','04-import-export.js','05-reviews-insights.js','08-anilist-backup-reminder.js','09-edit-form.js','11-announce-undo-titlepage.js','12-arena.js','14-studio-trackers.js','15-covers-find-dialog.js','23-notion-editor.js']) {
     const source = fs.readFileSync(path.join(root, 'js', file), 'utf8');
     assert.doesNotMatch(source, /\blist\s*(?:\[[^\]]*\]|\.(?:length|map|filter|some|find|indexOf|reduce|forEach|slice)\b)|(?:JSON\.stringify|annualTitleMetrics)\(\s*list\b/,
       file + ' reads the library through ShelfLibraryState instead of the legacy global');
   }
+  const renderer = covers;
+  assert.doesNotMatch(renderer, /function scopedList\(\) \{ return window\.TRK\? list\.filter/);
+  assert.doesNotMatch(renderer, /libraryRows\(list,/);
+  assert.doesNotMatch(renderer, /searchNamesSource!==list/);
+  assert.doesNotMatch(renderer, /\blist\[(?:i|cur\(\)|window\.ShelfEditorState\.index)\]/);
+  assert.doesNotMatch(renderer, /for\(const m of list\)/);
+  const settings = fs.readFileSync(path.join(root, 'js', '07-settings-theme-data.js'), 'utf8');
+  assert.doesNotMatch(settings, /list\.forEach\(\(m,i\)|R=list\.map\(\(m,i\)|rd_=list\.reduce|list\.some\(m=>m\.bm\)|list\.filter\(m=>!c\.t\.includes|list\.find\(x=>x\.title===t\)/);
+  assert.doesNotMatch(settings, /\[\[list\.length/);
   const notion = fs.readFileSync(path.join(root, 'js', '23-notion-editor.js'), 'utf8');
   assert.ok(notion.includes('window.ShelfLibraryState.insert(c,i+1)'), 'title duplication inserts through the library-state owner');
   for (const [file, source] of [['02-storage-sync.js', storageSource], ['03-library-render.js', covers], ['04-import-export.js', importExport], ['08-anilist-backup-reminder.js', fs.readFileSync(path.join(root, 'js', '08-anilist-backup-reminder.js'), 'utf8')], ['15-covers-find-dialog.js', fs.readFileSync(path.join(root, 'js', '15-covers-find-dialog.js'), 'utf8')], ['23-notion-editor.js', notion]]) {

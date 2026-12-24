@@ -154,15 +154,6 @@ window.ShelfLibraryState=Object.freeze({
     return removed.reverse()
   }
 });
-/* Read-only compatibility bridge for legacy readers. All collection writes
-   must go through the validated library-state owner. */
-Object.defineProperty(window,'list',{
-  configurable:false,
-  enumerable:false,
-  get:()=>window.ShelfLibraryState.items,
-  set:()=>{throw new TypeError('Replace the library through ShelfLibraryState.')}
-});
-
 const esc=v => String(v??'').replace(/[&<>"']/g,c => '&#'+c.charCodeAt(0)+';');
 
 /**
@@ -257,7 +248,7 @@ function reorderTo(order) {
     return
   }
 
-  const slots=[...order].sort((a,b) => a-b),old=list.slice(),next=old.slice(),to=new Map();
+  const slots=[...order].sort((a,b) => a-b),old=window.ShelfLibraryState.items.slice(),next=old.slice(),to=new Map();
 
   order.forEach((idx,k) => {
     next[slots[k]]=old[idx];
@@ -449,7 +440,7 @@ document.addEventListener('click',async e => {
 
   if(act!=='go'||aiS.busy) return;
 
-  const m=list[cur()];
+  const m=window.ShelfLibraryState.items[cur()];
   if(!m) return;
   const p=aiPayload(m);
   if(!p) return;

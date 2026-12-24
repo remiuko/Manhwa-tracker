@@ -37,7 +37,7 @@ function renderTrends() {
 
   const el=$('#trends'),now=Date.now(),span=trR? trR*30.44*864e5:0,all=[];
 
-  list.forEach((m,i) => (!window.TRK||TRK.ok(m))&&m.reviews.forEach(x => {
+  window.ShelfLibraryState.items.forEach((m,i) => (!window.TRK||TRK.ok(m))&&m.reviews.forEach(x => {
     const a=avg(x);
     if(a!==null) all.push({ m,i,a,x,t: +x.t||0 })
   }));
@@ -136,7 +136,7 @@ $('#trends').onclick=e => {
 function renderProfile() {
   const FP=scopedList();
 
-  const el=$('#profile'),n=FP.length,R=list.map((m,i) => ({ m,i,a: avg(m) })).filter(x => !window.TRK||TRK.ok(x.m)).filter(x => x.a!==null).sort((x,y) => y.a-x.a),cnt=s => FP.filter(m => m.status===s).length,done=cnt('Completed'),drop=cnt('Dropped');
+  const el=$('#profile'),n=FP.length,R=window.ShelfLibraryState.items.map((m,i) => ({ m,i,a: avg(m) })).filter(x => !window.TRK||TRK.ok(x.m)).filter(x => x.a!==null).sort((x,y) => y.a-x.a),cnt=s => FP.filter(m => m.status===s).length,done=cnt('Completed'),drop=cnt('Dropped');
 
   const head=`<div class="vh"><div><h2>Profile</h2><small>Your taste as a reader, across everything you’ve scored</small></div></div>`;
 
@@ -246,25 +246,25 @@ if(p==='sections'&&window.Sortable)Sortable.create($('#um_secs'),{handle:'.um-gr
 }
 const refresh=()=>{look_();if(dlg.open)modal(pg);show()};
 /** Lists titles as links to their pages. */
-const links=a=>a.map(m=>`<div class="rowc"><a href="#t-${list.indexOf(m)}">${esc(m.title)}</a> <small>${m.status} · Ch. ${esc(String(m.read||'–'))}</small></div>`).join('')||'<p>Nothing here yet.</p>';
+const links=a=>a.map(m=>`<div class="rowc"><a href="#t-${window.ShelfLibraryState.items.indexOf(m)}">${esc(m.title)}</a> <small>${m.status} · Ch. ${esc(String(m.read||'–'))}</small></div>`).join('')||'<p>Nothing here yet.</p>';
 /** Draws whichever sidebar page the address asks for. */
 function show(){const dh=/^#data\/(\w+)$/.exec(location.hash);dp.hidden=!dh;
 if(dh){$('#lib').hidden=$('#page').hidden=true;$('#trends').hidden=!/^#data\/trends/.test(location.hash);showData(dh[1]);return}
 giveBack();
 const h=/^#me\/(\w+)$/.exec(location.hash),p=h&&h[1];me.hidden=!p;if(!p){if(box.closest('#me'))hold.append(box);$('#profile').parentNode===me.lastChild&&$('#page').after($('#trends'),$('#profile'));return}
 ['#lib','#page','#trends'].forEach(s=>$(s).hidden=true);pop.hidden=true;
-const rd_=list.reduce((t,m)=>t+(+m.read||0),0),rv_=list.reduce((t,m)=>t+revs(m).length,0);
-$('#me_hd').innerHTML=`<div class="mav">${esc(initials())}</div><h2>${esc(get('name','Me'))}</h2><div class="mst">${[[list.length,'Titles'],[rd_.toLocaleString(),'Chapters'],[rv_,'Reviews'],[cols().length,'Collections']].map(([a,b])=>`<div><b>${a}</b><small>${b}</small></div>`).join('')}</div>`;
+const rd_=window.ShelfLibraryState.items.reduce((t,m)=>t+(+m.read||0),0),rv_=window.ShelfLibraryState.items.reduce((t,m)=>t+revs(m).length,0);
+$('#me_hd').innerHTML=`<div class="mav">${esc(initials())}</div><h2>${esc(get('name','Me'))}</h2><div class="mst">${[[window.ShelfLibraryState.items.length,'Titles'],[rd_.toLocaleString(),'Chapters'],[rv_,'Reviews'],[cols().length,'Collections']].map(([a,b])=>`<div><b>${a}</b><small>${b}</small></div>`).join('')}</div>`;
 me.querySelector('aside').innerHTML=TABS2.map(([k,l])=>`<button data-go="${k}" class="mi ${k===p?'on':''}"><span class="um-ri">${MI[k]||''}</span><span>${l}</span></button>`).join('');
 const b=$('#me_body'),pr=$('#profile');me.lastChild.append(pr);pr.hidden=p!=='profile';b.innerHTML='';
 if(p==='profile')renderProfile();
 if(p==='edit')b.innerHTML=`<h2>Edit profile</h2><label>Name <input id="um_name" value="${esc(get('name',''))}" maxlength="30"></label><p>Your initials appear in the circle.</p>`;
-if(p==='followed')b.innerHTML='<h2>Followed titles</h2>'+(list.some(m=>m.bm)?links(list.filter(m=>m.bm)):'<p>No bookmarks yet. Tap Select, choose titles, then the bookmark icon.</p>');
+if(p==='followed')b.innerHTML='<h2>Followed titles</h2>'+(window.ShelfLibraryState.items.some(m=>m.bm)?links(window.ShelfLibraryState.items.filter(m=>m.bm)):'<p>No bookmarks yet. Tap Select, choose titles, then the bookmark icon.</p>');
 if(p==='io'){b.innerHTML='<h2>Upload / Import</h2>';b.append(box)}
 if(p==='settings')b.innerHTML=`<h2>Settings</h2><div class="opt">${options()}</div>`+(window.VIS?VIS.panel():'');
 if(p==='settings')window.cloudPanel?.(b);
-if(p==='reviews')b.innerHTML='<h2>Reviews</h2>'+(list.map((m,i)=>{const r=revs(m);return r.length?`<div class="rowc"><a href="#t-${i}"><b>${esc(m.title)}</b></a>${r.map(x=>`<p>${x.ch!==''?'Ch. '+x.ch+' · ':''}★ ${f1(avg(x))}<br>${esc([x.text,...x.good.map(t=>'✔ '+t),...x.bad.map(t=>'✘ '+t)].filter(Boolean).join(' · '))}</p>`).join('')}</div>`:''}).join('')||'<p>No reviews yet. Open a title to write one.</p>');
-if(p==='collections')b.innerHTML='<h2>Collections</h2><button class="main" data-new>New collection</button>'+cols().map((c,i)=>`<div class="rowc"><b>${esc(c.n)}</b> <button data-del="${i}">Delete</button><br><select data-add="${i}"><option value="">Add a title…</option>${list.filter(m=>!c.t.includes(m.title)).map(m=>`<option>${esc(m.title)}</option>`).join('')}</select>${c.t.map(t=>{const m=list.find(x=>x.title===t);return m?`<p><a href="#t-${list.indexOf(m)}">${esc(t)}</a> <button data-rm="${i}" data-t="${esc(t)}" aria-label="Remove">×</button></p>`:''}).join('')}</div>`).join('')}
+if(p==='reviews')b.innerHTML='<h2>Reviews</h2>'+(window.ShelfLibraryState.items.map((m,i)=>{const r=revs(m);return r.length?`<div class="rowc"><a href="#t-${i}"><b>${esc(m.title)}</b></a>${r.map(x=>`<p>${x.ch!==''?'Ch. '+x.ch+' · ':''}★ ${f1(avg(x))}<br>${esc([x.text,...x.good.map(t=>'✔ '+t),...x.bad.map(t=>'✘ '+t)].filter(Boolean).join(' · '))}</p>`).join('')}</div>`:''}).join('')||'<p>No reviews yet. Open a title to write one.</p>');
+if(p==='collections')b.innerHTML='<h2>Collections</h2><button class="main" data-new>New collection</button>'+cols().map((c,i)=>`<div class="rowc"><b>${esc(c.n)}</b> <button data-del="${i}">Delete</button><br><select data-add="${i}"><option value="">Add a title…</option>${window.ShelfLibraryState.items.filter(m=>!c.t.includes(m.title)).map(m=>`<option>${esc(m.title)}</option>`).join('')}</select>${c.t.map(t=>{const m=window.ShelfLibraryState.items.find(x=>x.title===t);return m?`<p><a href="#t-${window.ShelfLibraryState.items.indexOf(m)}">${esc(t)}</a> <button data-rm="${i}" data-t="${esc(t)}" aria-label="Remove">×</button></p>`:''}).join('')}</div>`).join('')}
 /** Closes the pop-ups, makes sure the home Title and insights section is visible, opens Insights and scrolls straight to it. */
 const openIns=()=>{dlg.close();pop.hidden=true;const h=hidden();if(h.includes('head')){put('hide',h.filter(k=>k!=='head').join(','));look_()}
 location.hash='';setTimeout(()=>{insOn=true;draw();goTo('#ins')},60)};

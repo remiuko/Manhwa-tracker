@@ -63,7 +63,7 @@ function tag(p) {
   }
   if(as) {
     as.dataset.lay='aside';
-    const m=list[+location.hash.slice(3)],T=trOf(m),u=T.unit.toLowerCase();
+    const m=window.ShelfLibraryState.items[+location.hash.slice(3)],T=trOf(m),u=T.unit.toLowerCase();
     [...as.children].forEach(c => {
       if(c.matches('.props')) {
         c.dataset.blk='props'; c.dataset.lay='props';
@@ -197,7 +197,7 @@ function openTrk() { const d=$1('#trk_dlg'); d.innerHTML=trkHtml(); if(!d.open) 
 function openLayout() {
   document.querySelectorAll('dialog[open]').forEach(d => d.close());
   if(!/^#t-\d+$/.test(location.hash)) {
-    if(!list.length) { warn('Add a title first, then you can edit its page layout.'); return }
+    if(!window.ShelfLibraryState.items.length) { warn('Add a title first, then you can edit its page layout.'); return }
     location.hash='#t-0'
   }
   editOn=true; setTimeout(() => { run(); decorate() },50)
@@ -236,7 +236,7 @@ document.addEventListener('click',e => {
   } else if(act==='trdel') {
     const x=TR[i]; if(!x||TR.length<2) return;
     if(!confirm('Delete the "'+x.name+'" tracker? Its titles move to "'+(i? TR[0].name:TR[1].name)+'".')) return;
-    const fall=i? TR[0].id:TR[1].id; list.forEach(m => { if(trOf(m).id===x.id) m.kind=fall });
+    const fall=i? TR[0].id:TR[1].id; window.ShelfLibraryState.items.forEach((m,index) => { if(trOf(m).id===x.id) window.ShelfLibraryState.update(index,{...m,kind:fall}) });
     TR.splice(i,1); if(curT===x.id) curT=''; saveTR(); trkBar(); window.dispatchEvent(new CustomEvent('shelf:trackerchange',{detail:{trackerId:curT}})); save(); openTrk()
   }
 });
