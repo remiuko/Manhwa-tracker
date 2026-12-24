@@ -427,7 +427,7 @@ $('#im').onclick=async() => {
   if(lost>kept&&!confirm('This replaces your library, and '+(lost-kept)+' rated or reviewed title'+(lost-kept>1? 's':'')+' would lose their ratings or reviews. Replace anyway?')) return;
   const imageWrites=[...imp.pics];
   if(Array.isArray(imp.showcase)) imageWrites.push(['showcase',JSON.stringify(imp.showcase)]);
-  if(imageWrites.length&&!await putCovers(imageWrites)){
+  if(imageWrites.length&&!await window.ShelfCovers.putBatch(imageWrites)){
     warn('The backup images could not all be saved. Your library was not replaced. Check available storage, then tap Apply to retry.');
     return
   }
@@ -460,7 +460,7 @@ $('#ir').onclick=async()=>{
   if(!confirm('Restore “'+item.title+'” and publish its restored state to your signed-in cloud account? Save its images first. Make sure every device using this library has been updated before restoring.'))return;
   warn('Saving title images…');
   for(const [k,d] of selected.pics){
-    if(!await putCover(k,d))return warn('An image could not be saved. The title was not restored. Retry after checking your storage connection.');
+    if(!await window.ShelfCovers.put(k,d))return warn('An image could not be saved. The title was not restored. Retry after checking your storage connection.');
   }
   try{
     await window.restoreCloudTitle(item);
