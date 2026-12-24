@@ -21,7 +21,7 @@ These are real boundaries already enforced in part by `tests/core-bootstrap-owne
 
 | State or responsibility | Current owner / definition | Current consumers and coupling | Intended boundary |
 | --- | --- | --- | --- |
-| Main title collection (`list`) | `js/01-core.js` now holds the array in private `libraryState` and exposes `window.ShelfLibraryState` (`items`, validated `replace`). A temporary `window.list` getter/setter bridge preserves legacy consumers. | Import and demo replacement now call `ShelfLibraryState.replace`; many readers and mutators still use the compatibility bridge. | Migrate remaining high-risk mutations to focused commands, then remove the compatibility bridge. |
+| Main title collection (`list`) | `js/01-core.js` holds the array in private `libraryState` and exposes `window.ShelfLibraryState` (`items`, validated `replace`, `insert`, `update`, `removeAt`, `removeMany`). A temporary `window.list` getter/setter bridge preserves legacy readers. | Core editing/deletion, bulk deletion, manual reorder, bookmark updates, local/remote hydration, import/demo, AniList add/undo/merge, and cover-search additions use explicit state operations. | Migrate remaining in-place title-field updates and legacy readers, then remove the bridge. |
 | Cover map (`covers`) | The map remains declared in `js/01-core.js`; `js/02-storage-sync.js` owns persistence and writes. `ShelfCovers` in `js/03-library-render.js` now also exposes `remove` and `restore`. | Showcase deletion/rollback and AniList undo cleanup use the service for deletion; direct reads and some internal writes remain in feature/storage modules. | Continue migrating direct map access and persistence through the cover service in tested groups. |
 | Save eligibility (`canSave`) | `js/02-storage-sync.js` declares and owns the save-safety gate. | Storage recovery and save paths only. | Keep the gate private to storage orchestration; expose only status or save operations if another module needs them. |
 | Current edit context | `js/09-edit-form.js` privately owns `editorState.index` and exposes `window.ShelfEditorState`. | `js/03-library-render.js` and `js/08-anilist-backup-reminder.js` consume the service; the old shared `editing` binding is gone. | Keep the index owned by the edit form and expose only validated access. |
@@ -50,13 +50,14 @@ These are real boundaries already enforced in part by `tests/core-bootstrap-owne
 
 The first core-state migration batch is committed on the development branch:
 
-- `ShelfLibraryState` owns the current title array and validates replacements. A temporary `window.list` bridge keeps unmigrated modules working; import replacement and demo cleanup now use the explicit service.
+- `ShelfLibraryState` owns the current title array and validates replacement, insertion, indexed updates and single/bulk removals. A temporary `window.list` bridge keeps unmigrated readers working.
+- Core title editing/deletion, bulk deletion, manual reordering, bookmark updates, local recovery, remote snapshot hydration, import/demo, AniList addition/undo/duplicate merge, and cover-search additions now use explicit library-state operations.
 - `ShelfEditorState` owns the active edit index. The library renderer and AniList helper consume it instead of a shared `editing` binding.
 - `ShelfCovers.remove/restore` centralises cover deletion and rollback for Showcase deletion and AniList undo cleanup.
 - `canSave` is owned by storage orchestration rather than the core bootstrap.
 - `tests/core-bootstrap-ownership.test.js` includes isolated runtime checks for library replacement validation and editor-index validation, alongside source ownership checks.
 
-This milestone is not complete: the cover map still has direct cross-module reads, the library compatibility bridge remains, and broader list mutations/persistence paths still need migration. Full cloud-sync regression CI is running against the development branch. The Vercel build-rate limit continues to prevent a fresh preview deployment; the development deployment record is not a substitute for a live preview.
+This milestone is not complete: the cover map still has direct cross-module reads, the library compatibility bridge remains, and some feature modules still update title objects in place. The current batch has not yet received a fresh CI run or a live preview deployment. Cloud Sync remains maintenance-only; no new sync behaviour is part of this batch. The Vercel build-rate limit continues to prevent a fresh preview deployment; a development deployment record is not a substitute for a live preview.
 ## Acceptance criteria for this milestone
 
 - The map reflects inspected source rather than assumed module boundaries.
