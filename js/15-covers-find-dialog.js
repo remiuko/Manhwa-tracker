@@ -204,7 +204,7 @@
       if(list.some(m => m.mal&&nid(m.mal)===x.id)) { $2('#note').textContent=t+' is already in your library.'; dlg.close(); return }
       b.disabled=true;
       const now=Date.now(),fin=x.status==='FINISHED'&&x.chapters>0;
-      const m=clean({ title: t,mal: x.id,genre: x.genres.join(', '),status: 'Backlog',rel: REL[x.status]||'',latest: x.chapters||'',total: fin? x.chapters:'',read: 0,desc: x.desc,added: now,updated: now,kind: TRK.cur()||TRK.def() });
+      const m=window.ShelfDomain.cleanTitle({ title: t,mal: x.id,genre: x.genres.join(', '),status: 'Backlog',rel: REL[x.status]||'',latest: x.chapters||'',total: fin? x.chapters:'',read: 0,desc: x.desc,added: now,updated: now,kind: TRK.cur()||TRK.def() });
       let cv=false;
       try {
         const d=await shrink(await fetchCover([x.coverImage.large,x.coverImage.medium])),k='c'+now.toString(36)+Math.random().toString(36).slice(2,6);
