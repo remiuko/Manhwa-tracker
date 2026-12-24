@@ -44,14 +44,24 @@ doc: k => doc(p+'/'+k),onSnapshot: async (cb,err) => {
 const STORAGE_LIBRARY_KEY='data/users/me/shelf';
 const STORAGE_COVER_PREFIX=STORAGE_LIBRARY_KEY+'/covers/';
 const shelfLibrary=Object.freeze({
-  read:async()=>(await run('readonly',o=>o.get(STORAGE_LIBRARY_KEY)))?.items||null,
-  write:items=>run('readwrite',o=>o.put({items},STORAGE_LIBRARY_KEY))
+  read:async()=>{
+    const stored=await run('readonly',o=>o.get(STORAGE_LIBRARY_KEY));
+    if(stored===undefined)return null;
+    if(!stored||!Array.isArray(stored.items))throw new Error('The local library record is invalid.');
+    return stored.items;
+  },
+  write:items=>{
+    if(!Array.isArray(items))return Promise.reject(new Error('The local library must be an array.'));
+    return run('readwrite',o=>o.put({items},STORAGE_LIBRARY_KEY));
+  }
 });
 const shelfCovers=Object.freeze({
   listKeys:()=>run('readonly',o=>o.getAllKeys(IDBKeyRange.bound(STORAGE_COVER_PREFIX,STORAGE_COVER_PREFIX+'\uffff'))),
   read:key=>run('readonly',o=>o.get(STORAGE_COVER_PREFIX+key)),
   writeMissing:entries=>{
-    if(!Array.isArray(entries)||entries.some(x=>!Array.isArray(x)||x.length!==2||typeof x[0]!=='string'||!x[0]))
+    if(!Array.isArray(entries)
+      ||entries.some(x=>!Array.isArray(x)||x.length!==2||typeof x[0]!=='string'||!x[0]||typeof x[1]!=='string')
+      ||new Set(entries.map(x=>x[0])).size!==entries.length)
       return Promise.reject(new Error('The local cover batch is invalid.'));
     if(!entries.length)return Promise.resolve();
     return run('readwrite',o=>{
