@@ -54,7 +54,7 @@ res.onclick=async e => {
     const bl=await (await fetch(x.coverImage.large)).blob(),d=await new Promise((ok,no) => { const f=new FileReader(); f.onload=() => ok(f.result); f.onerror=no; f.readAsDataURL(bl) }),k='c'+now.toString(36)+Math.random().toString(36).slice(2,6);
     if(await window.ShelfCovers.put(k,d)) { m.cover=k; cv=true }
   } catch(_) { }
-  list.push(m);
+  window.ShelfLibraryState.insert(m);
   save();
   $('#note').textContent='Added '+t+(cv? '.':' without a cover (it couldn’t be downloaded).');
   dlg.close()
@@ -131,7 +131,7 @@ function showUndo(n,msg,s,cb) {
 ud.onclick=e => {
   const a=e.target.closest('[data-ud]')?.dataset.ud;
   if(!a) return;
-  if(a==='1'&&undoSnap&&ready) { try { list.splice(0,list.length,...JSON.parse(undoSnap)); undoSnap=''; if(undoCb) { try { undoCb() } catch(_) { } } undoCb=null; save(); $('#note').textContent='Restored.' } catch(_) { } }
+  if(a==='1'&&undoSnap&&ready) { try { window.ShelfLibraryState.replace(JSON.parse(undoSnap)); undoSnap=''; if(undoCb) { try { undoCb() } catch(_) { } } undoCb=null; save(); $('#note').textContent='Restored.' } catch(_) { } }
   ud.hidden=true
 };
 /* ---- merge duplicates ---- */
@@ -149,8 +149,8 @@ function dupUI() {
     const mx=k => Math.max(...[P,...o].map(m => +m[k]||0))||'',ids=new Set(),rv=[...P.reviews||[],...o.flatMap(m => m.reviews||[])].filter(r => { const k=r.id+'|'+r.t; return ids.has(k)? false:ids.add(k) });
     const gl=[...new Set([P,...o].flatMap(GS))].join(', '),gal=[...new Set([P,...o].flatMap(m => String(m.gallery||'').split(',')).filter(Boolean))].join(',');
     const M=window.ShelfDomain.cleanTitle({ ...P,read: mx('read'),total: mx('total'),latest: mx('latest'),genre: gl,gallery: gal,cover: P.cover||o.map(m => m.cover).find(Boolean)||'',desc: P.desc||o.map(m => m.desc).find(Boolean)||'',al: P.al||o.map(m => m.al).find(Boolean)||'',bm: [P,...o].some(m => m.bm)? 1:'',added: (a => Number.isFinite(a)? a:Date.now())(Math.min(...[P,...o].map(m => +m.added||Infinity))),updated: Date.now(),reviews: rv });
-    list[pi]=M;
-    [...a].filter(i => i!==pi).sort((x,y) => y-x).forEach(i => list.splice(i,1));
+    window.ShelfLibraryState.update(pi,M);
+    window.ShelfLibraryState.removeMany(a.filter(i => i!==pi));
     sel.clear();
     save();
     dupUI()
