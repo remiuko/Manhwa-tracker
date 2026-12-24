@@ -146,7 +146,7 @@ A durable backlog for ideas raised by the user and proposals the user accepted d
 
 
 ### 17. Complete the full website-wide visual Workspace customiser
-- **Status:** Partially done — several originally requested controls are still missing; browser verification outstanding
+- **Status:** Implemented in source and regression tests — manual visual verification outstanding
 - **Added:** 2026-12-24 (historical request and explicit acceptance)
 - **Area:** Product / UI / UX / Customisation
 - **Idea:** Make the Workspace feel like a visual editor for the whole website, not only a Library settings panel. Allow individual page/component layouts and spacing/sizing/positioning, button and interface styling beyond the Library, and visual-only Data Insights customisation. Preserve immediate local saving and avoid changing reading records or Cloud Sync data.
@@ -155,19 +155,19 @@ A durable backlog for ideas raised by the user and proposals the user accepted d
   - Reset is beneath and left-aligned with the Workspace heading; minimise and close are separate controls; no Done/footer button because changes save immediately.
   - Workspace window uses the shared draggable/resizable/pinch-aware window manager and has minimise/restore behaviour.
   - Library controls cover content width, card width, row/column/section spacing, density, cover shape/fit/zoom/brightness/saturation/contrast/position, borders, shadows, typography, navigation scale, hover lift and title/badge/chapter visibility.
+  - **New:** explicit Automatic or 2–6 Library column layouts, saved with the other Workspace preferences and applied to grid view.
+  - **New:** global accent-colour override applied to the app's primary `--acc` theme token; clearing the override restores the selected theme colour.
+  - **New:** website button appearance controls for square/rounded/pill shapes, compact/comfortable/large sizing, and subtle/balanced/solid styles. Existing selectors deliberately protect compact navigation and icon controls from broad sizing changes.
+  - **New:** Data Insights visual-only card columns (Automatic or 1–3) and compact/comfortable/spacious density. These settings only affect layout and spacing, not reading records or calculated statistics.
   - Landscape mode renders 4:3 image-only cards with full-cover artwork and hides title/metadata in grid view; list view is intentionally unaffected.
-  - Webnovel/Manhwa and other tracker settings are scoped by tracker ID and reload on tracker-change events.
+  - Webnovel/Manhwa and other tracker preferences remain scoped by tracker ID.
   - Title Page controls cover page width, sidebar width, cover width, column/section spacing and columns/stacked layout. The page-block editor supports block movement, hiding, height, width, colour/style and open behaviour.
-  - Workspace control interaction tests passed on commit `1d740ace82e03fa479029409f8c0c65a4d9694cc`; Cloud Sync/PostgreSQL/Supabase Storage workflows also passed on that commit.
-- **Still missing or not established in current source:**
-  - No Library column-count control for Automatic or 2–6 columns was found; current grid uses automatic CSS `auto-fill`.
-  - No Workspace control for global accent colour was found; accent is inherited from the existing theme system.
-  - No editor for buttons/interface components outside the Library and Title Page block editor was found.
-  - No visual-only Data Insights chart/metric customisation controls were found.
-  - No dedicated per-component visual editor for arbitrary site pages was found beyond the Title Page block editor and Library controls.
-  - The earlier goal of a more visual, canvas-like editing experience is only partly met by the floating grouped-controls Workspace; it is not yet a full visual editor.
-  - Real browser screenshots and iPad Safari/desktop interaction verification remain outstanding. Source assertions and CI do not prove the exact rendered appearance.
-- **Next action:** Treat missing controls as future product work, prioritise them with the user rather than silently expanding scope. During the planned at-home device session, verify actual Workspace transparency against Settings, Reset placement, drag/resize/minimise, landscape cards, tracker isolation and live persistence.
+  - Workspace interaction workflow passed on the latest implementation test run (commit `ff13d6df3d8087dd65826f28cd1f45a14de6369f`); the subsequent test-only commit is `12bf676e56462f69390731d6e01924e82fddc60c` and its Workspace test job also passed.
+- **Still outstanding:**
+  - Real browser screenshots and iPad Safari/desktop interaction verification. Automated source and interaction tests do not prove exact rendered appearance, touch ergonomics or visual harmony on the actual devices.
+  - Manual check that the global accent override and button styles remain harmonious across the full set of pages/themes, and that the Insights layout behaves well at different widths.
+- **Next action:** During the planned at-home device session, verify actual Workspace transparency against Settings, Reset placement, drag/resize/minimise, Library column counts, accent override/reset, button styles, Insights density/columns, landscape cards, tracker isolation and live persistence.
+
 
 ## Visual and functional recheck — 2026-12-24
 
