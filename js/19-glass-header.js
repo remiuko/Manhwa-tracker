@@ -19,7 +19,6 @@
     let T=null; try { T=(typeof SCP!=='undefined'&&SCP.tok)||null } catch(_) { }
     if(root.classList.contains('pgm')&&T) root.style.setProperty('--glass-tint',T['--color-highlight']); else root.style.removeProperty('--glass-tint')
   };
-  const a0=scApply; scApply=function() { const r=a0.apply(this,arguments); tint(); return r };
-  const t0=scSetTpl; scSetTpl=function() { const r=t0.apply(this,arguments); tint(); return r };
+  window.addEventListener('shelf:showcasechange',tint);
   tint()
 })();
