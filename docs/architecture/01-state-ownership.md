@@ -66,8 +66,13 @@ The first Showcase/visual-effects boundary is now implemented on the development
 - `js/17-match-showcase.js` listens for the event and synchronises the matched page background.
 - `js/19-glass-header.js` listens for the event and refreshes the glass tint.
 - `js/20-fx-controls.js` listens for the event and refreshes effect styling and the live sky.
-- The three consumers no longer replace the shared `scApply` or `scSetTpl` functions. Their reactions are explicit subscriptions rather than hidden function wrapping.
-- `tests/render-performance-regression.test.js` now checks event publication, consumer subscriptions and absence of the old monkey-patches.
+- The Showcase matching, glass tint, visual-effects and baked-sky consumers no longer replace the shared `scApply` or `scSetTpl` functions. Their reactions are explicit subscriptions rather than hidden function wrapping.
+- `js/07-settings-theme-data.js` now exposes `ShelfSettings` as the owner-facing get/set API for UI preferences and publishes `shelf:settingchange` for animation and match-showcase changes.
+- `js/17-match-showcase.js` and `js/20-fx-controls.js` read those preferences through `ShelfSettings` and subscribe to preference changes; settings no longer call their `sync()` functions directly.
+- `js/18-webgl-sky.js` exposes `setEnabled()` so the live-effects renderer can suspend/resume the baked-sky fallback without replacing `GLSKY.sync` globally.
+- `tests/render-performance-regression.test.js` checks the Showcase and settings event contracts, consumer subscriptions, explicit baked-sky lifecycle, and absence of the replaced monkey-patches.
+
+The first UI-preference boundary now covers the shared `match` and `anim` settings. Other UI preferences remain private to the settings module unless another feature has a demonstrated need to consume them.
 
 This is an architectural decoupling change, not a claim of a measurable frame-rate or load-time improvement. The event is emitted only when Showcase palette/template state changes; each consumer then performs its own relevant refresh. Runtime and CI verification is required before this boundary is considered complete.
 
