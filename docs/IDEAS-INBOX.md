@@ -172,7 +172,7 @@ A durable backlog for ideas raised by the user and proposals the user accepted d
 
 ## Visual and functional recheck — 2026-12-24
 
-The latest development branch was inspected directly, including `js/23-notion-editor.js`, `js/14-studio-trackers.js`, `css/10-notion-editor.css`, `css/06-studio-trackers.css` and focused tests. The Workspace interaction workflow passed on the latest recorded branch commit, but this is source/automated verification only. The full website-wide customiser is **not complete**: column-count, workspace-level accent, non-Library button/interface styling, and Data Insights visual controls are not present in the current Workspace implementation. Do not describe the overall customiser as finished until these are either implemented or explicitly deferred by the user.
+The latest development branch was inspected directly, including `js/23-notion-editor.js`, `js/14-studio-trackers.js`, `css/10-notion-editor.css`, `css/06-studio-trackers.css` and focused tests. Since the initial audit, Library column-count, global accent, non-Library button appearance, Data Insights columns/density, and per-block Title Page padding/radius/spacing/text-size/alignment controls have been implemented in source. The Workspace interaction workflow passed on commit `abc76efc19b6636f03feec7a181b3304806f6564`; a subsequent docs-only commit records the result. This is source/automated verification only. The full website-wide customiser remains **partially complete** because the overall arbitrary component/page editor is not yet comprehensive, and real-browser/iPad Safari/desktop verification is outstanding.
 
 ## Adding new ideas
 
