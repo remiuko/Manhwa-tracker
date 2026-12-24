@@ -34,6 +34,23 @@ test('mobile dialog focus handling uses a shared service without patching the na
     assert.ok(!source.includes('.showModal()'),file+' should not bypass the shared service');
   }
 });
+test('feature modules subscribe to library lifecycle events instead of replacing shared functions',()=>{
+  const storage=read('js/02-storage-sync.js');
+  const reminders=read('js/08-anilist-backup-reminder.js');
+  const announce=read('js/11-announce-undo-titlepage.js');
+  const novel=read('js/15-covers-find-dialog.js');
+  assert.ok(storage.includes("new Event('shelf:librarysave')"));
+  assert.ok(storage.includes("new Event('shelf:syncui')"));
+  assert.ok(reminders.includes("addEventListener('shelf:librarysave'"));
+  assert.ok(reminders.includes("addEventListener('shelf:libraryrendered'"));
+  assert.ok(announce.includes("addEventListener('shelf:librarysave'"));
+  assert.ok(novel.includes("addEventListener('shelf:syncui'"));
+  assert.ok(novel.includes("addEventListener('shelf:libraryrendered'"));
+  for(const source of [reminders,announce,novel]) {
+    assert.doesNotMatch(source,/(?:^|\\n)\\s*(?:save|draw|syncUI)\\s*=\\s*function/m);
+  }
+});
+
 test('visual viewport keyboard variables are updated from the same viewport source used by floating windows',()=>{
   assert.match(popup,/--vvh',vv\.height\+'px'/);
   assert.match(popup,/--vvt',vv\.offsetTop\+'px'/);
