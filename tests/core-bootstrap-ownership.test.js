@@ -23,6 +23,7 @@ test('the application entry point delegates storage and offline bootstrap to the
   assert.ok(core.includes('library:shelfLibrary'), 'the storage API owns library reads and writes');
   assert.ok(core.includes('covers:shelfCovers'), 'the storage API owns cover reads, listings and safe writes');
   assert.ok(core.includes('writeMissing:entries=>'), 'cover downloads do not overwrite newer local images');
+  assert.ok(core.includes("STORAGE_COVER_PREFIX+'\\uffff'"), 'cover-key listing uses the full IndexedDB key range');
   assert.match(core, /serviceWorker\.register\('sw\.js'/, 'the core module owns service-worker registration');
 
   const coreScript = html.indexOf('js/01-core.js');
