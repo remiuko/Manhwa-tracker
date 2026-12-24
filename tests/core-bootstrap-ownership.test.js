@@ -54,12 +54,12 @@ test('the application entry point delegates storage and offline bootstrap to the
   const libraryContext = vm.createContext({});
   libraryContext.window = libraryContext;
   vm.runInContext('const SEED=[];\n' + core.slice(libraryStateStart, libraryStateEnd), libraryContext);
-  vm.runInContext("list = [{title:'Example'}]", libraryContext);
-  assert.equal(libraryContext.ShelfLibraryState.items[0].title, 'Example', 'legacy list assignment is routed through the state service');
+  vm.runInContext("window.ShelfLibraryState.replace([{title:'Example'}])", libraryContext);
+  assert.equal(libraryContext.ShelfLibraryState.items[0].title, 'Example', 'the library-state owner exposes its current collection to legacy readers');
   assert.throws(() => vm.runInContext('window.ShelfLibraryState.replace({})', libraryContext), /The library must be an array/,
     'the library service rejects malformed replacements at runtime');
-  assert.throws(() => vm.runInContext('list = {}', libraryContext), /The library must be an array/,
-    'the compatibility bridge cannot bypass replacement validation');
+  assert.throws(() => vm.runInContext('list = {}', libraryContext), /Replace the library through ShelfLibraryState/,
+    'legacy collection replacement fails fast instead of bypassing the state owner');
   vm.runInContext("window.ShelfLibraryState.insert({title:'Second'}); window.ShelfLibraryState.update(0,{title:'Updated'});", libraryContext);
   assert.equal(libraryContext.ShelfLibraryState.items[0].title, 'Updated', 'the library service owns indexed title updates');
   vm.runInContext("window.ShelfLibraryState.removeMany([0,1]);", libraryContext);
