@@ -13,6 +13,7 @@ const windowManager = fs.readFileSync(path.join(root, 'js/22-window-manager.js')
 const windowCss = fs.readFileSync(path.join(root, 'css/09-windows.css'), 'utf8');
 const compactWindowCss = windowCss.replace(/\s+/g, '');
 const css = fs.readFileSync(path.join(root, 'css/10-notion-editor.css'), 'utf8');
+const panelParityCss = fs.readFileSync(path.join(root, 'css/12-panel-parity.css'), 'utf8');
 const compactCss = css.replace(/\s+/g, '');
 const hasCss = token => compactCss.includes(String(token).replace(/\s+/g, ''));
 const uiFixes = fs.readFileSync(path.join(root, 'css/11-ui-fixes.css'), 'utf8');
@@ -41,6 +42,7 @@ test('Workspace renders separate Library and Title Page control sets', () => {
   assert.equal((css.match(/workspace_pages_parity_v1/g)||[]).length, 1);
   assert.equal((uiFixes.match(/workspace_pages_parity_v1/g)||[]).length, 0);
   assert.ok(hasCss('backdrop-filter:blur(26px) saturate(145%)'));
+  assert.doesNotMatch(panelParityCss, /#nx_customizer/, 'later Settings parity rules must not override the Workspace shell owner');
   assert.ok(hasCss('#nx_customizer>.nx-c-head'));
   assert.ok(hasCss('#nx_customizer.is-minimized'));
 
