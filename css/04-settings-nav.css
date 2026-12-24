@@ -1206,7 +1206,7 @@
   grid-template-columns:minmax(190px,220px) minmax(0,1fr);
   gap:12px 24px;
 }
-#dp_nav.snav {
+html #dp_nav.snav {
   position:sticky;
   top:calc(var(--nav-height,64px) + 12px);
   display:flex;
@@ -1218,7 +1218,7 @@
   background:var(--guard-surface)!important;
   box-shadow:0 10px 28px rgba(0,0,0,.24);
 }
-#dp_nav.snav button.mi {
+html #dp_nav.snav button.mi {
   display:flex;
   align-items:center;
   gap:10px;
@@ -1231,22 +1231,22 @@
   text-align:left;
   transition:background-color .16s ease,border-color .16s ease,color .16s ease;
 }
-#dp_nav.snav button.mi .um-ri {
+html #dp_nav.snav button.mi .um-ri {
   width:28px;
   height:28px;
   border:1px solid color-mix(in srgb,var(--guard-border) 85%,transparent);
   background:color-mix(in srgb,var(--guard-surface-strong) 80%,transparent);
 }
-#dp_nav.snav button.mi:hover {
+html #dp_nav.snav button.mi:hover {
   background:rgba(255,255,255,.07)!important;
   color:var(--guard-text)!important;
 }
-#dp_nav.snav button.mi.on {
+html #dp_nav.snav button.mi.on {
   border-color:color-mix(in srgb,var(--acc) 32%,var(--guard-border))!important;
   background:color-mix(in srgb,var(--acc) 12%,var(--guard-surface-strong))!important;
   color:var(--guard-text)!important;
 }
-#dp_nav.snav button.mi.on .um-ri {
+html #dp_nav.snav button.mi.on .um-ri {
   border-color:color-mix(in srgb,var(--acc) 38%,var(--guard-border));
   background:color-mix(in srgb,var(--acc) 16%,var(--guard-surface-strong));
   color:var(--acc);
@@ -1286,7 +1286,7 @@
     grid-template-columns:minmax(0,1fr);
     gap:12px;
   }
-  #dp_nav.snav {
+  html #dp_nav.snav {
     position:static;
     flex-direction:row;
     gap:5px;
@@ -1295,12 +1295,12 @@
     overscroll-behavior-x:contain;
     scrollbar-width:thin;
   }
-  #dp_nav.snav button.mi {
+  html #dp_nav.snav button.mi {
     flex:0 0 auto;
     min-height:38px;
     white-space:nowrap;
   }
-  #dp_nav.snav button.mi .um-ri {
+  html #dp_nav.snav button.mi .um-ri {
     width:25px;
     height:25px;
   }
@@ -1309,7 +1309,7 @@
   }
 }
 @media(prefers-reduced-motion:reduce) {
-  #dp_nav.snav button.mi {
+  html #dp_nav.snav button.mi {
     transition:none;
   }
 }
