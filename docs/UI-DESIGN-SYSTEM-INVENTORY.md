@@ -103,75 +103,67 @@ These are not substitutes for manual Safari/iPad and VoiceOver validation. The p
 This inventory is a static source audit. It does not claim computed-style inspection, pixel-perfect reproduction or real-device rendering validation. Source-level consolidation is approved on the development branch; browser visual comparison and theme-specific checks remain release gates.
 
 
-## Consolidation baseline (2026-12-23)
+## CSS consolidation and ownership (2026-12-24)
 
-The first consolidation pass removed the superseded `workspace_window_chrome_v2` block from `11-ui-fixes.css`. The active `workspace_pages_parity_v1` block is now the single authoritative Workspace chrome definition. The shared window manager remains responsible for dragging, resizing, stacking and geometry persistence; the Workspace block retains minimise/restore presentation, hides the resize grip while minimised, and preserves reduced-motion behaviour. The no-Done-button/live-autosave behaviour is unchanged.
+### Architecture rules
 
-This pass reduced `11-ui-fixes.css` from 57,852 to 42,471 characters and its non-comment `!important` count from 584 to 277. Workspace styles were moved into `10-notion-editor.css`, whose size fell from 64,756 to 39,609 characters. Together, those two files shrank from 122,608 to 82,080 characters (about 33%), and their combined non-comment `!important` count fell from 1,185 to 603 (about 49%). These are source-size and declaration-count improvements, not browser-rendering performance claims.
+- Keep the 11 numbered CSS files and their existing load order. Do not add more stylesheet files just to move code around.
+- Put component rules in the closest owning stylesheet. Keep `11-ui-fixes.css` for genuinely cross-cutting compatibility, theme guards, accessibility, and cases where the existing cascade requires a final override.
+- Before moving a rule earlier in the load order, compare its computed styles at desktop and mobile widths. If the move changes a real appearance or control, either adjust specificity safely or keep the rule in the final layer.
+- Do not remove `!important` declarations solely to improve a count. Retain them where theme/runtime styles or specificity require them.
 
+### Consolidation completed
 
-## CSS ownership consolidation (2026-12-23)
+The final compatibility stylesheet has been reduced from 42,471 to 18,453 characters (**56.6% smaller**) and from 277 to 120 non-comment `!important` declarations (**56.7% fewer**). This is primarily ownership migration, not deletion of working features.
 
-Workspace ownership is now in `10-notion-editor.css`, beside its markup and editor controls. The previous Workspace shell rules were removed from `11-ui-fixes.css`; the latter no longer contains `#nx_customizer` or `.nx-c-*` selectors. Obsolete Workspace selectors for the former tab/sidebar/footer, demo preview, colour picker, ordering controls and density tiles were removed after checking all 26 JavaScript files and `index.html` for runtime use. The current live markup classes remain styled: header/actions, window/content, groups, range controls, options, switches, density and selects. Drag/resize/stacking remain in the shared window manager and `09-windows.css`.
+| Component | Owning stylesheet |
+|---|---|
+| Library overview and toolbar layout | `01-base.css` |
+| Library cards and cover presentation | `02-design-system.css` |
+| Settings controls and Data Insights layout/navigation | `04-settings-nav.css` |
+| Reviewed-at chapter strip | `05-dialogs-anilist-auth.css` |
+| Studio dialog controls | `06-studio-trackers.css` |
+| Tracker-switcher theme treatment | `07-glass.css` |
+| Managed-window drag/resize affordances | `09-windows.css` |
+| Workspace and Edit Title dialog styling | `10-notion-editor.css` |
+| Cross-component final corrections and title-header rules | `11-ui-fixes.css` |
 
-The compact Settings dialog in `04-settings-nav.css` now has its final compact values in its primary rules rather than a second override block. Arena ranking rows in `03-arena-visibility-titlepage.css` now have one consolidated rule while preserving their required cascade priority. The Reviewed-at strip's content-sized layout now lives in `05-dialogs-anilist-auth.css`, not in the global fixes layer.
+The tracker-switcher theme treatment belongs after the shared glass palette, so it is in `07-glass.css`, not the earlier navigation foundation. The Title Page header refinement remains in the final layer deliberately: a trial move into `03-arena-visibility-titlepage.css` changed the header surface and caused chapter-step buttons to disappear. The trial was reverted after computed-style comparison. This is an example of preserving the cascade rather than forcing a tidy-looking but incorrect file split.
 
+The unused legacy `wx-ready` / `wx-rz` floating-window styling was removed after checking the 26 JavaScript modules and `index.html`: the live implementation uses the shared `wmx` manager instead. The high-contrast palette and keyboard-focus rules were retained.
 
+### Workspace and Reviewed-at verification
 
+- Fixed the shared window manager in `js/22-window-manager.js`: when a centred dialog is first dragged, resized or reflowed, it now clears the initial `translateX(-50%)` centring transform before writing viewport coordinates. Previously the transform was applied twice and could send the Workspace partly off-screen.
+- Browser interaction checks now confirm Workspace drag, resize, minimise and restore. At a 1280×800 viewport, the panel moved from x=190 to x=270 without leaving the viewport; resizing changed it from 900×740 to 960×748; minimising reduced it to a compact 360px-wide header; restoring recovered the resized geometry.
+- The Reviewed-at strip is now content-sized in both dimensions. With five chapter markers, its measured height fell from 168px to about 56.6px (about **66% shorter**); its width remains about 287px rather than stretching across the title header. At a 390px mobile viewport, the document had no horizontal overflow.
+- Workspace retains live autosave, independent tracker settings, Reset, minimise, close, drag and resize. No Done/Apply button was introduced.
 
-The Showcase foundation in `02-design-system.css` has also been consolidated: the final responsive panel sizes, image placement, caption treatment, card overlay and background wash now live in their base component rules rather than being repeatedly redefined later. The Arena row styling in `03-arena-visibility-titlepage.css`, compact Settings row styling in `04-settings-nav.css`, and find-panel rules in `08-fx-layout-polish.css` likewise have fewer competing definitions. The current cloud-sync regression workflow passed, including PostgreSQL and isolated Supabase Storage integration. Browser visual comparison remains pending.
+### Browser and regression verification
 
+The Vercel desktop sandbox was used as authorised. The Vercel preview itself is protected by Deployment Protection, so the browser was not given a bypass secret and protection was not changed. Instead, the exact development branch was cloned into the sandbox and opened locally for actual browser inspection. Computed-style comparisons were run at 1280px and 390px for Library, Settings, Data Insights, tracker controls, Studio dialog/window chrome and Edit Title. The migrations above preserved the measured styles; the Title Page trial that did not preserve them was reverted.
 
-## Current source snapshot (2026-12-23)
+The full local Node regression suite currently contains 336 tests. The one failure encountered during this pass was a stale stylesheet-count expectation; the source count was refreshed in the inventory test. GitHub Actions and a fresh Vercel preview must still complete for the final current commit. No production deployment or changes to `main` were made.
+
+### Current source snapshot (2026-12-24)
 
 | Stylesheet | Characters | Lines | `!important` |
 |---|---:|---:|---:|
-| `01-base.css` | 23,386 | 1,673 | 5 |
-| `02-design-system.css` | 26,859 | 1,767 | 6 |
+| `01-base.css` | 25,665 | 1,800 | 6 |
+| `02-design-system.css` | 29,533 | 1,880 | 7 |
 | `03-arena-visibility-titlepage.css` | 12,822 | 725 | 55 |
-| `04-settings-nav.css` | 19,487 | 1,113 | 3 |
-| `05-dialogs-anilist-auth.css` | 16,853 | 971 | 2 |
-| `06-studio-trackers.css` | 4,340 | 239 | 8 |
-| `07-glass.css` | 9,294 | 285 | 120 |
+| `04-settings-nav.css` | 25,288 | 1,316 | 21 |
+| `05-dialogs-anilist-auth.css` | 16,914 | 974 | 2 |
+| `06-studio-trackers.css` | 5,986 | 293 | 26 |
+| `07-glass.css` | 10,725 | 329 | 132 |
 | `08-fx-layout-polish.css` | 11,323 | 487 | 52 |
-| `09-windows.css` | 2,747 | 125 | 16 |
-| `10-notion-editor.css` | 39,609 | 1,588 | 326 |
-| `11-ui-fixes.css` | 42,471 | 1,527 | 277 |
-| **Total** | **209,191** | **10,500** | **870** |
+| `09-windows.css` | 3,399 | 155 | 16 |
+| `10-notion-editor.css` | 46,198 | 1,814 | 413 |
+| `11-ui-fixes.css` | 18,453 | 611 | 120 |
+| **Total** | **206,306** | **10,384** | **850** |
 
-Counts are source-level measurements taken from the development branch; comments are excluded from `!important` counts. Formatting has intentionally increased line count in several files to make rules readable. Do not use character count alone as a quality or performance metric.
+Counts are source-level measurements taken from the development branch; comments are excluded from `!important` counts. These numbers describe source organisation, not browser rendering speed. The total CSS source is only about 1.4% smaller than the previous snapshot because most declarations were moved into their owning files rather than deleted. The substantial improvement is that the final override layer is much smaller and each component family is easier to locate and change.
 
-### Additional consolidation completed
+### Remaining final-layer contents
 
-- `01-base.css`: merged final base rules for stats, segmented controls, Library cards, chapter controls, title metadata and badges. Desktop-only metrics alignment and mobile-specific rules remain scoped to their original breakpoints.
-- `02-design-system.css`: consolidated Showcase sizing, card image placement, caption, overlay, track and image-layer rules while retaining responsive dimensions and active-state behaviour.
-- `03-arena-visibility-titlepage.css`: consolidated review metadata and ranking rows; retained the required text-wrapping priority.
-- `04-settings-nav.css`: consolidated Settings account shortcut rows and image-picker stage rules.
-- `05-dialogs-anilist-auth.css`: consolidated Rated/New chapter chip sizing.
-- `08-fx-layout-polish.css`: consolidated the find-panel container and its narrow-screen breakpoint.
-- `10-notion-editor.css`: consolidated design tokens and Library customisation rules. The card grid now applies only to `#list:not(.rows)`; mobile two-column rules also exclude row view, so the base row layout is not overridden. Cover zoom now uses the single CSS `scale` property rather than applying both `transform:scale()` and `scale`.
-- `03` through `11` have been brought into consistent readable formatting where they previously contained heavily compressed rules. CSS assertions were updated to tolerate formatting without erasing meaningful descendant-selector relationships.
-
-### Quality gates
-
-The Workspace interaction suite passed (run `51465767231`), and the development deployment record passed (run `51465767207`). The full cloud-sync workflow passed on the current branch (run `51465895554`), including cloud-sync regression tests, real PostgreSQL cover-reservation concurrency tests, and isolated local Supabase Storage API integration. A fresh browser visual comparison has not been completed, and no production deployment has been made.
-
-
-### Remaining cascade policy
-
-Not every repeated selector is a defect. Some repeated entries are intentionally scoped to responsive breakpoints, active states, alternate theme palettes, or more-specific child controls. In particular, `07-glass.css` is the theme-contrast layer and retains a higher `!important` count by design. Do not flatten those rules or remove priority flags solely to lower a count; consolidate only when the computed outcome is preserved and a focused regression test covers it. Keep `11-ui-fixes.css` for genuinely cross-component final corrections until a move into an owning stylesheet can be shown not to lose the intended cascade order.
-
-
-## Remaining ownership migrations
-
-The component-specific sections below still live in the final override layer. They are candidates for migration into their owning stylesheet, but should not be moved mechanically: their current position is after older rules and theme guards, so moving them earlier can change the cascade even if the CSS text is unchanged.
-
-| Current section in 11-ui-fixes.css | Intended owner | Why it remains in the final layer for now |
-|---|---|---|
-| library_overview_v1, library_cards_v1 | 01-base.css / 02-design-system.css | Must preserve the interaction between Library cards, theme contrast, row view and Workspace cover customisation. |
-| data_workspace_v1, settings_controls_v1 | 04-settings-nav.css | Must preserve the contrast guard and runtime theme treatment for Settings and Data Insights. |
-| app_controls_v1 | 04-settings-nav.css, 06-studio-trackers.css, 09-windows.css | It spans tracker navigation, Studio dialogs and shared floating-window affordances; moving it requires a cascade-aware split. |
-| title_header_refinement_v1, title_header_responsive_v2, title_properties_mobile_v1 | 03-arena-visibility-titlepage.css | Must preserve the relationship with the earlier title-page fixes and the compact Reviewed-at strip. |
-| edit_title_settings_parity_v1 | 10-notion-editor.css | Must preserve editor-dialog contrast, focus, responsive sizing and existing live-save behaviour. |
-
-The truly cross-cutting ui_fix_pass, contrast_guard, window_ux_v2 and first visual-refresh rules remain in 11-ui-fixes.css by design. The next migration pass should take one component family at a time, compare computed styles at the supported breakpoints and themes, move only the rules whose final cascade can be preserved, and keep a focused regression test. Until a fresh browser preview is available, do not claim these remaining migrations are visually verified.
+`11-ui-fixes.css` now contains the cross-component `ui_fix_pass`, `contrast_guard`, `accessibility_final_v1`, first visual-refresh rules, and the Title Page header/responsive refinements that depend on the final cascade. These are intentionally retained until a computed-style comparison proves a safe destination. The next architecture phase is a focused audit of JavaScript module boundaries and shared utilities, while preserving the numbered 01–26 module structure and the current runtime behaviour.
