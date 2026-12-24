@@ -13,6 +13,7 @@ test('the application entry point delegates storage and offline bootstrap to the
   const storage = fs.readFileSync(path.join(root, 'js', '02-storage-sync.js'), 'utf8');
   const covers = fs.readFileSync(path.join(root, 'js', '03-library-render.js'), 'utf8');
   const domain = fs.readFileSync(path.join(root, 'js', '04-import-export.js'), 'utf8');
+  const editForm = fs.readFileSync(path.join(root, 'js', '09-edit-form.js'), 'utf8');
   const importExport = domain;
   const inlineScripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(match => match[1]);
 
@@ -29,7 +30,8 @@ test('the application entry point delegates storage and offline bootstrap to the
   assert.match(core, /window\.ShelfStorage=/, 'the explicit local storage API is available to feature modules');
   assert.doesNotMatch(core, /\bcanSave\b|\bediting\b/, 'the core bootstrap does not own feature lifecycle state');
   assert.match(storage, /let ready=false,canSave=true,/, 'storage orchestration owns the local-save safety gate');
-  assert.match(covers, /^\/\* Manhwa shelf - Library rendering[^\n]*\*\/\nlet editing=null;/, 'library rendering owns its title-editor state');
+  assert.match(editForm, /^let editing=null;/, 'the edit-form module owns its title-editor state');
+  assert.doesNotMatch(covers, /\bediting\b/, 'library rendering consumes editor state without owning it');
   assert.doesNotMatch(storage, /\bediting\b/, 'storage does not own title-editor state');
   assert.ok(core.includes('library:shelfLibrary'), 'the storage API owns library reads and writes');
   assert.ok(core.includes('covers:shelfCovers'), 'the storage API owns cover reads, listings and safe writes');
