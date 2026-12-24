@@ -34,7 +34,7 @@ function loadPutCover({ initial = {}, storageWrite, cloudWrite } = {}) {
     invalidateThumbnails: () => {},
     queueDraw: () => { draws++; }
   };
-  const match = storageSource.match(/async function putCoverLocal\\(k,d\\)\s*\{[\s\S]*?\n\}/);
+  const match = storageSource.match(/async function putCoverLocal\(k,d\)\s*\{[\s\S]*?\n\}/);
   assert.ok(match, 'putCover implementation is present');
   const failureHelper = storageSource.match(/function storageFailureMessage\(e,action='save'\) \{[\s\S]*?\n\}/);
   assert.ok(failureHelper, 'storage failure message helper is present');
@@ -53,7 +53,7 @@ function loadPutCovers({ initial = {}, storageWrite, cloudWrite } = {}) {
     invalidateThumbnails: () => { invalidations++; },
     queueDraw: () => { draws++; }
   };
-  const match = storageSource.match(/async function putCoversLocal\\(entries\\)\s*\{[\s\S]*?\n\}/);
+  const match = storageSource.match(/async function putCoversLocal\(entries\)\s*\{[\s\S]*?\n\}/);
   assert.ok(match, 'putCovers implementation is present');
   const helper = storageSource.match(/function storageFailureMessage\(e,action='save'\) \{[\s\S]*?\n\}/);
   assert.ok(helper);
@@ -104,8 +104,8 @@ test('unreadable local cover store pauses subsequent local image writes', () => 
   assert.match(local,/covers=loadLocalCovers\(rawCovers\)/);
   assert.match(local,/canSave=false/);
   assert.match(local,/Saved images could not be read/);
-  const batch=storageSource.match(/async function putCoversLocal\\(entries\\) \{([\s\S]*?)\n\}/);
-  const single=storageSource.match(/async function putCoverLocal\\(k,d\\) \{([\s\S]*?)\n\}/);
+  const batch=storageSource.match(/async function putCoversLocal\(entries\) \{([\s\S]*?)\n\}/);
+  const single=storageSource.match(/async function putCoverLocal\(k,d\) \{([\s\S]*?)\n\}/);
   assert.match(batch[1],/if\(!covRef&&!canSave\)/);
   assert.match(single[1],/if\(!covRef&&!canSave\)/);
 });
