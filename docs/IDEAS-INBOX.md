@@ -13,15 +13,15 @@ A durable backlog for ideas raised by the user and proposals the user accepted d
 
 ## Status key
 
-- **✓** — done for the scope described in the entry.
-- **–** — partially done, or implementation exists but verification/work remains.
-- **✗** — not implemented / no integrated feature found.
-- The symbol appears before each idea title. Expand an idea to read its full status, notes and next steps.
+- **🟩** — done for the scope described in the entry.
+- **🟦** — implemented in part, or implementation exists but verification/work remains.
+- **🟥** — not implemented / no integrated feature found.
+- The coloured box appears before each idea title. Expand an idea to read its full status, notes and next steps.
 
 ## Historical ideas and recheck
 
 <details>
-<summary>– 1. Improve the overall UI/UX across Library, navigation, title pages, Showcase and floating windows</summary>
+<summary>🟦 1. Improve the overall UI/UX across Library, navigation, title pages, Showcase and floating windows</summary>
 
 ### 1. Improve the overall UI/UX across Library, navigation, title pages, Showcase and floating windows
 
@@ -35,7 +35,7 @@ A durable backlog for ideas raised by the user and proposals the user accepted d
 </details>
 
 <details>
-<summary>– 2. Make the app work reliably on iPad Safari and different screen sizes</summary>
+<summary>🟦 2. Make the app work reliably on iPad Safari and different screen sizes</summary>
 
 ### 2. Make the app work reliably on iPad Safari and different screen sizes
 
@@ -49,7 +49,7 @@ A durable backlog for ideas raised by the user and proposals the user accepted d
 </details>
 
 <details>
-<summary>✗ 3. Saved Library views / reusable filters</summary>
+<summary>🟥 3. Saved Library views / reusable filters</summary>
 
 ### 3. Saved Library views / reusable filters
 
@@ -63,7 +63,7 @@ A durable backlog for ideas raised by the user and proposals the user accepted d
 </details>
 
 <details>
-<summary>– 4. Reduce image memory use and improve image/thumbnail performance</summary>
+<summary>🟦 4. Reduce image memory use and improve image/thumbnail performance</summary>
 
 ### 4. Reduce image memory use and improve image/thumbnail performance
 
@@ -77,7 +77,7 @@ A durable backlog for ideas raised by the user and proposals the user accepted d
 </details>
 
 <details>
-<summary>✓ 5. Strengthen import/export and backup reliability</summary>
+<summary>🟩 5. Strengthen import/export and backup reliability</summary>
 
 ### 5. Strengthen import/export and backup reliability
 
@@ -91,7 +91,7 @@ A durable backlog for ideas raised by the user and proposals the user accepted d
 </details>
 
 <details>
-<summary>– 6. Make Cloud Sync safer across accounts, devices, offline edits and concurrent changes</summary>
+<summary>🟦 6. Make Cloud Sync safer across accounts, devices, offline edits and concurrent changes</summary>
 
 ### 6. Make Cloud Sync safer across accounts, devices, offline edits and concurrent changes
 
@@ -105,7 +105,7 @@ A durable backlog for ideas raised by the user and proposals the user accepted d
 </details>
 
 <details>
-<summary>– 7. Add reliable cover upload/download integrity and conflict protection</summary>
+<summary>🟦 7. Add reliable cover upload/download integrity and conflict protection</summary>
 
 ### 7. Add reliable cover upload/download integrity and conflict protection
 
@@ -119,7 +119,7 @@ A durable backlog for ideas raised by the user and proposals the user accepted d
 </details>
 
 <details>
-<summary>✓ 8. Make local data recovery safer when storage is corrupt or writes fail</summary>
+<summary>🟩 8. Make local data recovery safer when storage is corrupt or writes fail</summary>
 
 ### 8. Make local data recovery safer when storage is corrupt or writes fail
 
@@ -133,7 +133,7 @@ A durable backlog for ideas raised by the user and proposals the user accepted d
 </details>
 
 <details>
-<summary>✓ 9. Improve rendering performance and avoid unrelated feature redraws</summary>
+<summary>🟩 9. Improve rendering performance and avoid unrelated feature redraws</summary>
 
 ### 9. Improve rendering performance and avoid unrelated feature redraws
 
@@ -147,7 +147,7 @@ A durable backlog for ideas raised by the user and proposals the user accepted d
 </details>
 
 <details>
-<summary>✓ 10. Simplify the CSS system and make component styling easier and safer to change</summary>
+<summary>🟩 10. Simplify the CSS system and make component styling easier and safer to change</summary>
 
 ### 10. Simplify the CSS system and make component styling easier and safer to change
 
@@ -161,7 +161,7 @@ A durable backlog for ideas raised by the user and proposals the user accepted d
 </details>
 
 <details>
-<summary>– 11. Improve JavaScript architecture and make future changes less fragile</summary>
+<summary>🟦 11. Improve JavaScript architecture and make future changes less fragile</summary>
 
 ### 11. Improve JavaScript architecture and make future changes less fragile
 
@@ -175,7 +175,7 @@ A durable backlog for ideas raised by the user and proposals the user accepted d
 </details>
 
 <details>
-<summary>– 12. Use Grok alongside ChatGPT for independent code review</summary>
+<summary>🟦 12. Use Grok alongside ChatGPT for independent code review</summary>
 
 ### 12. Use Grok alongside ChatGPT for independent code review
 
@@ -189,7 +189,7 @@ A durable backlog for ideas raised by the user and proposals the user accepted d
 </details>
 
 <details>
-<summary>✓ 13. Improve development workflow: capture ideas, prioritise them, then execute in coherent batches</summary>
+<summary>🟩 13. Improve development workflow: capture ideas, prioritise them, then execute in coherent batches</summary>
 
 ### 13. Improve development workflow: capture ideas, prioritise them, then execute in coherent batches
 
@@ -203,7 +203,7 @@ A durable backlog for ideas raised by the user and proposals the user accepted d
 </details>
 
 <details>
-<summary>✓ 14. Preserve the compact Workspace visual baseline and avoid oversized UI</summary>
+<summary>🟩 14. Preserve the compact Workspace visual baseline and avoid oversized UI</summary>
 
 ### 14. Preserve the compact Workspace visual baseline and avoid oversized UI
 
@@ -217,7 +217,7 @@ A durable backlog for ideas raised by the user and proposals the user accepted d
 </details>
 
 <details>
-<summary>– 15. Make navigation, dialogs and controls more accessible and predictable</summary>
+<summary>🟦 15. Make navigation, dialogs and controls more accessible and predictable</summary>
 
 ### 15. Make navigation, dialogs and controls more accessible and predictable
 
@@ -231,7 +231,7 @@ A durable backlog for ideas raised by the user and proposals the user accepted d
 </details>
 
 <details>
-<summary>– 16. Finish the release and browser verification loop before publishing</summary>
+<summary>🟦 16. Finish the release and browser verification loop before publishing</summary>
 
 ### 16. Finish the release and browser verification loop before publishing
 
@@ -255,7 +255,7 @@ A durable backlog for ideas raised by the user and proposals the user accepted d
 
 
 <details>
-<summary>– 17. Complete the full website-wide visual Workspace customiser</summary>
+<summary>🟦 17. Complete the full website-wide visual Workspace customiser</summary>
 
 ### 17. Complete the full website-wide visual Workspace customiser
 
