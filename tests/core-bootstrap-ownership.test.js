@@ -68,6 +68,11 @@ test('the application entry point delegates storage and offline bootstrap to the
     'the library service rejects invalid inserted titles');
   assert.throws(() => vm.runInContext("window.ShelfLibraryState.removeAt(0)", libraryContext), /library removal index is invalid/,
     'the library service rejects invalid removal indexes');
+  const storageSource = fs.readFileSync(path.join(root, 'js', '02-storage-sync.js'), 'utf8');
+  assert.ok(storageSource.includes('window.ShelfLibraryState.replace(parseLocalLibrary(s))'), 'local recovery restores library data through its owner');
+  assert.ok(storageSource.includes('window.ShelfLibraryState.replace(sn.data().items.map'), 'remote snapshots replace library data through its owner');
+  assert.ok(core.includes('window.ShelfLibraryState.replace(next)'), 'manual reordering publishes a new collection through its owner');
+  assert.ok(covers.includes("window.ShelfLibraryState.update(i,{...list[i],bm:on? 1:''})"), 'bulk bookmark updates use the library-state owner');
 
   const editorContext = vm.createContext({});
   editorContext.window = editorContext;
