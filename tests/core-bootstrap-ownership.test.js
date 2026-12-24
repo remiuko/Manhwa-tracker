@@ -46,6 +46,14 @@ test('the application entry point delegates storage and offline bootstrap to the
   assert.ok(storage.includes('window.ShelfDomain.cleanTitle('), 'storage uses the domain API rather than owning a duplicate normaliser');
   assert.doesNotMatch(storage, /function clean\s*\(/, 'the old global clean function is removed');
   assert.ok(storage.includes('window.ShelfRecovery=Object.freeze({'), 'raw recovery data is exposed through a dedicated service');
+  assert.ok(storage.includes('window.ShelfSyncState=Object.freeze({'), 'sync status is owned by an explicit state service');
+  assert.ok(storage.includes('const syncState={ p: 0,pe: false,al: 0,ae: false };'), 'sync status remains private to storage orchestration');
+  assert.doesNotMatch(storage, /const SYNC=/, 'the mutable sync object is no longer a shared global lexical binding');
+  for (const file of ['03-library-render.js','08-anilist-backup-reminder.js','15-covers-find-dialog.js']) {
+    const source = fs.readFileSync(path.join(root, 'js', file), 'utf8');
+    assert.doesNotMatch(source, /\bSYNC\./, file + ' uses the explicit sync state service');
+    assert.ok(source.includes('window.ShelfSyncState.'), file + ' accesses sync state through its service');
+  }
   assert.ok(importExport.includes('window.ShelfRecovery?.libraryRaw?.()') && importExport.includes('window.ShelfRecovery?.coversRaw?.()'),
     'backup export reads preserved raw data through the recovery service');
   assert.doesNotMatch(storage, /window\.getCorrupt(?:Library|Covers)Raw/, 'legacy raw recovery globals are removed');
