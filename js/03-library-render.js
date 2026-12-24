@@ -421,7 +421,7 @@ function open_(i) {
 <div class="bar"><button class="main" value="save">Save title</button><button value="x" formnovalidate>Cancel</button>${i===null? '':'<button type="button" id="del">Delete</button>'}</div>`;
 
   $('#dlg').returnValue='';
-  $('#dlg').showModal()
+  window.ShelfDialogs.showModal($('#dlg'))
 }
 
 $('#dlg').onclose=async() => {
