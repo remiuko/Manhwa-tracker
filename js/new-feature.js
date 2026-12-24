@@ -19,20 +19,22 @@ function after(file, re, line) {
 }
 
 for (const [dir, tag, body] of [
-  ['css', f => `<link rel="stylesheet" href="${f}">`, `/* ${name} */\n`],
-  ['js', f => `<script defer src="${f}"></script>`, `// ${name}\n(() => {\n  'use strict';\n})();\n`]
+  ['css', f => `<link rel="stylesheet" href="${f}">`, `/* ${name} */\\n`],
+  ['js', f => `<script defer src="${f}"></script>`, `// ${name}\\n(() => {\\n  'use strict';\\n})();\\n`]
 ]) {
-  const names = fs.readdirSync(path.join(root, dir)).filter(f => f.endsWith('.' + dir));
-  if (names.some(f => f.replace(/^\d+-|\.\w+$/g, '') === name)) fail(`${dir}/ already has "${name}"`);
-  const next = String(Math.max(...names.map(f => parseInt(f, 10))) + 1).padStart(2, '0');
+  // Ignore helper scripts and only number files that follow the NN-name convention.
+  const names = fs.readdirSync(path.join(root, dir))
+    .filter(f => new RegExp('^\\\\d+-.*\\\\.' + dir + '$').test(f));
+  if (names.some(f => f.replace(/^\\d+-|\\.\\w+$/g, '') === name)) fail(`${dir}/ already has "${name}"`);
+  const next = String(Math.max(0, ...names.map(f => parseInt(f, 10))) + 1).padStart(2, '0');
   const file = `${dir}/${next}-${name}.${dir}`;
   files[file] = body;
-  after('index.html', new RegExp(`^.*(?:href|src)="${dir}/[^"]+".*$`, 'gm'), '\n' + tag(file));
-  after('sw.js', new RegExp(`'\\./${dir}/[^']+'`, 'g'), `,\n  './${file}'`);
-  after('STRUCTURE.md', new RegExp(`^- \\d+-.*\\.${dir}$`, 'gm'), `\n- ${next}-${name}.${dir}`);
+  after('index.html', new RegExp(`^.*(?:href|src)="${dir}/[^"]+".*$`, 'gm'), '\\n' + tag(file));
+  after('sw.js', new RegExp(`'\\\\./${dir}/[^']+'`, 'g'), `,\\n  './${file}'`);
+  after('STRUCTURE.md', new RegExp(`^- \\\\d+-.*\\\\.${dir}$`, 'gm'), `\\n- ${next}-${name}.${dir}`);
 }
 
-const ver = /const VER='shelf-v(\d+)'/;
+const ver = /const VER='shelf-v(\\d+)'/;
 if (!ver.test(edits['sw.js'])) fail('Cannot find VER in sw.js; nothing was changed.');
 edits['sw.js'] = edits['sw.js'].replace(ver, (_, n) => `const VER='shelf-v${+n + 1}'`);
 
