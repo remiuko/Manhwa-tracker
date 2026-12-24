@@ -1,4 +1,12 @@
-let editing=null;
+/* The edit form owns the active title index; consumers use this narrow state API. */
+const editorState={index:null};
+window.ShelfEditorState=Object.freeze({
+  get index(){return editorState.index},
+  set index(value){
+    if(value!==null&&(!Number.isInteger(value)||value<0)) throw new TypeError('The active title index must be a non-negative integer or null.');
+    editorState.index=value
+  }
+});
 /* Manhwa shelf - Add/edit form: AniList search, release-status checks, cover controls */
 /** Add/edit form: AniList search in the title bar, release-status checks, cover controls. */
 (() => {
@@ -53,7 +61,7 @@ async function ensureFX() {
 async function search(q) {
   const b=el('ts_res');
   if(!b) return;
-  const nvq=!!(window.NOVEL&&window.TRK&&TRK.nov(editing!==null? list[editing]:null));
+  const nvq=!!(window.NOVEL&&window.TRK&&TRK.nov(window.ShelfEditorState.index!==null? list[window.ShelfEditorState.index]:null));
   const my=++seq;
   if(ac) ac.abort();
   ac=new AbortController();
@@ -68,7 +76,7 @@ async function search(q) {
     b.innerHTML='<p>Couldn’t reach '+(nvq? 'Kitsu or MyAnimeList':'AniList')+'. You can still save the title as typed.</p>';
     return
   }
-  b.innerHTML=found.length? found.map((x,i) => { const t=x.title.english||x.title.romaji,have=list.some((m,k) => (nvq? (m.mal&&String(m.mal)===String(x.id)):+m.al===x.id)&&k!==editing);
+  b.innerHTML=found.length? found.map((x,i) => { const t=x.title.english||x.title.romaji,have=list.some((m,k) => (nvq? (m.mal&&String(m.mal)===String(x.id)):+m.al===x.id)&&k!==window.ShelfEditorState.index);
     return `<button type="button" data-i="${i}">${x.coverImage.medium? `<img src="${esc(x.coverImage.medium)}" alt="" loading="lazy">`:'<i></i>'}<span><b>${esc(t)}</b><small>${esc([RM[x.status]||'',x.chapters? x.chapters+' ch':'',(x.genres||[]).slice(0,3).join(', ')].filter(Boolean).join(' · '))}</small>${have? '<em>Already in your library</em>':''}</span></button>` }).join(''):'<p>No matches. You can still save the title as typed.</p>'
 }
 
@@ -103,8 +111,8 @@ F.addEventListener('click',async e => {
   const x=found[+b.dataset.i],f=F.elements,t=x.title.english||x.title.romaji;
   f.title.value=t;
   FX={ id: x.id,status: RM[x.status]||'',chapters: x.chapters||0 };
-  const nvx=!!(window.NOVEL&&window.TRK&&TRK.nov(editing!==null? list[editing]:null));
-  if(!list.some((m,k) => (nvx? (m.mal&&String(m.mal)===String(x.id)):+m.al===x.id)&&k!==editing)) (nvx? f.mal:f.al).value=x.id;
+  const nvx=!!(window.NOVEL&&window.TRK&&TRK.nov(window.ShelfEditorState.index!==null? list[window.ShelfEditorState.index]:null));
+  if(!list.some((m,k) => (nvx? (m.mal&&String(m.mal)===String(x.id)):+m.al===x.id)&&k!==window.ShelfEditorState.index)) (nvx? f.mal:f.al).value=x.id;
   const cur=String(f.genre.value).split(',').map(g => g.trim()).filter(Boolean),add=(x.genres||[]).filter(g => !cur.some(c => c.toLowerCase()===g.toLowerCase()));
   f.genre.value=[...cur,...add].join(', ');
   if(FX.status) f.rel.value=FX.status;
