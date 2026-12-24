@@ -4,6 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const vm = require('node:vm');
 
 const root = path.join(__dirname, '..');
 
@@ -46,6 +47,30 @@ test('the application entry point delegates storage and offline bootstrap to the
     if (file !== '09-edit-form.js') assert.ok(source.includes('window.ShelfEditorState.index'), file + ' consumes the editor-state service');
   }
   assert.doesNotMatch(storage, /\bediting\b/, 'storage does not own title-editor state');
+
+  const libraryStateStart = core.indexOf('const libraryState={items:SEED};');
+  const libraryStateEnd = core.indexOf('\n\nconst esc=', libraryStateStart);
+  assert.ok(libraryStateStart >= 0 && libraryStateEnd > libraryStateStart, 'the library state service has a bounded bootstrap section');
+  const libraryContext = vm.createContext({});
+  libraryContext.window = libraryContext;
+  vm.runInContext('const SEED=[];\n' + core.slice(libraryStateStart, libraryStateEnd), libraryContext);
+  vm.runInContext("list = [{title:'Example'}]", libraryContext);
+  assert.equal(libraryContext.ShelfLibraryState.items[0].title, 'Example', 'legacy list assignment is routed through the state service');
+  assert.throws(() => vm.runInContext('window.ShelfLibraryState.replace({})', libraryContext), /The library must be an array/,
+    'the library service rejects malformed replacements at runtime');
+  assert.throws(() => vm.runInContext('list = {}', libraryContext), /The library must be an array/,
+    'the compatibility bridge cannot bypass replacement validation');
+
+  const editorContext = vm.createContext({});
+  editorContext.window = editorContext;
+  const editorServiceEnd = editForm.indexOf('/* Manhwa shelf');
+  assert.ok(editorServiceEnd > 0, 'the editor-state service is isolated before form behaviour');
+  vm.runInContext(editForm.slice(0, editorServiceEnd), editorContext);
+  assert.equal(editorContext.ShelfEditorState.index, null, 'the editor starts with no active title');
+  vm.runInContext('window.ShelfEditorState.index=3', editorContext);
+  assert.equal(editorContext.ShelfEditorState.index, 3, 'the editor service stores the active title index');
+  assert.throws(() => vm.runInContext('window.ShelfEditorState.index=-1', editorContext), /non-negative integer or null/,
+    'the editor service rejects invalid title indexes');
   assert.ok(core.includes('library:shelfLibrary'), 'the storage API owns library reads and writes');
   assert.ok(core.includes('covers:shelfCovers'), 'the storage API owns cover reads, listings and safe writes');
   assert.ok(core.includes('writeMissing:entries=>'), 'cover downloads do not overwrite newer local images');
@@ -89,6 +114,9 @@ test('the application entry point delegates storage and offline bootstrap to the
     'the storage bootstrap loads before modules that consume it');
   assert.ok(renderScript > storageScript && domainScript > renderScript,
     'the domain normaliser loads after the score and note helpers it depends on');
+  const aniListScript = html.indexOf('js/08-anilist-backup-reminder.js');
+  const editFormScript = html.indexOf('js/09-edit-form.js');
+  assert.ok(editFormScript > aniListScript, 'the edit-state service loads before AniList event callbacks can run');
   assert.ok(covers.includes('window.ShelfCovers=Object.freeze({'), 'cover operations are exposed through one shared service');
   for (const method of ['put:','putBatch:','thumbnail:','source:']) {
     assert.ok(covers.includes(method), 'cover service exposes ' + method);
