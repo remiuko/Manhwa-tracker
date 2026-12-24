@@ -185,6 +185,17 @@ test('Title Page block sliders and buttons update and persist the selected block
   assert.equal(context.LAY.blocks.journey.style, 'plain');
   context.applySetting('open', 'always');
   assert.equal(context.LAY.blocks.journey.open, 'always');
+  context.applySetting('padding', 14);
+  assert.equal(context.LAY.blocks.journey.padding, 14);
+  assert.equal(block.style.padding, '14px');
+  context.applySetting('radius', 18);
+  assert.equal(block.style.borderRadius, '18px');
+  context.applySetting('spacing', 12);
+  assert.equal(block.style.marginBottom, '12px');
+  context.applySetting('scale', 110);
+  assert.equal(block.style.fontSize, '110%');
+  context.applySetting('align', 'center');
+  assert.equal(block.style.textAlign, 'center');
   assert.equal(saved, true);
 });
 
@@ -315,4 +326,14 @@ test('Reviewed-at chapter marker is compact in its title-page stylesheet', () =>
   );
   assert.equal(responsive.includes('.rvch'), false, 'reviewed-at sizing has one authoritative owner');
   assert.doesNotMatch(rule, /flex:\s*1\s+1\s+100%/);
+});
+
+
+test('Title Page block editor exposes per-component spacing, typography and alignment controls', () => {
+  for (const key of ['padding','radius','spacing','scale','align']) assert.match(studio, new RegExp("seg\\('"+key+"'"), 'missing block control '+key);
+  assert.match(studio, /el\\.style\\.padding=/);
+  assert.match(studio, /el\\.style\\.borderRadius=/);
+  assert.match(studio, /el\\.style\\.marginBottom=/);
+  assert.match(studio, /el\\.style\\.fontSize=/);
+  assert.match(studio, /el\\.style\\.textAlign=/);
 });
