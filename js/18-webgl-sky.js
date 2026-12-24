@@ -91,9 +91,8 @@ void main(){
     const off=() => els.forEach(e => { e.removeAttribute('data-gl') });
     if(!enabled) return off();
     try {
-      if(typeof SCP==='undefined'||SCP.tpl!==5) return off();
-      let T=SCP.tok;
-      if(!T) { try { const q=JSON.parse(localStorage.getItem('shelf.sc.last')); if(q&&q.primary) T=scTokens(q) } catch(_) { } }
+      if(window.ShelfShowcase?.getTemplate()!==5) return off();
+      const T=window.ShelfShowcase?.getPaletteTokens();
       if(!T) return off();
       const u=await bake(T);
       if(my!==seq) return;
