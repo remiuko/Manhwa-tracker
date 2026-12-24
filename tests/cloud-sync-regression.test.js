@@ -213,6 +213,30 @@ test('cloud API and Storage requests have bounded waits and report timeouts clea
   assert.equal(timeoutDelay, 1234);
   assert.equal(observedSignal.aborted, true);
   assert.equal(clearedTimer, 42);
+
+  const fallback = new Function('fetch','AbortController','setTimeout','clearTimeout',
+    helper[0] + ';return request')(
+    async (url, options) => ({ url, options }),
+    undefined,
+    () => 77,
+    () => {}
+  );
+  const fallbackResult = await fallback('/fallback', { method: 'GET' });
+  assert.equal(fallbackResult.url, '/fallback', 'requests still work without AbortController');
+
+  let fallbackTimeout, fallbackCleared;
+  const noAbortRequest = new Function('fetch','AbortController','setTimeout','clearTimeout',
+    helper[0] + ';return request')(
+    () => new Promise(() => {}),
+    undefined,
+    fn => { fallbackTimeout = fn; return 88; },
+    id => { fallbackCleared = id; }
+  );
+  const pending = noAbortRequest('/slow', {}, 4321);
+  fallbackTimeout();
+  await assert.rejects(pending, /Cloud request timed out/);
+  assert.equal(fallbackCleared, 88, 'fallback timeout also clears its timer');
+
   assert.ok(SOURCE.includes("const r=await request(URL_+path"));
   assert.ok(SOURCE.includes("const r=await request(URL_+'/storage/v1/object/'+path"));
 });
