@@ -163,7 +163,7 @@
       if (a === 'open') { location.hash = 't-' + i; scrollTo(0, 0); return }
       if (a === 'edit') { open_(i); return }
       if (a === 'link') { window.open(m.link, '_blank', 'noopener'); return }
-      if (a === 'dup') { const c = clean({ ...JSON.parse(JSON.stringify(m)), title: m.title + ' (copy)', added: Date.now(), updated: Date.now() }); list.splice(i + 1, 0, c); save(); toast('Duplicated'); return }
+      if (a === 'dup') { const c = window.ShelfDomain.cleanTitle({ ...JSON.parse(JSON.stringify(m)), title: m.title + ' (copy)', added: Date.now(), updated: Date.now() }); list.splice(i + 1, 0, c); save(); toast('Duplicated'); return }
       if (a === 'm1') act.plus(m, -1); else if (a === 'up') act.up(m);
       else if (a.startsWith('s:')) act.status(m, a.slice(2));
       save(); toast('Updated');
