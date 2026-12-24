@@ -44,7 +44,7 @@ These are real boundaries already enforced in part by `tests/core-bootstrap-owne
 2. **Core application state — complete.** Establish a focused library-state boundary, migrate high-risk replacement/deletion paths for `list` and `covers`, and test compatibility and rollback behaviour. Remove remaining direct shared-state access before marking this milestone complete.
 3. **Navigation and rendering coordination — in progress.** Replace the `page()` wrapper dependency with one route coordinator and explicit feature lifecycle registration. Preserve deep links and title navigation.
 4. **Feature-service boundaries — in progress.** Consolidate settings/theme, Showcase, visual effects and tracker interactions behind narrow APIs. The first Showcase lifecycle event now replaces cross-module scApply / scSetTpl monkey-patches in page matching, glass tint and effects consumers. Continue with settings/theme ownership and remaining shared-state dependencies.
-5. **Consolidation and release verification.** Remove transitional compatibility paths, update ownership checks and documentation, run full regression/integration CI, obtain a fresh development deployment, and visually verify the affected interfaces. Production remains untouched until separately authorised.
+5. **Consolidation and release verification — preparation in progress.** Remove transitional compatibility paths, update ownership checks and documentation, run full regression/integration CI, obtain a fresh development deployment, and visually verify the affected interfaces. The architecture-focused test suite is now part of the development Workspace CI workflow. Production remains untouched until separately authorised.
 
 ## Milestone 3 progress — navigation and rendering coordination
 
@@ -88,6 +88,18 @@ The first core-state migration batch is committed on the development branch:
 - `tests/core-bootstrap-ownership.test.js` includes isolated runtime checks for library replacement validation and editor-index validation, alongside source ownership checks.
 
 The core-state milestone is complete and its CI run passed, including the Workspace interaction and Cloud Sync regression/integration jobs. The read-only library compatibility bridge and some in-place title-field updates remain intentionally transitional work for later feature-boundary and consolidation milestones; they do not invalidate the completed ownership migration. Cloud Sync remains maintenance-only. No fresh visual preview is claimed.
+## Milestone 5 progress — consolidation and verification preparation
+
+Verification preparation has started without declaring the application release-ready:
+
+- `.github/workflows/workspace-controls.yml` now syntax-checks the six JavaScript modules changed in the Showcase/settings/effects batch and runs `render-performance-regression.test.js` plus `core-bootstrap-ownership.test.js` alongside the existing Workspace interaction suites.
+- The updated focused CI job passed on commit `7a1efecc84d83b11e1a5a97751924f35f65e176f`: 69 tests passed, 0 failed. This includes the route registry runtime test and the new Showcase, settings and baked/live-sky boundary assertions.
+- The first execution exposed an obsolete render regression assertion that still expected the old `hashchange` listener and a `save(); draw()` sequence. The assertion was updated to check the central route dispatcher and current library-state update path; the subsequent focused CI run passed.
+- PostgreSQL cover-reservation and Storage role-context integration jobs passed in the full Cloud Sync workflow for the preceding code batch. The full Cloud Sync workflow on that batch also exposed the same obsolete render assertion; a newer run for the corrected commit was pending with no jobs created at the last check.
+- The development deployment record is not a live deployment. A fresh development site build and visual verification are still outstanding; Vercel build-rate limiting remains a constraint.
+
+Remaining release-verification gates: complete the current full Cloud Sync/Supabase integration run; review and remove only demonstrably obsolete compatibility bridges; run final regression CI against the consolidated branch head; obtain a fresh development deployment; visually check the affected pages and interactions. No production or `main` changes are authorised by this work.
+
 ## Acceptance criteria for this milestone
 
 - The map reflects inspected source rather than assumed module boundaries.
