@@ -60,7 +60,7 @@ test('drag click suppression is limited to the moved window and expires quickly'
 });
 
 test('obsolete wx window styles are removed in favour of the shared wmx manager', () => {
-  assert.doesNotMatch(uiFixes, /\\.wx-ready|\\.wx-rz|\\.wx-drag-handle|wx-interacting/);
+  assert.doesNotMatch(uiFixes, /\.wx-ready|\.wx-rz|\.wx-drag-handle|wx-interacting/);
   assert.ok(source.includes("z.className = 'wmx-rz'"));
   assert.ok(source.includes("b.className = 'wmx-bar'"));
 });
