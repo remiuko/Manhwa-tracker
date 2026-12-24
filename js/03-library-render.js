@@ -579,7 +579,7 @@ $('#sel_b').onclick=() => {
 };
 
 $('#all_b').onclick=() => {
-  document.querySelectorAll('#window.ShelfLibraryState.items [data-open]').forEach(c => sel.add(+c.dataset.open));
+  $('#list').querySelectorAll(':scope > [data-open]').forEach(c => sel.add(+c.dataset.open));
   draw()
 };
 
