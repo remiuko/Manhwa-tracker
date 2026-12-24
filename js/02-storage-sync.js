@@ -142,11 +142,9 @@ async function start() {
   warn('Loading your list…');
 
   try {
-    const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);
-    claude.use('downloads').then(d => {
-      dl_=d;
-      $('#xj').hidden=$('#xc').hidden=!d
-    });
+    const {db,user,downloads}=window.ShelfStorage;
+    dl_=downloads||null;
+    $('#xj').hidden=$('#xc').hidden=!dl_;
 
     const id=db&&user? await user.id():null;
     if(!id) return local();
