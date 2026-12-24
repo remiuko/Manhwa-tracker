@@ -167,3 +167,32 @@ test('matched Showcase background uses a stable large viewport height on mobile 
   assert.match(rule[0], /height:\s*100vh!important;\s*height:\s*100lvh!important/);
   assert.match(rule[0], /min-height:100lvh!important/);
 });
+
+test('external page routes use explicit ownership rather than wrapping the library page function', () => {
+  const data = fs.readFileSync(path.join(root, 'js/07-settings-theme-data.js'), 'utf8');
+  assert.ok(source.includes('window.ShelfNavigation=Object.freeze({'));
+  assert.ok(source.includes('registerPageRoute(id,matches)'));
+  assert.ok(source.includes('ownsPageRoute(location.hash)'));
+  assert.ok(data.includes("registerPageRoute('profile-data'"));
+  assert.ok(data.includes("$('#lib').hidden=$('#page').hidden=true"));
+  assert.doesNotMatch(data, /const orig=page;page=function/);
+});
+
+test('navigation route registry isolates ownership and supports route disposal', () => {
+  const vm = require('node:vm');
+  const start = source.indexOf('const pageRouteMatchers=new Map();');
+  const end = source.indexOf('\n});', start) + 4;
+  assert.ok(start >= 0 && end > start, 'navigation route registry is defined');
+  const context = { window: {}, location: { hash: '#t-4' } };
+  vm.runInNewContext(source.slice(start, end), context);
+  const nav = context.window.ShelfNavigation;
+  nav.registerPageRoute('profile-data', hash => hash.startsWith('#me/') || hash.startsWith('#data/'));
+  assert.equal(nav.ownsPageRoute('#me/profile'), true);
+  assert.equal(nav.ownsPageRoute('#data/insights'), true);
+  assert.equal(nav.ownsPageRoute('#t-4'), false);
+  assert.throws(() => nav.registerPageRoute('profile-data', () => true), /already registered/);
+  const dispose = nav.registerPageRoute('temporary', hash => hash === '#temporary');
+  assert.equal(nav.ownsPageRoute('#temporary'), true);
+  dispose();
+  assert.equal(nav.ownsPageRoute('#temporary'), false);
+});

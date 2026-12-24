@@ -248,7 +248,7 @@ const refresh=()=>{look_();if(dlg.open)modal(pg);show()};
 const links=a=>a.map(m=>`<div class="rowc"><a href="#t-${list.indexOf(m)}">${esc(m.title)}</a> <small>${m.status} · Ch. ${esc(String(m.read||'–'))}</small></div>`).join('')||'<p>Nothing here yet.</p>';
 /** Draws whichever sidebar page the address asks for. */
 function show(){const dh=/^#data\/(\w+)$/.exec(location.hash);dp.hidden=!dh;
-if(dh){showData(dh[1]);return}
+if(dh){$('#lib').hidden=$('#page').hidden=true;$('#trends').hidden=!/^#data\/trends/.test(location.hash);showData(dh[1]);return}
 giveBack();
 const h=/^#me\/(\w+)$/.exec(location.hash),p=h&&h[1];me.hidden=!p;if(!p){if(box.closest('#me'))hold.append(box);$('#profile').parentNode===me.lastChild&&$('#page').after($('#trends'),$('#profile'));return}
 ['#lib','#page','#trends'].forEach(s=>$(s).hidden=true);pop.hidden=true;
@@ -305,6 +305,6 @@ if(target&&target.isConnected&&typeof target.focus==='function')
 });
 me.addEventListener('change',e=>{if(e.target.id==='um_name'){put('name',e.target.value);look_()}if(e.target.dataset.add){const c=cols();c[e.target.dataset.add].t.push(e.target.value);saveCols(c);show()}});
 addEventListener('hashchange',()=>{pop.hidden=true;dlg.close();if(/^#data\//.test(location.hash)){insOn=true;dpOn=true}else if(dpOn){insOn=false;dpOn=false}draw();show();if(/^#(trends|profile|me\/|t-)/.test(location.hash))scrollTo(0,0)});
-const orig=page;page=function(){orig();if(/^#me\//.test(location.hash))['#lib','#page','#trends'].forEach(s=>$(s).hidden=true);if(/^#data\//.test(location.hash)){$('#lib').hidden=$('#page').hidden=true;$('#trends').hidden=!/^#data\/trends/.test(location.hash)}};
+window.ShelfNavigation.registerPageRoute('profile-data',hash=>hash.startsWith('#me/')||hash.startsWith('#data/'));
 look_();if(/^#data\//.test(location.hash)){insOn=true;dpOn=true}setTimeout(show,800);
 })();

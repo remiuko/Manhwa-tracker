@@ -1,4 +1,20 @@
 /* Manhwa shelf - Library rendering, sorts, selection bar, insights, progress */
+/* External page ownership is registered by feature modules. The library renderer
+   yields to registered routes instead of being globally wrapped by those modules. */
+const pageRouteMatchers=new Map();
+window.ShelfNavigation=Object.freeze({
+  registerPageRoute(id,matches){
+    if(typeof id!=='string'||!id.trim()||typeof matches!=='function') throw new TypeError('A page route needs an id and matcher.');
+    if(pageRouteMatchers.has(id)) throw new Error('Page route already registered: '+id);
+    pageRouteMatchers.set(id,matches);
+    return () => pageRouteMatchers.delete(id)
+  },
+  ownsPageRoute(hash=location.hash){
+    for(const matches of pageRouteMatchers.values()) if(matches(hash)) return true;
+    return false
+  }
+});
+
 /**
  * Compresses an image to fit size limits.
  *
@@ -311,6 +327,7 @@ function dash(m) {
  */
 function page(refreshShowcase=true) {
   if(refreshShowcase) window.renderShowcase&&renderShowcase();
+  if(window.ShelfNavigation.ownsPageRoute(location.hash)) return;
   const rt=/^#(trends|profile)$/.exec(location.hash);
   $('#trends').hidden=!rt||rt[1]!=='trends';
   $('#profile').hidden=!rt||rt[1]!=='profile';
