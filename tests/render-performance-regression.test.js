@@ -206,6 +206,14 @@ test('Showcase publishes palette and template changes without cross-module funct
   }
 });
 
+
+test('Showcase reads cover data through ShelfCovers instead of the shared covers map', () => {
+  const showcase = fs.readFileSync(path.join(root, 'js/06-showcase.js'), 'utf8');
+  assert.doesNotMatch(showcase, /\\bcovers(?:\\.|\\[)/);
+  assert.match(showcase, /window\\.ShelfCovers\\.get\\('showcase'\\)/);
+  assert.match(showcase, /window\\.ShelfCovers\\.get\\(x\\.id\\+'t'\\)/);
+});
+
 test('baked and live sky coordinate through an explicit lifecycle API', () => {
   const baked = fs.readFileSync(path.join(root, 'js/18-webgl-sky.js'), 'utf8');
   const effects = fs.readFileSync(path.join(root, 'js/20-fx-controls.js'), 'utf8');
