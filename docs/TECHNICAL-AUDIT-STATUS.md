@@ -49,20 +49,31 @@ This status combines the December 2026 audit findings with the v1.16 fixes and t
 
 ### UI and accessibility
 - Added `docs/UI-DESIGN-SYSTEM-INVENTORY.md`, mapping all 11 stylesheet layers, cascade order, palette tokens, 11 named light/dark theme presets plus Custom, runtime theme overrides, contrast tokens, responsive breakpoints and viewport variables. It records a safe workflow for future visual changes.
-- The navigation prototype, viewport matrix and accessibility baselines are documented in `docs/UI-UX-REFINEMENT-PLAN.md`; no full visual redesign or CSS consolidation has started.
-- Current navigation markup selectors are used for wide layout, focus and reduced-motion rules.
-- A standalone navigation preview exists; it is not connected to production markup.
-- A standalone library-overview preview now demonstrates the navigation, summary, Showcase, folder tabs, filters, sorting, grid/list view and responsive title cards. Its interactions use sample data only; no production assets or account data are loaded.
-- Settings now moves focus into its modeless dialog, closes on Escape and restores focus to its opener when still present; source-level tests cover these keyboard behaviours.
-- Floating windows use visual-viewport offsets and reflow on resize/scroll, preserve preferred geometry during temporary viewport constraints, and share a recency-ordered stacking system.
-- Resize grip target is reduced to 18px to reduce overlap with footer actions.
-- Regression tests cover pinch exclusions, drag suppression, viewport reflow and stacking; executable geometry tests exercise visual-viewport offsets, clamping and very small viewport constraints.
-- Popup event-coordination tests cover backdrop-only dismissal, touch keyboard suppression, visual-viewport variables, Settings Escape propagation and novel-search event ownership.
+- The 11 numbered CSS layers retain their load order, but component ownership has been consolidated: Library overview/cards, Settings/Data Insights, Studio dialogs, tracker-switcher theme treatment, managed-window chrome, Workspace and Edit Title now live in their owning stylesheets. `11-ui-fixes.css` is reserved for cross-component compatibility, theme guards, accessibility and title-header rules that require final cascade priority.
+- The final CSS compatibility layer was reduced from 42,471 to 18,453 characters (56.6%) and from 277 to 120 non-comment `!important` declarations (56.7%). Total CSS source is 206,306 characters across the original 11 files; this is an ownership/maintainability improvement, not a measured rendering-speed claim. See `docs/UI-DESIGN-SYSTEM-INVENTORY.md` for per-file counts and ownership.
+- The Reviewed-at chapter strip now sizes to its content in both directions. Five markers measure about 287px wide by 56.6px high instead of retaining a 168px fixed height; a 390px viewport has no horizontal document overflow.
+- Shared window manager placement now clears a dialog's initial centring transform before writing absolute geometry. Browser interaction checks confirm Workspace dragging, resizing, minimising and restoring no longer push the panel off-screen.
+- A Vercel desktop browser was used to inspect the exact development-branch source locally. The Vercel preview remains behind Deployment Protection, so no protection bypass was added and the local inspection is not represented as a fresh deployed-preview check.
+- Settings still moves focus into its modeless dialog, closes on Escape and restores focus to its opener when still present; regression tests cover these keyboard behaviours.
+- Floating windows use visual-viewport offsets, resize/scroll reflow, preferred-geometry preservation and a shared recency-ordered stacking system. Resize grip targets remain compact to avoid overlapping footer controls.
+- Regression tests cover pinch exclusions, drag suppression, viewport reflow, stacking, backdrop dismissal, touch keyboard suppression, visual-viewport variables, Settings Escape propagation and novel-search event ownership.
 
 ### Offline application shell
 - Essential shell assets must cache successfully before a new service worker calls `skipWaiting()`; optional images and CDN libraries use best-effort caching.
 - Tests verify every numbered JS/CSS asset is listed in the shell.
 - Cache version is bumped to `shelf-v37` for the v1.16 application asset changes.
+
+
+## JavaScript architecture baseline (2026-12-24)
+
+The project still has the original 26 numbered JavaScript files; the current source totals about 8,739 lines and 469,782 bytes. The files are feature-oriented, but they do not yet share one module convention:
+
+- The foundation modules `01-core.js` through `05-reviews-insights.js` expose top-level declarations used across classic deferred scripts. Several feature modules also expose explicit `window` APIs; most later UI modules are wrapped in IIFEs.
+- `index.html` deliberately loads `01`–`07`, then `26-cloud-sync.js`, then `08`–`25`. The number is a stable file identity, not a promise of numerical execution order. All numbered scripts are deferred and execute in document order.
+- Cross-module contracts include `TRK`/`STUDIO`, `VIS`, `ARENA`, `NOVEL`, `PGM`, `GLSKY`, `FX`, cloud helpers and the `shelf:trackerchange` event dispatched by `14-studio-trackers.js` and consumed by `23-notion-editor.js`.
+- Largest modules by source size are `06-showcase.js` (~69KB), `26-cloud-sync.js` (~58KB), `03-library-render.js` (~34KB), `23-notion-editor.js` (~32KB), and `08-anilist-backup-reminder.js` (~29KB). Size alone is not a reason to split a cohesive feature.
+
+The next refactor phase should map each large module's internal feature boundaries, shared state and public APIs before moving code. Preserve the 01–26 file identities and current script order; do not convert all scripts to ES modules or reorder them in one pass. Start with the Showcase and cloud-sync boundaries, then extract only cohesive pieces that can be tested independently. A new module/file is justified only when it reduces coupling rather than merely moving lines.
 
 ## Remaining risks and release blockers
 
