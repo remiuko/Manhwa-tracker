@@ -888,9 +888,9 @@ html.scmode #sc {
 
 
 /* Rankings is a focused cover gallery: remove Library filters and sorting controls. */
-body.ar_rk #tabs,
-body.ar_rk .find,
-body.ar_rk main>.bar {
+body.ar_rk #lib #tabs,
+body.ar_rk #lib .find,
+body.ar_rk #lib>.bar {
   display:none!important;
 }
 #ar_top .ar_back {
