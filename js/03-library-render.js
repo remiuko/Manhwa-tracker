@@ -635,7 +635,7 @@ $('#selbar').onclick=e => {
     if(!ready||!sel.size) return;
     const on=![...sel].every(i => list[i]&&list[i].bm),c=sel.size;
     sel.forEach(i => {
-      if(list[i]) list[i].bm=on? 1:''
+      if(list[i]) window.ShelfLibraryState.update(i,{...list[i],bm:on? 1:''})
     });
     $('#note').textContent=on? `Bookmarked ${c} title${c>1? 's':''}. Find them under Followed titles.`:`Removed ${c} bookmark${c>1? 's':''}.`;
     sel.clear();
