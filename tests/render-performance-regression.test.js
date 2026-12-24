@@ -168,6 +168,16 @@ test('matched Showcase background uses a stable large viewport height on mobile 
   assert.match(rule[0], /min-height:100lvh!important/);
 });
 
+
+test('Library navigation and search controls are owned by the library renderer, not Showcase', () => {
+  const showcase = fs.readFileSync(path.join(root, 'js/06-showcase.js'), 'utf8');
+  assert.match(source, /Search also needs to refresh the library when no title\/page hash is active\./);
+  assert.match(source, /q\.addEventListener\('input'/);
+  assert.match(source, /\$\('#nav'\)\.addEventListener\('click'/);
+  assert.match(source, /\$\('#nav \.wm'\)\.addEventListener\('click'/);
+  assert.doesNotMatch(showcase, /Search also needs to refresh the library|\$\('#nav'\)\.addEventListener|q\.addEventListener\('input'/);
+});
+
 test('external page routes use explicit ownership rather than wrapping the library page function', () => {
   const data = fs.readFileSync(path.join(root, 'js/07-settings-theme-data.js'), 'utf8');
   assert.ok(source.includes('window.ShelfNavigation=Object.freeze({'));
