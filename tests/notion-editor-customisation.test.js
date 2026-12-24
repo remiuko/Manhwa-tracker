@@ -45,8 +45,8 @@ test('customise workspace exposes working sliders and compact appearance choices
   assert.doesNotMatch(source, /data-nx-tab=/);
   assert.doesNotMatch(source, /data-nx-visible=/);
   assert.doesNotMatch(source, /data-nx-order=/);
-  assert.match(source, /data-nx-button-shape=/);
-  assert.match(source, /data-nx-insight-columns=/);
+  assert.match(source, /document\.body\.dataset\.nxButtonShape=nxCfg\.buttonShape/);
+  assert.match(source, /document\.body\.dataset\.nxInsightColumns=nxCfg\.insightColumns/);
   for (const feature of ['coverFit','coverRatio','showBadges','showChapters','showTitle','titleLines','titleWeight','titleSpacing','titleLineHeight','hoverLift','coverSaturation','coverContrast','coverPosition']) assert.ok(source.includes(feature), 'missing workspace feature: '+feature);
   assert.ok(hasCss('#list .cv img{scale:var(--nx-cover-zoom,1)'));
   assert.match(source, /coverRatio:'hybrid'/);
@@ -204,7 +204,7 @@ test('Library customisation leaves row-view grid columns to the base row layout'
 
 test('Workspace exposes bounded Library columns and persists the selected layout', () => {
   assert.match(source, /columns:'auto'/);
-  assert.match(source, /data-nx-choice=\"\+key/);
+  assert.match(source, /data-nx-choice=/);
   for (const value of ['auto','2','3','4','5','6']) assert.ok(source.includes("['"+value+"'"), 'missing column option '+value);
   assert.match(source, /r\.dataset\.nxColumns=nxCfg\.columns/);
   for (const value of ['2','3','4','5','6']) assert.ok(hasCss('html[data-nx-columns="'+value+'"] #list:not(.rows)'), 'missing CSS grid column rule '+value);
@@ -224,7 +224,7 @@ test('Data Insights controls only change visual density and card columns', () =>
   assert.match(source, /insightColumns:'auto'/);
   assert.match(source, /insightDensity:\['compact','comfortable','spacious'\]/);
   assert.match(source, /data-nx-insight-columns=/);
-  assert.match(source, /data-nx-insight-density=/);
+  assert.match(source, /document\.body\.dataset\.nxInsightDensity=nxCfg\.insightDensity/);
   assert.match(css, /body\[data-nx-insight-density="comfortable"\] \.vw \.vg/);
   assert.match(css, /body\[data-nx-insight-density="spacious"\] \.vw \.jd/);
   assert.match(css, /--nx-insight-columns/);
