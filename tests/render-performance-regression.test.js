@@ -136,7 +136,7 @@ test('title-page release and reading statuses are informational pills', () => {
   assert.doesNotMatch(journey, /<select class="jsel" data-f="status"/);
   assert.match(journey, /aria-label="Reading status:/);
   assert.match(journey, /aria-label="Release status:/);
-  const css = fs.readFileSync(path.join(root, 'css/11-ui-fixes.css'), 'utf8');
+  const css = fs.readFileSync(path.join(root, 'css/03-arena-visibility-titlepage.css'), 'utf8');
   assert.match(css, /#page\s+\.rj-status-pill\s*\{/);
   assert.match(css, /data-reading-status="completed"/);
 });
