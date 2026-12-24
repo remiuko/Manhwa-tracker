@@ -22,6 +22,7 @@ jobs:
           node-version: 22
       - name: Check edited JavaScript syntax
         run: |
+          node --check js/03-library-render.js
           node --check js/06-showcase.js
           node --check js/07-settings-theme-data.js
           node --check js/17-match-showcase.js
