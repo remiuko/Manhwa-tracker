@@ -50,6 +50,10 @@ test('the application entry point delegates storage and offline bootstrap to the
   }
 
   const storageScript = html.indexOf('js/02-storage-sync.js');
+  const renderScript = html.indexOf('js/03-library-render.js');
+  const domainScript = html.indexOf('js/04-import-export.js');
   assert.ok(coreScript >= 0 && storageScript > coreScript,
     'the storage bootstrap loads before modules that consume it');
+  assert.ok(renderScript > storageScript && domainScript > renderScript,
+    'the domain normaliser loads after the score and note helpers it depends on');
 });
