@@ -304,7 +304,7 @@ if(target&&target.isConnected&&typeof target.focus==='function')
   setTimeout(()=>{try{target.focus({preventScroll:true})}catch(_){target.focus()}},0)
 });
 me.addEventListener('change',e=>{if(e.target.id==='um_name'){put('name',e.target.value);look_()}if(e.target.dataset.add){const c=cols();c[e.target.dataset.add].t.push(e.target.value);saveCols(c);show()}});
-addEventListener('hashchange',()=>{pop.hidden=true;dlg.close();if(/^#data\//.test(location.hash)){insOn=true;dpOn=true}else if(dpOn){insOn=false;dpOn=false}draw();show();if(/^#(trends|profile|me\/|t-)/.test(location.hash))scrollTo(0,0)});
-window.ShelfNavigation.registerPageRoute('profile-data',hash=>hash.startsWith('#me/')||hash.startsWith('#data/'));
-look_();if(/^#data\//.test(location.hash)){insOn=true;dpOn=true}setTimeout(show,800);
+const prepareNavigation=()=>{pop.hidden=true;dlg.close();if(/^#data\//.test(location.hash)){insOn=true;dpOn=true}else if(dpOn){insOn=false;dpOn=false}if(/^#(trends|profile|me\/|t-)/.test(location.hash))scrollTo(0,0)};
+window.ShelfNavigation.registerPageRoute('profile-data',hash=>hash.startsWith('#me/')||hash.startsWith('#data/'),show,prepareNavigation);
+look_();if(/^#data\//.test(location.hash)){insOn=true;dpOn=true}window.ShelfNavigation.dispatchPageRoutes(location.hash);
 })();
