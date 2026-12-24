@@ -411,7 +411,7 @@ function askRemove(r) {
   };
 
   paint();
-  d.showModal()
+  window.ShelfDialogs.showModal(d)
 }
 
 let imp=null;
