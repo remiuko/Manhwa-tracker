@@ -387,7 +387,7 @@ $('#f').addEventListener('click',e => {
 function open_(i) {
   if(!ready) return;
   editing=i;
-  const m=i===null? clean({}):list[i];
+  const m=i===null? window.ShelfDomain.cleanTitle({}):list[i];
 
   const inp=(k,l,x='type="number" min="0" step="any"') => `<label>${l}<input name="${k}" value="${esc(m[k])}" ${x}></label>`;
 
@@ -407,7 +407,7 @@ $('#dlg').onclose=async() => {
     return a.length? mark+a.join(' • '):''
   };
   fd.notes=[join('good','✔ '),join('bad','✘ '),join('other','')].filter(Boolean).join('\n');
-  const prior=list[editing]||{},m=clean({ ...prior,...fd });
+  const prior=list[editing]||{},m=window.ShelfDomain.cleanTitle({ ...prior,...fd });
   if(!m.title) return;
   const keys=[prior.cover,...extra(prior)].filter(Boolean);
   m.cover=prior.cover||'';
@@ -535,7 +535,7 @@ $('#page').onclick=e => {
 $('#page').onchange=e => {
   const k=e.target.dataset.f;
   if(!k||!ready) return;
-  const m=list[cur()],n=clean({ ...m,[k]: e.target.value });
+  const m=list[cur()],n=window.ShelfDomain.cleanTitle({ ...m,[k]: e.target.value });
   if(n[k]!==m[k]) {
     m[k]=n[k];
     m.updated=Date.now();
