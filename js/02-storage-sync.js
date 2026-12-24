@@ -453,7 +453,7 @@ function lightbox(i) {
   lbm=window.ShelfLibraryState.items[i];
   lbn=0;
   draw_lb();
-  $('#lb').showModal();
+  window.ShelfDialogs.showModal($('#lb'));
   go(0)
 }
 
