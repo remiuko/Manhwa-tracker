@@ -1347,3 +1347,7 @@ draggable: 'figure',animation: 150,delay: 150,delayOnTouchOnly: true,forceFallba
 
 /* Explicit render API used by the Library and Data page modules. */
 window.renderShowcase=renderShowcase;
+window.ShelfShowcase=Object.freeze({
+  navigate: scGo,
+  getPaletteTokens: () => SCP.tok? Object.freeze({...SCP.tok}):null
+});
