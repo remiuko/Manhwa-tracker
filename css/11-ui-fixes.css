@@ -397,7 +397,7 @@ html.pgm #pgbg {
   /* iOS Safari's visual viewport changes as browser chrome collapses.
      Anchor the backdrop to the largest viewport so its canvas doesn't
      repeatedly resize/reframe during ordinary page scrolling. */
-  bottom:auto!important
+  bottom:auto!important;
   height:100vh!important;
   height:100lvh!important;
   min-height:100lvh!important;
@@ -426,66 +426,8 @@ html.pgm #um_dlg :is(h3,.opt h4,.um-row b,.um-sec b,.um-body>p) {
 html.pgm #um_dlg :is(small,.um-row small,.um-body .um-hint) {
   color:#cbd5e1!important;
 }
-/* Release state beside the title cover is informational, not an inline editor. */
-#page .rj-pill {
-  display:inline-flex;
-  align-items:center;
-  min-height:28px;
-  box-sizing:border-box;
-  padding:5px 11px;
-  border:1px solid color-mix(in srgb,var(--acc,#9fc1ff) 34%,transparent);
-  border-radius:999px;
-  background:color-mix(in srgb,var(--acc,#9fc1ff) 13%,transparent);
-  color:var(--t1,#f1f5f9);
-  font-size:12px;
-  font-weight:600;
-  line-height:1;
-}
-#page .rj-pill[data-release="completed"] {
-  border-color:rgba(196,162,255,.4);
-  background:rgba(196,162,255,.14);
-  color:#e5d5ff;
-}
-#page .rj-pill[data-release="ongoing"] {
-  border-color:rgba(74,222,128,.35);
-  background:rgba(74,222,128,.12);
-  color:#bbf7d0;
-}
 html.pgm #um_dlg :is(.opt label,.um-row em,.um-sec span) {
   color:#e2e8f0!important;
-}
-/* Reading status on a title page is informational; editing remains in the Library table. */
-#page .rj-status-pill {
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-  min-height:28px;
-  box-sizing:border-box;
-  padding:5px 11px;
-  border:1px solid var(--guard-border,rgba(241,245,249,.2));
-  border-radius:999px;
-  background:var(--guard-surface,rgba(15,19,26,.72));
-  color:var(--guard-text,#f8fafc);
-  font-size:12px;
-  font-weight:650;
-  line-height:1;
-  white-space:nowrap;
-}
-#page .rj-status-pill[data-reading-status="completed"] {
-  border-color:rgba(196,162,255,.4);
-  background:rgba(196,162,255,.14);
-  color:#e5d5ff;
-}
-#page .rj-status-pill[data-reading-status="reading"],
-#page .rj-status-pill[data-reading-status="ongoing"] {
-  border-color:rgba(74,222,128,.35);
-  background:rgba(74,222,128,.12);
-  color:#bbf7d0;
-}
-#page .rj-status-pill[data-reading-status="dropped"] {
-  border-color:rgba(248,113,113,.35);
-  background:rgba(248,113,113,.12);
-  color:#fecaca;
 }
 /* ---- Title Page header and responsive component rules ---- */
 /* ---- title_header_refinement_v1 ---- */
@@ -589,22 +531,3 @@ html.pgm #um_dlg :is(.opt label,.um-row em,.um-sec span) {
   }
 }
 
-/* ---- title_properties_mobile_v1 ---- */
-/* Final Quick Properties mobile overrides; base ownership: css/03-arena-visibility-titlepage.css. */
-/* Keep Quick Properties readable on narrow screens without letting the
-   fixed desktop label column squeeze the editable fields. */
-#page .props label {
-  grid-template-columns:minmax(96px,34%) minmax(0,1fr);
-  column-gap:10px;
-}
-#page .props label>:is(input,select,span) {
-  min-width:0;
-  max-width:100%;
-  box-sizing:border-box;
-}
-@media(max-width:420px) {
-  #page .props label {
-    grid-template-columns:minmax(82px,30%) minmax(0,1fr);
-    column-gap:8px;
-  }
-}
