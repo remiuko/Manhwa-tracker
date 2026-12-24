@@ -151,12 +151,15 @@ test('the application entry point delegates storage and offline bootstrap to the
   const aniListScript = html.indexOf('js/08-anilist-backup-reminder.js');
   const editFormScript = html.indexOf('js/09-edit-form.js');
   assert.ok(editFormScript > aniListScript, 'the edit-state service loads before AniList event callbacks can run');
-  assert.ok(covers.includes('window.ShelfCovers=Object.freeze({'), 'cover operations are exposed through one shared service');
+  assert.ok(storage.includes('window.ShelfCovers=Object.freeze({'), 'storage owns the shared cover service');
+  assert.doesNotMatch(covers, /window\\.ShelfCovers=Object\\.freeze\\(/, 'the Library renderer does not own cover persistence');
   for (const method of ['put:','putBatch:','thumbnail:','source:','get:','keys:','remove:','restore:']) {
-    assert.ok(covers.includes(method), 'cover service exposes ' + method);
+    assert.ok(storage.includes(method), 'cover service exposes ' + method);
   }
+  assert.ok(storage.includes('const coverSource=') && storage.includes('const removeCoverEntries='),
+    'cover reads and reversible removal live with storage-owned cover state');
   assert.ok(storage.includes('async function putCoverLocal(') && storage.includes('async function putCoversLocal('),
-    'storage keeps cover writes as internal implementation functions');
+    'storage owns the cover write implementations');
   assert.doesNotMatch(storage, /function (?:putCover|putCovers|thumb)\s*\(/,
     'cover implementation functions are no longer globals');
   assert.ok(fs.readFileSync(path.join(root, 'js', '06-showcase.js'), 'utf8').includes('window.ShelfCovers.remove(gone)'), 'showcase cover deletion uses the cover service');
