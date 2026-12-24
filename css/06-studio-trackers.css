@@ -236,3 +236,57 @@ dialog.stu::backdrop {
 .stu .trow input[data-tr=name] {
   flex:1;
 }
+
+/* ---- Studio dialog component rules ---- */
+/* Studio dialog component rules. */
+dialog.stu {
+  border-color:var(--guard-border)!important;
+  background:var(--guard-surface-strong)!important;
+  color:var(--guard-text)!important;
+  box-shadow:0 24px 64px rgba(0,0,0,.42);
+  -webkit-backdrop-filter:blur(18px);
+  backdrop-filter:blur(18px);
+}
+dialog.stu::backdrop {
+  background:rgba(5,8,13,.58)!important;
+  -webkit-backdrop-filter:blur(5px);
+  backdrop-filter:blur(5px);
+}
+.stu .g {
+  color:var(--guard-text-subtle)!important;
+}
+.stu .mut {
+  color:var(--guard-text-muted)!important;
+}
+.stu button,
+.stu .trow input,
+.stu .trow select {
+  min-height:34px;
+  border:1px solid var(--guard-border)!important;
+  border-radius:8px!important;
+  background:color-mix(in srgb,var(--guard-surface) 80%,transparent)!important;
+  color:var(--guard-text)!important;
+}
+.stu button:hover {
+  border-color:color-mix(in srgb,var(--acc) 48%,var(--guard-border))!important;
+  background:color-mix(in srgb,var(--acc) 10%,var(--guard-surface-strong))!important;
+}
+.stu .seg2 button[aria-pressed=true] {
+  border-color:color-mix(in srgb,var(--acc) 60%,var(--guard-border))!important;
+  background:color-mix(in srgb,var(--acc) 18%,var(--guard-surface-strong))!important;
+  color:var(--guard-text)!important;
+}
+.stu .sw button[aria-pressed=true] {
+  outline:2px solid var(--acc)!important;
+  outline-offset:2px;
+}
+.stu :is(button,input,select):focus-visible {
+  outline:2px solid var(--acc)!important;
+  outline-offset:2px!important;
+}
+@media(max-width:620px) {
+  dialog.stu {
+      width:min(440px,calc(100vw - 24px));
+      max-height:calc(100dvh - 24px);
+    }
+}
