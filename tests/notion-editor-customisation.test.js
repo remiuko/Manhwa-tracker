@@ -172,7 +172,7 @@ test('Workspace uses the Settings glass surface and complete floating-window con
   for (const token of [
     '#nx_customizer>.nx-c-head', '#nx_customizer .nx-c-window>.nx-c-content', '.nx-c-heading', '.nx-c-actions',
     'background:transparent!important;', 'color-mix(in srgb,var(--surf) 54%,transparent)',
-    'backdrop-filter:blur(22px) saturate(135%)',
+    'backdrop-filter:blur(26px) saturate(145%)',
     '#nx_customizer.is-minimized', 'cursor:grab', 'touch-action:none'
   ]) assert.ok(hasCss(token), 'missing Workspace window styling: '+token);
   for (const token of ["data-nx-minimize", "nx_customizer", "if (d.tagName === 'DIALOG')", "z.className = 'wmx-rz'"])
