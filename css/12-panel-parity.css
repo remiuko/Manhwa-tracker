@@ -1,23 +1,14 @@
-/* Settings and Workspace share one shell, so they cannot drift apart. */
-#um_dlg#um_dlg,#nx_customizer#nx_customizer{background:color-mix(in srgb,var(--surf) 62%,transparent)!important;-webkit-backdrop-filter:blur(22px) saturate(1.3)!important;backdrop-filter:blur(22px) saturate(1.3)!important;border:1px solid var(--line)!important;border-radius:16px!important;color:var(--t1)!important}
-#um_dlg#um_dlg header,#nx_customizer#nx_customizer header,#um_dlg#um_dlg footer,#nx_customizer#nx_customizer footer{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;padding:24px 16px 12px!important;background:none!important;border:0!important;border-bottom:1px solid var(--line)!important}
-#um_dlg#um_dlg footer,#nx_customizer#nx_customizer footer{padding:12px 16px!important;border-bottom:0!important;border-top:1px solid var(--line)!important}
-#um_dlg#um_dlg header h3,#nx_customizer#nx_customizer header h3{flex:1;margin:0!important;font:600 15px/1.3 var(--font)!important}
-#um_dlg#um_dlg header small,#nx_customizer#nx_customizer header small{display:block;margin-top:2px!important;font:400 12px/1.4 var(--font)!important;color:var(--t3)!important}
-#um_dlg#um_dlg header button,#nx_customizer#nx_customizer header button{width:36px!important;height:36px!important;min-height:0!important;padding:0!important;border:1px solid var(--line)!important;border-radius:50%!important;background:none!important}
-#um_dlg#um_dlg footer button,#nx_customizer#nx_customizer footer button{margin-left:auto;border:0!important;background:none!important;box-shadow:none!important;font:600 13px var(--font)!important;padding:8px 14px!important}
-/* No inner boxes; flat sections with Settings-style labels. */
-#nx_customizer#nx_customizer .nx-c-window,#nx_customizer#nx_customizer .nx-c-content,#nx_customizer#nx_customizer .nx-c-group{background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border-radius:0!important}
-#nx_customizer#nx_customizer .nx-c-window{flex:1;min-height:0;overflow:auto;padding:0!important;margin:0!important}
-#nx_customizer#nx_customizer .nx-c-content{display:block!important;padding:4px 16px 16px!important;overflow:visible!important}
-#nx_customizer#nx_customizer .nx-c-group{padding:0!important;margin:0!important}
-#um_dlg#um_dlg .um-body h4,#nx_customizer#nx_customizer .nx-c-group h3,#nx_customizer#nx_customizer .nx-c-subhead{display:block;margin:18px 0 8px!important;font:600 11px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace!important;letter-spacing:.14em!important;text-transform:uppercase!important;color:var(--t1)!important}
-#nx_customizer#nx_customizer .nx-c-options{display:flex!important;flex-wrap:wrap;gap:4px!important;padding:4px!important;border:1px solid var(--line);border-radius:12px}
-#nx_customizer#nx_customizer .nx-c-options button{flex:1;border:1px solid transparent!important;background:none!important}
-#nx_customizer#nx_customizer .nx-c-options button[aria-pressed=true]{border-color:var(--line)!important;background:color-mix(in srgb,var(--t1) 12%,transparent)!important}
+/* Settings keeps its shared glass treatment; Workspace owns its larger, draggable shell in 10-notion-editor.css. */
+#um_dlg#um_dlg{background:color-mix(in srgb,var(--surf) 62%,transparent)!important;-webkit-backdrop-filter:blur(22px) saturate(1.3)!important;backdrop-filter:blur(22px) saturate(1.3)!important;border:1px solid var(--line)!important;border-radius:16px!important;color:var(--t1)!important}
+#um_dlg#um_dlg header,#um_dlg#um_dlg footer{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;padding:24px 16px 12px!important;background:none!important;border:0!important;border-bottom:1px solid var(--line)!important}
+#um_dlg#um_dlg footer{padding:12px 16px!important;border-bottom:0!important;border-top:1px solid var(--line)!important}
+#um_dlg#um_dlg header h3{flex:1;margin:0!important;font:600 15px/1.3 var(--font)!important}
+#um_dlg#um_dlg header small{display:block;margin-top:2px!important;font:400 12px/1.4 var(--font)!important;color:var(--t3)!important}
+#um_dlg#um_dlg header button{width:36px!important;height:36px!important;min-height:0!important;padding:0!important;border:1px solid var(--line)!important;border-radius:50%!important;background:none!important}
+#um_dlg#um_dlg footer button{margin-left:auto;border:0!important;background:none!important;box-shadow:none!important;font:600 13px var(--font)!important;padding:8px 14px!important}
+#um_dlg#um_dlg .um-body h4{display:block;margin:18px 0 8px!important;font:600 11px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace!important;letter-spacing:.14em!important;text-transform:uppercase!important;color:var(--t1)!important}
 
 /* Landscape: give the cover its own height (more reliable than an overlay, especially in Safari). */
 html[data-nx-cover-ratio="landscape"] #list:not(.rows) article{aspect-ratio:auto!important}
 html[data-nx-cover-ratio="landscape"] #list:not(.rows) article>.cv{position:relative!important;height:auto!important;aspect-ratio:4/3!important}
 html[data-nx-cover-ratio="landscape"] #list:not(.rows) article>.cv img{position:absolute!important;inset:0}
-#nx_customizer#nx_customizer[open]{width:min(380px,94vw)!important;max-height:min(88vh,780px)!important}
