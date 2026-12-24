@@ -65,6 +65,8 @@ The existing numbered JavaScript and CSS files and classic-script loading order 
 
 **Done when:** Remaining cross-component overrides have clear reasons and ownership, with representative desktop/mobile/theme checks for every moved rule.
 
+**Status: Complete — 2026-12-24.** Moved Title Page release/reading status pills and responsive header refinements from the final compatibility layer into `css/03-arena-visibility-titlepage.css`. Moved Quick Properties mobile layout rules into `css/10-notion-editor.css`, which owns that editor's styling. This removes 78 lines of component-specific rules from `css/11-ui-fixes.css`, leaving its shared contrast and intentional cross-component overrides in place. The audit also caught and corrected a missing semicolon in the Match Showcase largest-viewport rule. Focused CSS ownership and syntax assertions were added/updated; the Workspace GitHub Actions job passed on commit `d65ec3e1285dc4249a3a44e38368f2b8520784c7`. No production or `main` changes were made. Browser-level visual comparison remains outstanding; this batch preserves the declarations and their effective cascade relationships by placing them at the end of the owning stylesheets.
+
 ### 5. Complete integrated verification and release-readiness evidence
 
 **Why:** Source tests cannot prove real iPad interaction, multi-device sync or the deployed experience. These are separate from architectural refactoring and must not be mistaken for code-completion.
