@@ -278,7 +278,7 @@ test('Arena duel and undo refresh only Arena rankings, not the whole Library', (
   assert.match(library, /window\.dispatchEvent\(new CustomEvent\('shelf:libraryrendered'\)\)/);
   assert.match(arena, /window\.addEventListener\('shelf:libraryrendered',topPanel\)/);
   assert.equal((arena.match(/render\(\);topPanel\(\)/g) || []).length, 2,
-    'duel and undo update Arena's own rankings panel directly');
+    "duel and undo update Arena's own rankings panel directly");
   assert.doesNotMatch(arena, /ShelfLibraryView|window\.draw|draw=function\(/);
   assert.doesNotMatch(arena, /render\(\);\s*draw\(/);
 });
