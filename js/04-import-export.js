@@ -431,7 +431,7 @@ $('#im').onclick=async() => {
     warn('The backup images could not all be saved. Your library was not replaced. Check available storage, then tap Apply to retry.');
     return
   }
-  list=imp.items;
+  window.ShelfLibraryState.replace(imp.items);
   imp=null;
   $('#gb').hidden=true;
   $('#ir').hidden=true;
@@ -578,7 +578,7 @@ $('#dm').onclick=() => {
 
 $('#dx').onclick=() => {
   if(!ready) return;
-  list=list.filter(m => !m.title.startsWith('Demo · '));
+  window.ShelfLibraryState.replace(list.filter(m => !m.title.startsWith('Demo · ')));
   location.hash='';
   save()
 };
