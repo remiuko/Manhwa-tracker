@@ -289,7 +289,7 @@ test('Showcase consumers use a narrow public API instead of private carousel and
   const glass = fs.readFileSync(path.join(root, 'js/19-glass-header.js'), 'utf8');
   assert.ok(showcase.includes('window.ShelfShowcase=Object.freeze({'));
   assert.ok(showcase.includes('navigate: scGo'));
-  assert.ok(showcase.includes('getPaletteTokens: () => SCP.tok?'));
+  assert.ok(showcase.includes('getPaletteTokens: () => {'));
   assert.ok(glass.includes('window.ShelfShowcase?.navigate(d)'));
   assert.ok(glass.includes('e=>tint(e.detail?.tokens)'));
   assert.doesNotMatch(glass, /\bscGo\b|\bSCP\b/);
