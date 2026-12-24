@@ -115,34 +115,42 @@ const SEED=[],KEY='manhwaShelf.v1',FIELDS=['zoom','fit','pos','gallery','added',
   ST=['Reading','Backlog','Completed','Dropped'],CATS=['characters','art','story','world'],RELS=['Ongoing','Hiatus','Completed','Cancelled'],RC={ Ongoing: '#22C55E',Hiatus: '#64748B',Completed: '#94A3B8',Cancelled: '#EF4444' },TABS=['Reading','Backlog','Completed','Dropped'],L=s => s,GS=m => String(m.genre||'').split(',').map(t => t.trim()).filter(Boolean),$=s => document.querySelector(s);
 
 let covers={},covRef=null,pic=null;
-const libraryState={items:SEED};
+const libraryState={items:Object.freeze(SEED.slice())};
+const commitLibraryItems=items => (libraryState.items=Object.freeze(items));
 window.ShelfLibraryState=Object.freeze({
   get items(){return libraryState.items},
   replace(items){
     if(!Array.isArray(items)) throw new TypeError('The library must be an array.');
-    libraryState.items=items;
-    return libraryState.items
+    return commitLibraryItems(items.slice())
   },
   insert(item,index=libraryState.items.length){
     if(!item||typeof item!=='object'||Array.isArray(item)) throw new TypeError('A library title must be an object.');
     if(!Number.isInteger(index)||index<0||index>libraryState.items.length) throw new RangeError('The library insertion index is invalid.');
-    libraryState.items.splice(index,0,item);
+    const next=libraryState.items.slice();
+    next.splice(index,0,item);
+    commitLibraryItems(next);
     return index
   },
   update(index,item){
     if(!Number.isInteger(index)||index<0||index>=libraryState.items.length) throw new RangeError('The library update index is invalid.');
     if(!item||typeof item!=='object'||Array.isArray(item)) throw new TypeError('A library title must be an object.');
-    libraryState.items[index]=item;
+    const next=libraryState.items.slice();
+    next[index]=item;
+    commitLibraryItems(next);
     return item
   },
   removeAt(index){
     if(!Number.isInteger(index)||index<0||index>=libraryState.items.length) throw new RangeError('The library removal index is invalid.');
-    return libraryState.items.splice(index,1)[0]
+    const next=libraryState.items.slice(),removed=next.splice(index,1)[0];
+    commitLibraryItems(next);
+    return removed
   },
   removeMany(indices){
     if(!Array.isArray(indices)||indices.some(i=>!Number.isInteger(i))) throw new TypeError('Library removal indexes must be integers.');
     const valid=[...new Set(indices)].filter(i=>i>=0&&i<libraryState.items.length).sort((a,b)=>b-a);
-    const removed=valid.map(index=>({index,item:libraryState.items.splice(index,1)[0]}));
+    const next=libraryState.items.slice();
+    const removed=valid.map(index=>({index,item:next.splice(index,1)[0]}));
+    commitLibraryItems(next);
     return removed.reverse()
   }
 });
