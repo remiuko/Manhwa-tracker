@@ -162,6 +162,7 @@ A durable backlog for ideas raised by the user and proposals the user accepted d
   - Landscape mode renders 4:3 image-only cards with full-cover artwork and hides title/metadata in grid view; list view is intentionally unaffected.
   - Webnovel/Manhwa and other tracker preferences remain scoped by tracker ID.
   - Title Page controls cover page width, sidebar width, cover width, column/section spacing and columns/stacked layout. The page-block editor supports block movement, hiding, height, width, colour/style and open behaviour.
+  - **New:** per-block controls for inner padding, corner rounding, space below, text size and text alignment. Values are constrained to predefined safe options, saved in the existing local Title Page layout store, and applied immediately to the selected component.
   - Workspace interaction workflow passed on the latest implementation test run (commit `ff13d6df3d8087dd65826f28cd1f45a14de6369f`); the subsequent test-only commit is `12bf676e56462f69390731d6e01924e82fddc60c` and its Workspace test job also passed.
 - **Still outstanding:**
   - Real browser screenshots and iPad Safari/desktop interaction verification. Automated source and interaction tests do not prove exact rendered appearance, touch ergonomics or visual harmony on the actual devices.
