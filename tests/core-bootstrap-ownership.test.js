@@ -19,6 +19,9 @@ test('the application entry point delegates storage and offline bootstrap to the
 
   assert.match(core, /indexedDB\.open\('manhwa-shelf'/, 'the core module owns IndexedDB initialisation');
   assert.match(core, /const run=async/, 'the core module owns the shared IndexedDB transaction helper');
+  assert.ok(core.includes('(() => {\\n/* Local-first storage and offline app bootstrap.'), 'storage internals are encapsulated inside the core module');
+  assert.ok(core.indexOf('})();', core.indexOf('/* Local-first storage and offline app bootstrap.')) < core.indexOf('const SEED=[]'),
+    'only the public ShelfStorage API escapes the bootstrap scope');
   assert.match(core, /window\.ShelfStorage=/, 'the explicit local storage API is available to feature modules');
   assert.ok(core.includes('library:shelfLibrary'), 'the storage API owns library reads and writes');
   assert.ok(core.includes('covers:shelfCovers'), 'the storage API owns cover reads, listings and safe writes');
