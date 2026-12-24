@@ -21,10 +21,10 @@ These are real boundaries already enforced in part by `tests/core-bootstrap-owne
 
 | State or responsibility | Current owner / definition | Current consumers and coupling | Intended boundary |
 | --- | --- | --- | --- |
-| Main title collection (`list`) | `js/01-core.js` declares the shared binding; storage and import flows replace or mutate it | Storage, library rendering, reviews, settings/profile, AniList, backup/import, arena and other feature modules | A library-state service should own validated replacement and mutation operations. Rendering and feature modules should receive read access or use focused commands rather than silently replacing the collection. |
-| Cover map (`covers`) | `js/01-core.js` declares the shared binding; `js/02-storage-sync.js` owns persistence and cover writes | Library rendering, showcase, backup/import, AniList, novel cover search and thumbnail generation | Keep cover persistence in storage; route cross-module access through the cover service, then remove direct shared-map access in staged, tested groups. |
-| Save eligibility (`canSave`) | `js/01-core.js` shared binding; storage recovery and save paths update it | Primarily `js/02-storage-sync.js`, with startup and import interactions | Storage lifecycle should own this state and expose explicit read-only status / save commands. |
-| Current edit context (`editing`) | `js/01-core.js` shared binding | Library render/edit form and related event handlers | Edit-form lifecycle should own the active edit identity; other modules should not mutate it. |
+| Main title collection (`list`) | `js/01-core.js` now holds the array in private `libraryState` and exposes `window.ShelfLibraryState` (`items`, validated `replace`). A temporary `window.list` getter/setter bridge preserves legacy consumers. | Import and demo replacement now call `ShelfLibraryState.replace`; many readers and mutators still use the compatibility bridge. | Migrate remaining high-risk mutations to focused commands, then remove the compatibility bridge. |
+| Cover map (`covers`) | The map remains declared in `js/01-core.js`; `js/02-storage-sync.js` owns persistence and writes. `ShelfCovers` in `js/03-library-render.js` now also exposes `remove` and `restore`. | Showcase deletion/rollback and AniList undo cleanup use the service for deletion; direct reads and some internal writes remain in feature/storage modules. | Continue migrating direct map access and persistence through the cover service in tested groups. |
+| Save eligibility (`canSave`) | `js/02-storage-sync.js` declares and owns the save-safety gate. | Storage recovery and save paths only. | Keep the gate private to storage orchestration; expose only status or save operations if another module needs them. |
+| Current edit context | `js/09-edit-form.js` privately owns `editorState.index` and exposes `window.ShelfEditorState`. | `js/03-library-render.js` and `js/08-anilist-backup-reminder.js` consume the service; the old shared `editing` binding is gone. | Keep the index owned by the edit form and expose only validated access. |
 | Current page / rendering | `page()` is defined in `js/03-library-render.js`; `js/07-settings-theme-data.js` wraps it to add route-specific visibility behaviour | Navigation, review handlers, title interactions, settings and profile/data pages | One navigation/render coordinator should own route changes. Feature modules should register page renderers or request navigation rather than replace the global function. |
 | Showcase rendering and data | `js/06-showcase.js` | Library, settings, visual effects, cloud/backup flows and showcase dialogs | Showcase module owns showcase state and rendering; consumers use narrow methods/events. |
 | Theme and settings | `js/07-settings-theme-data.js` | UI, showcase, effects and workspace modules | Settings service owns persistence and validation; visual modules consume a stable settings snapshot/API. |
@@ -33,7 +33,7 @@ These are real boundaries already enforced in part by `tests/core-bootstrap-owne
 ## Dependency findings
 
 1. The classic-script loading order is significant. Several modules use shared lexical bindings and helper functions created by earlier scripts; changing load order or wrapping whole files in closures would break those dependencies.
-2. `list` and `covers` remain the largest shared mutable-state surfaces. They are read and mutated by several feature modules, so they must be migrated incrementally with regression coverage rather than renamed globally.
+2. `list` and `covers` remain the largest shared mutable-state surfaces. `list` now has a state owner but still uses a temporary compatibility bridge for legacy reads/mutations; `covers` still has direct cross-module map access. Continue migrating incrementally with regression coverage rather than using a blanket rename.
 3. Navigation has a concrete ownership leak: `js/07-settings-theme-data.js` wraps the `page` function defined in `js/03-library-render.js`. This makes route composition dependent on script order and mutation of a global function.
 4. The storage, domain, recovery, sync-status and cover APIs provide patterns to extend. They should not be replaced with one oversized global service.
 5. Some similarly named variables are local parameters or locals (for example, a local `list` in analytics helpers). A text-wide replacement would be unsafe; future migrations must be syntax-aware or narrowly scoped.
@@ -41,11 +41,22 @@ These are real boundaries already enforced in part by `tests/core-bootstrap-owne
 ## Five-milestone architecture sequence
 
 1. **State ownership and dependency map — this milestone.** Record actual owners, consumers, risks and safe migration boundaries. Establish the migration order and prevent unsafe blanket rewrites.
-2. **Core application state.** Introduce a focused library-state boundary and migrate the highest-risk writes to `list` and `covers` in coherent groups. Keep compatibility only while consumers are migrated; add tests for replacement, mutation, and persistence behaviour.
+2. **Core application state — in progress.** Establish a focused library-state boundary, migrate high-risk replacement/deletion paths for `list` and `covers`, and test compatibility and rollback behaviour. Remove remaining direct shared-state access before marking this milestone complete.
 3. **Navigation and rendering coordination.** Remove the `page()` wrapper dependency. Establish one route coordinator and explicit feature renderer registration or dispatch. Preserve deep links and title navigation.
 4. **Feature-service boundaries.** Consolidate settings/theme, showcase, visual effects and tracker interactions behind narrow APIs. Remove obsolete globals and duplicated cross-module helpers where tests demonstrate safe replacement.
 5. **Consolidation and release verification.** Remove transitional compatibility paths, update ownership checks and documentation, run full regression/integration CI, obtain a fresh development deployment, and visually verify the affected interfaces. Production remains untouched until separately authorised.
 
+## Milestone 2 progress — in progress
+
+The first core-state migration batch is committed on the development branch:
+
+- `ShelfLibraryState` owns the current title array and validates replacements. A temporary `window.list` bridge keeps unmigrated modules working; import replacement and demo cleanup now use the explicit service.
+- `ShelfEditorState` owns the active edit index. The library renderer and AniList helper consume it instead of a shared `editing` binding.
+- `ShelfCovers.remove/restore` centralises cover deletion and rollback for Showcase deletion and AniList undo cleanup.
+- `canSave` is owned by storage orchestration rather than the core bootstrap.
+- `tests/core-bootstrap-ownership.test.js` includes isolated runtime checks for library replacement validation and editor-index validation, alongside source ownership checks.
+
+This milestone is not complete: the cover map still has direct cross-module reads, the library compatibility bridge remains, and broader list mutations/persistence paths still need migration. Full cloud-sync regression CI is running against the development branch. The Vercel build-rate limit continues to prevent a fresh preview deployment; the development deployment record is not a substitute for a live preview.
 ## Acceptance criteria for this milestone
 
 - The map reflects inspected source rather than assumed module boundaries.
