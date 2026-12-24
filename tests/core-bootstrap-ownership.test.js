@@ -10,6 +10,7 @@ const root = path.join(__dirname, '..');
 test('the application entry point delegates storage and offline bootstrap to the core module', () => {
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   const core = fs.readFileSync(path.join(root, 'js', '01-core.js'), 'utf8');
+  const storage = fs.readFileSync(path.join(root, 'js', '02-storage-sync.js'), 'utf8');
   const inlineScripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(match => match[1]);
 
   assert.equal(inlineScripts.length, 1, 'the entry point keeps its small global error-reporting fallback');
@@ -35,6 +36,15 @@ test('the application entry point delegates storage and offline bootstrap to the
   assert.match(core, /serviceWorker\.register\('sw\.js'/, 'the core module owns service-worker registration');
 
   const coreScript = html.indexOf('js/01-core.js');
+  assert.ok(storage.includes('window.ShelfDomain=Object.freeze({'), 'title normalisation is exposed through an explicit domain API');
+  assert.ok(storage.includes('cleanTitle(o)'), 'the domain API owns title normalisation');
+  assert.doesNotMatch(storage, /function clean\s*\(/, 'the old global clean function is removed');
+  for (const file of ['03-library-render.js','04-import-export.js','06-showcase.js','08-anilist-backup-reminder.js','15-covers-find-dialog.js','23-notion-editor.js']) {
+    const source = fs.readFileSync(path.join(root, 'js', file), 'utf8');
+    assert.ok(source.includes('window.ShelfDomain.cleanTitle('), file + ' uses the explicit title normalisation API');
+    assert.doesNotMatch(source, /\bclean\s*\(/, file + ' does not depend on a global clean function');
+  }
+
   const storageScript = html.indexOf('js/02-storage-sync.js');
   assert.ok(coreScript >= 0 && storageScript > coreScript,
     'the storage bootstrap loads before modules that consume it');
