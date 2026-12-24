@@ -40,24 +40,20 @@ html.pgm .lnk{color:var(--acc)}
   if(window.ShelfSettings.get('match','off')==='fs') window.ShelfSettings.set('match','off');
   const mode=() => window.ShelfSettings.get('match','off'),
     on=() => mode()==='on';
-  const tokens=() => {
-    if(typeof SCP!=='undefined'&&SCP.tok) return SCP.tok;
-    try { const q=JSON.parse(localStorage.getItem('shelf.sc.last')); if(q&&q.primary) return scTokens(q) } catch(_) { }
-    return null
-  };
+  const tokens=() => window.ShelfShowcase?.getPaletteTokens()||null;
   function sync() {
     const T=tokens(),act=on()&&!!T,root=document.documentElement;
     root.classList.toggle('pgm',act);
     if(!act) { sty.textContent=''; return }
     for(const k in T) L.style.setProperty(k,T[k]);
-    L.dataset.t=String(typeof SCP!=='undefined'? SCP.tpl:3);
+    L.dataset.t=String(window.ShelfShowcase?.getTemplate()||3);
     const b=T['--bg-base'],pr=T['--color-primary'],se=T['--color-secondary'],ac=T['--color-accent'],hi=T['--color-highlight'],
-      cr=(x,y) => typeof scCr==='function'? scCr(x,y):4.5,
+      cr=(x,y) => window.ShelfShowcase?.contrastRatio(x,y)??4.5,
       txt=c => cr(c,'#ffffff')>=cr(c,'#1a1c22')? '#ffffff':'#1a1c22',
-      ensure=(c,bg,min) => { let x=c; for(let i=0;i<10&&cr(x,bg)<min;i++) x=scMix(x,'#ffffff',.15); return x },
-      surf=scMix(b,pr,.14),line=scMix(b,pr,.3),card=scMix(surf,se,.28),tabBg=scMix(surf,se,.55),fill=ensure(ac,b,3),
-      t2=scMix('#e2e8f0',b,.22),t3=scMix('#cbd5e1',b,.36),
-      v={ '--bg': b,'--surf': surf,'--well': scMix(b,'#000000',.25),'--line': line,'--ln': line,'--acc': ensure(hi,surf,4.5),'--acc2': fill,'--acc2-on': txt(fill),'--sec-card': card,'--sec-line': scMix(line,se,.55),'--sec-text': ensure(scMix(se,'#ffffff',.4),card,4.5),'--sec-act': tabBg,'--sec-act-on': txt(tabBg),'--t1': '#F1F5F9','--tx': '#e6e9ec','--t2': t2,'--t3': t3 };
+      ensure=(c,bg,min) => { let x=c; for(let i=0;i<10&&cr(x,bg)<min;i++) x=window.ShelfShowcase.mixColors(x,'#ffffff',.15); return x },
+      surf=window.ShelfShowcase.mixColors(b,pr,.14),line=window.ShelfShowcase.mixColors(b,pr,.3),card=window.ShelfShowcase.mixColors(surf,se,.28),tabBg=window.ShelfShowcase.mixColors(surf,se,.55),fill=ensure(ac,b,3),
+      t2=window.ShelfShowcase.mixColors('#e2e8f0',b,.22),t3=window.ShelfShowcase.mixColors('#cbd5e1',b,.36),
+      v={ '--bg': b,'--surf': surf,'--well': window.ShelfShowcase.mixColors(b,'#000000',.25),'--line': line,'--ln': line,'--acc': ensure(hi,surf,4.5),'--acc2': fill,'--acc2-on': txt(fill),'--sec-card': card,'--sec-line': window.ShelfShowcase.mixColors(line,se,.55),'--sec-text': ensure(window.ShelfShowcase.mixColors(se,'#ffffff',.4),card,4.5),'--sec-act': tabBg,'--sec-act-on': txt(tabBg),'--t1': '#F1F5F9','--tx': '#e6e9ec','--t2': t2,'--t3': t3 };
     sty.textContent=`:root,body,.sx,.th,.cm{${Object.entries(v).map(([k,x]) => k+':'+x+'!important').join(';')};color-scheme:dark}html.pgm{background:${b}!important}`;
     document.head.append(css,sty)
   }
