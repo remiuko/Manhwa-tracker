@@ -78,8 +78,8 @@ test('Workspace is a small translucent window matching Settings header and upper
   assert.ok(hasCss('inset:12px auto auto 12px!important;'));
   assert.doesNotMatch(css.slice(css.indexOf('#nx_customizer[open]'),css.indexOf('#nx_customizer>.nx-c-head')),/50%|translateX\(-50%\)/);
   assert.ok(!source.includes("p.classList.add('wx-ready')"));
-  assert.ok(hasCss('background:color-mix(in srgb,var(--surf) 78%,transparent)!important;'));
-  assert.ok(hasCss('backdrop-filter:blur(22px) saturate(135%)!important;'));
+  assert.ok(hasCss('background:color-mix(in srgb,var(--surf) 54%,transparent)!important;'));
+  assert.ok(hasCss('backdrop-filter:blur(26px) saturate(145%)!important;'));
   assert.ok(hasCss('border-radius:16px!important;'));
   assert.ok(hasCss('#nx_customizer>.nx-c-head'));
   assert.ok(hasCss('#nx_customizer .nx-c-head h3 small'));
@@ -139,7 +139,7 @@ test('Workspace header and Reset control mirror Settings layout and accents', ()
   assert.ok(hasCss('#nx_customizer>.nx-c-head'));
   assert.equal(hasCss('.nx-c-foot'), false);
   assert.ok(hasCss('color-mix(in srgb,var(--acc)'));
-  assert.ok(hasCss('backdrop-filter:blur(22px) saturate(135%)!important;'));
+  assert.ok(hasCss('backdrop-filter:blur(26px) saturate(145%)!important;'));
 });
 
 
@@ -171,7 +171,7 @@ test('Workspace uses the Settings glass surface and complete floating-window con
   assert.ok(source.includes('<header class="nx-c-head"><div class="nx-c-heading">'));
   for (const token of [
     '#nx_customizer>.nx-c-head', '#nx_customizer .nx-c-window>.nx-c-content', '.nx-c-heading', '.nx-c-actions',
-    'background:transparent!important;', 'color-mix(in srgb,var(--surf) 78%,transparent)',
+    'background:transparent!important;', 'color-mix(in srgb,var(--surf) 54%,transparent)',
     'backdrop-filter:blur(22px) saturate(135%)',
     '#nx_customizer.is-minimized', 'cursor:grab', 'touch-action:none'
   ]) assert.ok(hasCss(token), 'missing Workspace window styling: '+token);
