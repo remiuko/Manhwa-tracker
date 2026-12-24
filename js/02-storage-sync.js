@@ -26,7 +26,7 @@ window.ShelfSyncState=Object.freeze({
 });
 function syncUI() {
   const b=document.getElementById('sync_b');
-  if(!b) { window.dispatchEvent(new Event('shelf:syncui')); return }
+  if(!b) { if(typeof window!=='undefined'&&typeof Event==='function') window.dispatchEvent(new Event('shelf:syncui')); return }
   const on=navigator.onLine!==false,st=(syncState.pe||syncState.ae)? 'error':(syncState.p||syncState.al||!ready)? 'syncing':(!on||!ref)? 'offline':'synced',
     msg={ synced: 'Synced. Tap to check AniList for new chapters',syncing: 'Syncing…',offline: on? 'Saved on this device only. Tap to check AniList':'Offline. Changes are saved on this device',error: syncState.pe? 'Couldn’t save. Tap to check again':'Couldn’t reach AniList. Tap to retry' }[st],
     was=b.dataset.state;
@@ -38,7 +38,7 @@ function syncUI() {
     clearTimeout(b._dt);
     b._dt=setTimeout(() => b.classList.remove('is-done'),1800)
   } else if(st==='syncing'||st==='error') { clearTimeout(b._dt); b.classList.remove('is-done') }
-  window.dispatchEvent(new Event('shelf:syncui'));
+  if(typeof window!=='undefined'&&typeof Event==='function') window.dispatchEvent(new Event('shelf:syncui'));
 }
 addEventListener('online',() => { syncState.ae=false; syncUI() });
 addEventListener('offline',syncUI);
@@ -202,7 +202,7 @@ async function push() {
  * Saves the library once it has loaded.
  */
 function save() {
-  const notify=() => window.dispatchEvent(new Event('shelf:librarysave'));
+  const notify=() => { if(typeof window!=='undefined'&&typeof Event==='function') window.dispatchEvent(new Event('shelf:librarysave')) };
   if(!ready) {
     warn('Still loading, so that change wasn’t saved.');
     notify();
