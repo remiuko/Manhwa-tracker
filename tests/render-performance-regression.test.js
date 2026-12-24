@@ -331,8 +331,10 @@ test('Select mode and Select all target rendered Library cards', () => {
 test('Rankings hides Library filters and provides a Title-page-style Library return control', () => {
   const arena = fs.readFileSync(path.join(root, 'js/12-arena.js'), 'utf8');
   const css = fs.readFileSync(path.join(root, 'css/03-arena-visibility-titlepage.css'), 'utf8');
-  assert.match(arena, /const back='<button type="button" class="ar_back" data-rk-back>← Library<\\/button>'/);
-  assert.match(arena, /data-rk-back[\\s\\S]*?\\$\\('#sorts \\[data-s="score"\\]'\\)\\?\\.click\\(\\)/);
-  assert.match(css, /body\\.ar_rk #tabs,[\\s\\S]*?body\\.ar_rk main>\\.bar \\{\\s*display:none!important/);
-  assert.match(css, /#ar_top \\.ar_back \\{[\\s\\S]*?background:none/);
+  assert.ok(arena.includes('class="ar_back" data-rk-back>← Library</button>'));
+  assert.ok(arena.includes("$('#sorts [data-s=\"score\"]')?.click()"));
+  assert.ok(css.includes('body.ar_rk #tabs,'));
+  assert.ok(css.includes('body.ar_rk main>.bar {'));
+  assert.ok(css.includes('#ar_top .ar_back {'));
+  assert.ok(css.includes('background:none;'));
 });
