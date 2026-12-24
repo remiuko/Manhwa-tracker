@@ -29,6 +29,13 @@ test('the application entry point delegates storage and offline bootstrap to the
     'only the public ShelfStorage API escapes the bootstrap scope');
   assert.match(core, /window\.ShelfStorage=/, 'the explicit local storage API is available to feature modules');
   assert.doesNotMatch(core, /\bcanSave\b|\bediting\b/, 'the core bootstrap does not own feature lifecycle state');
+  assert.match(core, /window\.ShelfLibraryState=Object\.freeze\(\{/, 'the core module exposes the library-state owner');
+  assert.match(core, /const libraryState=\{items:SEED\};/, 'the library collection is held inside the state owner');
+  assert.match(core, /replace\(items\)\{\s*if\(!Array\.isArray\(items\)\)/, 'library replacement rejects non-array values');
+  assert.match(core, /Object\.defineProperty\(window,'list'/, 'legacy readers use a temporary compatibility bridge');
+  assert.match(core, /set:items=>window\.ShelfLibraryState\.replace\(items\)/, 'legacy replacements still pass through validation');
+  assert.ok(importExport.includes('window.ShelfLibraryState.replace(imp.items)'), 'backup import replaces the library through its state owner');
+  assert.ok(importExport.includes("window.ShelfLibraryState.replace(list.filter(m => !m.title.startsWith('Demo · ')))"), 'demo cleanup replaces the library through its state owner');
   assert.match(storage, /let ready=false,canSave=true,/, 'storage orchestration owns the local-save safety gate');
   assert.match(editForm, /const editorState=\{index:null\};/, 'the edit-form module privately owns its active title index');
   assert.match(editForm, /window\.ShelfEditorState=Object\.freeze\(\{/, 'the edit form exposes a narrow editor-state service');
