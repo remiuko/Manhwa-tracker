@@ -48,6 +48,10 @@ test('service-worker shell lists every numbered application script and styleshee
   }
   for(const asset of ['./','./index.html','./manifest.json'])
     assert.ok(shell.includes("'"+asset+"'"),'essential shell entry missing '+asset);
+  const colourEngine=shell.indexOf("'./js/06-showcase-color-engine.js'");
+  const showcase=shell.indexOf("'./js/06-showcase.js'");
+  assert.ok(colourEngine>=0&&showcase>colourEngine,
+    'offline shell must cache the colour engine before the Showcase consumer');
 });
 
 
