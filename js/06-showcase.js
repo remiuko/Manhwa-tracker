@@ -65,7 +65,7 @@ const scVis=x => !window.TRK||TRK.showOk(x);
 const scMan=() => scAll().filter(scVis);
 const scSave=m => {
   const keep=scAll().filter(x => !scVis(x)),dk=window.TRK? TRK.def():'';
-  return putCover('showcase',JSON.stringify([...keep,...m.map(({ id,w,h,k }) => ({ id,w,h,k: k||dk }))]))
+  return window.ShelfCovers.put('showcase',JSON.stringify([...keep,...m.map(({ id,w,h,k }) => ({ id,w,h,k: k||dk }))]))
 };
 
 const thumbOf=im => {
@@ -110,7 +110,7 @@ function ensureMid(x) {
   scMidPend.add(x.id);
   const im=new Image();
   im.onload=async() => {
-    try { await putCover(x.id+'m',midOf(im)) }
+    try { await window.ShelfCovers.put(x.id+'m',midOf(im)) }
     finally { scMidPend.delete(x.id) }
   };
   im.onerror=() => scMidPend.delete(x.id);
@@ -122,7 +122,7 @@ function ensureSoft(x) {
   scPend.add(x.id);
   const im=new Image();
   im.onload=async() => {
-    try { await putCover(x.id+'s',softOf(im)) }
+    try { await window.ShelfCovers.put(x.id+'s',softOf(im)) }
     finally { scPend.delete(x.id) }
   };
   im.onerror=() => scPend.delete(x.id);
@@ -1437,7 +1437,7 @@ draggable: 'figure',animation: 150,delay: 150,delayOnTouchOnly: true,forceFallba
               r.readAsDataURL(f)
             })
             : await shrink(f,{ lim: 800000,maxd: Math.min(mx,Math.max(2200,1100*mx/mn)) });
-        if(!await putCovers([[id+'t',thumbOf(im)],[id+'m',midOf(im)],[id,full]])) throw new Error('image save failed');
+        if(!await window.ShelfCovers.putBatch([[id+'t',thumbOf(im)],[id+'m',midOf(im)],[id,full]])) throw new Error('image save failed');
         man.push({ id,w: im.width,h: im.height })
       } catch(x) {
         warn('One image couldn’t be added. GIFs must be under 15 MB.')
