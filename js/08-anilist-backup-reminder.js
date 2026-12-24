@@ -52,7 +52,7 @@ res.onclick=async e => {
   let cv=false;
   try {
     const bl=await (await fetch(x.coverImage.large)).blob(),d=await new Promise((ok,no) => { const f=new FileReader(); f.onload=() => ok(f.result); f.onerror=no; f.readAsDataURL(bl) }),k='c'+now.toString(36)+Math.random().toString(36).slice(2,6);
-    if(await putCover(k,d)) { m.cover=k; cv=true }
+    if(await window.ShelfCovers.put(k,d)) { m.cover=k; cv=true }
   } catch(_) { }
   list.push(m);
   save();
@@ -282,13 +282,13 @@ const why=it => {
   return 'No exact name match, so these are the closest results.'
 };
 const thumb=x => x.coverImage&&x.coverImage.medium? `<img src="${esc(x.coverImage.medium)}" alt="" loading="lazy">`:'<i></i>';
-const cand=(x,k,i) => { const t=S.taken.get(x.id); return `<label class="alr"><input type="radio" name="p${k}" value="${i}">${thumb(x)}<span><b>${esc(nm(x))}</b><small>${esc(meta(x))}</small>${t? `<br><em>Already linked to ${esc(t.title)}</em>`:''}</span></label>` };
+const cand=(x,k,i) => { const t=S.taken.get(x.id); return `<label class="alr"><input type="radio" name="p${k}" value="${i}">${window.ShelfCovers.thumbnail(x)}<span><b>${esc(nm(x))}</b><small>${esc(meta(x))}</small>${t? `<br><em>Already linked to ${esc(t.title)}</em>`:''}</span></label>` };
 
 function review() {
   const all=S.u.map((it,k) => [it,k]),conf=all.filter(([it]) => !it.auto&&it.cs.length),auto=all.filter(([it]) => it.auto),none=S.u.filter(it => !it.cs.length);
   let h='<div id="au_sum" class="aum"></div>';
   if(conf.length) h+=`<h4>Confirm these matches (${conf.length})</h4><p>Nothing is linked unless you pick it.</p>`+conf.map(([it,k]) => `<div class="aug"><div class="aun">${esc(it.m.title)}<small>${esc(why(it))}</small></div>${it.cs.slice(0,5).map((x,i) => cand(x,k,i)).join('')}<label class="alr aus"><input type="radio" name="p${k}" value="-1" checked><span><b>Don’t link</b></span></label></div>`).join('');
-  if(auto.length) h+=`<details><summary>Linked automatically by exact name (${auto.length})</summary><div>${auto.map(([it,k]) => `<label class="alr"><input type="checkbox" data-a="${k}" checked>${thumb(it.cs[0])}<span><b>${esc(it.m.title)}</b><small>→ ${esc(nm(it.cs[0]))}${meta(it.cs[0])? ' · '+esc(meta(it.cs[0])):''}</small></span></label>`).join('')}</div></details>`;
+  if(auto.length) h+=`<details><summary>Linked automatically by exact name (${auto.length})</summary><div>${auto.map(([it,k]) => `<label class="alr"><input type="checkbox" data-a="${k}" checked>${window.ShelfCovers.thumbnail(it.cs[0])}<span><b>${esc(it.m.title)}</b><small>→ ${esc(nm(it.cs[0]))}${meta(it.cs[0])? ' · '+esc(meta(it.cs[0])):''}</small></span></label>`).join('')}</div></details>`;
   if(none.length) h+=`<details><summary>No match found (${none.length})</summary><div>${none.map(it => `<small>${esc(it.m.title)}</small>`).join('')}</div></details>`;
   body.innerHTML=h;
   foot.innerHTML='<button data-au="intro">Back</button><button class="main" id="au_ap" data-au="apply">Apply</button>';
@@ -360,7 +360,7 @@ async function apply() {
     }
   }
   if(coverEntries.length) {
-    if(await putCovers(coverEntries)) {
+    if(await window.ShelfCovers.putBatch(coverEntries)) {
       coverTargets.forEach(({ m,k }) => { m.cover=k; keys.push(k); c.cover++; ti.add(m) })
     } else bad+=coverEntries.length
   }
