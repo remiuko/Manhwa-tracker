@@ -8,6 +8,7 @@
 
   /* Bound network waits so a stalled request cannot leave sync permanently busy. */
   async function request(url,options={},timeout=20000){
+    if(typeof AbortController!=='function')return fetch(url,options);
     const controller=new AbortController();
     let expired=false;
     const timer=setTimeout(()=>{expired=true;controller.abort()},timeout);
