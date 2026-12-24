@@ -229,7 +229,7 @@ test('failed cloud cover persistence rolls back the in-memory replacement', asyn
 test('title editor waits for all selected images before saving the title', () => {
   assert.match(editorSource, /\$\('#dlg'\)\.onclose=async\(\) => \{/);
   assert.match(editorSource, /const entries=pic\.map\(\(data,n\)=>\[/);
-  assert.match(editorSource, /if\(!await putCovers\(entries\)\)/);
+  assert.match(editorSource, /if\(!await window\.ShelfCovers\.putBatch\(entries\)\)/);
   assert.ok(editorSource.indexOf('if(!await window.ShelfCovers.putBatch(entries))') < editorSource.indexOf('editing===null? list.push(m):list[editing]=m'));
 });
 
@@ -322,7 +322,7 @@ test('backup import recognises Showcase metadata and restores image keys in the 
 
 test('backup import batches image writes and leaves the library untouched on failure', () => {
   assert.match(importSource, /\$\('#im'\)\.onclick=async\(\) => \{/);
-  assert.match(importSource, /if\(imageWrites\.length&&!await putCovers\(imageWrites\)\)/);
+  assert.match(importSource, /if\(imageWrites\.length&&!await window\.ShelfCovers\.putBatch\(imageWrites\)\)/);
   assert.ok(importSource.indexOf('if(imageWrites.length&&!await window.ShelfCovers.putBatch(imageWrites))') < importSource.indexOf('list=imp.items'));
   assert.match(importSource, /Your library was not replaced/);
 });
