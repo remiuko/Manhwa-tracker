@@ -249,12 +249,13 @@ function reorderTo(order) {
     return
   }
 
-  const slots=[...order].sort((a,b) => a-b),old=list.slice(),to=new Map();
+  const slots=[...order].sort((a,b) => a-b),old=list.slice(),next=old.slice(),to=new Map();
 
   order.forEach((idx,k) => {
-    list[slots[k]]=old[idx];
+    next[slots[k]]=old[idx];
     to.set(idx,slots[k])
   });
+  window.ShelfLibraryState.replace(next);
 
   sel=new Set([...sel].map(i => to.has(i)? to.get(i):i));
   save()
