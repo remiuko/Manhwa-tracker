@@ -2,7 +2,7 @@
 /* Storage orchestration consumes the shared ShelfDomain normaliser. */
 
 
-let ready=false,ref=null,dl_=null,pending=false,writing=false,corruptLibraryRaw=null,corruptCoversRaw=null;
+let ready=false,canSave=true,ref=null,dl_=null,pending=false,writing=false,corruptLibraryRaw=null,corruptCoversRaw=null;
 window.ShelfRecovery=Object.freeze({
   libraryRaw:()=>corruptLibraryRaw,
   coversRaw:()=>corruptCoversRaw
