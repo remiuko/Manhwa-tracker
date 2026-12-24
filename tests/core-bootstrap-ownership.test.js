@@ -48,7 +48,7 @@ test('the application entry point delegates storage and offline bootstrap to the
   assert.doesNotMatch(storage, /\bediting\b/, 'storage does not own title-editor state');
 
   const libraryStateStart = core.indexOf('const libraryState={items:Object.freeze(SEED.slice())};');
-  const libraryStateEnd = core.indexOf('\n\nconst esc=', libraryStateStart);
+  const libraryStateEnd = core.indexOf('const esc=', libraryStateStart);
   assert.ok(libraryStateStart >= 0 && libraryStateEnd > libraryStateStart, 'the library state service has a bounded bootstrap section');
   const libraryContext = vm.createContext({});
   libraryContext.window = libraryContext;

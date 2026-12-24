@@ -32,7 +32,7 @@ test('filter, search, sort and view redraws skip unchanged insight aggregates', 
   assert.match(source, /genres: cachedGenres\(m\)/);
   assert.match(source, /FL\.flatMap\(x => x\.genres\)/);
   assert.match(source, /x\.genres\.includes\(g\)/);
-  assert.match(source, /if\(refreshInsights\|\|searchNamesSource!==list\)/);
+  assert.match(source, /if\(refreshInsights\|\|searchNamesSource!==window.ShelfLibraryState.items\)/);
   assert.match(source, /fuzzy\(q,\(\) => searchNames\)/);
   assert.match(source, /\['q','min','nc','fg'\]\.forEach\(id => \$\('#'\+id\)\.oninput=\(\) => draw\(false\)\)/);
   assert.match(source, /tab=e\.target\.value;\s*draw\(false\)/);
