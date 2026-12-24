@@ -25,6 +25,156 @@ const pop=el('div','um_pop','pop');pop.hidden=true;document.body.append(pop);
 const me=el('section','me');me.hidden=true;me.innerHTML='<div id="me_hd"></div><aside class="snav"></aside><div><div id="me_body"></div></div>';$('main').append(me);
 /* One Data page: Insights, Analytics and Trends share a sidebar, with the headline numbers on top. */
 const dp=el('section','dp');dp.hidden=true;dp.innerHTML='<div class="dp-grid"><aside id="dp_nav" class="snav"></aside><div id="dp_main"><div id="dp_body"></div></div></div>';$('main').append(dp);
+const MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],gsg=v => Math.abs(v)<.05? '±0':(v>=0? '+':'−')+f1(Math.abs(v)),gcl=v => Math.abs(v)<.05? 'eq':v>0? 'up':'dn',mean=a => a.length? a.reduce((s,v) => s+v,0)/a.length:null,wl=(n,w) => n+' '+w+(n===1? '':'s');
+
+
+/**
+ * Draws the Trends page.
+ */
+function renderTrends() {
+
+  const el=$('#trends'),now=Date.now(),span=trR? trR*30.44*864e5:0,all=[];
+
+  list.forEach((m,i) => (!window.TRK||TRK.ok(m))&&m.reviews.forEach(x => {
+    const a=avg(x);
+    if(a!==null) all.push({ m,i,a,x,t: +x.t||0 })
+  }));
+
+  const dated=all.filter(r => r.t>0),cur=dated.filter(r => !trR||r.t>=now-span).sort((a,b) => a.t-b.t),prev=trR? dated.filter(r => r.t<now-span&&r.t>=now-2*span):[];
+
+  const ca=mean(cur.map(r => r.a)),pa=mean(prev.map(r => r.a)),key=t => {
+    const d=new Date(t);
+    return d.getFullYear()*12+d.getMonth()
+  };
+
+  const seg=[[3,'3M'],[6,'6M'],[12,'12M'],[0,'All']].map(([v,l]) => `<button data-tr="${v}" aria-pressed="${trR===v}">${l}</button>`).join('');
+
+  const head=`<div class="vh"><div><h2>Trends</h2><small>How your scores have moved over time</small></div><div class="seg">${seg}</div></div>`;
+
+  if(!cur.length) {
+    el.innerHTML=head+`<section class="jd"><p class="empty">No dated reviews in this range. Log reviews as you read and your trend builds here.${all.length>dated.length? ' '+wl(all.length-dated.length,'review')+' without a date are left out.':''}</p></section>`;
+    return
+  }
+
+  const k1=key(now);
+  let k0=trR? k1-trR:key(cur[0].t);
+  if(k1-k0>23) k0=k1-23;
+
+  const B=[];
+  for(let k=k0;k<=k1;k++)B.push({ k,n: 0,s: 0 });
+  cur.forEach(r => {
+    const b=B[key(r.t)-k0];
+    if(b) {
+      b.n++;
+      b.s+=r.a
+    }
+  });
+
+  const av=B.filter(b => b.n).map(b => b.s/b.n),lo=Math.max(0,Math.floor(Math.min(...av))-1),hi=10,W=640,H=210,pl=30,pr=8,pt=10,pb=24,pw=W-pl-pr,ph=H-pt-pb,bw=pw/B.length,ys=v => pt+ph*(1-(v-lo)/(hi-lo)),mx=Math.max(...B.map(b => b.n)),st=hi-lo>6? 2:1;
+
+  let g='';
+  for(let v=lo;v<=hi;v+=st)g+=`<line x1="${pl}" x2="${W-pr}" y1="${ys(v)}" y2="${ys(v)}" class="gl"/><text x="${pl-6}" y="${ys(v)+4}" text-anchor="end">${v}</text>`;
+
+  const ev=Math.ceil(B.length/12),pts=[];
+  let bars='',xl='',dots='';
+
+  B.forEach((b,i) => {
+    const x=pl+(i+.5)*bw,mo=b.k%12,yr=Math.floor(b.k/12);
+    if(b.n) {
+      const h=ph*.28*b.n/mx;
+      bars+=`<rect x="${x-Math.min(bw*.3,12)}" y="${pt+ph-h}" width="${Math.min(bw*.6,24)}" height="${h}" rx="2" class="cb"><title>${wl(b.n,'review')}</title></rect>`;
+      const y=ys(b.s/b.n);
+      pts.push(x+','+y);
+      dots+=`<circle cx="${x}" cy="${y}" r="3.5" class="cd"><title>${MN[mo]} ${yr}: ${f1(b.s/b.n)} average, ${wl(b.n,'review')}</title></circle>`
+    }
+
+    if((B.length-1-i)%ev===0) xl+=`<text x="${x}" y="${H-6}" text-anchor="middle">${MN[mo]}${mo===0||i===0? ' '+String(yr).slice(2):''}</text>`
+  });
+
+  const svg=`<svg viewBox="0 0 ${W} ${H}" class="tc" role="img" aria-label="Average review score by month">${g}${bars}${pts.length>1? `<polyline points="${pts.join(' ')}" class="cl"/>`:''}${dots}${xl}</svg>`;
+
+  const best=B.filter(b => b.n>=2).sort((a,b) => b.s/b.n-a.s/a.n)[0],ti=new Set(cur.map(r => r.i)).size,dl=pa!==null? `<small class="${gcl(ca-pa)}">${gsg(ca-pa)} vs previous</small>`:'';
+
+  const wells=`<div class="nums"><div><b>${cur.length}</b><span>Reviews logged</span></div><div><b>${f1(ca)} ${dl}</b><span>Average score</span></div><div><b>${ti}</b><span>Titles reviewed</span></div><div><b>${best? f1(best.s/best.n):'–'}</b><span>${best? 'Best month · '+MN[best.k%12]+' '+Math.floor(best.k/12):'Best month'}</span></div></div>`;
+
+  const gp=new Map();
+  cur.forEach(r => {
+    if(!gp.has(r.i)) gp.set(r.i,[]);
+    gp.get(r.i).push(r)
+  });
+
+  const mv=[...gp.values()].filter(a => a.length>1).map(a => ({ i: a[0].i,m: a[0].m,f: a[0].a,l: a.at(-1).a,d: a.at(-1).a-a[0].a })),row=x => `<li><a href="#t-${x.i}">${esc(x.m.title)}</a><span class="sm">${f1(x.f)} → ${f1(x.l)}</span><b class="${gcl(x.d)}">${gsg(x.d)}</b></li>`;
+
+  const ris=mv.filter(x => x.d>=.05).sort((a,b) => b.d-a.d).slice(0,5),fal=mv.filter(x => x.d<=-.05).sort((a,b) => a.d-b.d).slice(0,5),lst=a => a.length? `<ul class="rl">${a.map(row).join('')}</ul>`:'<p class="empty">Nothing here yet. A title needs two reviews in this range.</p>';
+
+  let dr='';
+  if(cur.length>=4) {
+    const h=Math.floor(cur.length/2);
+    dr=CATS.map(k => {
+      const e=mean(cur.slice(0,h).map(r => r.x[k]).filter(v => v!==''&&v!=null).map(Number)),l=mean(cur.slice(h).map(r => r.x[k]).filter(v => v!==''&&v!=null).map(Number));
+      return e===null||l===null? '':`<div class="pc"><span class="ml">${CS[k]}</span><b>${f1(l)}<small>/10</small></b><span class="pd ${gcl(l-e)}">${gsg(l-e)} from ${f1(e)}</span></div>`
+    }).join('')
+  }
+
+  el.innerHTML=head+wells+`<section class="jd"><div class="jh"><h4 class="ml">Average score by month</h4><span class="sm lg"><i class="ld"></i>Average <i class="lb"></i>Reviews logged</span></div>${svg}${all.length>dated.length? `<p class="cap">${wl(all.length-dated.length,'review')} without a date are left out.</p>`:''}</section><div class="vg"><section class="jd"><h4 class="ml">Rising</h4>${lst(ris)}</section><section class="jd"><h4 class="ml">Falling</h4>${lst(fal)}</section></div>${dr? `<section class="jd"><h4 class="ml">Pillar drift · first half vs second half of this range</h4><div class="pcs">${dr}</div></section>`:''}`
+}
+
+$('#trends').onclick=e => {
+  const b=e.target.closest('[data-tr]');
+  if(b) {
+    trR=+b.dataset.tr;
+    renderTrends()
+  }
+};
+
+
+/**
+ * Draws the Profile page.
+ */
+function renderProfile() {
+  const FP=scopedList();
+
+  const el=$('#profile'),n=FP.length,R=list.map((m,i) => ({ m,i,a: avg(m) })).filter(x => !window.TRK||TRK.ok(x.m)).filter(x => x.a!==null).sort((x,y) => y.a-x.a),cnt=s => FP.filter(m => m.status===s).length,done=cnt('Completed'),drop=cnt('Dropped');
+
+  const head=`<div class="vh"><div><h2>Profile</h2><small>Your taste as a reader, across everything you’ve scored</small></div></div>`;
+
+  if(!R.length) {
+    el.innerHTML=head+'<section class="jd"><p class="empty">Rate a few titles and your taste profile builds here.</p></section>';
+    return
+  }
+
+  const P=CATS.map(k => {
+    const v=FP.map(m => m[k]).filter(v => v!==''&&v!=null).map(Number);
+    return { k,v: mean(v),n: v.length }
+  }).filter(p => p.v!==null),hiP=[...P].sort((a,b) => b.v-a.v)[0],loP=[...P].sort((a,b) => a.v-b.v)[0];
+
+  const sum=P.length>1&&hiP.k!==loP.k? `You score ${CN[hiP.k].toLowerCase()} highest (${f1(hiP.v)}) and ${CN[loP.k].toLowerCase()} lowest (${f1(loP.v)}).`:'';
+
+  const fin=done+drop? Math.round(done/(done+drop)*100)+'%':'–',gen=Math.round(R.filter(x => x.a>=8).length/R.length*100),mr=[...FP].sort((a,b) => b.reviews.length-a.reviews.length)[0],tr=FP.reduce((t,m) => t+m.reviews.length,0);
+
+  const wells=`<div class="nums"><div><b>${fin}</b><span>Finish rate</span></div><div><b>${gen}%</b><span>Scored 8 or higher</span></div><div><b>${f1(mean(R.map(x => x.a)))}</b><span>Average score given</span></div><div><b>${tr}</b><span>Reviews written</span></div></div>`;
+
+  const fp=P.map(p => `<div class="br"><span>${CS[p.k]}</span><div class="t"><i style="${barCss(p.v)}"></i></div><b>${f1(p.v)}</b></div>`).join('');
+
+  const G=new Map();
+  FP.forEach(m => GS(m).forEach(g => {
+    const o=G.get(g)||{ n: 0,s: [] };
+    o.n++;
+    const a=avg(m);
+    if(a!==null) o.s.push(a);
+    G.set(g,o)
+  }));
+
+  const gl=[...G].sort((a,b) => b[1].n-a[1].n).slice(0,8),gm=gl.length? gl[0][1].n:1,gr=gl.map(([g,o]) => `<div class="gr"><span>${esc(g)}</span><div class="gb"><u style="width:${o.n/gm*100}%"></u></div><b>${o.n}</b><span class="am">${o.s.length? '★ '+f1(mean(o.s)):'–'}</span></div>`).join('');
+
+  const li=x => {
+    const u=src(x.m);
+    return `<li>${u? `<img loading="lazy" decoding="async" src="${u}" alt="">`:'<span class="th"></span>'}<a href="#t-${x.i}">${esc(x.m.title)}</a><span class="sb s-${x.m.status.toLowerCase()}">${x.m.status}</span><b class="am">★ ${f1(x.a)}</b></li>`
+  },top=R.slice(0,5),low=R.length>=8? R.slice(-3).reverse():[];
+
+  el.innerHTML=head+(sum? `<p class="lead">${sum}</p>`:'')+wells+`<div class="vg"><section class="jd"><h4 class="ml">Taste fingerprint</h4>${fp}<p class="cap">Average of your latest score on each pillar, across ${wl(R.length,'rated title')}.</p></section><section class="jd"><h4 class="ml">Genres</h4>${gr||'<p class="empty">Add genres to your titles to see them here.</p>'}<p class="cap">Title count, with your average score in each genre.</p></section></div><div class="vg"><section class="jd"><h4 class="ml">Hall of fame</h4><ul class="rl hf">${top.map(li).join('')}</ul></section>${low.length? `<section class="jd"><h4 class="ml">Toughest scores</h4><ul class="rl hf">${low.map(li).join('')}</ul></section>`:''}</div>${mr&&mr.reviews.length>1? `<p class="cap">Most reviewed: <a href="#t-${list.indexOf(mr)}">${esc(mr.title)}</a> (${mr.reviews.length} reviews).</p>`:''}`
+}
+
 const DT=[['insights','Insights',ICN.chart],['analytics','Analytics',ICN.pie],['trends','Trends',ICN.trend]];
 let dpOn=false;
 function giveBack(){const ins=$('#ins'),tr=$('#trends'),st=$('#stats');
@@ -36,7 +186,7 @@ function showData(k){if(!DT.some(x=>x[0]===k))k='insights';
 $('#dp_nav').innerHTML=DT.map(([v,l,ic])=>`<button data-gd="${v}" class="mi ${v===k?'on':''}"><span class="um-ri">${ic}</span><span>${l}</span></button>`).join('');
 const ins=$('#ins'),tr=$('#trends'),st=$('#stats');
 dp.insertBefore(st,dp.firstChild);
-if(k==='trends'){$('#dp_body').append(tr);tr.hidden=false;ins.hidden=true;window.renderTrends&&renderTrends()}
+if(k==='trends'){$('#dp_body').append(tr);tr.hidden=false;ins.hidden=true;renderTrends()}
 else{$('#dp_body').append(ins);ins.setAttribute('data-show',k==='insights'?'i':'a');ins.hidden=false;tr.hidden=true}}
 /* Move the real import/export buttons so their existing actions keep working. Demo buttons stay put. */
 const box=el('div','iobox','opt');['#im','#gb','#ij','#jf','#xj','#xc','#xa','#ia','#af'].forEach(s=>box.append($(s)));
