@@ -229,7 +229,7 @@ function draw(refreshInsights=true) {
 
   setupSort();
   if(refreshInsights) insights();
-  page(refreshInsights);
+  page();
   selbar()
 }
 
@@ -335,8 +335,7 @@ function dash(m) {
 /**
  * Shows the page that matches the address: a title, trends, profile or library.
  */
-function page(refreshShowcase=true) {
-  if(refreshShowcase) window.renderShowcase&&renderShowcase();
+function page() {
   if(window.ShelfNavigation.ownsPageRoute(location.hash)) return;
   const rt=/^#(trends|profile)$/.exec(location.hash);
   $('#trends').hidden=!rt||rt[1]!=='trends';
