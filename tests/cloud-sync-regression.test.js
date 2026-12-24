@@ -166,6 +166,35 @@ async function runSync({ localItems, baselineItems, remoteItems, tombstonePages 
   return { store, local, requests, remote, localReads, testApi, status: testApi.status(), storedTombstones, storedStates, sharedBackend };
 }
 
+test('cloud API and Storage requests have bounded waits and report timeouts clearly', async () => {
+  const helper = SOURCE.match(/  async function request\(url,options=\{\},timeout=20000\)\{[\s\S]*?\n  \}/);
+  assert.ok(helper, 'shared bounded request helper exists');
+  let timeoutCallback, timeoutDelay, clearedTimer, observedSignal;
+  class Controller {
+    constructor() { this.signal = { aborted: false }; }
+    abort() { this.signal.aborted = true; }
+  }
+  const sandbox = {
+    AbortController: Controller,
+    setTimeout(fn, delay) { timeoutCallback = fn; timeoutDelay = delay; return 42; },
+    clearTimeout(id) { clearedTimer = id; },
+    fetch: async (_url, options) => {
+      observedSignal = options.signal;
+      timeoutCallback();
+      assert.equal(options.signal.aborted, true);
+      throw new Error('aborted');
+    },
+    Error
+  };
+  vm.runInNewContext(helper[0] + '\nglobalThis.testRequest = request;', sandbox);
+  await assert.rejects(sandbox.testRequest('/rest/v1/test', {}, 1234), /Cloud request timed out/);
+  assert.equal(timeoutDelay, 1234);
+  assert.equal(observedSignal.aborted, true);
+  assert.equal(clearedTimer, 42);
+  assert.ok(SOURCE.includes("const r=await request(URL_+path"));
+  assert.ok(SOURCE.includes("const r=await request(URL_+'/storage/v1/object/'+path"));
+});
+
 test('cloud sync initialises when optional test hooks are absent', () => {
   const listeners = {};
   const window = {};
