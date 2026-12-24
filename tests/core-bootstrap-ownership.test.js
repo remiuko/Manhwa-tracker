@@ -68,7 +68,7 @@ test('the application entry point delegates storage and offline bootstrap to the
     'legacy collection replacement fails fast instead of bypassing the state owner');
   vm.runInContext("window.ShelfLibraryState.insert({title:'Second'}); window.ShelfLibraryState.update(0,{title:'Updated'});", libraryContext);
   assert.equal(libraryContext.ShelfLibraryState.items[0].title, 'Updated', 'the library service owns indexed title updates');
-  vm.runInContext("window.ShelfLibraryState.removeMany([0,1]);", libraryContext);
+  vm.runInContext("window.ShelfLibraryState.removeMany([0,1,2]);", libraryContext);
   assert.equal(libraryContext.ShelfLibraryState.items.length, 0, 'the library service removes multiple indexes safely');
   assert.throws(() => vm.runInContext("window.ShelfLibraryState.insert(null)", libraryContext), /A library title must be an object/,
     'the library service rejects invalid inserted titles');
