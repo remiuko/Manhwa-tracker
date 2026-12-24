@@ -373,7 +373,7 @@ async function apply() {
   // Undo also drops the covers this run added, so they don't linger unused.
   showUndo(0,msg,before,() => {
     keys.forEach(k => {
-      Object.keys(covers).filter(x => x===k||x.startsWith(k+'_th')).forEach(x => delete covers[x]);
+      window.ShelfCovers.remove(Object.keys(covers).filter(x => x===k||x.startsWith(k+'_th')));
       if(covRef) { try { const q=covRef.doc(k).delete(); if(q&&q.catch) q.catch(() => { }) } catch(_) { } }
     });
     if(!covRef) { try { localStorage.setItem(KEY+'.c',JSON.stringify(covers)) } catch(_) { } }
