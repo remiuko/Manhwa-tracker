@@ -19,7 +19,7 @@ test('the application entry point delegates storage and offline bootstrap to the
 
   assert.match(core, /indexedDB\.open\('manhwa-shelf'/, 'the core module owns IndexedDB initialisation');
   assert.match(core, /const run=async/, 'the core module owns the shared IndexedDB transaction helper');
-  assert.match(core, /window\.claude=/, 'the compatibility storage adapter remains available to feature modules');
+  assert.match(core, /window\.ShelfStorage=/, 'the explicit local storage API is available to feature modules');
   assert.match(core, /serviceWorker\.register\('sw\.js'/, 'the core module owns service-worker registration');
 
   const coreScript = html.indexOf('js/01-core.js');
