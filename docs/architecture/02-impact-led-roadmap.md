@@ -24,6 +24,8 @@ The existing numbered JavaScript and CSS files and classic-script loading order 
 
 **Done when:** Showcase responsibilities have explicit owners, consumers use narrow contracts, and the affected flows retain their current behaviour under focused regression checks and browser verification where available.
 
+**Status: Complete — 2026-12-24.** The pixel analysis, colour derivation and image-to-palette pipeline have been extracted into `js/06-showcase-color-engine.js`, with a frozen `ShelfShowcaseColor` API. The main Showcase module now consumes that service rather than owning the analysis implementation. The existing `window.scPaletteFromUrl` compatibility entry point is preserved, and the service loads before the Showcase UI. The tightly coupled region-mask and colour-role editor remains with Showcase because it directly owns that interface and its interaction state; extracting it separately would add another boundary without a demonstrated independent consumer. Focused service and integration-boundary tests were added, and the Workspace GitHub Actions test job passed on commit `974f6bae5bcbd95c81127a1f595c237a2b552164`. No visible UI behaviour was intentionally changed; live browser verification was not available in this workflow.
+
 ### 2. Remove the remaining high-impact cross-feature hooks and hidden dependencies
 
 **Why:** The application still uses classic scripts and shared browser globals. Some boundaries are now explicit (`ShelfNavigation`, `ShelfSettings`, `shelf:showcasechange`), but any remaining function wrapping, cross-module mutation, or broad global dependency can make changes unexpectedly affect unrelated features.
