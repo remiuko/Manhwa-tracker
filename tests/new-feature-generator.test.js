@@ -14,6 +14,8 @@ test('new-feature generator registers both files in HTML, service worker and str
   fs.mkdirSync(path.join(root, 'tools'), { recursive: true });
   fs.writeFileSync(path.join(root, 'js', 'new-feature.js'),
     fs.readFileSync(path.join(__dirname, '..', 'js', 'new-feature.js'), 'utf8'));
+  fs.writeFileSync(path.join(root, 'css', '01-base.css'), '/* base */');
+  fs.writeFileSync(path.join(root, 'js', '01-core.js'), '// core');
   fs.writeFileSync(path.join(root, 'index.html'),
     '<link rel="stylesheet" href="css/01-base.css">\n<script defer src="js/01-core.js"></script>\n');
   fs.writeFileSync(path.join(root, 'sw.js'),
