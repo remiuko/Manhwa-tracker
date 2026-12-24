@@ -14,8 +14,9 @@ test('Trends and Profile renderers live with the Data page rather than the Showc
   assert.doesNotMatch(showcase, /function renderTrends|function renderProfile|const MN=/);
   assert.match(data, /function renderTrends\(\)/);
   assert.match(data, /function renderProfile\(\)/);
-  assert.match(data, /window\.renderTrends=renderTrends/);
-  assert.match(data, /window\.renderProfile=renderProfile/);
+  assert.match(data, /window\.ShelfSettingsPages=Object\.freeze\(\{renderTrends,renderProfile\}\)/);
+  assert.doesNotMatch(data, /window\.renderTrends=|window\.renderProfile=/);
+  assert.match(source, /window\.ShelfSettingsPages\?\.\[rt\[1\]==='trends'\? 'renderTrends':'renderProfile'\]\?\.\(\)/);
   assert.match(showcase, /window\.ICN=ICN/);
   assert.match(showcase, /window\.renderShowcase=renderShowcase/);
   assert.match(data, /const ICN=window\.ICN/);
