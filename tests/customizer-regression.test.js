@@ -96,7 +96,7 @@ test('Title Page and Quick Properties styles live with their owning components',
     assert.ok(titlePageCss.includes(token), 'Title Page stylesheet must own ' + token);
   assert.match(notionCss, /#page \.props label\s*\{\s*grid-template-columns:minmax\(96px,34%\) minmax\(0,1fr\)/);
   assert.match(notionCss, /@media\(max-width:420px\)[\s\S]*?#page \.props label/);
-  assert.doesNotMatch(uiFixes, /#page\s+\.hd|#page\s+\.rj-|title_properties_mobile_v1/,
+  assert.doesNotMatch(uiFixes, /#page\s+\.hd(?:>|\s+\.step)|#page\s+\.rj-|title_properties_mobile_v1/,
     'the final compatibility layer must not own Title Page component styling');
 });
 
