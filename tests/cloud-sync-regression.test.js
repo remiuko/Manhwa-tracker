@@ -333,7 +333,7 @@ test('a dirty local library uses a conditional PATCH with representation request
   assert.ok(patch, 'dirty local data is written');
   assert.match(patch.url, /updated_at=eq\./, 'PATCH is guarded by the version read earlier');
   assert.equal(result.local.get(META) && JSON.parse(result.local.get(META)).at,
-    '2026-12-22T12:01:00.000Z', 'metadata advances to the confirmed returned row version');
+    '2026-12-22T12:01:00.000Z', 'metadata advances to the confirmed returned row version; sync status: ' + result.status);
 });
 
 test('an empty conditional PATCH response does not advance sync metadata', async () => {
