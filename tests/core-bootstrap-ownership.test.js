@@ -11,6 +11,7 @@ test('the application entry point delegates storage and offline bootstrap to the
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   const core = fs.readFileSync(path.join(root, 'js', '01-core.js'), 'utf8');
   const storage = fs.readFileSync(path.join(root, 'js', '02-storage-sync.js'), 'utf8');
+  const covers = fs.readFileSync(path.join(root, 'js', '03-library-render.js'), 'utf8');
   const domain = fs.readFileSync(path.join(root, 'js', '04-import-export.js'), 'utf8');
   const inlineScripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(match => match[1]);
 
@@ -56,4 +57,12 @@ test('the application entry point delegates storage and offline bootstrap to the
     'the storage bootstrap loads before modules that consume it');
   assert.ok(renderScript > storageScript && domainScript > renderScript,
     'the domain normaliser loads after the score and note helpers it depends on');
+  assert.ok(covers.includes('window.ShelfCovers=Object.freeze({'), 'cover operations are exposed through one shared service');
+  for (const method of ['put:','putBatch:','thumbnail:','source:']) {
+    assert.ok(covers.includes(method), 'cover service exposes ' + method);
+  }
+  assert.ok(storage.includes('async function putCoverLocal(') && storage.includes('async function putCoversLocal('),
+    'storage keeps cover writes as internal implementation functions');
+  assert.doesNotMatch(storage, /function (?:putCover|putCovers|thumb)\s*\(/,
+    'cover implementation functions are no longer globals');
 });
