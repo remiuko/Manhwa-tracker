@@ -71,6 +71,12 @@ test('Workspace is a small translucent window matching Settings header and upper
   assert.ok(hasCss('#nx_customizer[open]{') && hasCss('display:flex!important;'));
   assert.ok(hasCss('pointer-events:auto!important;'), 'open customiser must accept taps and clicks');
   assert.ok(hasCss('width:min(900px,calc(100vw - 28px))'));
+  assert.ok(hasCss('inset:8vh auto auto 24px!important;'));
+  assert.ok(hasCss('transform:none!important;'));
+  assert.ok(hasCss('background:color-mix(in srgb,var(--surf) 54%,transparent)!important;'));
+  assert.ok(hasCss('backdrop-filter:blur(26px) saturate(145%)!important;'));
+  assert.ok(hasCss('inset:12px auto auto 12px!important;'));
+  assert.doesNotMatch(css.slice(css.indexOf('#nx_customizer[open]'),css.indexOf('#nx_customizer>.nx-c-head')),/50%|translateX\(-50%\)/);
   assert.ok(!source.includes("p.classList.add('wx-ready')"));
   assert.ok(hasCss('background:color-mix(in srgb,var(--surf) 78%,transparent)!important;'));
   assert.ok(hasCss('backdrop-filter:blur(22px) saturate(135%)!important;'));
