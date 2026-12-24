@@ -310,3 +310,11 @@ test('Showcase consumers use its public palette and template API rather than pri
     assert.match(consumer, /ShelfShowcase\?\.getTemplate\(\)/);
   }
 });
+
+
+test('WebGL sky consumes the public Showcase API instead of private template and palette state', () => {
+  const sky = fs.readFileSync(path.join(root, 'js/18-webgl-sky.js'), 'utf8');
+  assert.doesNotMatch(sky, /\bSCP\b|\bscTokens\s*\(/);
+  assert.match(sky, /ShelfShowcase\?\.getTemplate\(\)/);
+  assert.match(sky, /ShelfShowcase\?\.getPaletteTokens\(\)/);
+});
