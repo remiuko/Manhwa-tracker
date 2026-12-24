@@ -169,7 +169,7 @@ function renderProfile() {
   const gl=[...G].sort((a,b) => b[1].n-a[1].n).slice(0,8),gm=gl.length? gl[0][1].n:1,gr=gl.map(([g,o]) => `<div class="gr"><span>${esc(g)}</span><div class="gb"><u style="width:${o.n/gm*100}%"></u></div><b>${o.n}</b><span class="am">${o.s.length? '★ '+f1(mean(o.s)):'–'}</span></div>`).join('');
 
   const li=x => {
-    const u=src(x.m);
+    const u=window.ShelfCovers.source(x.m);
     return `<li>${u? `<img loading="lazy" decoding="async" src="${u}" alt="">`:'<span class="th"></span>'}<a href="#t-${x.i}">${esc(x.m.title)}</a><span class="sb s-${x.m.status.toLowerCase()}">${x.m.status}</span><b class="am">★ ${f1(x.a)}</b></li>`
   },top=R.slice(0,5),low=R.length>=8? R.slice(-3).reverse():[];
 
