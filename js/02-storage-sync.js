@@ -1,13 +1,5 @@
 /* Manhwa shelf - Local/cloud storage, sync status, draw queue, thumbnails */
-/**
- * Normalises one title record.
- *
- * Args:
- *   o (Object): Raw record.
- *
- * Returns:
- *   Object: Record with every known field.
- */
+/* Storage orchestration consumes the shared ShelfDomain normaliser. */
 
 
 let ready=false,ref=null,dl_=null,pending=false,writing=false,corruptLibraryRaw=null,corruptCoversRaw=null;
