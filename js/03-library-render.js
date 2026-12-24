@@ -394,14 +394,14 @@ $('#f').addEventListener('click',e => {
 
 function open_(i) {
   if(!ready) return;
-  editing=i;
+  window.ShelfEditorState.index=i;
   const m=i===null? window.ShelfDomain.cleanTitle({}):list[i];
 
   const inp=(k,l,x='type="number" min="0" step="any"') => `<label>${l}<input name="${k}" value="${esc(m[k])}" ${x}></label>`;
 
   pic=[];
 
-  $('#f').innerHTML=`<label>Title<div class="tsw"><input name="title" value="${esc(m.title)}" required autocomplete="off" placeholder="Type to search ${window.TRK&&(editing===null? TRK.nov():TRK.nov(m))? 'novels':'AniList'}"><span class="tsi" aria-hidden="true">⌕</span><div id="ts_res" hidden></div></div></label><input type="hidden" name="genre" value="${esc(m.genre)}"><input type="hidden" name="al" value="${esc(m.al||'')}"><input type="hidden" name="mal" value="${esc(m.mal||'')}"><input type="hidden" name="latest" value="${esc(m.latest)}"><div id="frame"><img id="prev" alt="Cover preview, drag to reposition" draggable="false" style="${look(m)}" ${window.ShelfCovers.source(m)? `src="${window.ShelfCovers.source(m)}"`:'hidden'}></div><input type="hidden" name="pos" value="${xy(m.pos).join(' ')}"><input type="hidden" name="fit" value="${m.fit==='contain'? 'contain':'cover'}"><div class="cvp"><div class="cvr"><small>Drag the preview to reposition</small><button type="button" id="rs" class="ghost">Reset</button></div><div class="cvr"><span>Cover size</span><div class="seg" role="group" aria-label="Cover size"><button type="button" data-fit="cover" aria-pressed="${m.fit==='contain'? 'false':'true'}">Fill</button><button type="button" data-fit="contain" aria-pressed="${m.fit==='contain'? 'true':'false'}">Fit</button></div></div><div class="zrow"><div class="cvr"><span>Zoom</span><b id="zv"></b></div><input type="range" class="zr" name="zoom" min="1" max="3" step="0.05" value="${zoomOf(m)}" aria-label="Zoom"></div><div class="cvr"><span>Cover quality</span><div class="seg" role="group" aria-label="Cover quality"><button type="button" data-cq="standard" title="Up to about 400 KB" aria-pressed="${cq()==='high'? 'false':'true'}">Standard</button><button type="button" data-cq="high" title="Up to about 800 KB" aria-pressed="${cq()==='high'? 'true':'false'}">High</button></div></div></div><label class="addpic"><span class="plus" aria-hidden="true">+</span><span class="at">${window.ShelfCovers.source(m)? 'Add more images':'Add cover and images'}</span><input type="file" id="pic" accept="image/*" multiple></label><small id="picn"></small><div class="two"><label>Status<select name="status">${TABS.map(s => `<option value="${s}" ${s===m.status? 'selected':''}>${L(s)}</option>`).join('')}</select></label><label>Release<select name="rel"><option value="">Unknown</option>${RELS.map(r => `<option value="${r}" ${r===m.rel? 'selected':''}>${r}</option>`).join('')}</select></label></div><div class="two">${inp('read','Chapters read')}${inp('total','Total chapters')}</div><label>Link (where you read it)<input name="link" type="url" inputmode="url" autocomplete="off" placeholder="Paste a page link" value="${esc(m.link||'')}"></label><small id="f_rn"></small>
+  $('#f').innerHTML=`<label>Title<div class="tsw"><input name="title" value="${esc(m.title)}" required autocomplete="off" placeholder="Type to search ${window.TRK&&(window.ShelfEditorState.index===null? TRK.nov():TRK.nov(m))? 'novels':'AniList'}"><span class="tsi" aria-hidden="true">⌕</span><div id="ts_res" hidden></div></div></label><input type="hidden" name="genre" value="${esc(m.genre)}"><input type="hidden" name="al" value="${esc(m.al||'')}"><input type="hidden" name="mal" value="${esc(m.mal||'')}"><input type="hidden" name="latest" value="${esc(m.latest)}"><div id="frame"><img id="prev" alt="Cover preview, drag to reposition" draggable="false" style="${look(m)}" ${window.ShelfCovers.source(m)? `src="${window.ShelfCovers.source(m)}"`:'hidden'}></div><input type="hidden" name="pos" value="${xy(m.pos).join(' ')}"><input type="hidden" name="fit" value="${m.fit==='contain'? 'contain':'cover'}"><div class="cvp"><div class="cvr"><small>Drag the preview to reposition</small><button type="button" id="rs" class="ghost">Reset</button></div><div class="cvr"><span>Cover size</span><div class="seg" role="group" aria-label="Cover size"><button type="button" data-fit="cover" aria-pressed="${m.fit==='contain'? 'false':'true'}">Fill</button><button type="button" data-fit="contain" aria-pressed="${m.fit==='contain'? 'true':'false'}">Fit</button></div></div><div class="zrow"><div class="cvr"><span>Zoom</span><b id="zv"></b></div><input type="range" class="zr" name="zoom" min="1" max="3" step="0.05" value="${zoomOf(m)}" aria-label="Zoom"></div><div class="cvr"><span>Cover quality</span><div class="seg" role="group" aria-label="Cover quality"><button type="button" data-cq="standard" title="Up to about 400 KB" aria-pressed="${cq()==='high'? 'false':'true'}">Standard</button><button type="button" data-cq="high" title="Up to about 800 KB" aria-pressed="${cq()==='high'? 'true':'false'}">High</button></div></div></div><label class="addpic"><span class="plus" aria-hidden="true">+</span><span class="at">${window.ShelfCovers.source(m)? 'Add more images':'Add cover and images'}</span><input type="file" id="pic" accept="image/*" multiple></label><small id="picn"></small><div class="two"><label>Status<select name="status">${TABS.map(s => `<option value="${s}" ${s===m.status? 'selected':''}>${L(s)}</option>`).join('')}</select></label><label>Release<select name="rel"><option value="">Unknown</option>${RELS.map(r => `<option value="${r}" ${r===m.rel? 'selected':''}>${r}</option>`).join('')}</select></label></div><div class="two">${inp('read','Chapters read')}${inp('total','Total chapters')}</div><label>Link (where you read it)<input name="link" type="url" inputmode="url" autocomplete="off" placeholder="Paste a page link" value="${esc(m.link||'')}"></label><small id="f_rn"></small>
 <div class="bar"><button class="main" value="save">Save title</button><button value="x" formnovalidate>Cancel</button>${i===null? '':'<button type="button" id="del">Delete</button>'}</div>`;
 
   $('#dlg').returnValue='';
@@ -415,7 +415,7 @@ $('#dlg').onclose=async() => {
     return a.length? mark+a.join(' • '):''
   };
   fd.notes=[join('good','✔ '),join('bad','✘ '),join('other','')].filter(Boolean).join('\n');
-  const prior=list[editing]||{},m=window.ShelfDomain.cleanTitle({ ...prior,...fd });
+  const prior=list[window.ShelfEditorState.index]||{},m=window.ShelfDomain.cleanTitle({ ...prior,...fd });
   if(!m.title) return;
   const keys=[prior.cover,...extra(prior)].filter(Boolean);
   m.cover=prior.cover||'';
@@ -434,13 +434,13 @@ $('#dlg').onclose=async() => {
     m.gallery=keys.slice(1).join(',')
   }
 
-  const o=list[editing]||{},t=Date.now();
-  m.added=editing===null? t:o.added;
+  const o=list[window.ShelfEditorState.index]||{},t=Date.now();
+  m.added=window.ShelfEditorState.index===null? t:o.added;
   m.updated=t;
-  m.readAt=m.read!==(editing===null? '':o.read)? t:o.readAt;
+  m.readAt=m.read!==(window.ShelfEditorState.index===null? '':o.read)? t:o.readAt;
 
-  if(editing===null&&window.TRK&&TRK.cur()) m.kind=TRK.cur();
-  editing===null? list.push(m):list[editing]=m;
+  if(window.ShelfEditorState.index===null&&window.TRK&&TRK.cur()) m.kind=TRK.cur();
+  window.ShelfEditorState.index===null? list.push(m):list[window.ShelfEditorState.index]=m;
   save()
 };
 
@@ -483,7 +483,7 @@ $('#f').onclick=e => {
       e.target.textContent='Tap again to delete';
       return
     }
-    list.splice(editing,1);
+    list.splice(window.ShelfEditorState.index,1);
     leave();
     $('#dlg').close();
     save()
