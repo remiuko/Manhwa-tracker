@@ -1832,3 +1832,25 @@ html[data-nx-cover-ratio="landscape"] #list:not(.rows) article>.meta,html[data-n
     column-gap:8px;
   }
 }
+
+
+/* Workspace visual controls: explicit grid columns, button system and visual-only Insights layout. */
+html[data-nx-columns="auto"] #list:not(.rows) {
+  grid-template-columns:repeat(auto-fill,minmax(var(--nx-card-min,160px),1fr))!important;
+}
+html[data-nx-columns="2"] #list:not(.rows) {grid-template-columns:repeat(2,minmax(0,1fr))!important;}
+html[data-nx-columns="3"] #list:not(.rows) {grid-template-columns:repeat(3,minmax(0,1fr))!important;}
+html[data-nx-columns="4"] #list:not(.rows) {grid-template-columns:repeat(4,minmax(0,1fr))!important;}
+html[data-nx-columns="5"] #list:not(.rows) {grid-template-columns:repeat(5,minmax(0,1fr))!important;}
+html[data-nx-columns="6"] #list:not(.rows) {grid-template-columns:repeat(6,minmax(0,1fr))!important;}
+body[data-nx-insight-density="comfortable"] .vw .vg {gap:14px;}
+body[data-nx-insight-density="comfortable"] .vw .jd {padding:14px;margin-bottom:12px;}
+body[data-nx-insight-density="spacious"] .vw .vg {gap:22px;}
+body[data-nx-insight-density="spacious"] .vw .jd {padding:20px;margin-bottom:18px;}
+body[data-nx-insight-density="spacious"] .vw .jd h4 {margin-bottom:14px;}
+body[data-nx-insight-density="spacious"] .vw .nums {gap:12px;}
+body[data-nx-insight-density="spacious"] .vw .nums>div {padding:14px 16px;}
+#nx_customizer .nx-c-color {display:flex;align-items:center;flex-wrap:wrap;gap:10px;color:var(--t2);font-size:12px;}
+#nx_customizer .nx-c-color input[type="color"] {width:42px;height:32px;padding:2px;border:1px solid var(--line);border-radius:8px;background:var(--well);}
+#nx_customizer .nx-c-color button {padding:6px 9px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--t2);font-size:11px;}
+#nx_customizer .nx-c-note {margin:10px 0 0;color:var(--t3);font-size:11px;line-height:1.45;}
