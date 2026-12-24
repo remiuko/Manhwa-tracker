@@ -44,7 +44,8 @@ test('Workspace renders separate Library and Title Page control sets', () => {
   assert.ok(hasCss('backdrop-filter:blur(26px) saturate(145%)'));
   assert.ok(panelParityCss.includes('#um_dlg#um_dlg,#nx_customizer#nx_customizer{'),
     'Workspace shares the Settings glass surface treatment');
-  assert.equal((panelParityCss.match(/#nx_customizer/g)||[]).length,1,
+  const panelParityRules=panelParityCss.replace(/\/\*[\s\S]*?\*\//g,'');
+  assert.equal((panelParityRules.match(/#nx_customizer/g)||[]).length,1,
     'Settings parity may override only the Workspace outer glass surface, not its layout or controls');
   assert.ok(hasCss('#nx_customizer>.nx-c-head'));
   assert.ok(hasCss('#nx_customizer.is-minimized'));
