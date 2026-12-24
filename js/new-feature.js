@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Usage: node tools/new-feature.js reading-goals
+// Usage: node js/new-feature.js reading-goals
 const fs = require('fs'), path = require('path');
 const root = path.resolve(__dirname, '..');
 const name = process.argv[2];
