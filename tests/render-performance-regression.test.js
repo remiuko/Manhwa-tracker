@@ -181,6 +181,21 @@ test('external page routes use explicit ownership rather than wrapping the libra
   assert.doesNotMatch(data, /const orig=page;page=function/);
 });
 
+test('Showcase publishes palette and template changes without cross-module function wrapping', () => {
+  const showcase = fs.readFileSync(path.join(root, 'js/06-showcase.js'), 'utf8');
+  const matching = fs.readFileSync(path.join(root, 'js/17-match-showcase.js'), 'utf8');
+  const glass = fs.readFileSync(path.join(root, 'js/19-glass-header.js'), 'utf8');
+  const effects = fs.readFileSync(path.join(root, 'js/20-fx-controls.js'), 'utf8');
+  assert.match(showcase, /function notifyShowcaseChange\(\)/);
+  assert.match(showcase, /new CustomEvent\('shelf:showcasechange'/);
+  assert.match(showcase, /rgSync\(\);\s*notifyShowcaseChange\(\)/);
+  assert.match(showcase, /setAttribute\('aria-pressed',[\s\S]*?notifyShowcaseChange\(\)/);
+  for (const consumer of [matching, glass, effects]) {
+    assert.match(consumer, /addEventListener\('shelf:showcasechange'/);
+    assert.doesNotMatch(consumer, /scApply\s*=\s*function|scSetTpl\s*=\s*function/);
+  }
+});
+
 test('navigation route registry dispatches route lifecycle hooks for every location change', () => {
   const vm = require('node:vm');
   const start = source.indexOf('const pageRoutes=new Map();');
