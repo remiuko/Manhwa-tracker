@@ -803,7 +803,8 @@
   flex:none;
   width:112px;
   align-self:flex-start;
-  height:168px;
+  height:auto;
+  max-height:112px;
   display:flex;
   flex-direction:column;
   background:var(--well);
@@ -822,7 +823,9 @@
   border-bottom:1px solid var(--line);
 }
 .rvl {
-  flex:1;
+  flex:0 1 auto;
+  min-height:0;
+  max-height:82px;
   overflow-y:auto;
   -webkit-overflow-scrolling:touch;
   overscroll-behavior:contain;
