@@ -117,7 +117,7 @@ renderSv();
 const lk='shelf.log',ll=() => { try { return JSON.parse(localStorage.getItem(lk)||'{}') } catch(_) { return {} } },day=t => { const d=new Date(t); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0') };
 const tot=() => window.ShelfLibraryState.items.reduce((t,m) => t+(+m.read||0),0);
 let pT=null,pN=0,snap='',undoSnap='',undoCb=null;
-const iv=setInterval(() => { if(ready) { pT=tot(); pN=window.ShelfLibraryState.items.length; snap=JSON.stringify(list); if(!localStorage.getItem(lk+'.since')) { try { localStorage.setItem(lk+'.since',Date.now()) } catch(_) { } } clearInterval(iv) } },300);
+const iv=setInterval(() => { if(ready) { pT=tot(); pN=window.ShelfLibraryState.items.length; snap=JSON.stringify(window.ShelfLibraryState.items); if(!localStorage.getItem(lk+'.since')) { try { localStorage.setItem(lk+'.since',Date.now()) } catch(_) { } } clearInterval(iv) } },300);
 const ud=document.createElement('div');ud.id='ud';ud.hidden=true;bk.after(ud);let udT=0;
 window.shelfUndo=showUndo;
 function showUndo(n,msg,s,cb) {
@@ -341,7 +341,7 @@ async function apply() {
   if(!au.open) return;
   if(stop) { intro('Cancelled. Nothing was changed.'); return }
   // Everything below changes the library, so snapshot it first. Undo restores this exact snapshot.
-  const before=JSON.stringify(list),c={ link: 0,genre: 0,gr: 0,cover: 0,desc: 0,rel: 0,ch: 0 },ti=new Set(),keys=[],coverEntries=[],coverTargets=[];
+  const before=JSON.stringify(window.ShelfLibraryState.items),c={ link: 0,genre: 0,gr: 0,cover: 0,desc: 0,rel: 0,ch: 0 },ti=new Set(),keys=[],coverEntries=[],coverTargets=[];
   for(const r of R) {
     const m=r.m,d=diff(m,r.x,S.rf);
     if(r.link&&!(+m.al>0)) { m.al=r.x.id; c.link++; ti.add(m) }
@@ -423,7 +423,7 @@ save=function() {
     // Imports, deletes and bulk edits change the title count, so they are not logged as reading.
     if(d>0&&window.ShelfLibraryState.items.length===pN&&d<=200) { const L=ll(),k=day(Date.now()); L[k]=(L[k]||0)+d; try { localStorage.setItem(lk,JSON.stringify(L)) } catch(_) { } }
     if(window.ShelfLibraryState.items.length<pN) showUndo(pN-window.ShelfLibraryState.items.length);
-    pT=t; pN=window.ShelfLibraryState.items.length; snap=JSON.stringify(list)
+    pT=t; pN=window.ShelfLibraryState.items.length; snap=JSON.stringify(window.ShelfLibraryState.items)
   }
   return sv2.apply(this,arguments)
 };
@@ -451,7 +451,7 @@ insights=function() {
   while(L[day(Date.now()-i*864e5)]) { st++; i++ }
   let best=0,run=0;
   Object.keys(L).sort().forEach((k,j,a) => { if(!L[k]) return; const pv=a[j-1]; run=pv&&L[pv]&&Math.round((new Date(k)-new Date(pv))/864e5)===1? run+1:1; best=Math.max(best,run) });
-  const yr=now.getFullYear(),yl=Object.entries(L).filter(([k]) => k.startsWith(yr+'-')).reduce((t,[,v]) => t+v,0),annual=annualTitleMetrics(list,yr),added=annual.added,top=annual.top,since=+localStorage.getItem(lk+'.since')||0;
+  const yr=now.getFullYear(),yl=Object.entries(L).filter(([k]) => k.startsWith(yr+'-')).reduce((t,[,v]) => t+v,0),annual=annualTitleMetrics(window.ShelfLibraryState.items,yr),added=annual.added,top=annual.top,since=+localStorage.getItem(lk+'.since')||0;
   const c=document.createElement('div');
   c.setAttribute('data-g','a'); c.innerHTML=`<h3>Reading pace</h3><div class="hist">${wk.map((n,j) => `<div><i style="height:${n/wm*70}px"></i>${j===7? 'now':(7-j)+'w'}</div>`).join('')}</div><p class="cap">${sum(0,7)} chapters in the last 7 days · ${sum(0,30)} in 30 days</p><p class="cap">Streak ${st} day${st===1? '':'s'} · best ${best}${since? ' · tracking since '+new Date(since).toLocaleDateString():''}</p>`;
   const y=document.createElement('div');
