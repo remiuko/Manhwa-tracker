@@ -1,4 +1,77 @@
 /* Manhwa shelf - Seed data, helpers, fuzzy search, sorting, drag-to-reorder, sparklines */
+
+/* Local-first storage and offline app bootstrap. Loaded before feature modules. */
+const idb=new Promise((ok,no) => {
+  const r=indexedDB.open('manhwa-shelf',1);
+  r.onupgradeneeded=() => r.result.createObjectStore('d');
+  r.onsuccess=() => ok(r.result);
+  r.onerror=() => no(r.error)
+});
+
+const run=async (mode,f) => {
+  const db=await idb;
+  return new Promise((ok,no) => {
+    const t=db.transaction('d',mode),q=f(t.objectStore('d'));
+    t.oncomplete=() => ok(q.result);
+    const fail=() => no(t.error||q?.error||new DOMException('IndexedDB transaction failed','UnknownError'));
+    t.onerror=t.onabort=fail;
+    if(q) q.onerror=fail
+  })
+};
+
+const doc=p => ({ set: v => run('readwrite',o => o.put(v,p)),delete: () => run('readwrite',o => o.delete(p)),onSnapshot: (cb,err) => run('readonly',o => o.get(p)).then(v => cb({ exists: !!v,data: () => v,metadata: { fromCache: false } }),err) });
+
+const collection=p => ({
+doc: k => doc(p+'/'+k),onSnapshot: async (cb,err) => {
+    try {
+      const db=await idb;
+      const docs=await new Promise((ok,no) => {
+        const t=db.transaction('d','readonly'),o=t.objectStore('d'),r=IDBKeyRange.bound(p+'/',p+'/\uffff');
+        const keys=o.getAllKeys(r),vals=o.getAll(r);
+        const fail=() => no(t.error||keys.error||vals.error||new DOMException('IndexedDB collection read failed','UnknownError'));
+        t.oncomplete=() => ok(keys.result.map((k,n) => ({id:k.slice(p.length+1),data:() => vals.result[n]})));
+        t.onerror=t.onabort=fail;
+        keys.onerror=vals.onerror=fail
+      });
+      cb({docs})
+    } catch(e) {
+      err(e)
+    }
+  }
+});
+
+window.claude={  
+use: async n => ({    
+db: { doc,collection },user: { id: async () => 'me' },downloads: {      
+save: async ({ filename,data }) => {
+        const a=document.createElement('a');
+        const url=URL.createObjectURL(data instanceof Blob?data:new Blob([data]));
+        a.href=url;
+        a.download=filename;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url),60000)
+      }    
+}  
+}[n])
+};
+
+Promise.resolve(navigator.storage?.persist?.()).catch(() => {});
+if('serviceWorker' in navigator) addEventListener('load',() => {
+  const had=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js').catch(() => { });
+  navigator.serviceWorker.addEventListener('controllerchange',() => {
+    if(!had||document.getElementById('upd_bar')) return;
+    const b=document.createElement('div');
+    b.id='upd_bar';
+    b.setAttribute('role','status');
+    b.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:99999;display:flex;align-items:center;gap:10px;justify-content:space-between;padding:10px 12px;background:#181c22;color:#eef0f2;border:1px solid #303743;border-radius:12px;box-shadow:0 8px 24px #0008;font-size:14px';
+    b.innerHTML='<span>Shelf was updated.</span><span><button type="button" class="main" id="upd_go">Reload</button> <button type="button" id="upd_x" aria-label="Dismiss">Later</button></span>';
+    document.body.appendChild(b);
+    b.querySelector('#upd_go').onclick=() => location.reload();
+    b.querySelector('#upd_x').onclick=() => b.remove()
+  })
+});
+
 const SEED=[],KEY='manhwaShelf.v1',FIELDS=['zoom','fit','pos','gallery','added','updated','readAt','cover','title','genre','status','rel','read','total','latest','al','characters','art','story','world','notes','reviews','reviewDraft','doneAt','desc','unfollow','bm','kind','mal','link'],
   ST=['Reading','Backlog','Completed','Dropped'],CATS=['characters','art','story','world'],RELS=['Ongoing','Hiatus','Completed','Cancelled'],RC={ Ongoing: '#22C55E',Hiatus: '#64748B',Completed: '#94A3B8',Cancelled: '#EF4444' },TABS=['Reading','Backlog','Completed','Dropped'],L=s => s,GS=m => String(m.genre||'').split(',').map(t => t.trim()).filter(Boolean),$=s => document.querySelector(s);
 
