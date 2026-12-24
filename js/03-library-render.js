@@ -1,17 +1,27 @@
 /* Manhwa shelf - Library rendering, sorts, selection bar, insights, progress */
 /* External page ownership is registered by feature modules. The library renderer
    yields to registered routes instead of being globally wrapped by those modules. */
-const pageRouteMatchers=new Map();
+const pageRoutes=new Map();
 window.ShelfNavigation=Object.freeze({
-  registerPageRoute(id,matches){
-    if(typeof id!=='string'||!id.trim()||typeof matches!=='function') throw new TypeError('A page route needs an id and matcher.');
-    if(pageRouteMatchers.has(id)) throw new Error('Page route already registered: '+id);
-    pageRouteMatchers.set(id,matches);
-    return () => pageRouteMatchers.delete(id)
+  registerPageRoute(id,matches,render,prepare){
+    if(typeof id!=='string'||!id.trim()||typeof matches!=='function'||typeof render!=='function'||(prepare!==undefined&&typeof prepare!=='function')) throw new TypeError('A page route needs an id, matcher and renderer.');
+    if(pageRoutes.has(id)) throw new Error('Page route already registered: '+id);
+    const route={matches,render,prepare};
+    pageRoutes.set(id,route);
+    return () => { if(pageRoutes.get(id)===route) pageRoutes.delete(id) }
   },
   ownsPageRoute(hash=location.hash){
-    for(const matches of pageRouteMatchers.values()) if(matches(hash)) return true;
+    for(const route of pageRoutes.values()) if(route.matches(hash)) return true;
     return false
+  },
+  dispatchPageRoutes(hash=location.hash){
+    let owned=false;
+    for(const route of pageRoutes.values()){
+      if(route.matches(hash)) owned=true;
+      if(route.prepare) route.prepare(hash);
+      route.render(hash)
+    }
+    return owned
   }
 });
 
@@ -556,7 +566,7 @@ const cur=() => +location.hash.slice(3),leave=() => {
   history.replaceState(null,'',location.pathname+location.search)
 };
 
-addEventListener('hashchange',draw);
+addEventListener('hashchange',()=>{window.ShelfNavigation.dispatchPageRoutes(location.hash);draw()});
 
 $('#page').onclick=e => {
   const b=e.target.closest('[data-p]');
