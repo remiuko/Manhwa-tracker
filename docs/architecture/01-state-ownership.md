@@ -50,7 +50,7 @@ These are real boundaries already enforced in part by `tests/core-bootstrap-owne
 
 The first core-state migration batch is committed on the development branch:
 
-- `ShelfLibraryState` owns the current title array and validates replacement, insertion, indexed updates and single/bulk removals. A read-only `window.list` bridge keeps unmigrated readers working and rejects legacy collection replacement.
+- `ShelfLibraryState` owns the current title array and validates replacement, insertion, indexed updates and single/bulk removals. It publishes frozen collection snapshots, so legacy readers cannot bypass the service by mutating the array directly. A read-only `window.list` bridge keeps unmigrated readers working and rejects legacy collection replacement.
 - Core title editing/deletion, bulk deletion, manual reordering, bookmark updates, local recovery, remote snapshot hydration, import/demo, AniList addition/undo/duplicate merge, and cover-search additions now use explicit library-state operations.
 - `ShelfEditorState` owns the active edit index. The library renderer and AniList helper consume it instead of a shared `editing` binding.
 - `ShelfCovers.remove/restore` centralises cover deletion and rollback for Showcase deletion and AniList undo cleanup.
