@@ -68,10 +68,11 @@ function topPanel(){const el=$('#ar_top');if(!el)return;
  document.body.classList.toggle('ar_rk',so==='elo');
  if(so!=='elo'){el.hidden=true;return}
  el.hidden=false;
- if(!unlocked()){const V=valid().length;el.innerHTML=`<div class="ar_box"><h3>Rankings</h3><div class="ar_bar"><i style="width:${Math.min(100,V/MIN_G*100)}%"></i></div><div class="mut">${V} / ${MIN_G} duels to unlock. Rated titles will be placed here.</div><div class="ar_row"><button class="main" data-open="1">Start a Face-Off</button></div></div>`;return}
+ const back='<button type="button" class="ar_back" data-rk-back>← Library</button>';
+ if(!unlocked()){const V=valid().length;el.innerHTML=back+`<div class="ar_box"><h3>Rankings</h3><div class="ar_bar"><i style="width:${Math.min(100,V/MIN_G*100)}%"></i></div><div class="mut">${V} / ${MIN_G} duels to unlock. Rated titles will be placed here.</div><div class="ar_row"><button class="main" data-open="1">Start a Face-Off</button></div></div>`;return}
  const R=ranks();
- el.innerHTML=R.length?'<div class="ar_grid">'+R.map(x=>{const d=x.div,mv=d>0?`<span class="ar_dv up">+${d}</span>`:d<0?`<span class="ar_dv dn">−${-d}</span>`:`<span class="ar_dv">＝</span>`;
-  return `<article class="ar_gc"><div class="ar_cov">${window.ShelfCovers.source(x.m)?`<img alt="" src="${E(window.ShelfCovers.source(x.m))}">`:''}<span class="ar_num">${x.eloRank}</span></div><h2>${E(x.m.title)}</h2><div class="ar_meta"><span>${Math.round(x.r.elo)} Elo${x.r.matches<MIN_S?'*':''}</span>${mv}</div></article>`}).join('')+'</div><div class="mut" style="margin-top:8px">Rated titles only. +/− = places moved vs your rating order. * = provisional.</div>':'<p class="mut">No rated titles yet.</p>'}
+ el.innerHTML=back+(R.length?'<div class="ar_grid">'+R.map(x=>{const d=x.div,mv=d>0?`<span class="ar_dv up">+${d}</span>`:d<0?`<span class="ar_dv dn">−${-d}</span>`:`<span class="ar_dv">＝</span>`;
+  return `<article class="ar_gc"><div class="ar_cov">${window.ShelfCovers.source(x.m)?`<img alt="" src="${E(window.ShelfCovers.source(x.m))}">`:''}<span class="ar_num">${x.eloRank}</span></div><h2>${E(x.m.title)}</h2><div class="ar_meta"><span>${Math.round(x.r.elo)} Elo${x.r.matches<MIN_S?'*':''}</span>${mv}</div></article>`}).join('')+'</div><div class="mut" style="margin-top:8px">Rated titles only. +/− = places moved vs your rating order. * = provisional.</div>':'<p class="mut">No rated titles yet.</p>')}
 function card(m,p,k){return `<div class="ar_c"><button class="ar_cv" data-pick="${k}">${window.ShelfCovers.source(m)?`<img alt="" src="${E(window.ShelfCovers.source(m))}">`:''}<b>${E(m.title)}</b><small>${LBL[p]}: ${(+m[p]).toFixed(1)} · Overall ${P(m).toFixed(1)}</small></button><div class="ar_st"><button data-s="${k}:slight">Slightly</button><button data-s="${k}:strong">Strongly</button></div></div>`}
 function render(){const d=$('#ar_dlg');if(!d||!d.open)return;
  const n=pool().length,V=valid().length,u=unlocked(),pct=Math.min(100,V/MIN_G*100);
@@ -92,7 +93,7 @@ function mount(){
  const b=document.createElement('button');b.id='ar_b';b.className='main ic1';b.setAttribute('aria-label','Face-Off');b.title='Face-Off';b.innerHTML='<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="13.2" width="5" height="7.5" rx="1.4" style="fill:currentColor;stroke:none"/><rect x="17" y="9.5" width="5" height="11.3" rx="1.4" style="fill:currentColor;stroke:none"/><path d="M12 21.5V4.6M8.5 7.2L12 4.6l3.5 2.6" style="fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round"/></svg>';add.before(b);b.onclick=open;
  const d=document.createElement('dialog');d.id='ar_dlg';document.body.append(d);
  d.onclick=e=>{const t=e.target.closest('button');if(!t)return;if(t.dataset.pick)duel(t.dataset.pick,'win');else if(t.dataset.s){const q=t.dataset.s.split(':');duel(q[0],q[1])}else if(t.dataset.o==='CLOSE')d.close();else if(t.dataset.o==='UNDO')undo();else if(t.dataset.o)duel(t.dataset.o)};
- const tp=document.createElement('div');tp.id='ar_top';tp.hidden=true;$('#list').before(tp);tp.onclick=e=>{if(e.target.closest('[data-open]'))open()}}
+ const tp=document.createElement('div');tp.id='ar_top';tp.hidden=true;$('#list').before(tp);tp.onclick=e=>{if(e.target.closest('[data-rk-back]')){$('#sorts [data-s="score"]')?.click();return}if(e.target.closest('[data-open]'))open()}}
 window.addEventListener('shelf:libraryrendered',topPanel);
 mount();
 return{eloOf,unlocked,export:()=>db,import:o=>{if(o&&o.eloVersion===2){db=o;persist()}}}})();
