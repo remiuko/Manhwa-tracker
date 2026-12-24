@@ -10,17 +10,17 @@ const root = path.join(__dirname, '..');
 test('the application entry point delegates storage and offline bootstrap to the core module', () => {
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   const core = fs.readFileSync(path.join(root, 'js', '01-core.js'), 'utf8');
-  const inlineScripts = [...html.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)].map(match => match[1]);
+  const inlineScripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(match => match[1]);
 
   assert.equal(inlineScripts.length, 1, 'the entry point keeps its small global error-reporting fallback');
   assert.match(inlineScripts[0], /unhandledrejection/, 'runtime errors remain visible even if the core module fails');
-  assert.doesNotMatch(inlineScripts[0], /indexedDB\\.open|window\\.claude|serviceWorker\\.register/,
+  assert.doesNotMatch(inlineScripts[0], /indexedDB\.open|window\.claude|serviceWorker\.register/,
     'application storage and offline services do not live in inline HTML');
 
-  assert.match(core, /indexedDB\\.open\\('manhwa-shelf'/, 'the core module owns IndexedDB initialisation');
+  assert.match(core, /indexedDB\.open\('manhwa-shelf'/, 'the core module owns IndexedDB initialisation');
   assert.match(core, /const run=async/, 'the core module owns the shared IndexedDB transaction helper');
-  assert.match(core, /window\\.claude=/, 'the compatibility storage adapter remains available to feature modules');
-  assert.match(core, /serviceWorker\\.register\\('sw\\.js'/, 'the core module owns service-worker registration');
+  assert.match(core, /window\.claude=/, 'the compatibility storage adapter remains available to feature modules');
+  assert.match(core, /serviceWorker\.register\('sw\.js'/, 'the core module owns service-worker registration');
 
   const coreScript = html.indexOf('js/01-core.js');
   const storageScript = html.indexOf('js/02-storage-sync.js');
