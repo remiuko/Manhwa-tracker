@@ -43,7 +43,7 @@ test('showcase releases decoded image memory after each import attempt', () => {
 const storage = fs.readFileSync(path.join(root, 'js', '02-storage-sync.js'), 'utf8');
 
 test('batch cover writes serialize the local cover store once', () => {
-  const match = storage.match(/async function putCoversLocal\(entries\) \{([\s\S]*?)\n\}\nasync function putCover/);
+  const match = storage.match(/async function putCoversLocal\(entries\) \{([\s\S]*?)\n\}\nasync function putCoverLocal/);
   assert.ok(match, 'putCovers helper exists');
   assert.equal((match[1].match(/JSON\.stringify\(covers\)/g)||[]).length, 1);
   assert.match(match[1], /entries\.forEach\(\(\[k\]\) => \{\s*thVersions\.set\(k,\(thVersions\.get\(k\)\|\|0\)\+1\);\s*delete covers\[k\+'_th600'\];\s*delete covers\[k\+'_th900'\]/);
@@ -88,7 +88,7 @@ test('failed single local cover replacement restores original image and thumbnai
   assert.deepEqual(warnings,['quota warning']);
 });
 
-test('single-cover writes retain the existing public helper', () => {
+test('single-cover implementation invalidates thumbnails before redraw', () => {
   assert.match(storage, /async function putCoverLocal\(k,d\) \{[\s\S]*?invalidateThumbnails\(k\);\s*queueDraw\(\);\s*return true\s*\}/);
 });
 
@@ -97,7 +97,7 @@ test('Showcase saves thumbnail, preview and original in one batch', () => {
 });
 
 test('batched local cover writes invalidate derived thumbnails before one durable serialization', () => {
-  const match = storage.match(/async function putCoversLocal\(entries\) \{([\s\S]*?)\n\}\nasync function putCover/);
+  const match = storage.match(/async function putCoversLocal\(entries\) \{([\s\S]*?)\n\}\nasync function putCoverLocal/);
   assert.ok(match);
   assert.match(match[1], /delete covers\[k\+'_th600'\]/);
   assert.ok(match[1].indexOf("delete covers[k+'_th600']") < match[1].indexOf("localStorage.setItem(KEY+'.c',JSON.stringify(covers))"));
@@ -115,7 +115,7 @@ test('AniList bulk updates persist all downloaded covers as one batch before lin
   const apply = anilist.slice(anilist.indexOf('async function apply()'), anilist.indexOf("body.addEventListener('change'"));
   assert.match(apply, /coverEntries\.push\(\[k,got\.get\(m\)\]\)/);
   assert.match(apply, /if\(await window\.ShelfCovers\.putBatch\(coverEntries\)\) \{[\s\S]*?coverTargets\.forEach\(\(\{ m,k \}\) => \{ m\.cover=k/);
-  assert.ok(apply.indexOf('if(await putCovers(coverEntries))') < apply.indexOf('m.cover=k'));
+  assert.ok(apply.indexOf('if(await window.ShelfCovers.putBatch(coverEntries))') < apply.indexOf('m.cover=k'));
 });
 
 test('review attachments are linked only after their image is persisted', () => {
