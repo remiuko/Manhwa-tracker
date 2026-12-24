@@ -273,10 +273,10 @@ function invalidateThumbnails(k) {
 }
 const thSize=() => { try { return localStorage.getItem('shelf.ui.q')==='600'? 600:900 } catch(e) { return 900 } };
 let thBusy=false;
-function thumb(m) {
+function coverThumbnail(m) {
   const t=covers[m.cover+'_th'+thSize()];
   if(t) return t;
-  const d=src(m);
+  const d=window.ShelfCovers.source(m);
   // Small images are already light, and GIFs must stay animated.
   if(d.length>120000&&!d.startsWith('data:image/gif')) { thQueue.add(m.cover); nextThumb() }
   return d
@@ -328,7 +328,7 @@ function nextThumb() {
   },60)
 }
 
-async function putCovers(entries) {
+async function putCoversLocal(entries) {
   if(!covRef&&!canSave) {
     warn('Image saving is paused because the existing local image data could not be read. Use Export raw recovery to preserve the original image store; CSV contains title details only, not images. Do not clear site data until the original image data has been recovered.');
     return false
@@ -366,7 +366,7 @@ async function putCovers(entries) {
   queueDraw();
   return true
 }
-async function putCover(k,d) {
+async function putCoverLocal(k,d) {
   if(!covRef&&!canSave) {
     warn('Image saving is paused because the existing local image data could not be read. Use Export raw recovery to preserve the original image store; CSV contains title details only, not images. Do not clear site data until the original image data has been recovered.');
     return false
@@ -397,7 +397,7 @@ async function putCover(k,d) {
 
 const extra=m => String(m.gallery||'').split(',').filter(k => /^[\w-]+$/.test(k));
 
-const imgs=m => [m.cover,...extra(m)].filter(k => k&&src({ cover: k }));
+const imgs=m => [m.cover,...extra(m)].filter(k => k&&window.ShelfCovers.source({ cover: k }));
 
 let lbm=null,lbn=0,arm=false;
 
@@ -412,7 +412,7 @@ function lightbox(i) {
 function draw_lb() {
   const k=imgs(lbm);
   arm=false;
-  $('#lb').innerHTML=`<div class="ctl"><span id="cnt"></span><button data-a="close">Close</button></div><div class="track">${k.map((x,n) => `<img src="${src({ cover: x })}" alt="Image ${n+1}">`).join('')}</div><div class="ctl"><button data-a="prev">‹ Prev</button><button data-a="next">Next ›</button><button data-a="cover">Make cover</button><button data-a="del">Remove</button><button data-a="add">Add images</button></div>`;
+  $('#lb').innerHTML=`<div class="ctl"><span id="cnt"></span><button data-a="close">Close</button></div><div class="track">${k.map((x,n) => `<img src="${window.ShelfCovers.source({ cover: x })}" alt="Image ${n+1}">`).join('')}</div><div class="ctl"><button data-a="prev">‹ Prev</button><button data-a="next">Next ›</button><button data-a="cover">Make cover</button><button data-a="del">Remove</button><button data-a="add">Add images</button></div>`;
 
   const t=$('#lb .track');
   t.onscroll=() => {
