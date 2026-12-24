@@ -1,0 +1,32 @@
+name: Grok API smoke test
+
+on:
+  push:
+    branches:
+      - feature/performance-architecture-v1-16
+    paths:
+      - .github/workflows/grok-api-smoke-test.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-xai-key:
+    name: Verify xAI API authentication
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check xAI API key without exposing it
+        env:
+          XAI_API_KEY: ${{ secrets.XAI_API_KEY }}
+        shell: bash
+        run: |
+          if [ -z "${XAI_API_KEY:-}" ]; then
+            echo "::error::XAI_API_KEY is not available to this workflow."
+            exit 1
+          fi
+
+          curl --fail --silent --show-error --output /dev/null \
+            --write-out 'xAI API authentication succeeded (HTTP %{http_code})\n' \
+            --header "Authorization: Bearer ${XAI_API_KEY}" \
+            https://api.x.ai/v1/api-key
