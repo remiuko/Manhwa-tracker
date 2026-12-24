@@ -196,6 +196,21 @@ test('Showcase publishes palette and template changes without cross-module funct
   }
 });
 
+test('theme and effects consumers use the shared settings service', () => {
+  const settings = fs.readFileSync(path.join(root, 'js/07-settings-theme-data.js'), 'utf8');
+  const matching = fs.readFileSync(path.join(root, 'js/17-match-showcase.js'), 'utf8');
+  const effects = fs.readFileSync(path.join(root, 'js/20-fx-controls.js'), 'utf8');
+  assert.match(settings, /window\.ShelfSettings=Object\.freeze\(\{get,set:put\}\)/);
+  assert.match(settings, /shelf:settingchange/);
+  assert.doesNotMatch(settings, /PGM\.sync\(\)|FX\.sync\(\)/);
+  assert.match(matching, /window\.ShelfSettings\.get\('match'/);
+  assert.doesNotMatch(matching, /localStorage\.getItem\('shelf\.ui\.match'/);
+  assert.match(matching, /addEventListener\('shelf:settingchange'/);
+  assert.match(effects, /window\.ShelfSettings\.get\('anim'/);
+  assert.match(effects, /window\.ShelfSettings\.set\('anim'/);
+  assert.doesNotMatch(effects, /localStorage\.(getItem|setItem)\('shelf\.ui\.anim'/);
+});
+
 test('navigation route registry dispatches route lifecycle hooks for every location change', () => {
   const vm = require('node:vm');
   const start = source.indexOf('const pageRoutes=new Map();');
