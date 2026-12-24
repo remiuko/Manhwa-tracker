@@ -337,7 +337,7 @@ test('application JavaScript files parse before regression tests run', () => {
 
 test('full JSON backup serializes one expanded title record at a time into a Blob', () => {
   assert.match(importSource, /function titleBackupRecord\(m\) \{/);
-  assert.match(importSource, /const parts=\['\['\];\s*for\\(let i=0;i<window\\.ShelfLibraryState\\.items\\.length;i\\+\\+\\) \{[\s\S]*?parts\.push\(JSON\.stringify\(titleBackupRecord\\(window\\.ShelfLibraryState\\.items\\[i\\]\\)\)\)/);
+  assert.match(importSource, /const parts=\['\['\];\s*for\(let i=0;i<window\.ShelfLibraryState\.items\.length;i\+\+\) \{[\s\S]*?parts\.push\(JSON\.stringify\(titleBackupRecord\(window\.ShelfLibraryState\.items\[i\]\)\)\)/);
   assert.match(importSource, /new Blob\(parts,\{type:'application\/json'\}\)/);
   assert.doesNotMatch(importSource, /JSON\.stringify\(list\.map\(m => \(\{ \.\.\.m,coverData:/);
 });
