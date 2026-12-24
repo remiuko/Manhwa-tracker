@@ -34,7 +34,7 @@ test('the application entry point delegates storage and offline bootstrap to the
   assert.match(core, /const libraryState=\{items:SEED\};/, 'the library collection is held inside the state owner');
   assert.match(core, /replace\(items\)\{\s*if\(!Array\.isArray\(items\)\)/, 'library replacement rejects non-array values');
   assert.match(core, /Object\.defineProperty\(window,'list'/, 'legacy readers use a temporary compatibility bridge');
-  assert.match(core, /set:items=>window\.ShelfLibraryState\.replace\(items\)/, 'legacy replacements still pass through validation');
+  assert.match(core, /set:\(\)=>\{throw new TypeError\('Replace the library through ShelfLibraryState\.'\)\}/, 'legacy collection replacement is rejected in favour of the state owner');
   assert.ok(importExport.includes('window.ShelfLibraryState.replace(imp.items)'), 'backup import replaces the library through its state owner');
   assert.ok(importExport.includes("window.ShelfLibraryState.replace(list.filter(m => !m.title.startsWith('Demo · ')))"), 'demo cleanup replaces the library through its state owner');
   assert.match(storage, /let ready=false,canSave=true,/, 'storage orchestration owns the local-save safety gate');
@@ -75,6 +75,9 @@ test('the application entry point delegates storage and offline bootstrap to the
   assert.ok(covers.includes("window.ShelfLibraryState.update(i,{...list[i],bm:on? 1:''})"), 'bulk bookmark updates use the library-state owner');
   const notion = fs.readFileSync(path.join(root, 'js', '23-notion-editor.js'), 'utf8');
   assert.ok(notion.includes('window.ShelfLibraryState.insert(c,i+1)'), 'title duplication inserts through the library-state owner');
+  for (const [file, source] of [['02-storage-sync.js', storageSource], ['03-library-render.js', covers], ['04-import-export.js', importExport], ['08-anilist-backup-reminder.js', fs.readFileSync(path.join(root, 'js', '08-anilist-backup-reminder.js'), 'utf8')], ['15-covers-find-dialog.js', fs.readFileSync(path.join(root, 'js', '15-covers-find-dialog.js'), 'utf8')], ['23-notion-editor.js', notion]]) {
+    assert.doesNotMatch(source, /\\blist\\.(?:push|pop|splice|sort|reverse|shift|unshift)\\s*\\(/, file + ' no longer mutates the shared collection directly');
+  }
 
   const editorContext = vm.createContext({});
   editorContext.window = editorContext;
