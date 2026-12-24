@@ -10,7 +10,7 @@ window.alGenres=(title,cb) => {
   dlg.querySelector('h3').textContent='Get genres from AniList';
   res.innerHTML='<p>Pick the matching title. Only its genres are used. Your cover and everything else stay as they are.</p>';
   $('#al_q').value=title||'';
-  dlg.showModal();
+  window.ShelfDialogs.showModal(dlg);
   if(String(title||'').trim()) $('#al_f').requestSubmit(); else if(!matchMedia('(pointer:coarse)').matches) $('#al_q').focus()
 };
 $('#f').addEventListener('click',e => {
@@ -23,7 +23,7 @@ $('#f').addEventListener('click',e => {
     n.textContent=!all.length? 'AniList has no genres listed for that title.':add.length? 'Added '+add.join(', ')+'. Press Save title to keep it.':'This title already has all of AniList’s genres.'
   })
 });
-$('#al_b').onclick=() => { gm=null; dlg.querySelector('h3').textContent='Find on AniList'; res.innerHTML='<p>Pick a result to add it with its cover, genres and chapter count.</p>'; dlg.showModal(); if(!matchMedia('(pointer:coarse)').matches) $('#al_q').focus() };
+$('#al_b').onclick=() => { gm=null; dlg.querySelector('h3').textContent='Find on AniList'; res.innerHTML='<p>Pick a result to add it with its cover, genres and chapter count.</p>'; window.ShelfDialogs.showModal(dlg); if(!matchMedia('(pointer:coarse)').matches) $('#al_q').focus() };
 dlg.addEventListener('click',e => { if(e.target===dlg||e.target.closest('[data-alx]')) dlg.close() });
 $('#al_f').onsubmit=async e => {
   e.preventDefault();
@@ -156,7 +156,7 @@ function dupUI() {
     dupUI()
   }
 }
-window.shelfDup=() => { dupUI(); dpd.showModal() };
+window.shelfDup=() => { dupUI(); window.ShelfDialogs.showModal(dpd) };
 dpd.addEventListener('click',e => { if(e.target===dpd||e.target.closest('[data-dpx]')) dpd.close() });
 /* ---- update from AniList: link unlinked titles, then fill blanks. One undo restores everything. ---- */
 (() => {
@@ -405,14 +405,14 @@ window.shelfAlg=ms => {
   SCOPE=new Set(ms);
   GONLY=true;
   intro();
-  au.showModal()
+  window.ShelfDialogs.showModal(au)
 };
 window.shelfAlu=() => {
   if(!ready) { $('#note').textContent='Still loading, so try again in a moment.'; return }
   SCOPE=null;
   GONLY=false;
   intro();
-  au.showModal()
+  window.ShelfDialogs.showModal(au)
 };
 })();
 
