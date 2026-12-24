@@ -407,7 +407,7 @@ function scFull() {
   });
   if(!act||+act.dataset.a!==a) return;
   const m=SC.items[scMod(a,n)],u=scUrl(m.id);
-  if(!u||act._f===m.id||covers[m.id]===covers[m.id+'m']) return;
+  if(!u||act._f===m.id||window.ShelfCovers.get(m.id)===window.ShelfCovers.get(m.id+'m')) return;
   const im=new Image();
   im.src=u;
   (im.decode? im.decode():Promise.resolve()).catch(() => { }).then(() => {
