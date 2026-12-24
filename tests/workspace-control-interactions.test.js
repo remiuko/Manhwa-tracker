@@ -36,11 +36,11 @@ test('Workspace renders separate Library and Title Page control sets', () => {
   assert.equal(hasCss('.nx-c-foot'), false, 'live-saving Workspace has no footer');
   assert.ok(hasCss('#nx_customizer .nx-c-head h3 small'));
   assert.ok(hasCss('#nx_customizer .nx-c-head [data-nx-reset]'));
-  assert.ok(hasCss('color-mix(in srgb,var(--surf) 78%,transparent)'));
+  assert.ok(hasCss('color-mix(in srgb,var(--surf) 54%,transparent)'));
   assert.equal(uiFixes.includes('workspace_window_chrome_v2'), false);
   assert.equal((css.match(/workspace_pages_parity_v1/g)||[]).length, 1);
   assert.equal((uiFixes.match(/workspace_pages_parity_v1/g)||[]).length, 0);
-  assert.ok(hasCss('backdrop-filter:blur(22px) saturate(135%)'));
+  assert.ok(hasCss('backdrop-filter:blur(26px) saturate(145%)'));
   assert.ok(hasCss('#nx_customizer>.nx-c-head'));
   assert.ok(hasCss('#nx_customizer.is-minimized'));
 
