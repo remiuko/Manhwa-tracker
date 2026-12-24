@@ -216,6 +216,7 @@ test('Workspace provides a safe theme accent override and button appearance cont
   assert.match(source, /buttonShape:\['square','rounded','pill'\]/);
   assert.match(source, /buttonSize:\['compact','comfortable','large'\]/);
   assert.match(source, /buttonStyle:\['subtle','balanced','solid'\]/);
+  assert.match(source, /r\.style\.setProperty\('--acc',nxCfg\.accent,'important'\)/);
   assert.match(source, /r\.style\.setProperty\('--nx-accent',nxCfg\.accent\)/);
   assert.match(source, /r\.style\.removeProperty\('--nx-accent'\)/);
 });
