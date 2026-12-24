@@ -9,16 +9,15 @@
     [['l','‹',-1,'Previous image'],['r','›',1,'Next image']].forEach(([c,t,d,l]) => {
       const b=document.createElement('button'); b.type='button'; b.className='scarr '+c; b.textContent=t; b.setAttribute('aria-label',l);
       ['pointerdown','mousedown','touchstart'].forEach(ev => b.addEventListener(ev,e => e.stopPropagation(),{ passive: true }));
-      b.addEventListener('click',e => { e.stopPropagation(); if(typeof scGo==='function') scGo(d) });
+      b.addEventListener('click',e => { e.stopPropagation(); window.ShelfShowcase?.navigate(d) });
       st.appendChild(b)
     })
   }
   /* glass border tint follows the selected image's highlight colour when the page matches the showcase */
-  const tint=() => {
+  const tint=(tokens=window.ShelfShowcase?.getPaletteTokens()) => {
     const root=document.documentElement;
-    let T=null; try { T=(typeof SCP!=='undefined'&&SCP.tok)||null } catch(_) { }
-    if(root.classList.contains('pgm')&&T) root.style.setProperty('--glass-tint',T['--color-highlight']); else root.style.removeProperty('--glass-tint')
+    if(root.classList.contains('pgm')&&tokens) root.style.setProperty('--glass-tint',tokens['--color-highlight']); else root.style.removeProperty('--glass-tint')
   };
-  window.addEventListener('shelf:showcasechange',tint);
+  window.addEventListener('shelf:showcasechange',e=>tint(e.detail?.tokens));
   tint()
 })();
