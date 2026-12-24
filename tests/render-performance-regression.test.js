@@ -171,7 +171,7 @@ test('matched Showcase background uses a stable large viewport height on mobile 
 test('external page routes use explicit ownership rather than wrapping the library page function', () => {
   const data = fs.readFileSync(path.join(root, 'js/07-settings-theme-data.js'), 'utf8');
   assert.ok(source.includes('window.ShelfNavigation=Object.freeze({'));
-  assert.ok(source.includes('registerPageRoute(id,matches)'));
+  assert.ok(source.includes('registerPageRoute(id,matches,render,prepare)'));
   assert.ok(source.includes('ownsPageRoute(location.hash)'));
   assert.ok(data.includes("registerPageRoute('profile-data'"));
   assert.match(source, /dispatchPageRoutes\(location\.hash\);draw\(\)/);
