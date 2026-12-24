@@ -45,8 +45,8 @@ test('customise workspace exposes working sliders and compact appearance choices
   assert.doesNotMatch(source, /data-nx-tab=/);
   assert.doesNotMatch(source, /data-nx-visible=/);
   assert.doesNotMatch(source, /data-nx-order=/);
-  assert.match(source, /document\.body\.dataset\.nxButtonShape=nxCfg\.buttonShape/);
-  assert.match(source, /document\.body\.dataset\.nxInsightColumns=nxCfg\.insightColumns/);
+  assert.match(source, /body\.dataset\.nxButtonShape=nxCfg\.buttonShape/);
+  assert.match(source, /body\.dataset\.nxInsightColumns=nxCfg\.insightColumns/);
   for (const feature of ['coverFit','coverRatio','showBadges','showChapters','showTitle','titleLines','titleWeight','titleSpacing','titleLineHeight','hoverLift','coverSaturation','coverContrast','coverPosition']) assert.ok(source.includes(feature), 'missing workspace feature: '+feature);
   assert.ok(hasCss('#list .cv img{scale:var(--nx-cover-zoom,1)'));
   assert.match(source, /coverRatio:'hybrid'/);
@@ -224,7 +224,7 @@ test('Data Insights controls only change visual density and card columns', () =>
   assert.match(source, /insightColumns:'auto'/);
   assert.match(source, /insightDensity:\['compact','comfortable','spacious'\]/);
   assert.match(source, /document\.body\.dataset\.nxInsightColumns=nxCfg\.insightColumns/);
-  assert.match(source, /document\.body\.dataset\.nxInsightDensity=nxCfg\.insightDensity/);
+  assert.match(source, /body\.dataset\.nxInsightDensity=nxCfg\.insightDensity/);
   assert.match(css, /body\[data-nx-insight-density="comfortable"\] \.vw \.vg/);
   assert.match(css, /body\[data-nx-insight-density="spacious"\] \.vw \.jd/);
   assert.match(css, /--nx-insight-columns/);
