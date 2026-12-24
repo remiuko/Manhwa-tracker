@@ -175,6 +175,10 @@ function renderProfile() {
   el.innerHTML=head+(sum? `<p class="lead">${sum}</p>`:'')+wells+`<div class="vg"><section class="jd"><h4 class="ml">Taste fingerprint</h4>${fp}<p class="cap">Average of your latest score on each pillar, across ${wl(R.length,'rated title')}.</p></section><section class="jd"><h4 class="ml">Genres</h4>${gr||'<p class="empty">Add genres to your titles to see them here.</p>'}<p class="cap">Title count, with your average score in each genre.</p></section></div><div class="vg"><section class="jd"><h4 class="ml">Hall of fame</h4><ul class="rl hf">${top.map(li).join('')}</ul></section>${low.length? `<section class="jd"><h4 class="ml">Toughest scores</h4><ul class="rl hf">${low.map(li).join('')}</ul></section>`:''}</div>${mr&&mr.reviews.length>1? `<p class="cap">Most reviewed: <a href="#t-${list.indexOf(mr)}">${esc(mr.title)}</a> (${mr.reviews.length} reviews).</p>`:''}`
 }
 
+/* Explicit cross-module API used by the Title Page's Trends and Profile tabs. */
+window.renderTrends=renderTrends;
+window.renderProfile=renderProfile;
+
 const DT=[['insights','Insights',ICN.chart],['analytics','Analytics',ICN.pie],['trends','Trends',ICN.trend]];
 let dpOn=false;
 function giveBack(){const ins=$('#ins'),tr=$('#trends'),st=$('#stats');
