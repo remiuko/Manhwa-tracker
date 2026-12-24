@@ -118,13 +118,16 @@ test('the application entry point delegates storage and offline bootstrap to the
   const editFormScript = html.indexOf('js/09-edit-form.js');
   assert.ok(editFormScript > aniListScript, 'the edit-state service loads before AniList event callbacks can run');
   assert.ok(covers.includes('window.ShelfCovers=Object.freeze({'), 'cover operations are exposed through one shared service');
-  for (const method of ['put:','putBatch:','thumbnail:','source:']) {
+  for (const method of ['put:','putBatch:','thumbnail:','source:','remove:','restore:']) {
     assert.ok(covers.includes(method), 'cover service exposes ' + method);
   }
   assert.ok(storage.includes('async function putCoverLocal(') && storage.includes('async function putCoversLocal('),
     'storage keeps cover writes as internal implementation functions');
   assert.doesNotMatch(storage, /function (?:putCover|putCovers|thumb)\s*\(/,
     'cover implementation functions are no longer globals');
+  assert.ok(fs.readFileSync(path.join(root, 'js', '06-showcase.js'), 'utf8').includes('window.ShelfCovers.remove(gone)'), 'showcase cover deletion uses the cover service');
+  assert.ok(fs.readFileSync(path.join(root, 'js', '06-showcase.js'), 'utf8').includes('window.ShelfCovers.restore(removed)'), 'showcase rollback uses the cover service');
+  assert.ok(fs.readFileSync(path.join(root, 'js', '08-anilist-backup-reminder.js'), 'utf8').includes('window.ShelfCovers.remove(Object.keys(covers)'), 'AniList undo removes added covers through the cover service');
   for (const file of ['02-storage-sync.js','03-library-render.js','04-import-export.js','05-reviews-insights.js','06-showcase.js','07-settings-theme-data.js','08-anilist-backup-reminder.js','12-arena.js','15-covers-find-dialog.js']) {
     const source = fs.readFileSync(path.join(root, 'js', file), 'utf8');
     assert.ok(source.includes('window.ShelfCovers.'), file + ' uses the shared cover service');
