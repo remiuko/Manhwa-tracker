@@ -334,7 +334,7 @@ test('Rankings hides Library filters and provides a Title-page-style Library ret
   assert.ok(arena.includes('class="ar_back" data-rk-back>← Library</button>'));
   assert.ok(arena.includes("$('#sorts [data-s=\"score\"]')?.click()"));
   assert.ok(css.includes('body.ar_rk #tabs,'));
-  assert.ok(css.includes('body.ar_rk main>.bar {'));
+  assert.ok(css.includes('body.ar_rk #lib>.bar {'));
   assert.ok(css.includes('#ar_top .ar_back {'));
   assert.ok(css.includes('background:none;'));
 });
