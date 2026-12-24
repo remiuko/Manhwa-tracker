@@ -8,6 +8,17 @@ const path = require('node:path');
 const root = path.join(__dirname, '..');
 const source = fs.readFileSync(path.join(root, 'js/03-library-render.js'), 'utf8');
 
+test('Trends and Profile renderers live with the Data page rather than the Showcase module', () => {
+  const showcase = fs.readFileSync(path.join(root, 'js/06-showcase.js'), 'utf8');
+  const data = fs.readFileSync(path.join(root, 'js/07-settings-theme-data.js'), 'utf8');
+  assert.doesNotMatch(showcase, /function renderTrends|function renderProfile|const MN=/);
+  assert.match(data, /function renderTrends\(\)/);
+  assert.match(data, /function renderProfile\(\)/);
+  assert.match(data, /const MN=\['Jan','Feb','Mar'/);
+  assert.match(data, /\$\('#trends'\)\.onclick=/);
+  assert.match(data, /renderTrends\(\)/);
+});
+
 test('filter, search, sort and view redraws skip unchanged insight aggregates', () => {
   assert.match(source, /function draw\(refreshInsights=true\)/);
   assert.match(source, /if\(refreshInsights\) insights\(\)/);
