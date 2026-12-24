@@ -8,12 +8,17 @@
 
   /* Bound network waits so a stalled request cannot leave sync permanently busy. */
   async function request(url,options={},timeout=20000){
-    if(typeof AbortController!=='function')return fetch(url,options);
-    const controller=new AbortController();
-    let expired=false;
-    const timer=setTimeout(()=>{expired=true;controller.abort()},timeout);
+    const controller=typeof AbortController==='function'?new AbortController():null;
+    let expired=false,rejectTimeout;
+    const timedOut=new Promise((_,reject)=>{rejectTimeout=reject});
+    const timer=setTimeout(()=>{
+      expired=true;
+      if(controller)controller.abort();
+      rejectTimeout(new Error('Cloud request timed out. Check your connection and retry.'));
+    },timeout);
     try{
-      return await fetch(url,{...options,signal:controller.signal});
+      const requestOptions=controller?{...options,signal:controller.signal}:options;
+      return await Promise.race([fetch(url,requestOptions),timedOut]);
     }catch(e){
       if(expired)throw new Error('Cloud request timed out. Check your connection and retry.');
       throw e;
