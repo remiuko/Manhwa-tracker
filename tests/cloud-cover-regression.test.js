@@ -7,6 +7,7 @@ const path=require('node:path');
 const vm=require('node:vm');
 
 const source=fs.readFileSync(path.join(__dirname,'..','js/26-cloud-sync.js'),'utf8');
+const coreSource=fs.readFileSync(path.join(__dirname,'..','js/01-core.js'),'utf8');
 const nl=String.fromCharCode(10);
 
 test('cloud cover download validator rejects missing and malformed image records',()=>{
@@ -28,11 +29,10 @@ test('cloud cover downloads are staged before one IndexedDB write transaction',(
   const fn=source.slice(start,end);
   const stage=fn.indexOf('const downloads=[]');
   const append=fn.indexOf('downloads.push([k,validateDownloadedCover(value,k)])');
-  const commit=fn.indexOf("await run('readwrite',o=>{");
-  assert.ok(stage>=0&&append>stage&&commit>append,'downloads are staged, validated, then committed');
-  assert.equal(fn.split("run('readwrite'").length-1,1,'only one local write transaction is used for the download batch');
-  assert.ok(fn.includes('const checks=downloads.map(([key,value])=>{'));
-  assert.ok(fn.includes('if(check.result===undefined)o.put(value,COV+key)'));
+  const commit=fn.indexOf('await window.ShelfStorage.covers.writeMissing(downloads)');
+  assert.ok(stage>=0&&append>stage&&commit>append,'downloads are staged, validated, then committed through the storage API');
+  assert.equal(fn.split('ShelfStorage.covers.writeMissing').length-1,1,'the complete download batch is committed through one storage operation');
+  assert.ok(coreSource.includes('if(check.result===undefined)o.put(value,STORAGE_COVER_PREFIX+key)'), 'the storage service fills only still-missing local cover slots');
   assert.ok(fn.includes('return downloads.length;'));
 });
 
@@ -45,16 +45,12 @@ async function runCoverReconciliation({localData,remoteData}){
   let localWrites=0,uploads=0,remoteReads=0;
   const context={
     COV:'cover:',
-    IDBKeyRange:{bound:()=>({})},
     Buffer,
-    run:async(mode,fn)=>{
-      if(mode==='readwrite')localWrites++;
-      return fn({
-        getAllKeys:async()=>localKeys,
-        get:async()=>({d:localData}),
-        put:async()=>{}
-      })
-    },
+    window:{ShelfStorage:{covers:{
+      listKeys:async()=>localKeys,
+      read:async()=>({d:localData}),
+      writeMissing:async()=>{localWrites++}
+    }}},
     call:async(url)=>{
       if(url.includes('/storage/v1/object/list/covers'))return [{name:Buffer.from('shared').toString('hex')}];
       if(url.includes('path=like.cover/*'))return [];
@@ -101,8 +97,12 @@ test('a stale cloud listing cannot overwrite a cover concurrently created by ano
   assert.ok(start>=0&&end>start,'cover reconciliation function exists');
   let uploadOptions=null,uploadAttempts=0;
   const context={
-    COV:'cover:',IDBKeyRange:{bound:()=>({})},Set,Array,Promise,Error,Number,String,Object,Math,
-    run:async(mode,fn)=>fn({getAllKeys:async()=>['cover:shared'],get:async()=>({d:'data:image/png;base64,LOCAL'}),put:async()=>{}}),
+    COV:'cover:',Set,Array,Promise,Error,Number,String,Object,Math,
+    window:{ShelfStorage:{covers:{
+      listKeys:async()=>['cover:shared'],
+      read:async()=>({d:'data:image/png;base64,LOCAL'}),
+      writeMissing:async()=>{}
+    }}},
     call:async url=>{
       if(url.includes('/storage/v1/object/list/covers'))return [];
       if(url.includes('path=like.cover/*'))return [];
@@ -132,21 +132,12 @@ test('a cover added locally while a cloud download is in flight is not overwritt
   assert.ok(start>=0&&end>start,'cover reconciliation function exists');
   let current,puts=0;
   const context={
-    COV:'cover:',IDBKeyRange:{bound:()=>({})},Set,Array,Promise,Error,Number,String,Object,Math,
-    run:async(mode,fn)=>{
-      if(mode==='readonly')return fn({getAllKeys:async()=>[]});
-      const store={
-        get:key=>{
-          const req={result:current};
-          queueMicrotask(()=>req.onsuccess?.());
-          return req;
-        },
-        put:(value,key)=>{puts++;current=value;return {result:key}}
-      };
-      const request=fn(store);
-      await new Promise(resolve=>setTimeout(resolve,0));
-      return request?.result;
-    },
+    COV:'cover:',Set,Array,Promise,Error,Number,String,Object,Math,
+    window:{ShelfStorage:{covers:{
+      listKeys:async()=>[],
+      read:async()=>undefined,
+      writeMissing:async entries=>{for(const [key,value] of entries){if(current===undefined){puts++;current=value}}}
+    }}},
     call:async url=>{
       if(url.includes('/storage/v1/object/list/covers'))return [{name:Buffer.from('shared').toString('hex')}];
       if(url.includes('path=like.cover/*'))return [];
@@ -182,7 +173,7 @@ test('cloud sync excludes only generated thumbnail suffixes, not legitimate cove
   assert.equal(context.isThumbnail('Manga|Beneath_the_Tower'),false);
   assert.equal(context.isThumbnail('Manga|Beneath_the_Tower_thought'),false);
   assert.equal(context.isThumbnail('Manga|Beneath_the_Tower_th'),false);
-  assert.ok(source.includes('validateLocalCoverKeys(await run'),'the active sync path must validate local keys before reconciliation');
+  assert.ok(source.includes('validateLocalCoverKeys(await window.ShelfStorage.covers.listKeys())'),'the active sync path must validate local keys before reconciliation');
 });
 
 test('local cloud-cover key snapshots reject malformed identities before reconciliation',()=>{
@@ -208,7 +199,7 @@ test('local cloud-cover key snapshots reject malformed identities before reconci
     ['cover:'+String.fromCharCode(0xd800)]
   ]) assert.throws(()=>context.validate(keys),/Local cover listing stopped/);
   const fn=source.slice(end,source.indexOf(String.fromCharCode(10)+'  async function sync(manual)',end));
-  assert.ok(fn.indexOf('validateLocalCoverKeys(await run')<fn.indexOf("/storage/v1/object/list/covers"),
+  assert.ok(fn.indexOf('validateLocalCoverKeys(await window.ShelfStorage.covers.listKeys())')<fn.indexOf("/storage/v1/object/list/covers"),
     'local keys must be validated before any cloud listing or transfer');
 });
 
@@ -221,17 +212,17 @@ test('an interrupted multi-cover download leaves the entire IndexedDB batch unto
   const second=Buffer.from('second-cover').toString('hex');
   const context={
     COV:'cover:',
-    IDBKeyRange:{bound:()=>({})},
+    window:{ShelfStorage:{covers:{
+      listKeys:async()=>[],
+      read:async()=>undefined,
+      writeMissing:async()=>{writes++}
+    }}},
     validateDownloadedCover:value=>{
       if(!value||typeof value.d!=='string'||!value.d.startsWith('data:image/'))
         throw new Error('Cloud cover is missing or invalid');
       return value;
     },
     assertSameCover:()=>true,
-    run:async(mode,fn)=>{
-      if(mode==='readwrite')writes++;
-      return fn({getAllKeys:async()=>[]});
-    },
     call:async url=>{
       if(url.includes('/storage/v1/object/list/covers'))return [{name:first},{name:second}];
       if(url.includes('path=like.cover/*'))return [];
