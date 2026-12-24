@@ -188,7 +188,7 @@ ${st==='colour'? `<div class="sw">${SW.map(c => `<button data-lc="color:${c}" st
 <div class="row2"><button data-lc="reset:1">Reset this block</button><button data-lc="close:1" class="main">Done</button></div>`
 }
 let cfgId='';
-function openCfg(id) { cfgId=id; const d=$1('#lay_dlg'); d.innerHTML=cfgHtml(id); if(!d.open) d.showModal() }
+function openCfg(id) { cfgId=id; const d=$1('#lay_dlg'); d.innerHTML=cfgHtml(id); if(!d.open) window.ShelfDialogs.showModal(d) }
 function setB(k,v) {
   const b=LAY.blocks[cfgId]=LAY.blocks[cfgId]||{};
   if(k==='h') v=Math.max(60,Math.min(600,Number(v)||0));
@@ -208,7 +208,7 @@ function trkHtml() {
   const rows=TR.map((t,i) => `<div class="trow"><input data-tr="icon" data-i="${i}" value="${esc(t.icon||'')}" maxlength="2" aria-label="Icon"><input data-tr="name" data-i="${i}" value="${esc(t.name)}" aria-label="Name"><select data-tr="unit" data-i="${i}" aria-label="Unit">${['Chapter','Episode','Volume','Issue','Page'].map(u => `<option ${u===t.unit? 'selected':''}>${u}</option>`).join('')}</select><select data-tr="src" data-i="${i}" aria-label="Search and sync source"><option value="anilist" ${srcOf(t)==='anilist'? 'selected':''}>AniList</option><option value="mal" ${srcOf(t)==='mal'? 'selected':''}>Novels (MyAnimeList)</option></select>${TR.length>1? `<button data-stu="trdel" data-i="${i}" aria-label="Delete tracker">×</button>`:''}</div>`).join('');
   return `<h3>Trackers</h3><p class="mut">Separate shelves inside this site. Each title belongs to one tracker; the unit changes the wording on its page.</p>${rows}<div class="g">Add a tracker</div><div class="chips">${PRESETS.map((p,i) => `<button data-stu="tradd" data-i="${i}">${p[2]} ${p[0]}</button>`).join('')}<button data-stu="tradd" data-i="-1">＋ Custom</button></div><div class="row2"><button data-stu="trclose" class="main">Done</button></div>`
 }
-function openTrk() { const d=$1('#trk_dlg'); d.innerHTML=trkHtml(); if(!d.open) d.showModal() }
+function openTrk() { const d=$1('#trk_dlg'); d.innerHTML=trkHtml(); if(!d.open) window.ShelfDialogs.showModal(d) }
 
 function openLayout() {
   document.querySelectorAll('dialog[open]').forEach(d => d.close());
