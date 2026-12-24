@@ -20,7 +20,7 @@
 | `10-notion-editor.css` | Notion-style editor and the single authoritative Workspace shell and control styles |
 | `11-ui-fixes.css` | Final compatibility, contrast, focus, reduced-motion and targeted UI corrections; no Workspace component styles |
 
-The 11-file order must remain unchanged unless every affected component and theme is checked. The final two visual layers are especially override-heavy: a source scan found 120 `!important` declarations in `07-glass.css` and 277 in `11-ui-fixes.css` (comments excluded). These are tracing targets, not a reason to remove declarations indiscriminately.
+The 11-file order must remain unchanged unless every affected component and theme is checked. The final two visual layers are especially override-heavy: a source scan found 110 `!important` declarations in `07-glass.css` and 110 in `11-ui-fixes.css` (comments excluded). These are tracing targets, not a reason to remove declarations indiscriminately.
 
 ## Core palette and runtime theme contract
 
@@ -114,7 +114,7 @@ This inventory is a static source audit. It does not claim computed-style inspec
 
 ### Consolidation completed
 
-The final compatibility stylesheet has been reduced from 42,471 to 18,453 characters (**56.6% smaller**) and from 277 to 120 non-comment `!important` declarations (**56.7% fewer**). This is primarily ownership migration, not deletion of working features. The glass layer retains 132 `!important` declarations; the final compatibility layer now has 120 in `11-ui-fixes.css`.
+The final compatibility stylesheet has been reduced from 42,471 to 18,453 characters (**56.6% smaller**) and from 277 to 110 non-comment `!important` declarations (**60.3% fewer**). This is primarily ownership migration, not deletion of working features. The glass layer retains 132 `!important` declarations; the final compatibility layer now has 110 in `11-ui-fixes.css`.
 
 | Component | Owning stylesheet |
 |---|---|
