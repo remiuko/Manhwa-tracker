@@ -1349,5 +1349,14 @@ draggable: 'figure',animation: 150,delay: 150,delayOnTouchOnly: true,forceFallba
 window.renderShowcase=renderShowcase;
 window.ShelfShowcase=Object.freeze({
   navigate: scGo,
-  getPaletteTokens: () => SCP.tok? Object.freeze({...SCP.tok}):null
+  getTemplate: () => SCP.tpl,
+  getPaletteTokens: () => {
+    if(SCP.tok) return Object.freeze({...SCP.tok});
+    try {
+      const p=JSON.parse(localStorage.getItem('shelf.sc.last'));
+      return p&&p.primary? Object.freeze(scTokens(p)):null
+    } catch(_) { return null }
+  },
+  mixColors: scMix,
+  contrastRatio: scCr
 });
