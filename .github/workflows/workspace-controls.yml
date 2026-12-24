@@ -32,4 +32,4 @@ jobs:
           node --check js/23-notion-editor.js
           node --check js/14-studio-trackers.js
       - name: Test architecture, core ownership, Workspace and Title Page interactions
-        run: node --test tests/render-performance-regression.test.js tests/core-bootstrap-ownership.test.js tests/workspace-control-interactions.test.js tests/notion-editor-customisation.test.js tests/customizer-regression.test.js tests/window-manager-regression.test.js
+        run: node --test tests/library-showcase-boundary.test.js tests/render-performance-regression.test.js tests/core-bootstrap-ownership.test.js tests/workspace-control-interactions.test.js tests/notion-editor-customisation.test.js tests/customizer-regression.test.js tests/window-manager-regression.test.js
