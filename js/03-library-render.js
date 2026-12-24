@@ -650,7 +650,7 @@ async function syncRun() {
       (await r.json()).data.Page.media.forEach(x => found[x.id]=x)
     }
   } catch(e) {
-    SYNC.ae=true;
+    window.ShelfSyncState.set('ae',true);
     n.textContent='Couldn’t reach AniList ('+((e&&e.message)||'request blocked')+'), so nothing was changed. If you’re in the preview inside Claude, open your own website address in Safari and try again there.';
     return
   }
@@ -707,11 +707,11 @@ async function syncRun() {
   }
 }
 $('#sync_b').onclick=async () => {
-  if(SYNC.al) return;
-  SYNC.al=1;
-  SYNC.ae=false;
+  if(window.ShelfSyncState.get('al')) return;
+  window.ShelfSyncState.set('al',1);
+  window.ShelfSyncState.set('ae',false);
   syncUI();
-  try { await syncRun() } finally { SYNC.al=0; syncUI() }
+  try { await syncRun() } finally { window.ShelfSyncState.set('al',0); syncUI() }
 };
 syncUI();
 
