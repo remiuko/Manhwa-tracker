@@ -147,7 +147,28 @@ async function runSync({ localItems, baselineItems, remoteItems, tombstonePages 
     querySelector() { return null; }
   };
   const testApi = {};
-  const window = { __SHELF_TEST__: testApi };
+  const window = {
+    __SHELF_TEST__: testApi,
+    ShelfStorage: {
+      library: {
+        read: async () => (await run('readonly', o => o.get(LIB)))?.items || null,
+        write: items => run('readwrite', o => o.put({ items }, LIB))
+      },
+      covers: {
+        listKeys: () => run('readonly', o => o.getAllKeys(IDBKeyRange.bound(LIB + '/covers/', LIB + '/covers/\uffff'))),
+        read: key => run('readonly', o => o.get(LIB + '/covers/' + key)),
+        writeMissing: entries => run('readwrite', o => {
+          let first = null;
+          entries.forEach(([key, value]) => {
+            const check = o.get(LIB + '/covers/' + key);
+            if (!first) first = check;
+            check.onsuccess = () => { if (check.result === undefined) o.put(value, LIB + '/covers/' + key); };
+          });
+          return first;
+        })
+      }
+    }
+  };
   const sandbox = {
     window, document, localStorage, run, fetch,
     navigator: { onLine: true },
@@ -165,6 +186,15 @@ async function runSync({ localItems, baselineItems, remoteItems, tombstonePages 
   syncing = false;
   return { store, local, requests, remote, localReads, testApi, status: testApi.status(), storedTombstones, storedStates, sharedBackend };
 }
+
+test('cloud sync uses the typed local storage API instead of raw IndexedDB transactions', () => {
+  assert.ok(SOURCE.includes('window.ShelfStorage.library.read'));
+  assert.ok(SOURCE.includes('window.ShelfStorage.library.write'));
+  assert.ok(SOURCE.includes('window.ShelfStorage.covers.listKeys'));
+  assert.ok(SOURCE.includes('window.ShelfStorage.covers.read'));
+  assert.ok(SOURCE.includes('window.ShelfStorage.covers.writeMissing'));
+  assert.doesNotMatch(SOURCE, /\brun\(/, 'cloud sync must not reach into the IndexedDB transaction helper');
+});
 
 test('cloud API and Storage requests have bounded waits and report timeouts clearly', async () => {
   const helper = SOURCE.match(/  async function request\(url,options=\{\},timeout=20000\)\{[\s\S]*?\n  \}/);
