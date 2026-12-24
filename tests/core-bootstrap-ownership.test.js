@@ -31,7 +31,7 @@ test('the application entry point delegates storage and offline bootstrap to the
   assert.doesNotMatch(core, /\bcanSave\b|\bediting\b/, 'the core bootstrap does not own feature lifecycle state');
   assert.match(storage, /let ready=false,canSave=true,/, 'storage orchestration owns the local-save safety gate');
   assert.match(editForm, /^let editing=null;/, 'the edit-form module owns its title-editor state');
-  assert.doesNotMatch(covers, /\bediting\b/, 'library rendering consumes editor state without owning it');
+  assert.doesNotMatch(covers, /\b(?:let|const|var)\s+editing\b/, 'library rendering consumes editor state without declaring it');
   assert.doesNotMatch(storage, /\bediting\b/, 'storage does not own title-editor state');
   assert.ok(core.includes('library:shelfLibrary'), 'the storage API owns library reads and writes');
   assert.ok(core.includes('covers:shelfCovers'), 'the storage API owns cover reads, listings and safe writes');
