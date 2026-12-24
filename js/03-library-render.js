@@ -214,14 +214,16 @@ function selbar() {
  * Renders the statistics panel.
  */
 function insights() {
+  const notify=() => window.dispatchEvent(new Event('shelf:insightsrendered'));
   const list=scopedList();
   const el=$('#ins');
   el.hidden=!insOn;
   document.querySelectorAll('#nav [data-nav]').forEach(b => b.classList.toggle('on',b.dataset.nav===(/^#(trends|profile)$/.test(location.hash)? location.hash.slice(1):insOn&&!/^#t-/.test(location.hash)? 'an':'lib')));
-  if(!insOn) return;
+  if(!insOn) { notify(); return }
   const n=list.length;
   if(!n) {
     el.innerHTML='<div>Add a few titles to see your insights.</div>';
+    notify();
     return
   }
 
