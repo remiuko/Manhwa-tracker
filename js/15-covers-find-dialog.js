@@ -181,7 +181,7 @@
       dlg.querySelector('h3').textContent='Find a webnovel';
       $2('#al_q').placeholder='Search a webnovel or light novel';
       res.innerHTML='<p>Pick a result to add it with its cover, genres and chapter count. Results come from Kitsu and MyAnimeList.</p>';
-      dlg.showModal();
+      window.ShelfDialogs.showModal(dlg);
       if(!matchMedia('(pointer:coarse)').matches) $2('#al_q').focus()
     },true);
     dlg.addEventListener('submit',async e => {
