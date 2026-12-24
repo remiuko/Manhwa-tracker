@@ -203,7 +203,7 @@ void main(){
   const SH={ 1: SH_G,2: SH_S,3: SH_R,4: SH_P,5: FS };
   const RATE={ 1: 1,2: 1,3: 1,4: 1,5: 1.47 };
   const UN=['uRes','uTime','uIntensity','uDim','uZenith','uMid','uCloudLit','uSun','uHorizon'];
-  let cv,gl,U,vsh,ok=null,curT=0,progs={},bad={},gone=false,ro,io,host=null,raf=0,last=0,T=0,vis=true,cs=null,tgt=null,origSync=null;
+  let cv,gl,U,vsh,ok=null,curT=0,progs={},bad={},gone=false,ro,io,host=null,raf=0,last=0,T=0,vis=true,cs=null,tgt=null;
   const cc=document.createElement('canvas').getContext('2d');
   const rgb=c => { cc.fillStyle='#000'; cc.fillStyle=c; const h=cc.fillStyle; return [1,3,5].map(i => parseInt(h.substr(i,2),16)/255) };
   const tokens=() => {
@@ -223,11 +223,11 @@ void main(){
       const b=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,b);
       gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
       gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
-      cv.addEventListener('webglcontextlost',e => { e.preventDefault(); gone=true; detach(); if(origSync&&window.GLSKY) { GLSKY.sync=origSync; origSync() } });
+      cv.addEventListener('webglcontextlost',e => { e.preventDefault(); gone=true; detach(); if(window.GLSKY) GLSKY.setEnabled(true) });
       ro=new ResizeObserver(() => { fit(); schedule() });
       io=new IntersectionObserver(es => { vis=es[es.length-1].isIntersecting; if(vis) schedule() });
       document.addEventListener('visibilitychange',() => { if(!document.hidden) schedule() });
-      if(window.GLSKY&&GLSKY.sync) { origSync=GLSKY.sync; GLSKY.sync=function() { } }
+      if(window.GLSKY) GLSKY.setEnabled(false);
       ok=true
     } catch(e) { ok=false }
     return ok
