@@ -152,7 +152,7 @@ test('the application entry point delegates storage and offline bootstrap to the
   const editFormScript = html.indexOf('js/09-edit-form.js');
   assert.ok(editFormScript > aniListScript, 'the edit-state service loads before AniList event callbacks can run');
   assert.ok(storage.includes('window.ShelfCovers=Object.freeze({'), 'storage owns the shared cover service');
-  assert.doesNotMatch(covers, /window\\.ShelfCovers=Object\\.freeze\\(/, 'the Library renderer does not own cover persistence');
+  assert.equal(covers.includes('window.ShelfCovers=Object.freeze('), false, 'the Library renderer does not own cover persistence');
   for (const method of ['put:','putBatch:','thumbnail:','source:','get:','keys:','remove:','restore:']) {
     assert.ok(storage.includes(method), 'cover service exposes ' + method);
   }
