@@ -885,3 +885,28 @@ html.scmode #sc {
     flex:1 1 calc(100% - 120px);
   }
 }
+
+
+/* Rankings is a focused cover gallery: remove Library filters and sorting controls. */
+body.ar_rk #lib #tabs,
+body.ar_rk #lib .find,
+body.ar_rk #lib>.bar {
+  display:none!important;
+}
+#ar_top .ar_back {
+  display:inline-flex;
+  align-items:center;
+  min-height:34px;
+  margin:0 0 14px;
+  padding:4px 0;
+  border:0;
+  background:none;
+  color:var(--t2,#a8b0ba);
+  font:inherit;
+  font-size:14px;
+  font-weight:600;
+  cursor:pointer;
+}
+#ar_top .ar_back:hover {
+  color:var(--t1,#eef0f2);
+}
