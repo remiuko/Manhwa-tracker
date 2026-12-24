@@ -46,10 +46,10 @@ function duel(out,str){str=str||'win';
   e.globalDeltaA=.35*mv*K(A.matches,d)*gap*(OA-Eg);e.globalDeltaB=.35*mv*K(B.matches,d)*gap*(OB-(1-Eg));
   const up=(o,x,del,O)=>{o.elo+=del;o.matches++;if(d)o.draws++;else if(O>.5)o.wins++;else o.losses++};
   up(pa,0,e.pillarDeltaA,OA);up(pb,0,e.pillarDeltaB,OB);up(A,0,e.globalDeltaA,OA);up(B,0,e.globalDeltaB,OB)}
- db.log.push(e);if(out!=='SKIP')sess++;persist();cur=null;next();render();if(window.draw)draw()}
+ db.log.push(e);if(out!=='SKIP')sess++;persist();cur=null;next();render();window.ShelfLibraryView?.refresh()}
 function undo(){const e=db.log.pop();if(!e)return;if(e.outcome!=='SKIP'){const ma=window.ShelfLibraryState.items.find(m=>sid(m)===e.aId),mb=window.ShelfLibraryState.items.find(m=>sid(m)===e.bId);
   [[e.aId,e.pillarEloABefore,e.globalBeforeA],[e.bId,e.pillarEloBBefore,e.globalBeforeB]].forEach(([k,pb,gb])=>{const r=db.series[k];if(!r)return;Object.assign(r.pillarElo[e.pillar],pb);r.elo=gb.elo;r.matches=gb.matches;r.wins=gb.wins;r.losses=gb.losses;r.draws=gb.draws})}
- persist();cur=null;next();render();if(window.draw)draw()}
+ persist();cur=null;next();render();window.ShelfLibraryView?.refresh()}
 function next(){cur=pickPair()}
 /* ranking */
 function ranks(){const R=pool().map(m=>({m,r:rec(m),P:P(m)}));
@@ -93,7 +93,6 @@ function mount(){
  const d=document.createElement('dialog');d.id='ar_dlg';document.body.append(d);
  d.onclick=e=>{const t=e.target.closest('button');if(!t)return;if(t.dataset.pick)duel(t.dataset.pick,'win');else if(t.dataset.s){const q=t.dataset.s.split(':');duel(q[0],q[1])}else if(t.dataset.o==='CLOSE')d.close();else if(t.dataset.o==='UNDO')undo();else if(t.dataset.o)duel(t.dataset.o)};
  const tp=document.createElement('div');tp.id='ar_top';tp.hidden=true;$('#list').before(tp);tp.onclick=e=>{if(e.target.closest('[data-open]'))open()}}
-/* keep Top Rankings panel in sync after every redraw, without touching an in-progress duel */
-const od=window.draw;if(typeof draw==='function'){const o=draw;draw=function(){const r=o.apply(this,arguments);try{mount();topPanel()}catch(e){}return r}}
+window.addEventListener('shelf:libraryrendered',topPanel);
 mount();
 return{eloOf,unlocked,export:()=>db,import:o=>{if(o&&o.eloVersion===2){db=o;persist()}}}})();
