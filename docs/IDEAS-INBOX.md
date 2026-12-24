@@ -169,7 +169,7 @@ A durable backlog for ideas raised by the user and proposals the user accepted d
 - **Added:** 2026-12-24 (user-approved goal)
 - **Area:** Architecture / Maintainability
 - **Idea:** Clarify state and module ownership, remove fragile global/function wrapping, reduce cross-feature coupling, and make changes easier and safer. Prioritise meaningful boundaries, not file splitting for its own sake.
-- **Notes:** The main library collection has an explicit `ShelfLibraryState` owner; navigation has a route lifecycle; Showcase palette/image analysis is extracted into `js/06-showcase-color-engine.js`; Arena/Library coupling was replaced with an event contract; settings, Showcase and effects have narrower service/event boundaries. The remaining architecture roadmap includes further ownership/coupling audit and integrated release verification. Keep numbered script identities and load order stable; avoid wholesale ES-module conversion or low-value refactors.
+- **Notes:** The main library collection has an explicit `ShelfLibraryState` owner; navigation has a route lifecycle; Showcase palette/image analysis is extracted into `js/06-showcase-color-engine.js`; Arena/Library coupling was replaced with an event contract; settings, Showcase and effects have narrower service/event boundaries. A further Showcase consumer boundary now exposes `ShelfShowcase.navigate()` and a read-only palette snapshot, removing the glass-header module's direct access to private `scGo` and `SCP` bindings. Focused regression coverage was added; latest CI/runtime verification is pending. The wider ownership/coupling audit remains ongoing. Keep numbered script identities and load order stable; avoid wholesale ES-module conversion or low-value refactors.
 
 
 </details>
