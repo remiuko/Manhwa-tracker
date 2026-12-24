@@ -298,7 +298,7 @@
     if(sy&&n) { const t=(sy.title||'').replace(/AniList/g,'Kitsu / MyAnimeList'); sy.title=t; sy.setAttribute('aria-label',t) }
     if(h) h.textContent=window.TRK&&TRK.name()? TRK.name():'Your library'
   };
-  const su0=syncUI; syncUI=function() { su0.apply(this,arguments); ui() };
-  const dr0=draw; draw=function() { const r=dr0.apply(this,arguments); ui(); return r };
+  window.addEventListener('shelf:syncui',ui);
+  window.addEventListener('shelf:libraryrendered',ui);
   ui()
 })();
