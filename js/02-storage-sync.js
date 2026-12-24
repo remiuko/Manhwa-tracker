@@ -409,7 +409,7 @@ async function putCoverLocal(k,d) {
 
 const coverSource=m => {
   const d=covers[m.cover];
-  return /^data:image\\//.test(d)? esc(d):''
+  return /^data:image\//.test(d)? esc(d):''
 };
 
 /* Cover state and persistence stay behind this storage-owned service. */
