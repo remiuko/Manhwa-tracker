@@ -26,7 +26,10 @@ jobs:
             exit 1
           fi
 
-          status=$(curl --silent --show-error --output /dev/null \
+          response_file=$(mktemp)
+          trap 'rm -f "$response_file"' EXIT
+
+          status=$(curl --silent --show-error --output "$response_file" \
             --write-out '%{http_code}' \
             --header "Authorization: Bearer ${XAI_API_KEY}" \
             https://api.x.ai/v1/api-key)
@@ -34,6 +37,18 @@ jobs:
           if [[ "$status" =~ ^2[0-9][0-9]$ ]]; then
             echo "xAI API authentication succeeded (HTTP $status)."
           else
-            echo "::error::xAI API check returned HTTP $status. Check the key and its access in the xAI console."
+            error_message=$(jq -r --arg key "$XAI_API_KEY" '
+              (.error // .message // .detail // .code // "No structured error message returned")
+              | tostring
+              | split($key) | join("[REDACTED]")
+              | gsub("[\\r\\n]"; " ")
+              | .[0:400]
+            ' "$response_file" 2>/dev/null || true)
+
+            if [ -z "$error_message" ] || [ "$error_message" = "null" ]; then
+              error_message="Response body was not valid JSON or contained no readable error."
+            fi
+
+            printf 'xAI API check failed (HTTP %s). Provider message: %s\n' "$status" "$error_message"
             exit 1
           fi
