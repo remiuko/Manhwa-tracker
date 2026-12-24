@@ -44,8 +44,8 @@ test('filter, search, sort and view redraws skip unchanged insight aggregates', 
 
 test('data-changing redraws retain the full insights refresh by default', () => {
   assert.match(source, /function draw\(refreshInsights=true\)/);
-  assert.match(source, /save\(\);\s*draw\(\)/);
-  assert.match(source, /addEventListener\('hashchange',draw\)/);
+  assert.match(source, /window\.ShelfLibraryState\.update\(window\.ShelfEditorState\.index,m\);\s*save\(\)/);
+  assert.match(source, /addEventListener\('hashchange',\(\)=>\{window\.ShelfNavigation\.dispatchPageRoutes\(location\.hash\);draw\(\)\}\)/);
 });
 
 test('genre parsing is reused until the title genre text changes', () => {
