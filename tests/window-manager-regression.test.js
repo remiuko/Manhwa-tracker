@@ -59,6 +59,12 @@ test('drag click suppression is limited to the moved window and expires quickly'
   assert.match(source, /e\.stopImmediatePropagation\(\); e\.preventDefault\(\)/);
 });
 
+test('obsolete wx window styles are removed in favour of the shared wmx manager', () => {
+  assert.doesNotMatch(uiFixes, /\\.wx-ready|\\.wx-rz|\\.wx-drag-handle|wx-interacting/);
+  assert.ok(source.includes("z.className = 'wmx-rz'"));
+  assert.ok(source.includes("b.className = 'wmx-bar'"));
+});
+
 test('window CSS preserves touch-specific drag and resize affordances', () => {
   assert.match(css, /\.wmx-bar[^{]*\{[^}]*touch-action:none/);
   assert.match(css, /\.wmx-rz[^{]*\{[^}]*touch-action:none/);
