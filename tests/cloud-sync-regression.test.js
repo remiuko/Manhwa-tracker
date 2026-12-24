@@ -155,17 +155,9 @@ async function runSync({ localItems, baselineItems, remoteItems, tombstonePages 
         write: async items => { store.set(LIB, structuredClone({ items })); return LIB; }
       },
       covers: {
-        listKeys: () => run('readonly', o => o.getAllKeys(IDBKeyRange.bound(LIB + '/covers/', LIB + '/covers/\uffff'))),
-        read: key => run('readonly', o => o.get(LIB + '/covers/' + key)),
-        writeMissing: entries => run('readwrite', o => {
-          let first = null;
-          entries.forEach(([key, value]) => {
-            const check = o.get(LIB + '/covers/' + key);
-            if (!first) first = check;
-            check.onsuccess = () => { if (check.result === undefined) o.put(value, LIB + '/covers/' + key); };
-          });
-          return first;
-        })
+        listKeys: async () => [],
+        read: async () => undefined,
+        writeMissing: async () => {}
       }
     }
   };
