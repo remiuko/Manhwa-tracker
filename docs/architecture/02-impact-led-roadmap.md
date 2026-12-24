@@ -79,6 +79,13 @@ The existing numbered JavaScript and CSS files and classic-script loading order 
 
 **Done when:** The development branch has current passing CI, a verified development build and a clear list of any remaining manual or environment-dependent release gates. This does not itself authorise production release.
 
+**Status: Source and automated integration checks passing; release verification remains open — 2026-12-24.** The integrated audit found that the extracted `js/06-showcase-color-engine.js` was loaded by `index.html` but missing from the service-worker app shell. Added it before `js/06-showcase.js`, bumped the offline cache namespace from `shelf-v39` to `shelf-v40`, and added a regression assertion for both shell inclusion and dependency order. Refreshed the UI design-system inventory to match the current compatibility stylesheet (110 non-comment `!important` declarations; 13,441 characters / 432 lines), and corrected the Arena refresh history in this roadmap.
+
+The Workspace Actions job passed on commit `72a1184ae43d3c8b87921c33dc69910feefc9326`. The full Node regression workflow passed all 354 tests on that commit. PostgreSQL reservation concurrency and local Supabase Storage API/schema-capture integration jobs passed on commit `900b1be1d310af6a9a1b6bad6627c750ce4b4dc3`; the subsequent code change was limited to an additional service-worker test assertion. No production Supabase project or data was changed.
+
+A Vercel lookup found no deployment for the current development-branch commit; the latest available branch deployment still points to older commit `05c0289a3c69518d4c42c4265e9552d903538722`. The GitHub workflow named "Development deployment record" only records a GitHub environment reference; it does not itself create a Vercel deployment. The Vercel project has SSO protection enabled, and no protection setting or bypass was changed. A fresh current-commit development build and browser-level visual verification therefore remain outstanding. Do not mark this milestone complete until those gates are genuinely met.
+
+
 ## Current evidence and starting point
 
 The 2026-12-24 source audit records:
