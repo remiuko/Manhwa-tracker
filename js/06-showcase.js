@@ -1056,6 +1056,10 @@ function scEdRender() {
 
 /* apply */
 
+function notifyShowcaseChange() {
+  window.dispatchEvent(new CustomEvent('shelf:showcasechange',{detail:{tokens:SCP.tok,template:SCP.tpl}}))
+}
+
 function scApply(p) {
   if(!p) return;
   SCP.cur=p;
@@ -1068,7 +1072,8 @@ function scApply(p) {
 
   scLs('sc.last',JSON.stringify(p));
   scEdRender();
-  rgSync()
+  rgSync();
+  notifyShowcaseChange()
 }
 
 function scTheme(m) {
@@ -1088,7 +1093,8 @@ function scSetTpl(n,fade) {
     if(fade&&e.animate) e.animate([{ opacity: .15 },{ opacity: 1 }],{ duration: 800,easing: 'ease' })
   }
 
-  document.querySelectorAll('#sc_tabs button').forEach(b => b.setAttribute('aria-pressed',+b.dataset.tp===n))
+  document.querySelectorAll('#sc_tabs button').forEach(b => b.setAttribute('aria-pressed',+b.dataset.tp===n));
+  notifyShowcaseChange()
 }
 
 function scExport() {
