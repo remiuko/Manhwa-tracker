@@ -192,7 +192,7 @@
       try { found=await NOVEL.search(q) } catch(x) {
         res.innerHTML='<p>Couldn’t reach Kitsu or MyAnimeList ('+esc((x&&x.message)||'request blocked')+'). You can still add it yourself: close this and tap + to enter the title, a link and your chapter.</p>'; return
       }
-      res.innerHTML=found.length? found.map((x,i) => { const t=x.title.english||x.title.romaji,have=list.some(m => m.mal&&nid(m.mal)===x.id);
+      res.innerHTML=found.length? found.map((x,i) => { const t=x.title.english||x.title.romaji,have=window.ShelfLibraryState.items.some(m => m.mal&&nid(m.mal)===x.id);
         return `<button class="alr" data-i="${i}">${x.coverImage.medium? `<img src="${esc(x.coverImage.medium)}" alt="" loading="lazy">`:'<i></i>'}<span><b>${esc(t)}</b><small>${esc([REL[x.status]||'',x.chapters? x.chapters+' ch':'',x.genres.slice(0,3).join(', ')].filter(Boolean).join(' · '))}</small>${have? '<br><em>Already in your library</em>':''}</span></button>` }).join(''):'<p>No matches. Try another spelling.</p>'
     },true);
     dlg.addEventListener('click',async e => {
@@ -201,7 +201,7 @@
       if(!ready) return;
       const x=found[+b.dataset.i]; if(!x) return;
       const t=x.title.english||x.title.romaji;
-      if(list.some(m => m.mal&&nid(m.mal)===x.id)) { $2('#note').textContent=t+' is already in your library.'; dlg.close(); return }
+      if(window.ShelfLibraryState.items.some(m => m.mal&&nid(m.mal)===x.id)) { $2('#note').textContent=t+' is already in your library.'; dlg.close(); return }
       b.disabled=true;
       const now=Date.now(),fin=x.status==='FINISHED'&&x.chapters>0;
       const m=window.ShelfDomain.cleanTitle({ title: t,mal: x.id,genre: x.genres.join(', '),status: 'Backlog',rel: REL[x.status]||'',latest: x.chapters||'',total: fin? x.chapters:'',read: 0,desc: x.desc,added: now,updated: now,kind: TRK.cur()||TRK.def() });
@@ -222,7 +222,7 @@
     if(!e.target.closest||!e.target.closest('#sync_b')||!nov())return;
     e.stopImmediatePropagation();e.preventDefault();
     if(busy||window.ShelfSyncState.get('al')||!ready)return;
-    const items=list.filter(m=>TRK.ok(m)),note=$2('#note');
+    const items=window.ShelfLibraryState.items.filter(m=>TRK.ok(m)),note=$2('#note');
     if(!items.length){note.textContent='There are no novels in this library to check.';return}
     busy=true;window.ShelfSyncState.set('al',1);window.ShelfSyncState.set('ae',false);syncUI();
     let changed=0,done=0,added=0,missing=0,ambiguous=0,unmatched=0,failed=0;

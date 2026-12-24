@@ -36,7 +36,7 @@ test('the application entry point delegates storage and offline bootstrap to the
   assert.match(core, /Object\.defineProperty\(window,'list'/, 'legacy readers use a temporary compatibility bridge');
   assert.match(core, /set:\(\)=>\{throw new TypeError\('Replace the library through ShelfLibraryState\.'\)\}/, 'legacy collection replacement is rejected in favour of the state owner');
   assert.ok(importExport.includes('window.ShelfLibraryState.replace(imp.items)'), 'backup import replaces the library through its state owner');
-  assert.ok(importExport.includes("window.ShelfLibraryState.replace(list.filter(m => !m.title.startsWith('Demo · ')))"), 'demo cleanup replaces the library through its state owner');
+  assert.ok(importExport.includes("window.ShelfLibraryState.replace(window.ShelfLibraryState.items.filter(m => !m.title.startsWith('Demo · ')))"), 'demo cleanup replaces the library through its state owner');
   assert.match(storage, /let ready=false,canSave=true,/, 'storage orchestration owns the local-save safety gate');
   assert.match(editForm, /const editorState=\{index:null\};/, 'the edit-form module privately owns its active title index');
   assert.match(editForm, /window\.ShelfEditorState=Object\.freeze\(\{/, 'the edit form exposes a narrow editor-state service');
@@ -79,6 +79,11 @@ test('the application entry point delegates storage and offline bootstrap to the
   assert.ok(storageSource.includes('window.ShelfLibraryState.replace(sn.data().items.map'), 'remote snapshots replace library data through its owner');
   assert.ok(core.includes('window.ShelfLibraryState.replace(next)'), 'manual reordering publishes a new collection through its owner');
   assert.ok(covers.includes("window.ShelfLibraryState.update(i,{...list[i],bm:on? 1:''})"), 'bulk bookmark updates use the library-state owner');
+  for (const file of ['02-storage-sync.js','04-import-export.js','05-reviews-insights.js','08-anilist-backup-reminder.js','09-edit-form.js','12-arena.js','15-covers-find-dialog.js','23-notion-editor.js']) {
+    const source = fs.readFileSync(path.join(root, 'js', file), 'utf8');
+    assert.doesNotMatch(source, /\\blist\\s*(?:\\[|\\.(?:length|map|filter|some|find|indexOf|reduce|forEach)\\b)/,
+      file + ' reads the library through ShelfLibraryState instead of the legacy global');
+  }
   const notion = fs.readFileSync(path.join(root, 'js', '23-notion-editor.js'), 'utf8');
   assert.ok(notion.includes('window.ShelfLibraryState.insert(c,i+1)'), 'title duplication inserts through the library-state owner');
   for (const [file, source] of [['02-storage-sync.js', storageSource], ['03-library-render.js', covers], ['04-import-export.js', importExport], ['08-anilist-backup-reminder.js', fs.readFileSync(path.join(root, 'js', '08-anilist-backup-reminder.js'), 'utf8')], ['15-covers-find-dialog.js', fs.readFileSync(path.join(root, 'js', '15-covers-find-dialog.js'), 'utf8')], ['23-notion-editor.js', notion]]) {

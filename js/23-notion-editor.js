@@ -100,7 +100,7 @@
       const w = document.createElement('div'); w.className = 'nx-pnum'; i.replaceWith(w); w.append(i);
       const mk = (t, d) => {
         const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.setAttribute('aria-label', d < 0 ? 'One less' : 'One more');
-        b.onclick = () => { let n = Math.max(0, +(num(i.value) + d).toFixed(2)); const max = num(list[cur()]?.total); if (d > 0 && i.dataset.f === 'read' && max > 0) n = Math.min(n, Math.max(max, num(i.value))); i.value = String(n); fire(i, 'change') };
+        b.onclick = () => { let n = Math.max(0, +(num(i.value) + d).toFixed(2)); const max = num(window.ShelfLibraryState.items[cur()]?.total); if (d > 0 && i.dataset.f === 'read' && max > 0) n = Math.min(n, Math.max(max, num(i.value))); i.value = String(n); fire(i, 'change') };
         return b;
       };
       w.prepend(mk('-', -1)); w.append(mk('+', 1));
@@ -111,7 +111,7 @@
   }).observe(page, { childList: true, subtree: true });
   if (page) page.addEventListener('click', e => {
     const h2 = e.target.closest('.hd h2[data-nxt]'); if (!h2 || $('input', h2)) return;
-    const m = list[cur()]; if (!m) return;
+    const m = window.ShelfLibraryState.items[cur()]; if (!m) return;
     const old = m.title, inp = document.createElement('input'); inp.className = 'nx-tin'; inp.value = old; inp.maxLength = 200;
     inp.setAttribute('aria-label', 'Title');
     h2.textContent = ''; h2.append(inp); inp.focus(); inp.select();
@@ -129,7 +129,7 @@
   addEventListener('keydown', e => {
     if (e.target.closest && e.target.closest('input,textarea,select,[contenteditable]')) return;
     if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
-    if ((e.key === 'e' || e.key === 'E') && location.hash.startsWith('#t-') && list[cur()]) { e.preventDefault(); open_(cur()) }
+    if ((e.key === 'e' || e.key === 'E') && location.hash.startsWith('#t-') && window.ShelfLibraryState.items[cur()]) { e.preventDefault(); open_(cur()) }
   });
 
   /* ---------------- 3. Main page: quick buttons and a right-click menu on every card ---------------- */
@@ -140,7 +140,7 @@
   };
   const menu = { el: null, close() { if (this.el) { this.el.remove(); this.el = null } } };
   function openMenu(i, x, y) {
-    const m = list[i]; if (!m) return; menu.close();
+    const m = window.ShelfLibraryState.items[i]; if (!m) return; menu.close();
     const el = document.createElement('div'); el.className = 'nx-menu'; el.setAttribute('role', 'menu');
     const it = (ic, t, a, extra = '', cls = '') => `<button type="button" role="menuitem" data-a="${a}" class="${cls}"><i>${ic}</i>${t}${extra ? `<span>${extra}</span>` : ''}</button>`;
     el.innerHTML = it('↗', 'Open page', 'open') + it('✎', 'Edit…', 'edit', 'E') + '<hr>' +
@@ -182,7 +182,7 @@
     list_.addEventListener('click', e => {
       const b = e.target.closest('.nx-q button'); if (!b) return;
       e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
-      const c = b.closest('[data-open]'), i = +c.dataset.open, m = list[i];
+      const c = b.closest('[data-open]'), i = +c.dataset.open, m = window.ShelfLibraryState.items[i];
       if (b.dataset.k === 'more') { const r = b.getBoundingClientRect(); openMenu(i, r.left, r.bottom + 4) }
     }, true);
     const decorate = () => {
@@ -348,7 +348,7 @@
   ];
   function paintK() {
     const q = $('input', K).value.trim().toLowerCase();
-    const ts = (window.list || list).map((m, i) => ({ m, i })).filter(x => !q || x.m.title.toLowerCase().includes(q)).slice(0, q ? 8 : 5);
+    const ts = window.ShelfLibraryState.items.map((m, i) => ({ m, i })).filter(x => !q || x.m.title.toLowerCase().includes(q)).slice(0, q ? 8 : 5);
     const as = actions.filter(a => (!q || a[1].toLowerCase().includes(q)) && $(a[2]));
     items = [...ts.map(x => ({ t: 'title', ...x })), ...as.map(a => ({ t: 'act', a }))];
     ki = Math.min(ki, Math.max(0, items.length - 1));

@@ -11,7 +11,7 @@ const P=m=>{const v=avg(m);return v};
 const isRated=m=>{const p=P(m);return Number.isFinite(p)&&p>0&&PIL.every(k=>m[k]!==''&&m[k]!=null&&Number.isFinite(+m[k]))};
 const blank=()=>({elo:BASE,matches:0,wins:0,losses:0,draws:0});
 const rec=m=>{const k=sid(m);if(!db.series[k]){db.series[k]={...blank(),pillarElo:Object.fromEntries(PIL.map(p=>[p,blank()]))}}return db.series[k]};
-const pool=()=>list.filter(isRated);
+const pool=()=>window.ShelfLibraryState.items.filter(isRated);
 const rated=()=>new Set(pool().map(sid));
 const valid=()=>{const R=rated();return db.log.filter(l=>l.outcome!=='SKIP'&&R.has(l.aId)&&R.has(l.bId))};
 const pdu=p=>valid().filter(l=>l.pillar===p).length;
@@ -47,7 +47,7 @@ function duel(out,str){str=str||'win';
   const up=(o,x,del,O)=>{o.elo+=del;o.matches++;if(d)o.draws++;else if(O>.5)o.wins++;else o.losses++};
   up(pa,0,e.pillarDeltaA,OA);up(pb,0,e.pillarDeltaB,OB);up(A,0,e.globalDeltaA,OA);up(B,0,e.globalDeltaB,OB)}
  db.log.push(e);if(out!=='SKIP')sess++;persist();cur=null;next();render();if(window.draw)draw()}
-function undo(){const e=db.log.pop();if(!e)return;if(e.outcome!=='SKIP'){const ma=list.find(m=>sid(m)===e.aId),mb=list.find(m=>sid(m)===e.bId);
+function undo(){const e=db.log.pop();if(!e)return;if(e.outcome!=='SKIP'){const ma=window.ShelfLibraryState.items.find(m=>sid(m)===e.aId),mb=window.ShelfLibraryState.items.find(m=>sid(m)===e.bId);
   [[e.aId,e.pillarEloABefore,e.globalBeforeA],[e.bId,e.pillarEloBBefore,e.globalBeforeB]].forEach(([k,pb,gb])=>{const r=db.series[k];if(!r)return;Object.assign(r.pillarElo[e.pillar],pb);r.elo=gb.elo;r.matches=gb.matches;r.wins=gb.wins;r.losses=gb.losses;r.draws=gb.draws})}
  persist();cur=null;next();render();if(window.draw)draw()}
 function next(){cur=pickPair()}

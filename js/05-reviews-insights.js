@@ -190,7 +190,7 @@ function headline(o,runs) {
 }
 
 function baseline(m) {
-  const own=GS(m).map(g => g.toLowerCase()),rated=list.filter(x => x!==m&&avg(x)!==null),mean=a => a.reduce((s,x) => s+avg(x),0)/a.length;
+  const own=GS(m).map(g => g.toLowerCase()),rated=window.ShelfLibraryState.items.filter(x => x!==m&&avg(x)!==null),mean=a => a.reduce((s,x) => s+avg(x),0)/a.length;
   let best=null;
 
   own.forEach(g => {
@@ -374,7 +374,7 @@ $('#page').addEventListener('change',async e => {
 $('#page').addEventListener('click',e => {
   const b=e.target.closest('[data-rv]');
   if(!b||!draft) return;
-  const [a,x,y]=b.dataset.rv.split(':'),m=list[cur()];
+  const [a,x,y]=b.dataset.rv.split(':'),m=window.ShelfLibraryState.items[cur()];
   if(!m) return;
 
   if(a==='attach') {

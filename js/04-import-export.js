@@ -102,9 +102,9 @@ $('#xj').onclick=async() => {
     // Serialise one title at a time. The Blob preserves the existing title-array
     // JSON format without constructing a second full array of expanded objects.
     const parts=['['];
-    for(let i=0;i<list.length;i++) {
+    for(let i=0;i<window.ShelfLibraryState.items.length;i++) {
       if(i) parts.push(',');
-      parts.push(JSON.stringify(titleBackupRecord(list[i])))
+      parts.push(JSON.stringify(titleBackupRecord(window.ShelfLibraryState.items[i])))
     }
     parts.push(','+JSON.stringify(showcaseBackupRecord()));
     parts.push(']');
@@ -112,7 +112,7 @@ $('#xj').onclick=async() => {
   } catch(e) { warn('Couldn’t create the backup. Check available storage and try again.') }
 };
 
-function csvBackupParts(items=list) {
+function csvBackupParts(items=window.ShelfLibraryState.items) {
   const cell=v=>'"'+String(v).replace(/"/g,'""')+'"';
   const parts=['\ufeff'+FIELDS.map(cell).join(',')+'\r\n'];
   for(const m of items) {
@@ -313,7 +313,7 @@ function comixRows(rows) {
  *   Object: Merged list and change counts.
  */
 function merge(inc) {
-  const out=list.map(m => ({ ...m }));
+  const out=window.ShelfLibraryState.items.map(m => ({ ...m }));
   let up=0,add=0;
   const kept=[],seen=new Set();
   for(const n of inc) {
@@ -423,7 +423,7 @@ const IM='Import Comix / backup';
 $('#im').onclick=async() => {
   if(!imp) return $('#file').click();
   if(!ready) return;
-  const before=JSON.stringify(list),has=m => avg(m)!==null||(m.reviews||[]).length>0,lost=list.filter(has).length,kept=imp.items.filter(has).length;
+  const before=JSON.stringify(window.ShelfLibraryState.items),has=m => avg(m)!==null||(m.reviews||[]).length>0,lost=window.ShelfLibraryState.items.filter(has).length,kept=imp.items.filter(has).length;
   if(lost>kept&&!confirm('This replaces your library, and '+(lost-kept)+' rated or reviewed title'+(lost-kept>1? 's':'')+' would lose their ratings or reviews. Replace anyway?')) return;
   const imageWrites=[...imp.pics];
   if(Array.isArray(imp.showcase)) imageWrites.push(['showcase',JSON.stringify(imp.showcase)]);
@@ -438,7 +438,7 @@ $('#im').onclick=async() => {
   $('#im').textContent=IM;
   $('#note').textContent='';
   save();
-  if(window.shelfUndo&&before!==JSON.stringify(list)) window.shelfUndo(0,'Library updated. Undo restores your previous list.',before)
+  if(window.shelfUndo&&before!==JSON.stringify(window.ShelfLibraryState.items)) window.shelfUndo(0,'Library updated. Undo restores your previous list.',before)
 };
 
 $('#ir').onclick=async()=>{
@@ -453,7 +453,7 @@ $('#ir').onclick=async()=>{
   }
   if(matches.length!==1)return warn(matches.length?'That title is still ambiguous. Include its exact type.':'That title was not found in the selected backup.');
   const selected=matches[0],item=selected.item;
-  if(list.some(m=>(m.kind||'')+'|'+String(m.title||'').trim().toLowerCase()===(item.kind||'')+'|'+String(item.title||'').trim().toLowerCase()))
+  if(window.ShelfLibraryState.items.some(m=>(m.kind||'')+'|'+String(m.title||'').trim().toLowerCase()===(item.kind||'')+'|'+String(item.title||'').trim().toLowerCase()))
     return warn('That title is already in your library. The existing entry has not been changed.');
   if(typeof window.restoreCloudTitle!=='function')
     return warn('Cloud restore is unavailable. Sign in to cloud sync and reload this page before restoring.');
@@ -563,7 +563,7 @@ const DEMOS=[
 
 $('#dm').onclick=() => {
   if(!ready) return;
-  const k=list.filter(m => m.title.startsWith('Demo · ')).length%DEMOS.length,D=DEMOS[k],K=['art','characters','story','world'],now=Date.now();
+  const k=window.ShelfLibraryState.items.filter(m => m.title.startsWith('Demo · ')).length%DEMOS.length,D=DEMOS[k],K=['art','characters','story','world'],now=Date.now();
 
   const rv=D.r.map(([ch,v,g,b],i) => {
     const base=Math.floor(v),x=Math.round((v-base)*4),c={};
@@ -573,12 +573,12 @@ $('#dm').onclick=() => {
 
   window.ShelfLibraryState.insert(window.ShelfDomain.cleanTitle({ title: 'Demo · '+D.n,status: D.s,rel: D.rel,read: D.read,total: D.total??'',latest: D.latest??'',doneAt: D.done??'',added: now,updated: now,reviews: rv }));
   save();
-  location.hash='#t-'+(list.length-1)
+  location.hash='#t-'+(window.ShelfLibraryState.items.length-1)
 };
 
 $('#dx').onclick=() => {
   if(!ready) return;
-  window.ShelfLibraryState.replace(list.filter(m => !m.title.startsWith('Demo · ')));
+  window.ShelfLibraryState.replace(window.ShelfLibraryState.items.filter(m => !m.title.startsWith('Demo · ')));
   location.hash='';
   save()
 };

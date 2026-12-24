@@ -21,7 +21,7 @@ These are real boundaries already enforced in part by `tests/core-bootstrap-owne
 
 | State or responsibility | Current owner / definition | Current consumers and coupling | Intended boundary |
 | --- | --- | --- | --- |
-| Main title collection (`list`) | `js/01-core.js` holds the array in private `libraryState` and exposes `window.ShelfLibraryState` (`items`, validated `replace`, `insert`, `update`, `removeAt`, `removeMany`). A read-only `window.list` getter preserves legacy readers; attempts to replace the collection through the old global now fail fast. | Core editing/deletion, bulk deletion, manual reorder, bookmark updates, local/remote hydration, import/demo, AniList add/undo/merge, cover-search additions, and title duplication use explicit state operations. | Migrate remaining in-place title-field updates and legacy readers, then remove the bridge. |
+| Main title collection (`list`) | `js/01-core.js` holds the array in private `libraryState` and exposes `window.ShelfLibraryState` (`items`, validated `replace`, `insert`, `update`, `removeAt`, `removeMany`). A read-only `window.list` getter remains as a shrinking compatibility bridge; attempts to replace the collection through the old global still fail fast. | Core editing/deletion, bulk deletion, manual reorder, bookmark updates, local/remote hydration, import/demo, AniList add/undo/merge, cover-search additions, and title duplication use explicit state operations. Storage, import/export, reviews, AniList, edit-form, Arena, cover lookup and Notion readers now use `ShelfLibraryState.items`. | Migrate remaining in-place title-field updates and any remaining legacy readers, then remove the bridge. |
 | Cover map (`covers`) | The map remains declared in `js/01-core.js`; `js/02-storage-sync.js` owns persistence and writes. `ShelfCovers` in `js/03-library-render.js` now also exposes `remove` and `restore`. | Showcase comparison and deletion/rollback plus AniList undo cleanup use the service; cover-map storage and internal writes remain encapsulated in the storage/render implementation modules. | Continue migrating direct map access and persistence through the cover service in tested groups. |
 | Save eligibility (`canSave`) | `js/02-storage-sync.js` declares and owns the save-safety gate. | Storage recovery and save paths only. | Keep the gate private to storage orchestration; expose only status or save operations if another module needs them. |
 | Current edit context | `js/09-edit-form.js` privately owns `editorState.index` and exposes `window.ShelfEditorState`. | `js/03-library-render.js` and `js/08-anilist-backup-reminder.js` consume the service; the old shared `editing` binding is gone. | Keep the index owned by the edit form and expose only validated access. |
@@ -87,7 +87,7 @@ The first core-state migration batch is committed on the development branch:
 - `canSave` is owned by storage orchestration rather than the core bootstrap.
 - `tests/core-bootstrap-ownership.test.js` includes isolated runtime checks for library replacement validation and editor-index validation, alongside source ownership checks.
 
-The core-state milestone is complete and its CI run passed, including the Workspace interaction and Cloud Sync regression/integration jobs. The read-only library compatibility bridge and some in-place title-field updates remain intentionally transitional work for later feature-boundary and consolidation milestones; they do not invalidate the completed ownership migration. Cloud Sync remains maintenance-only. No fresh visual preview is claimed.
+The core-state milestone is complete and its CI run passed, including the Workspace interaction and Cloud Sync regression/integration jobs. The read-only library compatibility bridge and some in-place title-field updates remain intentionally transitional work for later feature-boundary and consolidation milestones. This consolidation batch removes direct legacy collection reads from storage, import/export, reviews, AniList, edit-form, Arena, cover lookup and Notion modules; the bridge remains for any unmigrated readers and is not removed until repository-wide usage is verified. Cloud Sync remains maintenance-only. No fresh visual preview is claimed.
 ## Milestone 5 progress — consolidation and verification preparation
 
 Verification preparation has started without declaring the application release-ready:
@@ -115,3 +115,10 @@ Remaining release-verification gates: complete the current full Cloud Sync/Supab
 - Do not change production, `main`, or production Supabase.
 - Do not treat a green test run or commit alone as proof of visual completion.
 - Make focused, user-visible progress in each milestone; do not split a coherent migration into a long series of test-only commits.
+
+
+### Library read-boundary consolidation
+
+- Migrated eight non-owner modules to read the current immutable collection through `window.ShelfLibraryState.items` rather than the legacy `list` global.
+- Extended `core-bootstrap-ownership.test.js` to reject direct collection reads in those modules, alongside its existing mutation-ownership checks.
+- The compatibility getter is retained for now: this batch does not claim that every script has been audited or that the bridge is safe to remove yet.

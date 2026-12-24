@@ -182,7 +182,7 @@ async function push() {
   syncUI();
   while(pending) {
     pending=false;
-    const snapshot=JSON.parse(JSON.stringify(list));
+    const snapshot=JSON.parse(JSON.stringify(window.ShelfLibraryState.items));
     if(await writeLibrarySnapshot(snapshot)) {
       warn('');
       syncState.pe=false
@@ -215,7 +215,7 @@ function save() {
     return
   }
   try {
-    localStorage.setItem(KEY,JSON.stringify(list))
+    localStorage.setItem(KEY,JSON.stringify(window.ShelfLibraryState.items))
   } catch(e) {
     canSave=false;
     syncState.pe=true;
@@ -414,7 +414,7 @@ const imgs=m => [m.cover,...extra(m)].filter(k => k&&window.ShelfCovers.source({
 let lbm=null,lbn=0,arm=false;
 
 function lightbox(i) {
-  lbm=list[i];
+  lbm=window.ShelfLibraryState.items[i];
   lbn=0;
   draw_lb();
   $('#lb').showModal();
@@ -464,7 +464,7 @@ $('#lb').onclick=e => {
   if(a==='close') $('#lb').close(); else if(a==='prev') go(lbn-1); else if(a==='next') go(lbn+1);
   else if(a==='add') {
     $('#lb').close();
-    open_(list.indexOf(lbm));
+    open_(window.ShelfLibraryState.items.indexOf(lbm));
     $('#pic').click()
   }
   else if(a==='cover') {
