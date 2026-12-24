@@ -114,7 +114,7 @@ This inventory is a static source audit. It does not claim computed-style inspec
 
 ### Consolidation completed
 
-The final compatibility stylesheet has been reduced from 42,471 to 18,453 characters (**56.6% smaller**) and from 277 to 120 non-comment `!important` declarations (**56.7% fewer**). This is primarily ownership migration, not deletion of working features.
+The final compatibility stylesheet has been reduced from 42,471 to 18,453 characters (**56.6% smaller**) and from 277 to 120 non-comment `!important` declarations (**56.7% fewer**). This is primarily ownership migration, not deletion of working features. The glass layer retains 132 `!important` declarations; the final compatibility layer now has 120 in `11-ui-fixes.css`.
 
 | Component | Owning stylesheet |
 |---|---|
