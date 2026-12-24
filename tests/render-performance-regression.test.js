@@ -294,3 +294,19 @@ test('Showcase consumers use a narrow public API instead of private carousel and
   assert.ok(glass.includes('e=>tint(e.detail?.tokens)'));
   assert.doesNotMatch(glass, /\bscGo\b|\bSCP\b/);
 });
+
+
+test('Showcase consumers use its public palette and template API rather than private state', () => {
+  const showcase = fs.readFileSync(path.join(root, 'js/06-showcase.js'), 'utf8');
+  const matching = fs.readFileSync(path.join(root, 'js/17-match-showcase.js'), 'utf8');
+  const effects = fs.readFileSync(path.join(root, 'js/20-fx-controls.js'), 'utf8');
+  assert.match(showcase, /getTemplate: \(\) => SCP\.tpl/);
+  assert.match(showcase, /getPaletteTokens: \(\) =>/);
+  assert.match(showcase, /mixColors: scMix/);
+  assert.match(showcase, /contrastRatio: scCr/);
+  for (const consumer of [matching, effects]) {
+    assert.doesNotMatch(consumer, /\bSCP\b|\bscTokens\b|\bscMix\s*\(|\bscCr\s*\(/);
+    assert.match(consumer, /ShelfShowcase\?\.getPaletteTokens\(\)/);
+    assert.match(consumer, /ShelfShowcase\?\.getTemplate\(\)/);
+  }
+});
