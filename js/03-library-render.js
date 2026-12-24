@@ -198,7 +198,7 @@ function draw(refreshInsights=true) {
   window.dispatchEvent(new CustomEvent('shelf:libraryrendered'))
 }
 
-window.ShelfLibraryView=Object.freeze({refresh:()=>draw()})
+
 
 function selbar() {
   $('#sel_b').textContent=selOn? 'Cancel':'Select';
