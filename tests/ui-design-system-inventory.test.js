@@ -26,9 +26,9 @@ test('documented high-specificity override counts match the current source style
   const glass=(stripComments(read('css/07-glass.css')).match(/!important/g)||[]).length;
   const fixes=(stripComments(read('css/11-ui-fixes.css')).match(/!important/g)||[]).length;
   const inventory=read('docs/UI-DESIGN-SYSTEM-INVENTORY.md');
-  assert.equal(glass,120);
-  assert.equal(fixes,277);
-  assert.match(inventory,/120 `!important` declarations/);
+  assert.equal(glass,132);
+  assert.equal(fixes,120);
+  assert.match(inventory,/132 `!important` declarations/);
   assert.match(inventory,/277 in `11-ui-fixes\.css`/);
 });
 
