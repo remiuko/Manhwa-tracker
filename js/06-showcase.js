@@ -17,7 +17,7 @@
   // Debouncing keeps rapid typing from rebuilding the full library DOM on every key.
   let searchTimer=0;
   q.addEventListener('input',() => {
-    if(location.hash) clean();
+    if(location.hash) window.ShelfDomain.cleanTitle();
     if(searchTimer) clearTimeout(searchTimer);
     searchTimer=setTimeout(() => { searchTimer=0; draw() },120)
   });
@@ -33,7 +33,7 @@
       location.hash=k;
       return
     }
-    clean();
+    window.ShelfDomain.cleanTitle();
     insOn=k==='an';
     draw();
     if(insOn) goTo('#ins')
@@ -41,7 +41,7 @@
 
   $('#nav .wm').addEventListener('click',e => {
     e.preventDefault();
-    clean();
+    window.ShelfDomain.cleanTitle();
     draw()
   })
 })();
