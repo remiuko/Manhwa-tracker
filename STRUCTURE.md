@@ -1,12 +1,23 @@
-# Manhwa shelf - file structure
+# Manhwa shelf - how to add to it
 
-index.html          markup only (nav, library, showcase, dialogs) + the tiny inline error handler
-sw.js               service worker (bump VER on every deploy; list every css/js file in SHELL)
-manifest.json       unchanged
-IMG_0708-0710.png   unchanged
+## Add a feature
+With Node: `node tools/new-feature.js reading-goals`
 
-css/   loaded in numeric order - later files override earlier ones, so keep the order
-js/    loaded in numeric order - they share globals, so keep the order
+Without Node (e.g. on iPad):
+1. Create `js/NN-name.js` (and `css/NN-name.css` if needed) with the next free number.
+2. Add the `<script defer>` / `<link>` tag after the last one in `index.html`.
+3. Add the path to `SHELL` in `sw.js` and raise `VER` by one.
+4. Add the file name to the list below.
+
+Then push. The checks fail if a file is missing from any of these places.
+
+## Change a feature
+- Edit the file that owns it. After changing any css/js file, raise `VER` in `sw.js`.
+- Scripts are plain scripts that share globals. Load order is the order in `index.html`.
+- Prefer the existing `window.Shelf...` APIs over reaching into another file's variables.
+
+## Check your work
+`node --test tests/*.test.js`
 
 ## css/
 - 01-base.css
@@ -20,6 +31,7 @@ js/    loaded in numeric order - they share globals, so keep the order
 - 09-windows.css
 - 10-notion-editor.css
 - 11-ui-fixes.css
+- 12-panel-parity.css
 
 ## js/
 - 01-core.js
@@ -27,6 +39,7 @@ js/    loaded in numeric order - they share globals, so keep the order
 - 03-library-render.js
 - 04-import-export.js
 - 05-reviews-insights.js
+- 06-showcase-color-engine.js
 - 06-showcase.js
 - 07-settings-theme-data.js
 - 08-anilist-backup-reminder.js
@@ -47,8 +60,5 @@ js/    loaded in numeric order - they share globals, so keep the order
 - 23-notion-editor.js
 - 24-scroll-flag.js
 - 25-showcase-add-tap.js
-
-## Rules of thumb
-- New feature: add css/NN-name.css and js/NN-name.js, add the <link>/<script> to index.html in order, add both to SHELL in sw.js, bump VER.
-- Fixing something: edit the file that owns it. The *-fixes / ui-pass files are older patch layers; fold their rules into the owning file when you touch them.
-- Scripts are plain (non-module) scripts: top-level const/let/function are shared across files.
+- 26-cloud-sync.js
+- 27-panel-parity.js
