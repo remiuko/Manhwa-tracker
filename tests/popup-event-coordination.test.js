@@ -60,6 +60,9 @@ test('visual viewport keyboard variables are updated from the same viewport sour
   assert.match(windowManager,/offsetLeft/);
   assert.match(windowManager,/offsetTop/);
   assert.ok(windowManager.includes("vv.addEventListener('resize', scheduleReflow"));
+  assert.ok(windowManager.includes("shelf_wmx_nx_left_v1"));
+  assert.ok(windowManager.includes('delete saved.nx_customizer'));
+  assert.ok(windowManager.includes('obsolete saved position once'));
 });
 
 test('Settings Escape handling stops propagation before the global floating-panel Escape handler',()=>{
