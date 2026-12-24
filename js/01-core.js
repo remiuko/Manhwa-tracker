@@ -122,6 +122,28 @@ window.ShelfLibraryState=Object.freeze({
     if(!Array.isArray(items)) throw new TypeError('The library must be an array.');
     libraryState.items=items;
     return libraryState.items
+  },
+  insert(item,index=libraryState.items.length){
+    if(!item||typeof item!=='object'||Array.isArray(item)) throw new TypeError('A library title must be an object.');
+    if(!Number.isInteger(index)||index<0||index>libraryState.items.length) throw new RangeError('The library insertion index is invalid.');
+    libraryState.items.splice(index,0,item);
+    return index
+  },
+  update(index,item){
+    if(!Number.isInteger(index)||index<0||index>=libraryState.items.length) throw new RangeError('The library update index is invalid.');
+    if(!item||typeof item!=='object'||Array.isArray(item)) throw new TypeError('A library title must be an object.');
+    libraryState.items[index]=item;
+    return item
+  },
+  removeAt(index){
+    if(!Number.isInteger(index)||index<0||index>=libraryState.items.length) throw new RangeError('The library removal index is invalid.');
+    return libraryState.items.splice(index,1)[0]
+  },
+  removeMany(indices){
+    if(!Array.isArray(indices)||indices.some(i=>!Number.isInteger(i))) throw new TypeError('Library removal indexes must be integers.');
+    const valid=[...new Set(indices)].filter(i=>i>=0&&i<libraryState.items.length).sort((a,b)=>b-a);
+    const removed=valid.map(index=>({index,item:libraryState.items.splice(index,1)[0]}));
+    return removed.reverse()
   }
 });
 /* Temporary compatibility bridge: legacy readers still resolve the list,
