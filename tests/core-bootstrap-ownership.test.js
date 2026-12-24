@@ -39,6 +39,8 @@ test('the application entry point delegates storage and offline bootstrap to the
   const coreScript = html.indexOf('js/01-core.js');
   assert.ok(domain.includes('window.ShelfDomain=Object.freeze({'), 'title normalisation is exposed through an explicit domain API');
   assert.ok(domain.includes('cleanTitle(o)'), 'the domain API owns title normalisation');
+  assert.ok(domain.indexOf('window.ShelfDomain=Object.freeze({') > domain.indexOf('function normalDraft(x)'), 'domain normalisation follows the review normalisers it depends on');
+  assert.ok(domain.indexOf('window.ShelfDomain=Object.freeze({') > domain.indexOf('function revs(r)'), 'domain normalisation follows the review parser it depends on');
   assert.ok(storage.includes('window.ShelfDomain.cleanTitle('), 'storage uses the domain API rather than owning a duplicate normaliser');
   assert.doesNotMatch(storage, /function clean\s*\(/, 'the old global clean function is removed');
   for (const file of ['03-library-render.js','04-import-export.js','06-showcase.js','08-anilist-backup-reminder.js','15-covers-find-dialog.js','23-notion-editor.js']) {
