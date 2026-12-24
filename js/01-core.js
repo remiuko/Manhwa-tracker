@@ -47,7 +47,7 @@ const shelfLibrary=Object.freeze({
   write:items=>run('readwrite',o=>o.put({items},STORAGE_LIBRARY_KEY))
 });
 const shelfCovers=Object.freeze({
-  listKeys:()=>run('readonly',o=>o.getAllKeys(IDBKeyRange.bound(STORAGE_COVER_PREFIX,STORAGE_COVER_PREFIX+'\\uffff'))),
+  listKeys:()=>run('readonly',o=>o.getAllKeys(IDBKeyRange.bound(STORAGE_COVER_PREFIX,STORAGE_COVER_PREFIX+'\uffff'))),
   read:key=>run('readonly',o=>o.get(STORAGE_COVER_PREFIX+key)),
   writeMissing:entries=>{
     if(!Array.isArray(entries)||entries.some(x=>!Array.isArray(x)||x.length!==2||typeof x[0]!=='string'||!x[0]))
