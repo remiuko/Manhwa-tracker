@@ -1,0 +1,54 @@
+name: Grok API smoke test
+
+on:
+  push:
+    branches:
+      - feature/performance-architecture-v1-16
+    paths:
+      - .github/workflows/grok-api-smoke-test.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-xai-key:
+    name: Verify xAI API authentication
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check xAI API key without exposing it
+        env:
+          XAI_API_KEY: ${{ secrets.GROK_BUILD }}
+        shell: bash
+        run: |
+          if [ -z "${XAI_API_KEY:-}" ]; then
+            echo "::error::GROK_BUILD is not available to this workflow."
+            exit 1
+          fi
+
+          response_file=$(mktemp)
+          trap 'rm -f "$response_file"' EXIT
+
+          status=$(curl --silent --show-error --output "$response_file" \
+            --write-out '%{http_code}' \
+            --header "Authorization: Bearer ${XAI_API_KEY}" \
+            https://api.x.ai/v1/api-key)
+
+          if [[ "$status" =~ ^2[0-9][0-9]$ ]]; then
+            echo "xAI API authentication succeeded (HTTP $status)."
+          else
+            error_message=$(jq -r --arg key "$XAI_API_KEY" '
+              (.error // .message // .detail // .code // "No structured error message returned")
+              | tostring
+              | split($key) | join("[REDACTED]")
+              | gsub("[\\r\\n]"; " ")
+              | .[0:400]
+            ' "$response_file" 2>/dev/null || true)
+
+            if [ -z "$error_message" ] || [ "$error_message" = "null" ]; then
+              error_message="Response body was not valid JSON or contained no readable error."
+            fi
+
+            printf 'xAI API check failed (HTTP %s). Provider message: %s\n' "$status" "$error_message"
+            exit 1
+          fi

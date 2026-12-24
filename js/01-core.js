@@ -1,9 +1,159 @@
 /* Manhwa shelf - Seed data, helpers, fuzzy search, sorting, drag-to-reorder, sparklines */
+
+(() => {
+/* Local-first storage and offline app bootstrap. Loaded before feature modules. */
+const idb=new Promise((ok,no) => {
+  const r=indexedDB.open('manhwa-shelf',1);
+  r.onupgradeneeded=() => r.result.createObjectStore('d');
+  r.onsuccess=() => ok(r.result);
+  r.onerror=() => no(r.error)
+});
+
+const run=async (mode,f) => {
+  const db=await idb;
+  return new Promise((ok,no) => {
+    const t=db.transaction('d',mode),q=f(t.objectStore('d'));
+    t.oncomplete=() => ok(q.result);
+    const fail=() => no(t.error||q?.error||new DOMException('IndexedDB transaction failed','UnknownError'));
+    t.onerror=t.onabort=fail;
+    if(q) q.onerror=fail
+  })
+};
+
+const doc=p => ({ set: v => run('readwrite',o => o.put(v,p)),delete: () => run('readwrite',o => o.delete(p)),onSnapshot: (cb,err) => run('readonly',o => o.get(p)).then(v => cb({ exists: !!v,data: () => v,metadata: { fromCache: false } }),err) });
+
+const collection=p => ({
+doc: k => doc(p+'/'+k),onSnapshot: async (cb,err) => {
+    try {
+      const db=await idb;
+      const docs=await new Promise((ok,no) => {
+        const t=db.transaction('d','readonly'),o=t.objectStore('d'),r=IDBKeyRange.bound(p+'/',p+'/\uffff');
+        const keys=o.getAllKeys(r),vals=o.getAll(r);
+        const fail=() => no(t.error||keys.error||vals.error||new DOMException('IndexedDB collection read failed','UnknownError'));
+        t.oncomplete=() => ok(keys.result.map((k,n) => ({id:k.slice(p.length+1),data:() => vals.result[n]})));
+        t.onerror=t.onabort=fail;
+        keys.onerror=vals.onerror=fail
+      });
+      cb({docs})
+    } catch(e) {
+      err(e)
+    }
+  }
+});
+
+const STORAGE_LIBRARY_KEY='data/users/me/shelf';
+const STORAGE_COVER_PREFIX=STORAGE_LIBRARY_KEY+'/covers/';
+const shelfLibrary=Object.freeze({
+  read:async()=>{
+    const stored=await run('readonly',o=>o.get(STORAGE_LIBRARY_KEY));
+    if(stored===undefined)return null;
+    if(!stored||!Array.isArray(stored.items))throw new Error('The local library record is invalid.');
+    return stored.items;
+  },
+  write:items=>{
+    if(!Array.isArray(items))return Promise.reject(new Error('The local library must be an array.'));
+    return run('readwrite',o=>o.put({items},STORAGE_LIBRARY_KEY));
+  }
+});
+const shelfCovers=Object.freeze({
+  listKeys:()=>run('readonly',o=>o.getAllKeys(IDBKeyRange.bound(STORAGE_COVER_PREFIX,STORAGE_COVER_PREFIX+'\uffff'))),
+  read:key=>run('readonly',o=>o.get(STORAGE_COVER_PREFIX+key)),
+  writeMissing:entries=>{
+    if(!Array.isArray(entries)
+      ||entries.some(x=>!Array.isArray(x)||x.length!==2||typeof x[0]!=='string'||!x[0]||typeof x[1]!=='string')
+      ||new Set(entries.map(x=>x[0])).size!==entries.length)
+      return Promise.reject(new Error('The local cover batch is invalid.'));
+    if(!entries.length)return Promise.resolve();
+    return run('readwrite',o=>{
+      let first=null;
+      entries.forEach(([key,value])=>{
+        const check=o.get(STORAGE_COVER_PREFIX+key);
+        if(!first)first=check;
+        check.onsuccess=()=>{if(check.result===undefined)o.put(value,STORAGE_COVER_PREFIX+key)};
+      });
+      return first;
+    })
+  }
+});
+window.ShelfStorage=Object.freeze({
+  db:Object.freeze({doc,collection}),
+  user:Object.freeze({id:async () => 'me'}),
+  library:shelfLibrary,
+  covers:shelfCovers,
+  downloads:Object.freeze({
+    save:async ({filename,data}) => {
+      const a=document.createElement('a');
+      const url=URL.createObjectURL(data instanceof Blob?data:new Blob([data]));
+      a.href=url;
+      a.download=filename;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url),60000)
+    }
+  })
+});
+
+Promise.resolve(navigator.storage?.persist?.()).catch(() => {});
+if('serviceWorker' in navigator) addEventListener('load',() => {
+  const had=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js').catch(() => { });
+  navigator.serviceWorker.addEventListener('controllerchange',() => {
+    if(!had||document.getElementById('upd_bar')) return;
+    const b=document.createElement('div');
+    b.id='upd_bar';
+    b.setAttribute('role','status');
+    b.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:99999;display:flex;align-items:center;gap:10px;justify-content:space-between;padding:10px 12px;background:#181c22;color:#eef0f2;border:1px solid #303743;border-radius:12px;box-shadow:0 8px 24px #0008;font-size:14px';
+    b.innerHTML='<span>Shelf was updated.</span><span><button type="button" class="main" id="upd_go">Reload</button> <button type="button" id="upd_x" aria-label="Dismiss">Later</button></span>';
+    document.body.appendChild(b);
+    b.querySelector('#upd_go').onclick=() => location.reload();
+    b.querySelector('#upd_x').onclick=() => b.remove()
+  })
+});
+
+})();
+
 const SEED=[],KEY='manhwaShelf.v1',FIELDS=['zoom','fit','pos','gallery','added','updated','readAt','cover','title','genre','status','rel','read','total','latest','al','characters','art','story','world','notes','reviews','reviewDraft','doneAt','desc','unfollow','bm','kind','mal','link'],
   ST=['Reading','Backlog','Completed','Dropped'],CATS=['characters','art','story','world'],RELS=['Ongoing','Hiatus','Completed','Cancelled'],RC={ Ongoing: '#22C55E',Hiatus: '#64748B',Completed: '#94A3B8',Cancelled: '#EF4444' },TABS=['Reading','Backlog','Completed','Dropped'],L=s => s,GS=m => String(m.genre||'').split(',').map(t => t.trim()).filter(Boolean),$=s => document.querySelector(s);
 
-let covers={},covRef=null,pic=null,list=SEED,canSave=true,editing=null;
-
+let covers={},covRef=null,pic=null;
+const libraryState={items:Object.freeze(SEED.slice())};
+const commitLibraryItems=items => (libraryState.items=Object.freeze(items));
+window.ShelfLibraryState=Object.freeze({
+  get items(){return libraryState.items},
+  replace(items){
+    if(!Array.isArray(items)) throw new TypeError('The library must be an array.');
+    return commitLibraryItems(items.slice())
+  },
+  insert(item,index=libraryState.items.length){
+    if(!item||typeof item!=='object'||Array.isArray(item)) throw new TypeError('A library title must be an object.');
+    if(!Number.isInteger(index)||index<0||index>libraryState.items.length) throw new RangeError('The library insertion index is invalid.');
+    const next=libraryState.items.slice();
+    next.splice(index,0,item);
+    commitLibraryItems(next);
+    return index
+  },
+  update(index,item){
+    if(!Number.isInteger(index)||index<0||index>=libraryState.items.length) throw new RangeError('The library update index is invalid.');
+    if(!item||typeof item!=='object'||Array.isArray(item)) throw new TypeError('A library title must be an object.');
+    const next=libraryState.items.slice();
+    next[index]=item;
+    commitLibraryItems(next);
+    return item
+  },
+  removeAt(index){
+    if(!Number.isInteger(index)||index<0||index>=libraryState.items.length) throw new RangeError('The library removal index is invalid.');
+    const next=libraryState.items.slice(),removed=next.splice(index,1)[0];
+    commitLibraryItems(next);
+    return removed
+  },
+  removeMany(indices){
+    if(!Array.isArray(indices)||indices.some(i=>!Number.isInteger(i))) throw new TypeError('Library removal indexes must be integers.');
+    const valid=[...new Set(indices)].filter(i=>i>=0&&i<libraryState.items.length).sort((a,b)=>b-a);
+    const next=libraryState.items.slice();
+    const removed=valid.map(index=>({index,item:next.splice(index,1)[0]}));
+    commitLibraryItems(next);
+    return removed.reverse()
+  }
+});
 const esc=v => String(v??'').replace(/[&<>"']/g,c => '&#'+c.charCodeAt(0)+';');
 
 /**
@@ -25,7 +175,7 @@ function goTo(sel,gap=12) {
 
 /* ---- fuzzy search (Fuse.js; falls back to plain substring match if its script hasn't loaded) ---- */
 
-let fzKey='',fz=null;
+let fzNames=null,fz=null;
 
 function fuzzy(q,getNames) {
   q=String(q||'').trim();
@@ -37,10 +187,9 @@ function fuzzy(q,getNames) {
   });
 
   if(window.Fuse&&ql.length>=3) {
-    const key=names.length+'\n'+names.join('\n');
-    if(!fz||key!==fzKey) {
+    if(!fz||names!==fzNames) {
       fz=new Fuse(names.map((t,i) => ({ t: String(t),i })),{ keys: ['t'],threshold: .35,ignoreLocation: true,minMatchCharLength: 2,includeScore: true });
-      fzKey=key
+      fzNames=names
     }
 
     for(const r of fz.search(q)) if(!out.has(r.item.i)) out.set(r.item.i,r.score)
@@ -99,12 +248,13 @@ function reorderTo(order) {
     return
   }
 
-  const slots=[...order].sort((a,b) => a-b),old=list.slice(),to=new Map();
+  const slots=[...order].sort((a,b) => a-b),old=window.ShelfLibraryState.items.slice(),next=old.slice(),to=new Map();
 
   order.forEach((idx,k) => {
-    list[slots[k]]=old[idx];
+    next[slots[k]]=old[idx];
     to.set(idx,slots[k])
   });
+  window.ShelfLibraryState.replace(next);
 
   sel=new Set([...sel].map(i => to.has(i)? to.get(i):i));
   save()
@@ -290,7 +440,7 @@ document.addEventListener('click',async e => {
 
   if(act!=='go'||aiS.busy) return;
 
-  const m=list[cur()];
+  const m=window.ShelfLibraryState.items[cur()];
   if(!m) return;
   const p=aiPayload(m);
   if(!p) return;

@@ -1,0 +1,55 @@
+name: xAI API smoke test
+
+on:
+  push:
+    branches:
+      - feature/performance-architecture-v1-16
+    paths:
+      - .github/workflows/xai-api-smoke-test.yml
+
+permissions:
+  contents: read
+
+jobs:
+  verify-xai-api:
+    name: Verify Grok API access
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Send a minimal Grok test request
+        env:
+          XAI_API_KEY: ${{ secrets.XAI_API_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ -z "${XAI_API_KEY:-}" ]]; then
+            echo "::error::XAI_API_KEY is unavailable to this workflow."
+            exit 1
+          fi
+
+          response_file="$(mktemp)"
+          status_code="$(curl --silent --show-error \
+            --output "$response_file" \
+            --write-out "%{http_code}" \
+            --request POST "https://api.x.ai/v1/responses" \
+            --header "Authorization: Bearer $XAI_API_KEY" \
+            --header "Content-Type: application/json" \
+            --data '{"model":"grok-4.7","input":"Reply with exactly GROK_API_OK.","store":false}')"
+
+          if [[ "$status_code" != "200" ]]; then
+            error_type="$(jq -r '.error.type // .error.code // "unknown"' "$response_file" 2>/dev/null || echo unknown)"
+            error_message="$(jq -r '.error.message // .message // "No diagnostic message returned"' "$response_file" 2>/dev/null | head -c 300 || true)"
+            echo "::error::xAI API returned HTTP $status_code (type: $error_type). Diagnostic: $error_message"
+            rm -f "$response_file"
+            exit 1
+          fi
+
+          if ! grep -q "GROK_API_OK" "$response_file"; then
+            echo "::error::The API returned HTTP 200 but the expected test response was not found."
+            rm -f "$response_file"
+            exit 1
+          fi
+
+          rm -f "$response_file"
+          echo "Grok API authentication and a minimal grok-4.7 generation request succeeded."

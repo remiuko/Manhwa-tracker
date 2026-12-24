@@ -10,7 +10,7 @@ window.alGenres=(title,cb) => {
   dlg.querySelector('h3').textContent='Get genres from AniList';
   res.innerHTML='<p>Pick the matching title. Only its genres are used. Your cover and everything else stay as they are.</p>';
   $('#al_q').value=title||'';
-  dlg.showModal();
+  window.ShelfDialogs.showModal(dlg);
   if(String(title||'').trim()) $('#al_f').requestSubmit(); else if(!matchMedia('(pointer:coarse)').matches) $('#al_q').focus()
 };
 $('#f').addEventListener('click',e => {
@@ -19,11 +19,11 @@ $('#f').addEventListener('click',e => {
   window.alGenres(f.elements.title.value,x => {
     const gi=f.elements.genre,n=$('#f_agn'),cur=String(gi.value).split(',').map(t => t.trim()).filter(Boolean),all=x.genres||[],add=all.filter(g => !cur.some(c => c.toLowerCase()===g.toLowerCase()));
     gi.value=[...cur,...add].join(', ');
-    if(f.elements.al&&!(+f.elements.al.value>0)&&!list.some((t,i) => +t.al===x.id&&i!==editing)) f.elements.al.value=x.id;
+    if(f.elements.al&&!(+f.elements.al.value>0)&&!window.ShelfLibraryState.items.some((t,i) => +t.al===x.id&&i!==window.ShelfEditorState.index)) f.elements.al.value=x.id;
     n.textContent=!all.length? 'AniList has no genres listed for that title.':add.length? 'Added '+add.join(', ')+'. Press Save title to keep it.':'This title already has all of AniList’s genres.'
   })
 });
-$('#al_b').onclick=() => { gm=null; dlg.querySelector('h3').textContent='Find on AniList'; res.innerHTML='<p>Pick a result to add it with its cover, genres and chapter count.</p>'; dlg.showModal(); if(!matchMedia('(pointer:coarse)').matches) $('#al_q').focus() };
+$('#al_b').onclick=() => { gm=null; dlg.querySelector('h3').textContent='Find on AniList'; res.innerHTML='<p>Pick a result to add it with its cover, genres and chapter count.</p>'; window.ShelfDialogs.showModal(dlg); if(!matchMedia('(pointer:coarse)').matches) $('#al_q').focus() };
 dlg.addEventListener('click',e => { if(e.target===dlg||e.target.closest('[data-alx]')) dlg.close() });
 $('#al_f').onsubmit=async e => {
   e.preventDefault();
@@ -38,7 +38,7 @@ $('#al_f').onsubmit=async e => {
     res.innerHTML='<p>Couldn’t reach AniList ('+esc((x&&x.message)||'request blocked')+'). If you’re in the preview inside Claude, open your own website address in Safari and try again there.</p>';
     return
   }
-  res.innerHTML=found.length? found.map((x,i) => { const t=x.title.english||x.title.romaji,have=list.some(m => +m.al===x.id);
+  res.innerHTML=found.length? found.map((x,i) => { const t=x.title.english||x.title.romaji,have=window.ShelfLibraryState.items.some(m => +m.al===x.id);
     return `<button class="alr" data-i="${i}">${x.coverImage.medium? `<img src="${esc(x.coverImage.medium)}" alt="" loading="lazy">`:'<i></i>'}<span><b>${esc(t)}</b><small>${esc([M[x.status]||'',x.chapters? x.chapters+' ch':'',(x.genres||[]).slice(0,3).join(', ')].filter(Boolean).join(' · '))}</small>${have&&!gm? '<br><em>Already in your library</em>':''}</span></button>` }).join(''):'<p>No matches. Try another spelling.</p>'
 };
 res.onclick=async e => {
@@ -46,15 +46,15 @@ res.onclick=async e => {
   if(!b||!ready) return;
   const x=found[+b.dataset.i],t=x.title.english||x.title.romaji;
   if(gm) { const f=gm; gm=null; dlg.close(); f(x); return }
-  if(list.some(m => +m.al===x.id)) { $('#note').textContent=t+' is already in your library.'; dlg.close(); return }
+  if(window.ShelfLibraryState.items.some(m => +m.al===x.id)) { $('#note').textContent=t+' is already in your library.'; dlg.close(); return }
   b.disabled=true;
-  const now=Date.now(),fin=x.status==='FINISHED'&&x.chapters>0,m=clean({ title: t,al: x.id,genre: (x.genres||[]).join(', '),status: 'Backlog',rel: M[x.status]||'',latest: fin? x.chapters:'',total: fin? x.chapters:'',read: 0,desc: plain(x.description),added: now,updated: now });
+  const now=Date.now(),fin=x.status==='FINISHED'&&x.chapters>0,m=window.ShelfDomain.cleanTitle({ title: t,al: x.id,genre: (x.genres||[]).join(', '),status: 'Backlog',rel: M[x.status]||'',latest: fin? x.chapters:'',total: fin? x.chapters:'',read: 0,desc: plain(x.description),added: now,updated: now });
   let cv=false;
   try {
     const bl=await (await fetch(x.coverImage.large)).blob(),d=await new Promise((ok,no) => { const f=new FileReader(); f.onload=() => ok(f.result); f.onerror=no; f.readAsDataURL(bl) }),k='c'+now.toString(36)+Math.random().toString(36).slice(2,6);
-    await putCover(k,d); m.cover=k; cv=true
+    if(await window.ShelfCovers.put(k,d)) { m.cover=k; cv=true }
   } catch(_) { }
-  list.push(m);
+  window.ShelfLibraryState.insert(m);
   save();
   $('#note').textContent='Added '+t+(cv? '.':' without a cover (it couldn’t be downloaded).');
   dlg.close()
@@ -66,12 +66,11 @@ if(!g('last','')) p('last',Date.now());
 const bk=$('#bk');
 const show=() => {
   const days=(Date.now()-(+g('last',Date.now())))/864e5,ch=+g('chg',0),snooze=+g('snz',0);
-  bk.hidden=!(list.length&&Date.now()>snooze&&(days>=7||ch>=25));
+  bk.hidden=!(window.ShelfLibraryState.items.length&&Date.now()>snooze&&(days>=7||ch>=25));
   if(bk.hidden) return;
   bk.innerHTML=`<span>${ch? ch+' change'+(ch>1? 's':'')+' since':'Last backup:'} ${days<1? 'today':Math.floor(days)+' day'+(Math.floor(days)===1? '':'s')+' ago'}. Titles and covers live only on this device, so keep a copy somewhere safe.</span><button class="main" data-bk="now">Back up now</button><button data-bk="later">Later</button>`
 };
-const sv=save;
-save=function() { sv.apply(this,arguments); p('chg',+g('chg',0)+1); show() };
+window.addEventListener('shelf:librarysave',() => { p('chg',+g('chg',0)+1); show() });
 bk.onclick=e => {
   const a=e.target.closest('[data-bk]')?.dataset.bk;
   if(a==='now') $('#xj').click();
@@ -110,14 +109,13 @@ svb.onclick=e => {
     draw()
   }
 };
-const dr=draw;
-draw=function() { dr.apply(this,arguments); renderSv() };
+window.addEventListener('shelf:libraryrendered',renderSv);
 renderSv();
 /* ---- reading log: counts chapters added to "read" per day, for pace, streaks and the yearly summary ---- */
 const lk='shelf.log',ll=() => { try { return JSON.parse(localStorage.getItem(lk)||'{}') } catch(_) { return {} } },day=t => { const d=new Date(t); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0') };
-const tot=() => list.reduce((t,m) => t+(+m.read||0),0);
+const tot=() => window.ShelfLibraryState.items.reduce((t,m) => t+(+m.read||0),0);
 let pT=null,pN=0,snap='',undoSnap='',undoCb=null;
-const iv=setInterval(() => { if(ready) { pT=tot(); pN=list.length; snap=JSON.stringify(list); if(!localStorage.getItem(lk+'.since')) { try { localStorage.setItem(lk+'.since',Date.now()) } catch(_) { } } clearInterval(iv) } },300);
+const iv=setInterval(() => { if(ready) { pT=tot(); pN=window.ShelfLibraryState.items.length; snap=JSON.stringify(window.ShelfLibraryState.items); if(!localStorage.getItem(lk+'.since')) { try { localStorage.setItem(lk+'.since',Date.now()) } catch(_) { } } clearInterval(iv) } },300);
 const ud=document.createElement('div');ud.id='ud';ud.hidden=true;bk.after(ud);let udT=0;
 window.shelfUndo=showUndo;
 function showUndo(n,msg,s,cb) {
@@ -131,32 +129,32 @@ function showUndo(n,msg,s,cb) {
 ud.onclick=e => {
   const a=e.target.closest('[data-ud]')?.dataset.ud;
   if(!a) return;
-  if(a==='1'&&undoSnap&&ready) { try { list.splice(0,list.length,...JSON.parse(undoSnap)); undoSnap=''; if(undoCb) { try { undoCb() } catch(_) { } } undoCb=null; save(); $('#note').textContent='Restored.' } catch(_) { } }
+  if(a==='1'&&undoSnap&&ready) { try { window.ShelfLibraryState.replace(JSON.parse(undoSnap)); undoSnap=''; if(undoCb) { try { undoCb() } catch(_) { } } undoCb=null; save(); $('#note').textContent='Restored.' } catch(_) { } }
   ud.hidden=true
 };
 /* ---- merge duplicates ---- */
 const dpd=$('#dp_dlg'),dpr=$('#dp_res'),nk=m => (+m.al>0? 'al'+m.al:'t'+String(m.title).toLowerCase().replace(/[^a-z0-9\u00c0-\uffff]+/g,''));
-const groups=() => { const G={}; list.forEach((m,i) => (G[nk(m)]=G[nk(m)]||[]).push(i)); return Object.values(G).filter(a => a.length>1) };
+const groups=() => { const G={}; window.ShelfLibraryState.items.forEach((m,i) => (G[nk(m)]=G[nk(m)]||[]).push(i)); return Object.values(G).filter(a => a.length>1) };
 function dupUI() {
   const G=groups();
-  dpr.innerHTML=G.length? '<p>These look like the same title. Merging keeps the furthest progress, all reviews, the cover and every genre. You can undo it right after.</p>'+G.map((a,k) => `<div class="alr" style="cursor:default"><span><b>${esc(list[a[0]].title)}</b><small>${a.length} copies · ${a.map(i => 'Ch. '+(list[i].read||0)).join(', ')}</small></span><button class="main" data-mg="${k}" style="margin-left:auto">Merge</button></div>`).join(''):'<p>No duplicates found. Titles are compared by name and AniList link.</p>';
+  dpr.innerHTML=G.length? '<p>These look like the same title. Merging keeps the furthest progress, all reviews, the cover and every genre. You can undo it right after.</p>'+G.map((a,k) => `<div class="alr" style="cursor:default"><span><b>${esc(window.ShelfLibraryState.items[a[0]].title)}</b><small>${a.length} copies · ${a.map(i => 'Ch. '+(window.ShelfLibraryState.items[i].read||0)).join(', ')}</small></span><button class="main" data-mg="${k}" style="margin-left:auto">Merge</button></div>`).join(''):'<p>No duplicates found. Titles are compared by name and AniList link.</p>';
   dpr.onclick=e => {
     const b=e.target.closest('[data-mg]');
     if(!b||!ready) return;
     const a=groups()[+b.dataset.mg];
     if(!a) return;
-    const sc=m => (m.cover? 4:0)+(m.reviews||[]).length+(+m.read||0)/1e3,pi=[...a].sort((x,y) => sc(list[y])-sc(list[x]))[0],P=list[pi],o=a.filter(i => i!==pi).map(i => list[i]);
+    const sc=m => (m.cover? 4:0)+(m.reviews||[]).length+(+m.read||0)/1e3,pi=[...a].sort((x,y) => sc(window.ShelfLibraryState.items[y])-sc(window.ShelfLibraryState.items[x]))[0],P=window.ShelfLibraryState.items[pi],o=a.filter(i => i!==pi).map(i => window.ShelfLibraryState.items[i]);
     const mx=k => Math.max(...[P,...o].map(m => +m[k]||0))||'',ids=new Set(),rv=[...P.reviews||[],...o.flatMap(m => m.reviews||[])].filter(r => { const k=r.id+'|'+r.t; return ids.has(k)? false:ids.add(k) });
     const gl=[...new Set([P,...o].flatMap(GS))].join(', '),gal=[...new Set([P,...o].flatMap(m => String(m.gallery||'').split(',')).filter(Boolean))].join(',');
-    const M=clean({ ...P,read: mx('read'),total: mx('total'),latest: mx('latest'),genre: gl,gallery: gal,cover: P.cover||o.map(m => m.cover).find(Boolean)||'',desc: P.desc||o.map(m => m.desc).find(Boolean)||'',al: P.al||o.map(m => m.al).find(Boolean)||'',bm: [P,...o].some(m => m.bm)? 1:'',added: (a => Number.isFinite(a)? a:Date.now())(Math.min(...[P,...o].map(m => +m.added||Infinity))),updated: Date.now(),reviews: rv });
-    list[pi]=M;
-    [...a].filter(i => i!==pi).sort((x,y) => y-x).forEach(i => list.splice(i,1));
+    const M=window.ShelfDomain.cleanTitle({ ...P,read: mx('read'),total: mx('total'),latest: mx('latest'),genre: gl,gallery: gal,cover: P.cover||o.map(m => m.cover).find(Boolean)||'',desc: P.desc||o.map(m => m.desc).find(Boolean)||'',al: P.al||o.map(m => m.al).find(Boolean)||'',bm: [P,...o].some(m => m.bm)? 1:'',added: (a => Number.isFinite(a)? a:Date.now())(Math.min(...[P,...o].map(m => +m.added||Infinity))),updated: Date.now(),reviews: rv });
+    window.ShelfLibraryState.update(pi,M);
+    window.ShelfLibraryState.removeMany(a.filter(i => i!==pi));
     sel.clear();
     save();
     dupUI()
   }
 }
-window.shelfDup=() => { dupUI(); dpd.showModal() };
+window.shelfDup=() => { dupUI(); window.ShelfDialogs.showModal(dpd) };
 dpd.addEventListener('click',e => { if(e.target===dpd||e.target.closest('[data-dpx]')) dpd.close() });
 /* ---- update from AniList: link unlinked titles, then fill blanks. One undo restores everything. ---- */
 (() => {
@@ -224,7 +222,7 @@ function intro(msg) {
     foot.innerHTML='<button data-au="close">Close</button><button class="main" data-au="scan">Search AniList</button>';
     return
   }
-  const un=list.filter(m => !(+m.al>0)).length,ln=list.length-un;
+  const un=window.ShelfLibraryState.items.filter(m => !(+m.al>0)).length,ln=window.ShelfLibraryState.items.length-un;
   body.innerHTML=`<p>Links titles that aren’t on AniList yet, then fills in whatever is blank: genres, cover, description, release status and chapter count.</p><p>You review everything before anything changes. Scores, reviews, progress, your reading status and anything you’ve typed are never overwritten, and you can undo the whole update afterwards.</p><label class="aur"><input type="checkbox" id="au_rf"><span><b>Also refresh genres on titles that already have them</b><small>Replaces the genre list with AniList’s. Off by default.</small></span></label><small>${un} not linked · ${ln} linked</small>${msg? `<p class="aur2">${esc(msg)}</p>`:''}`;
   foot.innerHTML='<button data-au="close">Close</button><button class="main" data-au="scan">Scan library</button>'
 }
@@ -232,10 +230,10 @@ function intro(msg) {
 async function scan() {
   const rf=!!($('#au_rf')&&$('#au_rf').checked);
   stop=false;
-  S={ rf,u: [],lk: [],taken: new Map(list.filter(m => +m.al>0).map(m => [+m.al,m])) };
+  S={ rf,u: [],lk: [],taken: new Map(window.ShelfLibraryState.items.filter(m => +m.al>0).map(m => [+m.al,m])) };
   busy('Searching AniList…');
   try {
-    const inS=m => !SCOPE||SCOPE.has(m),un=list.filter(m => inS(m)&&!(+m.al>0)&&String(m.title||'').trim()&&(!GONLY||rf||!GS(m).length)),ln=list.filter(m => inS(m)&&+m.al>0&&(GONLY? (rf||!GS(m).length):(rf||needs(m))));
+    const inS=m => !SCOPE||SCOPE.has(m),un=window.ShelfLibraryState.items.filter(m => inS(m)&&!(+m.al>0)&&String(m.title||'').trim()&&(!GONLY||rf||!GS(m).length)),ln=window.ShelfLibraryState.items.filter(m => inS(m)&&+m.al>0&&(GONLY? (rf||!GS(m).length):(rf||needs(m))));
     const steps=Math.ceil(un.length/5)+Math.ceil(ln.length/50)||1;
     let done=0;
     for(let i=0;i<un.length;i+=5) {
@@ -282,13 +280,13 @@ const why=it => {
   return 'No exact name match, so these are the closest results.'
 };
 const thumb=x => x.coverImage&&x.coverImage.medium? `<img src="${esc(x.coverImage.medium)}" alt="" loading="lazy">`:'<i></i>';
-const cand=(x,k,i) => { const t=S.taken.get(x.id); return `<label class="alr"><input type="radio" name="p${k}" value="${i}">${thumb(x)}<span><b>${esc(nm(x))}</b><small>${esc(meta(x))}</small>${t? `<br><em>Already linked to ${esc(t.title)}</em>`:''}</span></label>` };
+const cand=(x,k,i) => { const t=S.taken.get(x.id); return `<label class="alr"><input type="radio" name="p${k}" value="${i}">${window.ShelfCovers.thumbnail(x)}<span><b>${esc(nm(x))}</b><small>${esc(meta(x))}</small>${t? `<br><em>Already linked to ${esc(t.title)}</em>`:''}</span></label>` };
 
 function review() {
   const all=S.u.map((it,k) => [it,k]),conf=all.filter(([it]) => !it.auto&&it.cs.length),auto=all.filter(([it]) => it.auto),none=S.u.filter(it => !it.cs.length);
   let h='<div id="au_sum" class="aum"></div>';
   if(conf.length) h+=`<h4>Confirm these matches (${conf.length})</h4><p>Nothing is linked unless you pick it.</p>`+conf.map(([it,k]) => `<div class="aug"><div class="aun">${esc(it.m.title)}<small>${esc(why(it))}</small></div>${it.cs.slice(0,5).map((x,i) => cand(x,k,i)).join('')}<label class="alr aus"><input type="radio" name="p${k}" value="-1" checked><span><b>Don’t link</b></span></label></div>`).join('');
-  if(auto.length) h+=`<details><summary>Linked automatically by exact name (${auto.length})</summary><div>${auto.map(([it,k]) => `<label class="alr"><input type="checkbox" data-a="${k}" checked>${thumb(it.cs[0])}<span><b>${esc(it.m.title)}</b><small>→ ${esc(nm(it.cs[0]))}${meta(it.cs[0])? ' · '+esc(meta(it.cs[0])):''}</small></span></label>`).join('')}</div></details>`;
+  if(auto.length) h+=`<details><summary>Linked automatically by exact name (${auto.length})</summary><div>${auto.map(([it,k]) => `<label class="alr"><input type="checkbox" data-a="${k}" checked>${window.ShelfCovers.thumbnail(it.cs[0])}<span><b>${esc(it.m.title)}</b><small>→ ${esc(nm(it.cs[0]))}${meta(it.cs[0])? ' · '+esc(meta(it.cs[0])):''}</small></span></label>`).join('')}</div></details>`;
   if(none.length) h+=`<details><summary>No match found (${none.length})</summary><div>${none.map(it => `<small>${esc(it.m.title)}</small>`).join('')}</div></details>`;
   body.innerHTML=h;
   foot.innerHTML='<button data-au="intro">Back</button><button class="main" id="au_ap" data-au="apply">Apply</button>';
@@ -341,7 +339,7 @@ async function apply() {
   if(!au.open) return;
   if(stop) { intro('Cancelled. Nothing was changed.'); return }
   // Everything below changes the library, so snapshot it first. Undo restores this exact snapshot.
-  const before=JSON.stringify(list),c={ link: 0,genre: 0,gr: 0,cover: 0,desc: 0,rel: 0,ch: 0 },ti=new Set(),keys=[];
+  const before=JSON.stringify(window.ShelfLibraryState.items),c={ link: 0,genre: 0,gr: 0,cover: 0,desc: 0,rel: 0,ch: 0 },ti=new Set(),keys=[],coverEntries=[],coverTargets=[];
   for(const r of R) {
     const m=r.m,d=diff(m,r.x,S.rf);
     if(r.link&&!(+m.al>0)) { m.al=r.x.id; c.link++; ti.add(m) }
@@ -355,11 +353,16 @@ async function apply() {
     }
     if(d.cover&&got.has(m)) {
       const k='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-      await putCover(k,got.get(m));
-      if(!m.cover) { m.cover=k; keys.push(k); c.cover++; ti.add(m) }
+      coverEntries.push([k,got.get(m)]);
+      if(!m.cover) coverTargets.push({ m,k })
     }
   }
-  if(!ti.size) { intro('Nothing needed changing.'); return }
+  if(coverEntries.length) {
+    if(await window.ShelfCovers.putBatch(coverEntries)) {
+      coverTargets.forEach(({ m,k }) => { m.cover=k; keys.push(k); c.cover++; ti.add(m) })
+    } else bad+=coverEntries.length
+  }
+  if(!ti.size) { intro(bad? bad+' cover'+(bad===1?'':'s')+' couldn’t be saved. Nothing else was changed.':'Nothing needed changing.'); return }
   const parts=[c.link&&`${c.link} linked`,c.genre&&`${plu(c.genre,'genre list')} filled`,c.gr&&`${plu(c.gr,'genre list')} refreshed`,c.cover&&plu(c.cover,'cover'),c.desc&&plu(c.desc,'description'),c.rel&&`${c.rel} status${c.rel===1? '':'es'}`,c.ch&&plu(c.ch,'chapter count')].filter(Boolean);
   const msg=`Updated ${plu(ti.size,'title')} from AniList: ${parts.join(', ')}.`+(bad? ` ${plu(bad,'cover')} couldn’t be downloaded.`:'');
   save();
@@ -368,7 +371,7 @@ async function apply() {
   // Undo also drops the covers this run added, so they don't linger unused.
   showUndo(0,msg,before,() => {
     keys.forEach(k => {
-      Object.keys(covers).filter(x => x===k||x.startsWith(k+'_th')).forEach(x => delete covers[x]);
+      window.ShelfCovers.remove(window.ShelfCovers.keys().filter(x => x===k||x.startsWith(k+'_th')));
       if(covRef) { try { const q=covRef.doc(k).delete(); if(q&&q.catch) q.catch(() => { }) } catch(_) { } }
     });
     if(!covRef) { try { localStorage.setItem(KEY+'.c',JSON.stringify(covers)) } catch(_) { } }
@@ -400,28 +403,26 @@ window.shelfAlg=ms => {
   SCOPE=new Set(ms);
   GONLY=true;
   intro();
-  au.showModal()
+  window.ShelfDialogs.showModal(au)
 };
 window.shelfAlu=() => {
   if(!ready) { $('#note').textContent='Still loading, so try again in a moment.'; return }
   SCOPE=null;
   GONLY=false;
   intro();
-  au.showModal()
+  window.ShelfDialogs.showModal(au)
 };
 })();
 
-const sv2=save;
-save=function() {
+window.addEventListener('shelf:librarysave',() => {
   if(ready&&pT!==null) {
     const t=tot(),d=t-pT;
     // Imports, deletes and bulk edits change the title count, so they are not logged as reading.
-    if(d>0&&list.length===pN&&d<=200) { const L=ll(),k=day(Date.now()); L[k]=(L[k]||0)+d; try { localStorage.setItem(lk,JSON.stringify(L)) } catch(_) { } }
-    if(list.length<pN) showUndo(pN-list.length);
-    pT=t; pN=list.length; snap=JSON.stringify(list)
+    if(d>0&&window.ShelfLibraryState.items.length===pN&&d<=200) { const L=ll(),k=day(Date.now()); L[k]=(L[k]||0)+d; try { localStorage.setItem(lk,JSON.stringify(L)) } catch(_) { } }
+    if(window.ShelfLibraryState.items.length<pN) showUndo(pN-window.ShelfLibraryState.items.length);
+    pT=t; pN=window.ShelfLibraryState.items.length; snap=JSON.stringify(window.ShelfLibraryState.items)
   }
-  return sv2.apply(this,arguments)
-};
+});
 /** Counts titles added in a year and finds the highest-rated eligible title in one pass. */
 function annualTitleMetrics(items,year) {
   let added=0,top=null;
@@ -435,30 +436,29 @@ function annualTitleMetrics(items,year) {
   return { added,top };
 }
 
-const ins0=insights;
-insights=function() {
-  ins0.apply(this,arguments);
+function renderAnnualInsights() {
   const el=$('#ins');
-  if(!insOn||!list.length||!el) return;
+  if(!insOn||!window.ShelfLibraryState.items.length||!el) return;
   const L=ll(),now=new Date(),sum=(a,b) => { let n=0; for(let i=a;i<b;i++) n+=L[day(Date.now()-i*864e5)]||0; return n },
     wk=Array.from({ length: 8 },(_,i) => sum((7-i)*7,(8-i)*7)),wm=Math.max(1,...wk);
   let st=0,i=L[day(Date.now())]? 0:1;
   while(L[day(Date.now()-i*864e5)]) { st++; i++ }
   let best=0,run=0;
   Object.keys(L).sort().forEach((k,j,a) => { if(!L[k]) return; const pv=a[j-1]; run=pv&&L[pv]&&Math.round((new Date(k)-new Date(pv))/864e5)===1? run+1:1; best=Math.max(best,run) });
-  const yr=now.getFullYear(),yl=Object.entries(L).filter(([k]) => k.startsWith(yr+'-')).reduce((t,[,v]) => t+v,0),annual=annualTitleMetrics(list,yr),added=annual.added,top=annual.top,since=+localStorage.getItem(lk+'.since')||0;
+  const yr=now.getFullYear(),yl=Object.entries(L).filter(([k]) => k.startsWith(yr+'-')).reduce((t,[,v]) => t+v,0),annual=annualTitleMetrics(window.ShelfLibraryState.items,yr),added=annual.added,top=annual.top,since=+localStorage.getItem(lk+'.since')||0;
   const c=document.createElement('div');
   c.setAttribute('data-g','a'); c.innerHTML=`<h3>Reading pace</h3><div class="hist">${wk.map((n,j) => `<div><i style="height:${n/wm*70}px"></i>${j===7? 'now':(7-j)+'w'}</div>`).join('')}</div><p class="cap">${sum(0,7)} chapters in the last 7 days · ${sum(0,30)} in 30 days</p><p class="cap">Streak ${st} day${st===1? '':'s'} · best ${best}${since? ' · tracking since '+new Date(since).toLocaleDateString():''}</p>`;
   const y=document.createElement('div');
   y.setAttribute('data-g','i'); y.innerHTML=`<h3>${yr} so far</h3><p class="cap">${yl} chapter${yl===1? '':'s'} logged · ${added} title${added===1? '':'s'} added</p>${top? `<p class="cap">Top-rated new title: ${esc(top.m.title)} (${top.score.toFixed(2)})</p>`:''}<p class="cap">Chapter history starts the day this was added, so older reading isn’t counted.</p>`;
   el.append(c,y)
-};
+}
+window.addEventListener('shelf:insightsrendered',renderAnnualInsights);
 /* ---- new-chapter check: runs the AniList refresh on open, at most every 12 hours ---- */
 setTimeout(async () => {
-  if(!ready||!list.some(m => m.al)||navigator.onLine===false||Date.now()-(+g('chk',0))<432e5) return;
+  if(!ready||!window.ShelfLibraryState.items.some(m => m.al)||navigator.onLine===false||Date.now()-(+g('chk',0))<432e5) return;
   $('#sync_b').click();
   const t0=Date.now();
-  while(SYNC.al&&Date.now()-t0<12e4) await new Promise(r => setTimeout(r,500));
-  if(!SYNC.ae) p('chk',Date.now())
+  while(window.ShelfSyncState.get('al')&&Date.now()-t0<12e4) await new Promise(r => setTimeout(r,500));
+  if(!window.ShelfSyncState.get('ae')) p('chk',Date.now())
 },3000)
 })();

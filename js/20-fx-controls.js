@@ -7,9 +7,9 @@ const FX=(() => {
     root=document.documentElement,mq=window.matchMedia? matchMedia('(prefers-reduced-motion:reduce)'):null;
   const rd=(k,d) => { try { const v=localStorage.getItem(k); return v==null? d:v } catch(_) { return d } };
   let vals={}; try { vals=JSON.parse(rd(KEY,'{}'))||{} } catch(_) { vals={} }
-  const tpl=() => (typeof SCP!=='undefined'&&SCP.tpl)||3;
+  const tpl=() => window.ShelfShowcase?.getTemplate()||3;
   const cur=() => Object.assign({},DEF,vals[tpl()]||{});
-  const reduced=() => !!(mq&&mq.matches),animOn=() => { const v=rd('shelf.ui.anim',null); return v==='on'||(v===null&&!reduced()) };  /* an explicit choice wins over the device's Reduce Motion; with no choice, Reduce Motion keeps it still */
+  const reduced=() => !!(mq&&mq.matches),animOn=() => { const v=window.ShelfSettings.get('anim',null); return v==='on'||(v===null&&!reduced()) };  /* an explicit choice wins over the device's Reduce Motion; with no choice, Reduce Motion keeps it still */
   const save=() => { try { localStorage.setItem(KEY,JSON.stringify(vals)) } catch(_) { } };
 
   /* ---- CSS side: dim, intensity filter, drift speed, animate on/off ---- */
@@ -203,16 +203,12 @@ void main(){
   const SH={ 1: SH_G,2: SH_S,3: SH_R,4: SH_P,5: FS };
   const RATE={ 1: 1,2: 1,3: 1,4: 1,5: 1.47 };
   const UN=['uRes','uTime','uIntensity','uDim','uZenith','uMid','uCloudLit','uSun','uHorizon'];
-  let cv,gl,U,vsh,ok=null,curT=0,progs={},bad={},gone=false,ro,io,host=null,raf=0,last=0,T=0,vis=true,cs=null,tgt=null,origSync=null;
+  let cv,gl,U,vsh,ok=null,curT=0,progs={},bad={},gone=false,ro,io,host=null,raf=0,last=0,T=0,vis=true,cs=null,tgt=null;
   const cc=document.createElement('canvas').getContext('2d');
   const rgb=c => { cc.fillStyle='#000'; cc.fillStyle=c; const h=cc.fillStyle; return [1,3,5].map(i => parseInt(h.substr(i,2),16)/255) };
-  const tokens=() => {
-    let t=null; try { t=typeof SCP!=='undefined'&&SCP.tok } catch(_) { }
-    if(!t) { try { const q=JSON.parse(localStorage.getItem('shelf.sc.last')); if(q&&q.primary) t=scTokens(q) } catch(_) { } }
-    return t||null
-  };
+  const tokens=() => window.ShelfShowcase?.getPaletteTokens()||null;
   const palette=t => { const pr=t['--color-primary'],se=t['--color-secondary'],ac=t['--color-accent'],hi=t['--color-highlight'];
-    return [scMix(pr,'#000000',.15),scMix(pr,ac,.4),ac,scMix(hi,'#ffffff',.55),scMix(scMix(pr,ac,.5),se,.2)].map(rgb) };
+    return [window.ShelfShowcase.mixColors(pr,'#000000',.15),window.ShelfShowcase.mixColors(pr,ac,.4),ac,window.ShelfShowcase.mixColors(hi,'#ffffff',.55),window.ShelfShowcase.mixColors(window.ShelfShowcase.mixColors(pr,ac,.5),se,.2)].map(rgb) };
   function init() {
     if(ok!==null) return ok;
     try {
@@ -223,11 +219,11 @@ void main(){
       const b=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,b);
       gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
       gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
-      cv.addEventListener('webglcontextlost',e => { e.preventDefault(); gone=true; detach(); if(origSync&&window.GLSKY) { GLSKY.sync=origSync; origSync() } });
+      cv.addEventListener('webglcontextlost',e => { e.preventDefault(); gone=true; detach(); if(window.GLSKY) GLSKY.setEnabled(true) });
       ro=new ResizeObserver(() => { fit(); schedule() });
       io=new IntersectionObserver(es => { vis=es[es.length-1].isIntersecting; if(vis) schedule() });
       document.addEventListener('visibilitychange',() => { if(!document.hidden) schedule() });
-      if(window.GLSKY&&GLSKY.sync) { origSync=GLSKY.sync; GLSKY.sync=function() { } }
+      if(window.GLSKY) GLSKY.setEnabled(false);
       ok=true
     } catch(e) { ok=false }
     return ok
@@ -240,7 +236,7 @@ void main(){
     if(cw>2000) { ch=Math.round(ch*2000/cw); cw=2000 }
     if(ch>2000) { cw=Math.round(cw*2000/ch); ch=2000 }
     cw=Math.max(2,cw); ch=Math.max(2,ch);
-    if(cv.width!==cw||cv.height!==ch) { cv.width=cw; cv.height=ch; gl.viewport(0,0,cw,ch) }
+    if(cv.width!==cw||cv.height!==ch) { cv.width=cw; cv.height=ch; gl.viewport(0,0,cw,ch); if(U&&cs) draw(cur()) }
   }
   function draw(v) {
     gl.uniform2f(U.uRes,cv.width,cv.height); gl.uniform1f(U.uTime,T+7.5);
@@ -301,7 +297,7 @@ void main(){
     $('fx_s_v').textContent=(v.s/50).toFixed(1)+'×'; $('fx_i_v').textContent=v.i+'%'; $('fx_d_v').textContent=v.d+'%';
     const on=animOn(),b=$('fx_anim');
     b.setAttribute('aria-pressed',String(on)); b.textContent=on? 'Animated':'Still';
-    $('fx_n').textContent=on? '':(reduced()&&rd('shelf.ui.anim',null)===null? 'Reduce Motion is on for this device, so effects stay still. Tap Still above to switch to Animated.':'Speed shows once Animate is on (here or in Settings).')
+    $('fx_n').textContent=on? '':(reduced()&&window.ShelfSettings.get('anim',null)===null? 'Reduce Motion is on for this device, so effects stay still. Tap Still above to switch to Animated.':'Speed shows once Animate is on (here or in Settings).')
   }
   function build() {
     const sw=document.getElementById('sc_sw'); if(!sw||document.getElementById('fx_panel')) return;
@@ -317,16 +313,14 @@ void main(){
     d.addEventListener('click',e => {
       const b=e.target.closest('button'); if(!b) return;
       if(b.id==='fx_reset') { delete vals[tpl()]; save(); sync() }
-      if(b.id==='fx_anim') { try { localStorage.setItem('shelf.ui.anim',animOn()? 'off':'on') } catch(_) { } sync() }
+      if(b.id==='fx_anim') window.ShelfSettings.set('anim',animOn()? 'off':'on')
     })
   }
   function sync() { build(); applyCss(); label(); useSky() }
   return { sync,animOn }
 })();
 window.FX=FX;
-(() => {
-  const a0=scApply; scApply=function() { const r=a0.apply(this,arguments); FX.sync(); return r };
-  const t0=scSetTpl; scSetTpl=function() { const r=t0.apply(this,arguments); FX.sync(); return r };
-  FX.sync();
-  addEventListener('load',() => FX.sync())
-})();
+window.addEventListener('shelf:showcasechange',FX.sync);
+window.addEventListener('shelf:settingchange',e=>{if(e.detail?.key==='match'||e.detail?.key==='anim')FX.sync()});
+FX.sync();
+addEventListener('load',() => FX.sync());

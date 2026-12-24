@@ -11,18 +11,21 @@
     d.close()
   },true);
 
-  /* touch screens: opening a pop-up should not summon the keyboard */
+  /* Mobile focus handling is shared explicitly; native dialog methods remain untouched. */
   const coarse=() => matchMedia('(pointer:coarse)').matches;
-  const show=HTMLDialogElement.prototype.showModal;
-  HTMLDialogElement.prototype.showModal=function() {
-    if(coarse()) { this.setAttribute('tabindex','-1'); this.setAttribute('autofocus','') }
-    const r=show.apply(this,arguments);
-    if(coarse()) {
-      const off=() => { const a=document.activeElement; if(a&&this.contains(a)&&/^(INPUT|TEXTAREA)$/.test(a.tagName)) a.blur() };
-      off(); setTimeout(off,0); setTimeout(off,120)
+  window.ShelfDialogs=Object.freeze({
+    showModal(dialog) {
+      if(!(dialog instanceof HTMLDialogElement)) throw new TypeError('A native dialog element is required.');
+      if(dialog.open) return;
+      if(coarse()) { dialog.setAttribute('tabindex','-1'); dialog.setAttribute('autofocus','') }
+      const result=dialog.showModal();
+      if(coarse()) {
+        const off=() => { const active=document.activeElement; if(active&&dialog.contains(active)&&/^(INPUT|TEXTAREA)$/.test(active.tagName)) active.blur() };
+        off(); setTimeout(off,0); setTimeout(off,120)
+      }
+      return result
     }
-    return r
-  };
+  });
 
   /* keyboard up: shrink and pin the pop-up to the visible area */
   const vv=window.visualViewport;

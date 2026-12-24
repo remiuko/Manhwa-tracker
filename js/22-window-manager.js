@@ -5,12 +5,21 @@
      dragged by their title area (or the grip strip), resized from any edge or corner, and
      reset to the default spot by double-clicking the title. Dialog sizes are remembered. */
   const SKIP = new Set(['lb', 'sc_view']);           /* full-screen image viewers keep their own gestures */
-  const PANELS = '.scsb,#more';
+  const PANELS = '.scsb,#more,[data-window-panel]';
   const IA = 'button,input,select,textarea,a,summary,label,[contenteditable],[role="button"],[role="slider"],.wmx-rz';
   const KEY = 'shelf_wmx';
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(KEY) || '{}') || {} } catch (_) { saved = {} }
   const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(saved)) } catch (_) {} };
+  /* The Workspace default changed from centred to left-aligned. Clear only its
+     obsolete saved position once; later user-dragged positions remain persistent. */
+  try {
+    if (localStorage.getItem('shelf_wmx_nx_left_v1') !== '1') {
+      delete saved.nx_customizer;
+      persist();
+      localStorage.setItem('shelf_wmx_nx_left_v1', '1');
+    }
+  } catch (_) {}
   const coarse = () => matchMedia('(pointer:coarse)').matches;
   /* Use the actually visible viewport on mobile. Safari can shrink or pan it when
      the on-screen keyboard opens, while innerWidth/innerHeight still describe
@@ -26,18 +35,17 @@
   const isDlg = el => el.tagName === 'DIALOG';
   const visible = el => !!el && el.getClientRects().length > 0;
 
-  /* All floating interfaces share one stacking order. The Palette lives inside #sc,
-     so its owner must be raised as a whole; dialogs and Advanced Filters are raised
-     independently. This prevents a fixed Showcase priority from covering Settings. */
-  const STACK_BASE = 2147483100;
+  /* Every floating interface participates as its own stack owner. The Showcase
+     remains a page surface; its Palette is portalled to body while open so it can
+     rise above dialogs without raising the Showcase images with it. New panels
+     join this manager by using [data-window-panel]. */
+  /* Keep managed windows above the app's 2147483200 utility popups; the command palette stays higher. */
+  const STACK_BASE = 2147483250;
   const stack = [];
-  const scOwner = document.getElementById('sc');
   const moreOwner = document.getElementById('more');
   function stackOwner(el) {
     if (!el) return null;
-    if (el === scOwner || el === moreOwner) return el;
-    if (el.matches && el.matches('.scsb')) return scOwner || el;
-    if (el.matches && el.matches('#more')) return moreOwner || el;
+    if (el.matches && el.matches(PANELS)) return el;
     if (el.matches && el.matches('dialog')) return el;
     return null;
   }
@@ -87,6 +95,10 @@
     if (isDlg(el)) {
       if (s.base === null) { const mh = parseFloat(getComputedStyle(el).maxHeight); s.base = isFinite(mh) ? mh : Infinity }
       const [cw, ch] = cssSize(el, W, H);
+      /* Initial dialogs may be centred with translateX(-50%). Once the manager
+         writes viewport coordinates, remove that centring transform or the offset
+         is applied twice and dragging/resizing can move the window off-screen. */
+      setP(el, 'transform', 'none');
       setP(el, 'position', 'fixed'); setP(el, 'margin', '0'); setP(el, 'inset', 'auto');
       setP(el, 'left', L + 'px'); setP(el, 'top', T + 'px');
       setP(el, 'width', cw + 'px'); setP(el, 'max-width', 'none');
@@ -103,8 +115,14 @@
     }
   }
   function remember(el) {
-    if (!isDlg(el) || !el.id) return;
     const r = el.getBoundingClientRect(), s = S(el);
+    if (!isDlg(el)) {
+      /* Panels do not persist geometry across sessions, but retain the user's
+         latest intentional placement so temporary viewport clamps can be undone. */
+      s.preferred = { l: r.left, t: r.top, w: r.width, h: r.height };
+      return;
+    }
+    if (!el.id) return;
     saved[el.id] = { l: Math.round(r.left), t: Math.round(r.top), w: Math.round(r.width), h: s.sized ? Math.round(r.height) : 0 };
     s.preferred = { ...saved[el.id] };
     persist();
@@ -160,16 +178,67 @@
   }
   new MutationObserver(ms => { for (const m of ms) { const d = m.target; if (d.tagName === 'DIALOG') { if (d.open) prepare(d); else removeFromStack(d); } } })
     .observe(document.documentElement, { attributes: true, attributeFilter: ['open'], subtree: true });
+  const studio = document.getElementById('sc_studio');
+  const showcase = document.getElementById('sc');
+  const palette = studio && studio.querySelector(':scope>.scsb');
+  const paletteNext = palette && palette.nextSibling;
+  const paletteOriginalStyle = palette && palette.getAttribute('style');
+  let palettePortaled = false;
+  function mountPalette() {
+    if (!studio || !palette || !studio.open) return;
+    if (!palettePortaled) {
+      const r = showcase && showcase.getBoundingClientRect();
+      if (!r) return;
+      document.body.append(palette);
+      palettePortaled = true;
+      palette.classList.add('wmx-portal');
+      palette.style.setProperty('position', 'fixed', 'important');
+      palette.style.setProperty('inset', 'auto', 'important');
+      palette.style.setProperty('width', 'min(560px, calc(100vw - 32px))', 'important');
+      palette.style.setProperty('max-height', 'min(72vh, 640px)', 'important');
+      palette.style.setProperty('overflow', 'auto', 'important');
+      palette.style.setProperty('right', 'auto', 'important');
+      palette.style.setProperty('bottom', 'auto', 'important');
+      const b = view(), width = Math.max(1, Math.min(560, b.W - 16));
+      const left = Math.min(Math.max(r.left, b.L + 8), Math.max(b.L + 8, b.L + b.W - width - 8));
+      palette.style.setProperty('width', width + 'px', 'important');
+      palette.style.setProperty('left', left + 'px', 'important');
+      const below = Math.max(b.T + 8, r.bottom + (showcase.classList.contains('mg') ? 84 : 8));
+      palette.style.setProperty('top', Math.max(b.T + 8, below) + 'px', 'important');
+      watch(palette);
+      const h = palette.getBoundingClientRect().height;
+      const top = below + h <= b.T + b.H - 8 ? below : Math.max(b.T + 8, r.top - h - 8);
+      palette.style.setProperty('top', top + 'px', 'important');
+    }
+    bringToFront(palette);
+  }
+  function restorePalette() {
+    if (!palettePortaled || !palette) return;
+    removeFromStack(palette);
+    reset(palette);
+    palette.classList.remove('wmx-portal');
+    if (paletteOriginalStyle === null) palette.removeAttribute('style');
+    else palette.setAttribute('style', paletteOriginalStyle);
+    studio.insertBefore(palette, paletteNext && paletteNext.parentNode === studio ? paletteNext : null);
+    palettePortaled = false;
+  }
   const initPanels = () => document.querySelectorAll(PANELS).forEach(watch);
   initPanels();
-  const studio = document.getElementById('sc_studio');
-  if (studio) studio.addEventListener('toggle', () => { if (studio.open) bringToFront(scOwner); else removeFromStack(scOwner); });
+  /* Dynamically-created panels and dialogs use the same window behaviour too. */
+  new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(node => {
+    if (!(node instanceof Element)) return;
+    if (node.matches('dialog[open]')) prepare(node);
+    node.querySelectorAll('dialog[open]').forEach(prepare);
+    if (node.matches(PANELS)) watch(node);
+    node.querySelectorAll(PANELS).forEach(watch);
+  }))).observe(document.documentElement, { childList: true, subtree: true });
+  if (studio) studio.addEventListener('toggle', () => { if (studio.open) mountPalette(); else restorePalette(); });
   if (moreOwner) {
     const syncMoreStack = () => { if (moreOwner.hidden) removeFromStack(moreOwner); else bringToFront(moreOwner); };
     new MutationObserver(syncMoreStack).observe(moreOwner, { attributes: true, attributeFilter: ['hidden'] });
     if (!moreOwner.hidden) bringToFront(moreOwner);
   }
-  if (studio && studio.open) bringToFront(scOwner);
+  if (studio && studio.open) mountPalette();
   document.querySelectorAll('dialog[open]').forEach(prepare);
 
   /* ---- which window and which gesture is under the pointer ---- */
@@ -290,10 +359,13 @@
     if (!(e.target instanceof Element)) return;
     const d = e.target.closest('dialog[open]');
     if (d && !SKIP.has(d.id)) { bringToFront(d); return; }
-    if (e.target.closest('.scsb, #sc_studio')) { if (scOwner && visible(scOwner)) bringToFront(scOwner); return; }
-    if (e.target.closest('#more') && moreOwner && visible(moreOwner)) bringToFront(moreOwner);
+    const panel = e.target.closest(PANELS);
+    if (panel && visible(panel)) { bringToFront(panel); return; }
+    if (studio && e.target.closest('#sc_studio') && studio.open && palette && visible(palette)) bringToFront(palette);
   };
   addEventListener('pointerdown', front, true);
+  /* Keyboard/programmatic selection should promote the focused window too. */
+  addEventListener('focusin', front, true);
 
   /* Keyboard, orientation and visual-viewport changes: temporarily constrain
      windows to what is actually visible, without overwriting their preferred
@@ -311,8 +383,13 @@
     });
     document.querySelectorAll(PANELS).forEach(el => {
       if (!visible(el)) return;
-      const r = el.getBoundingClientRect(), c = clampRect(r.left, r.top, r.width, r.height);
-      if (Math.abs(c.L-r.left) > 1 || Math.abs(c.T-r.top) > 1 || c.W < r.width-1 || c.H < r.height-1)
+      const s = S(el), r = el.getBoundingClientRect();
+      /* Keep a panel's preferred geometry separate from its temporarily clamped
+         position/size, just as for dialogs. Otherwise closing the keyboard or
+         rotating back leaves the panel stranded at the constrained dimensions. */
+      const g = s.preferred || (s.preferred = { l: r.left, t: r.top, w: r.width, h: r.height });
+      const c = clampRect(g.l, g.t, g.w, g.h);
+      if (Math.abs(c.L-r.left) > 1 || Math.abs(c.T-r.top) > 1 || c.W < r.width-1 || c.H < r.height-1 || c.W > r.width+1 || c.H > r.height+1)
         place(el, c.L, c.T, c.W, c.H);
     });
   }

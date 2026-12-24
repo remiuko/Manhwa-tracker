@@ -47,7 +47,7 @@ function reviewsUI(m) {
  <div class="rmeta"><select data-d="mode" aria-label="Mode"><option ${d.mode==='Reading'? 'selected':''}>Reading</option><option ${d.mode==='Finished'? 'selected':''}>Finished</option><option ${d.mode==='Re-reading'? 'selected':''}>Re-reading</option></select><input data-d="context" value="${esc(d.context)}" placeholder="Context, e.g. Tournament arc" aria-label="Context"></div>
  <textarea data-d="text" rows="3" placeholder="Your thoughts at this point in the story…">${esc(d.text)}</textarea>
  <div class="tags">${chips('good')}${chips('bad')}${tagSel('good')}${tagSel('bad')}</div>
- ${d.attachments.length? `<div class="atts">${d.attachments.map((k,j) => `<div><img loading="lazy" decoding="async" src="${src({ cover: k })}" alt="Attachment ${j+1}"><button type="button" data-rv="unattach:${j}" aria-label="Remove attachment">×</button></div>`).join('')}</div>`:''}
+ ${d.attachments.length? `<div class="atts">${d.attachments.map((k,j) => `<div><img loading="lazy" decoding="async" src="${window.ShelfCovers.source({ cover: k })}" alt="Attachment ${j+1}"><button type="button" data-rv="unattach:${j}" aria-label="Remove attachment">×</button></div>`).join('')}</div>`:''}
  <input type="file" id="reviewFiles" accept="image/*" multiple hidden>
  <div class="ract"><button type="button" data-rv="draft">Save draft</button><button type="button" data-rv="discard">${armD? 'Tap again':'Discard'}</button><button type="button" data-rv="attach">${clip}Attach</button>${d.id? '<button type="button" data-rv="cancel">Cancel</button>':''}<button type="button" class="post" data-rv="post">${d.id? 'Save':'Post'}</button></div></div>`;
 
@@ -64,7 +64,7 @@ function reviewsUI(m) {
 
     const dd=dv==null? '':Math.abs(dv)<.05? '<span class="dl eq">±0</span>':`<span class="dl ${dv>0? 'up':'dn'}">${dv>0? '+':'−'}${f1(Math.abs(dv))}</span>`,sg=CATS.filter(q => x[q]!=='');
 
-    return `<div class="cm ${k}${hr? ' hr':''}"><div class="av" style="color:${c};border-color:${c}55;background:${c}14">${a===null? '–':f1(a)}</div><div class="cb">${x.pinned? `<div class="pn">${pinI}<span>Pinned</span></div>`:''}<div class="cm-m">${chip? `<span class="cp">${esc(chip)}</span>`:''}<span class="cm-t">${tx}</span>${dd}</div>${sg.length? `<div class="sg">${sg.map(q => `<span>${SN[q]} <b style="color:${scol(x[q])}">${f1(x[q])}</b></span>`).join('')}</div>`:''}${x.text? `<p class="cm-p">${esc(x.text)}</p>`:''}${x.good.length||x.bad.length? `<div class="tg2">${x.good.map(t => `<span class="tag good">${esc(t)}</span>`).join('')}${x.bad.map(t => `<span class="tag bad">${esc(t)}</span>`).join('')}</div>`:''}${at.length? `<div class="review-photos">${at.map(k2 => `<img src="${src({ cover: k2 })}" alt="Review attachment">`).join('')}</div>`:''}<div class="ac"><button data-rv="pin:${x.id}" aria-pressed="${!!x.pinned}">${pinI}${x.pinned? 'Unpin':'Pin'}</button><button data-rv="ed:${x.id}">Edit</button><button data-rv="del:${x.id}">${armR===x.id? 'Tap again':'Delete'}</button></div></div></div>`
+    return `<div class="cm ${k}${hr? ' hr':''}"><div class="av" style="color:${c};border-color:${c}55;background:${c}14">${a===null? '–':f1(a)}</div><div class="cb">${x.pinned? `<div class="pn">${pinI}<span>Pinned</span></div>`:''}<div class="cm-m">${chip? `<span class="cp">${esc(chip)}</span>`:''}<span class="cm-t">${tx}</span>${dd}</div>${sg.length? `<div class="sg">${sg.map(q => `<span>${SN[q]} <b style="color:${scol(x[q])}">${f1(x[q])}</b></span>`).join('')}</div>`:''}${x.text? `<p class="cm-p">${esc(x.text)}</p>`:''}${x.good.length||x.bad.length? `<div class="tg2">${x.good.map(t => `<span class="tag good">${esc(t)}</span>`).join('')}${x.bad.map(t => `<span class="tag bad">${esc(t)}</span>`).join('')}</div>`:''}${at.length? `<div class="review-photos">${at.map(k2 => `<img src="${window.ShelfCovers.source({ cover: k2 })}" alt="Review attachment">`).join('')}</div>`:''}<div class="ac"><button data-rv="pin:${x.id}" aria-pressed="${!!x.pinned}">${pinI}${x.pinned? 'Unpin':'Pin'}</button><button data-rv="ed:${x.id}">Edit</button><button data-rv="del:${x.id}">${armR===x.id? 'Tap again':'Delete'}</button></div></div></div>`
   };
 
   const pinH=pin? row(pin,'pin'):'',ord=rvDesc? [...rest].reverse():rest,th=ord.length? `<div class="th">${row(ord[0],'root',ord.length>1)}${ord.length>1? `<div class="rp">${ord.slice(1).map(x => row(x,'rpl')).join('')}</div>`:''}</div>`:'';
@@ -92,7 +92,8 @@ function journey(m) {
   const hue=g => { let h=0; for(const c of g.toLowerCase()) h=(h*31+c.charCodeAt(0))%360; return h };
   const gn=GS(m).map(g => `<span style="--h:${hue(g)}">${esc(g)}</span>`).join('');
 
-  const rs=`<select class="jsel" data-f="rel" aria-label="Release status"><option value="">–</option>${RELS.map(x => `<option ${x===m.rel? 'selected':''}>${x}</option>`).join('')}</select>`,ss=`<select class="jsel" data-f="status" aria-label="Reading status">${TABS.map(x => `<option value="${x}" ${x===m.status? 'selected':''}>${L(x)}</option>`).join('')}</select>`;
+  const releaseLabel=m.rel||'Unknown',releaseKey=releaseLabel.toLowerCase().replace(/[^a-z0-9]+/g,'-');
+  const rs=`<span class="rj-pill" data-release="${esc(releaseKey)}" aria-label="Release status: ${esc(releaseLabel)}">${esc(releaseLabel)}</span>`,ss=`<span class="rj-status-pill" data-reading-status="${esc(String(m.status||'').toLowerCase().replace(/[^a-z0-9]+/g,'-'))}" aria-label="Reading status: ${esc(m.status||'Unknown')}">${esc(m.status||'Unknown')}</span>`;
 
   return `<div class="jr jctl">${rs}${ss}</div>${b? `<div class="jr"><span>${esc(b)}</span></div>`:''}${gn? `<div class="gn">${gn}</div>`:''}`
 }
@@ -189,7 +190,7 @@ function headline(o,runs) {
 }
 
 function baseline(m) {
-  const own=GS(m).map(g => g.toLowerCase()),rated=list.filter(x => x!==m&&avg(x)!==null),mean=a => a.reduce((s,x) => s+avg(x),0)/a.length;
+  const own=GS(m).map(g => g.toLowerCase()),rated=window.ShelfLibraryState.items.filter(x => x!==m&&avg(x)!==null),mean=a => a.reduce((s,x) => s+avg(x),0)/a.length;
   let best=null;
 
   own.forEach(g => {
@@ -373,7 +374,7 @@ $('#page').addEventListener('change',async e => {
 $('#page').addEventListener('click',e => {
   const b=e.target.closest('[data-rv]');
   if(!b||!draft) return;
-  const [a,x,y]=b.dataset.rv.split(':'),m=list[cur()];
+  const [a,x,y]=b.dataset.rv.split(':'),m=window.ShelfLibraryState.items[cur()];
   if(!m) return;
 
   if(a==='attach') {
@@ -482,7 +483,7 @@ $('#page').addEventListener('change',async e => {
   for(const file of files) {
     try {
       const data=await shrink(file),key='r'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-      await putCover(key,data);
+      if(!await window.ShelfCovers.put(key,data)) throw new Error('attachment save failed');
       draft.attachments.push(key)
     } catch(err) {
       warn('One attachment could not be added.')

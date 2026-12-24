@@ -1,209 +1,14 @@
 /* Manhwa shelf - Showcase carousel, engine, palette, region picker, zoom/pan, colour-role editor */
-(() => {
-  const q=$('#q'),clean=() => {
-    if(location.hash) history.replaceState(null,'',location.pathname+location.search)
-  };
-
-  addEventListener('keydown',e => {
-    const t=document.activeElement.tagName;
-    if(e.key==='/'&&!e.metaKey&&!e.ctrlKey&&!/^(INPUT|TEXTAREA|SELECT)$/.test(t)) {
-      e.preventDefault();
-      q.focus();
-      q.select()
-    } else if(e.key==='Escape'&&document.activeElement===q) q.blur()
-  });
-
-  // Search also needs to refresh the library when no title/page hash is active.
-  // Debouncing keeps rapid typing from rebuilding the full library DOM on every key.
-  let searchTimer=0;
-  q.addEventListener('input',() => {
-    if(location.hash) clean();
-    if(searchTimer) clearTimeout(searchTimer);
-    searchTimer=setTimeout(() => { searchTimer=0; draw() },120)
-  });
-
-  $('#nav').addEventListener('click',e => {
-    const b=e.target.closest('[data-nav]');
-    if(!b) return;
-    const k=b.dataset.nav;
-    if(k!=='an') scrollTo(0,0);
-    if(k==='trends'||k==='profile') {
-      selOn=false;
-      sel.clear();
-      location.hash=k;
-      return
-    }
-    clean();
-    insOn=k==='an';
-    draw();
-    if(insOn) goTo('#ins')
-  });
-
-  $('#nav .wm').addEventListener('click',e => {
-    e.preventDefault();
-    clean();
-    draw()
-  })
-})();
-
-const MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],gsg=v => Math.abs(v)<.05? '±0':(v>=0? '+':'−')+f1(Math.abs(v)),gcl=v => Math.abs(v)<.05? 'eq':v>0? 'up':'dn',mean=a => a.length? a.reduce((s,v) => s+v,0)/a.length:null,wl=(n,w) => n+' '+w+(n===1? '':'s');
-
-
-/**
- * Draws the Trends page.
- */
-function renderTrends() {
-
-  const el=$('#trends'),now=Date.now(),span=trR? trR*30.44*864e5:0,all=[];
-
-  list.forEach((m,i) => (!window.TRK||TRK.ok(m))&&m.reviews.forEach(x => {
-    const a=avg(x);
-    if(a!==null) all.push({ m,i,a,x,t: +x.t||0 })
-  }));
-
-  const dated=all.filter(r => r.t>0),cur=dated.filter(r => !trR||r.t>=now-span).sort((a,b) => a.t-b.t),prev=trR? dated.filter(r => r.t<now-span&&r.t>=now-2*span):[];
-
-  const ca=mean(cur.map(r => r.a)),pa=mean(prev.map(r => r.a)),key=t => {
-    const d=new Date(t);
-    return d.getFullYear()*12+d.getMonth()
-  };
-
-  const seg=[[3,'3M'],[6,'6M'],[12,'12M'],[0,'All']].map(([v,l]) => `<button data-tr="${v}" aria-pressed="${trR===v}">${l}</button>`).join('');
-
-  const head=`<div class="vh"><div><h2>Trends</h2><small>How your scores have moved over time</small></div><div class="seg">${seg}</div></div>`;
-
-  if(!cur.length) {
-    el.innerHTML=head+`<section class="jd"><p class="empty">No dated reviews in this range. Log reviews as you read and your trend builds here.${all.length>dated.length? ' '+wl(all.length-dated.length,'review')+' without a date are left out.':''}</p></section>`;
-    return
-  }
-
-  const k1=key(now);
-  let k0=trR? k1-trR:key(cur[0].t);
-  if(k1-k0>23) k0=k1-23;
-
-  const B=[];
-  for(let k=k0;k<=k1;k++)B.push({ k,n: 0,s: 0 });
-  cur.forEach(r => {
-    const b=B[key(r.t)-k0];
-    if(b) {
-      b.n++;
-      b.s+=r.a
-    }
-  });
-
-  const av=B.filter(b => b.n).map(b => b.s/b.n),lo=Math.max(0,Math.floor(Math.min(...av))-1),hi=10,W=640,H=210,pl=30,pr=8,pt=10,pb=24,pw=W-pl-pr,ph=H-pt-pb,bw=pw/B.length,ys=v => pt+ph*(1-(v-lo)/(hi-lo)),mx=Math.max(...B.map(b => b.n)),st=hi-lo>6? 2:1;
-
-  let g='';
-  for(let v=lo;v<=hi;v+=st)g+=`<line x1="${pl}" x2="${W-pr}" y1="${ys(v)}" y2="${ys(v)}" class="gl"/><text x="${pl-6}" y="${ys(v)+4}" text-anchor="end">${v}</text>`;
-
-  const ev=Math.ceil(B.length/12),pts=[];
-  let bars='',xl='',dots='';
-
-  B.forEach((b,i) => {
-    const x=pl+(i+.5)*bw,mo=b.k%12,yr=Math.floor(b.k/12);
-    if(b.n) {
-      const h=ph*.28*b.n/mx;
-      bars+=`<rect x="${x-Math.min(bw*.3,12)}" y="${pt+ph-h}" width="${Math.min(bw*.6,24)}" height="${h}" rx="2" class="cb"><title>${wl(b.n,'review')}</title></rect>`;
-      const y=ys(b.s/b.n);
-      pts.push(x+','+y);
-      dots+=`<circle cx="${x}" cy="${y}" r="3.5" class="cd"><title>${MN[mo]} ${yr}: ${f1(b.s/b.n)} average, ${wl(b.n,'review')}</title></circle>`
-    }
-
-    if((B.length-1-i)%ev===0) xl+=`<text x="${x}" y="${H-6}" text-anchor="middle">${MN[mo]}${mo===0||i===0? ' '+String(yr).slice(2):''}</text>`
-  });
-
-  const svg=`<svg viewBox="0 0 ${W} ${H}" class="tc" role="img" aria-label="Average review score by month">${g}${bars}${pts.length>1? `<polyline points="${pts.join(' ')}" class="cl"/>`:''}${dots}${xl}</svg>`;
-
-  const best=B.filter(b => b.n>=2).sort((a,b) => b.s/b.n-a.s/a.n)[0],ti=new Set(cur.map(r => r.i)).size,dl=pa!==null? `<small class="${gcl(ca-pa)}">${gsg(ca-pa)} vs previous</small>`:'';
-
-  const wells=`<div class="nums"><div><b>${cur.length}</b><span>Reviews logged</span></div><div><b>${f1(ca)} ${dl}</b><span>Average score</span></div><div><b>${ti}</b><span>Titles reviewed</span></div><div><b>${best? f1(best.s/best.n):'–'}</b><span>${best? 'Best month · '+MN[best.k%12]+' '+Math.floor(best.k/12):'Best month'}</span></div></div>`;
-
-  const gp=new Map();
-  cur.forEach(r => {
-    if(!gp.has(r.i)) gp.set(r.i,[]);
-    gp.get(r.i).push(r)
-  });
-
-  const mv=[...gp.values()].filter(a => a.length>1).map(a => ({ i: a[0].i,m: a[0].m,f: a[0].a,l: a.at(-1).a,d: a.at(-1).a-a[0].a })),row=x => `<li><a href="#t-${x.i}">${esc(x.m.title)}</a><span class="sm">${f1(x.f)} → ${f1(x.l)}</span><b class="${gcl(x.d)}">${gsg(x.d)}</b></li>`;
-
-  const ris=mv.filter(x => x.d>=.05).sort((a,b) => b.d-a.d).slice(0,5),fal=mv.filter(x => x.d<=-.05).sort((a,b) => a.d-b.d).slice(0,5),lst=a => a.length? `<ul class="rl">${a.map(row).join('')}</ul>`:'<p class="empty">Nothing here yet. A title needs two reviews in this range.</p>';
-
-  let dr='';
-  if(cur.length>=4) {
-    const h=Math.floor(cur.length/2);
-    dr=CATS.map(k => {
-      const e=mean(cur.slice(0,h).map(r => r.x[k]).filter(v => v!==''&&v!=null).map(Number)),l=mean(cur.slice(h).map(r => r.x[k]).filter(v => v!==''&&v!=null).map(Number));
-      return e===null||l===null? '':`<div class="pc"><span class="ml">${CS[k]}</span><b>${f1(l)}<small>/10</small></b><span class="pd ${gcl(l-e)}">${gsg(l-e)} from ${f1(e)}</span></div>`
-    }).join('')
-  }
-
-  el.innerHTML=head+wells+`<section class="jd"><div class="jh"><h4 class="ml">Average score by month</h4><span class="sm lg"><i class="ld"></i>Average <i class="lb"></i>Reviews logged</span></div>${svg}${all.length>dated.length? `<p class="cap">${wl(all.length-dated.length,'review')} without a date are left out.</p>`:''}</section><div class="vg"><section class="jd"><h4 class="ml">Rising</h4>${lst(ris)}</section><section class="jd"><h4 class="ml">Falling</h4>${lst(fal)}</section></div>${dr? `<section class="jd"><h4 class="ml">Pillar drift · first half vs second half of this range</h4><div class="pcs">${dr}</div></section>`:''}`
-}
-
-$('#trends').onclick=e => {
-  const b=e.target.closest('[data-tr]');
-  if(b) {
-    trR=+b.dataset.tr;
-    renderTrends()
-  }
-};
-
-
-/**
- * Draws the Profile page.
- */
-function renderProfile() {
-  const FP=scopedList();
-
-  const el=$('#profile'),n=FP.length,R=list.map((m,i) => ({ m,i,a: avg(m) })).filter(x => !window.TRK||TRK.ok(x.m)).filter(x => x.a!==null).sort((x,y) => y.a-x.a),cnt=s => FP.filter(m => m.status===s).length,done=cnt('Completed'),drop=cnt('Dropped');
-
-  const head=`<div class="vh"><div><h2>Profile</h2><small>Your taste as a reader, across everything you’ve scored</small></div></div>`;
-
-  if(!R.length) {
-    el.innerHTML=head+'<section class="jd"><p class="empty">Rate a few titles and your taste profile builds here.</p></section>';
-    return
-  }
-
-  const P=CATS.map(k => {
-    const v=FP.map(m => m[k]).filter(v => v!==''&&v!=null).map(Number);
-    return { k,v: mean(v),n: v.length }
-  }).filter(p => p.v!==null),hiP=[...P].sort((a,b) => b.v-a.v)[0],loP=[...P].sort((a,b) => a.v-b.v)[0];
-
-  const sum=P.length>1&&hiP.k!==loP.k? `You score ${CN[hiP.k].toLowerCase()} highest (${f1(hiP.v)}) and ${CN[loP.k].toLowerCase()} lowest (${f1(loP.v)}).`:'';
-
-  const fin=done+drop? Math.round(done/(done+drop)*100)+'%':'–',gen=Math.round(R.filter(x => x.a>=8).length/R.length*100),mr=[...FP].sort((a,b) => b.reviews.length-a.reviews.length)[0],tr=FP.reduce((t,m) => t+m.reviews.length,0);
-
-  const wells=`<div class="nums"><div><b>${fin}</b><span>Finish rate</span></div><div><b>${gen}%</b><span>Scored 8 or higher</span></div><div><b>${f1(mean(R.map(x => x.a)))}</b><span>Average score given</span></div><div><b>${tr}</b><span>Reviews written</span></div></div>`;
-
-  const fp=P.map(p => `<div class="br"><span>${CS[p.k]}</span><div class="t"><i style="${barCss(p.v)}"></i></div><b>${f1(p.v)}</b></div>`).join('');
-
-  const G=new Map();
-  FP.forEach(m => GS(m).forEach(g => {
-    const o=G.get(g)||{ n: 0,s: [] };
-    o.n++;
-    const a=avg(m);
-    if(a!==null) o.s.push(a);
-    G.set(g,o)
-  }));
-
-  const gl=[...G].sort((a,b) => b[1].n-a[1].n).slice(0,8),gm=gl.length? gl[0][1].n:1,gr=gl.map(([g,o]) => `<div class="gr"><span>${esc(g)}</span><div class="gb"><u style="width:${o.n/gm*100}%"></u></div><b>${o.n}</b><span class="am">${o.s.length? '★ '+f1(mean(o.s)):'–'}</span></div>`).join('');
-
-  const li=x => {
-    const u=src(x.m);
-    return `<li>${u? `<img loading="lazy" decoding="async" src="${u}" alt="">`:'<span class="th"></span>'}<a href="#t-${x.i}">${esc(x.m.title)}</a><span class="sb s-${x.m.status.toLowerCase()}">${x.m.status}</span><b class="am">★ ${f1(x.a)}</b></li>`
-  },top=R.slice(0,5),low=R.length>=8? R.slice(-3).reverse():[];
-
-  el.innerHTML=head+(sum? `<p class="lead">${sum}</p>`:'')+wells+`<div class="vg"><section class="jd"><h4 class="ml">Taste fingerprint</h4>${fp}<p class="cap">Average of your latest score on each pillar, across ${wl(R.length,'rated title')}.</p></section><section class="jd"><h4 class="ml">Genres</h4>${gr||'<p class="empty">Add genres to your titles to see them here.</p>'}<p class="cap">Title count, with your average score in each genre.</p></section></div><div class="vg"><section class="jd"><h4 class="ml">Hall of fame</h4><ul class="rl hf">${top.map(li).join('')}</ul></section>${low.length? `<section class="jd"><h4 class="ml">Toughest scores</h4><ul class="rl hf">${low.map(li).join('')}</ul></section>`:''}</div>${mr&&mr.reviews.length>1? `<p class="cap">Most reviewed: <a href="#t-${list.indexOf(mr)}">${esc(mr.title)}</a> (${mr.reviews.length} reviews).</p>`:''}`
-}
 const ICN={chart:'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V11M10 20V4M16 20v-6M22 20H2"/></svg>',refresh:'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 11-3-6.7M21 4v5h-5"/></svg>',plus:'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',sliders:'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>',check:'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>',trend:'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg>',pie:'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9h9"/><path d="M20.5 15.5A9 9 0 1111 3.5"/></svg>',theme:'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 100 18c1.5 0 2.2-1 1.7-2.2-.5-1.3.3-2.5 1.7-2.5H17a4 4 0 004-4c0-5-4-9.3-9-9.3z"/><circle cx="7.8" cy="11" r=".9"/><circle cx="10.5" cy="7.2" r=".9"/><circle cx="15" cy="7.6" r=".9"/></svg>',sections:'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/></svg>',grid:'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.2"/><rect x="13" y="4" width="7" height="7" rx="1.2"/><rect x="4" y="13" width="7" height="7" rx="1.2"/><rect x="13" y="13" width="7" height="7" rx="1.2"/></svg>',list:'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>',sharp:'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 9-9 9-9-9z"/></svg>',feather:'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c4 4 6 7 6 10a6 6 0 01-12 0c0-3 2-6 6-10z"/></svg>',palette:'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 100 18c1.5 0 2.2-1 1.7-2.2-.5-1.3.3-2.5 1.7-2.5H17a4 4 0 004-4c0-5-4-9.3-9-9.3z"/></svg>'};
+window.ICN=ICN; // Explicit icon API consumed by the Data page module.
 /* ---- Showcase carousel ---- */
 
 const SC={ n: 0,i: 0,items: [],sig: '',w: 0,hold: 0,t: null,manage: false,bg: 0 };
 
 const scAll=() => {
   try {
-    const j=JSON.parse(covers.showcase||'[]');
-    return Array.isArray(j)? j.filter(x => x&&/^[\w-]+$/.test(x.id)&&x.w>0&&x.h>0&&/^data:image\//.test(covers[x.id+'t']||'')):[]
+    const j=JSON.parse(window.ShelfCovers.get('showcase')||'[]');
+    return Array.isArray(j)? j.filter(x => x&&/^[\w-]+$/.test(x.id)&&x.w>0&&x.h>0&&/^data:image\//.test(window.ShelfCovers.get(x.id+'t')||'')):[]
   } catch(e) {
     return []
   }
@@ -213,7 +18,7 @@ const scVis=x => !window.TRK||TRK.showOk(x);
 const scMan=() => scAll().filter(scVis);
 const scSave=m => {
   const keep=scAll().filter(x => !scVis(x)),dk=window.TRK? TRK.def():'';
-  return putCover('showcase',JSON.stringify([...keep,...m.map(({ id,w,h,k }) => ({ id,w,h,k: k||dk }))]))
+  return window.ShelfCovers.put('showcase',JSON.stringify([...keep,...m.map(({ id,w,h,k }) => ({ id,w,h,k: k||dk }))]))
 };
 
 const thumbOf=im => {
@@ -252,22 +57,29 @@ const midOf=im => {
 },scMidPend=new Set();
 
 function ensureMid(x) {
-  if(covers[x.id+'m']||scMidPend.has(x.id)) return;
-  const d=covers[x.id]||covers[x.id+'t'];
+  if(window.ShelfCovers.get(x.id+'m')||scMidPend.has(x.id)) return;
+  const d=window.ShelfCovers.get(x.id)||window.ShelfCovers.get(x.id+'t');
   if(!/^data:image\//.test(d||'')) return;
   scMidPend.add(x.id);
   const im=new Image();
-  im.onload=() => putCover(x.id+'m',midOf(im));
+  im.onload=async() => {
+    try { await window.ShelfCovers.put(x.id+'m',midOf(im)) }
+    finally { scMidPend.delete(x.id) }
+  };
   im.onerror=() => scMidPend.delete(x.id);
   im.src=d
 }
 
 function ensureSoft(x) {
-  if(covers[x.id+'s']||scPend.has(x.id)) return;
+  if(window.ShelfCovers.get(x.id+'s')||scPend.has(x.id)) return;
   scPend.add(x.id);
   const im=new Image();
-  im.onload=() => putCover(x.id+'s',softOf(im));
-  im.src=covers[x.id+'t']
+  im.onload=async() => {
+    try { await window.ShelfCovers.put(x.id+'s',softOf(im)) }
+    finally { scPend.delete(x.id) }
+  };
+  im.onerror=() => scPend.delete(x.id);
+  im.src=window.ShelfCovers.get(x.id+'t')
 }
 
 
@@ -309,7 +121,7 @@ function renderShowcase() {
     SC.vel=0;
     SC.goal=null;
 
-    $('#sc_order').innerHTML=it.map((x,j) => `<figure data-id="${esc(x.id)}"><img loading="lazy" decoding="async" alt="" draggable="false" src="${esc(covers[x.id+'t'])}"><span>${j+1}</span></figure>`).join('');
+    $('#sc_order').innerHTML=it.map((x,j) => `<figure data-id="${esc(x.id)}"><img loading="lazy" decoding="async" alt="" draggable="false" src="${esc(window.ShelfCovers.get(x.id+'t'))}"><span>${j+1}</span></figure>`).join('');
 
     $('#sc_order').hidden=!(SC.manage&&SC.n>1);
 
@@ -332,7 +144,7 @@ function renderShowcase() {
 const scMod=(a,n) => ((a%n)+n)%n,scU=new Map();
 
 function scUrl(key) {
-  const d=covers[key];
+  const d=window.ShelfCovers.get(key);
   if(!/^data:image\//.test(d||'')) return '';
   const c=scU.get(key);
   if(c&&c.d===d) return c.u;
@@ -352,7 +164,7 @@ function scUrl(key) {
   return u
 }
 
-const scKey=j => { const x=SC.items[j]; return covers[x.id+'m']? x.id+'m':x.id+'t' };
+const scKey=j => { const x=SC.items[j]; return window.ShelfCovers.get(x.id+'m')? x.id+'m':x.id+'t' };
 
 function scSet(el,a) {
   const n=SC.n,j=scMod(a,n),m=SC.items[j],u=scUrl(scKey(j)),w=SC.wd[j];
@@ -548,7 +360,7 @@ function scFull() {
   });
   if(!act||+act.dataset.a!==a) return;
   const m=SC.items[scMod(a,n)],u=scUrl(m.id);
-  if(!u||act._f===m.id||covers[m.id]===covers[m.id+'m']) return;
+  if(!u||act._f===m.id||window.ShelfCovers.get(m.id)===window.ShelfCovers.get(m.id+'m')) return;
   const im=new Image();
   im.src=u;
   (im.decode? im.decode():Promise.resolve()).catch(() => { }).then(() => {
@@ -674,141 +486,7 @@ const SCP={ tpl: [1,2,3,4,5].includes(+scLs('sc.tpl'))? +scLs('sc.tpl'):3,pal: s
 SCP.rg=scJ('sc.rg',{});
 SCP.ov=scJ('sc.ov',{});
 
-const scHex=(r,g,b) => '#'+[r,g,b].map(v => Math.round(Math.max(0,Math.min(255,v))).toString(16).padStart(2,'0')).join('');
-
-const scRgb2hsl=(r,g,b) => {
-  r/=255;
-  g/=255;
-  b/=255;
-  const M=Math.max(r,g,b),m=Math.min(r,g,b),l=(M+m)/2,d=M-m;
-  let h=0,s=0;
-  if(d) {
-    s=d/(1-Math.abs(2*l-1));
-    h=M===r? (g-b)/d+(g<b? 6:0):M===g? (b-r)/d+2:(r-g)/d+4;
-    h*=60
-  }
-  return [h,s,l]
-};
-
-const scHsl2hex=(h,s,l) => {
-  h=((h%360)+360)%360;
-  s=Math.max(0,Math.min(1,s));
-  l=Math.max(0,Math.min(1,l));
-  const a=s*Math.min(l,1-l),f=n => {
-    const k=(n+h/30)%12;
-    return l-a*Math.max(-1,Math.min(k-3,9-k,1))
-  };
-  return scHex(f(0)*255,f(8)*255,f(4)*255)
-};
-
-const scHex2hsl=h => scRgb2hsl(parseInt(h.substr(1,2),16),parseInt(h.substr(3,2),16),parseInt(h.substr(5,2),16));
-
-const scLuma=(r,g,b) => (.2126*r+.7152*g+.0722*b)/255;
-
-const scRel=h => {
-  const c=[1,3,5].map(i => parseInt(h.substr(i,2),16)/255).map(v => v<=.03928? v/12.92:((v+.055)/1.055)**2.4);
-  return .2126*c[0]+.7152*c[1]+.0722*c[2]
-};
-
-const scText=h => scRel(h)>.4? '#1a1c22':'#ffffff';
-
-const scMix=(a,b,t) => scHex(...[1,3,5].map(i => parseInt(a.substr(i,2),16)*(1-t)+parseInt(b.substr(i,2),16)*t));
-
-const scCl=(v,a,b) => Math.max(a,Math.min(b,v));
-
-function scDerive(h,s,l) {
-  const o={ primary: scHsl2hex(h,s,l),secondary: scHsl2hex(h+20,s,l+.1),accent: scHsl2hex(h,Math.min(1,s+.25),.58),highlight: scHsl2hex(h+10,.6,.8) };
-  return o
-}
-
-const scGrey=l => ({ primary: scHsl2hex(0,0,l),secondary: scHsl2hex(0,0,l+.12),accent: scHsl2hex(0,0,.66),highlight: scHsl2hex(0,0,.84) });
-/* pure: RGBA pixel array -> {primary,secondary,accent,highlight} */
-
-function scFromPixels(d) {
-
-  const B=new Map();
-  let tot=0,n=0,ar=0,ag=0,ab=0;
-
-  for(let i=0;i<d.length;i+=4) {
-    if(d[i+3]<125) continue;
-    const r=d[i],g=d[i+1],b=d[i+2];
-    n++;
-    ar+=r;
-    ag+=g;
-    ab+=b;
-
-    const L=scLuma(r,g,b);
-    if(L<.18||L>.92) continue;
-    tot++;
-
-    const [h,s,l]=scRgb2hsl(r,g,b),k=(Math.max(r,g,b)-Math.min(r,g,b))<16? 'n'+Math.floor(l*5):Math.floor(h/20)+'-'+Math.min(2,s*3|0)+'-'+Math.min(2,l*3|0);
-
-    let o=B.get(k);
-    if(!o) B.set(k,o={ n: 0,r: 0,g: 0,b: 0,c: 0 });
-    o.n++;
-    o.c+=Math.max(r,g,b)-Math.min(r,g,b);
-    o.r+=r;
-    o.g+=g;
-    o.b+=b
-  }
-
-  if(!n) return null;
-
-  if(tot<n*.03) {
-    const [h,s,l]=scRgb2hsl(ar/n,ag/n,ab/n);
-    return (Math.max(ar,ag,ab)-Math.min(ar,ag,ab))/n/255<.06? scGrey(scCl(l,.24,.5)):scDerive(h,s,scCl(l,.32,.5))
-  }
-
-  const A=[...B.values()].map(o => {
-    const r=o.r/o.n,g=o.g/o.n,b=o.b/o.n,[h,s,l]=scRgb2hsl(r,g,b),f=o.n/tot;
-    return { r,g,b,h,s,l,f,c: o.c/o.n/255,sc: f*(.35+s*1.65) }
-  }).sort((a,b) => b.sc-a.sc);
-
-  const D=(a,b) => Math.hypot(a.r-b.r,a.g-b.g,a.b-b.b),P=A[0],S=A.find(a => a!==P&&D(a,P)>60);
-
-  if(A.reduce((t,x) => t+x.c*x.f,0)<.06) return scGrey(scCl(P.l,.24,.5));
-
-  const vib=a => a.s*(1-Math.abs(a.l-.55)*1.3)*(.55+Math.min(a.f*10,.45)),pool=A.filter(a => a.f>=.004),byV=pool.slice().sort((a,b) => vib(b)-vib(a));
-
-  const Ac=byV.find(a => D(a,P)>45&&(!S||D(a,S)>45))||byV.find(a => D(a,P)>45)||byV[0]||P;
-
-  const Hl=pool.filter(a => a.s>.2).sort((a,b) => (b.l*.65+b.s*.35)-(a.l*.65+a.s*.35))[0]||Ac;
-
-  const o={    
-primary: scHsl2hex(P.h,P.s,scCl(P.l,.26,.6)),
-    secondary: S? scHsl2hex(S.h,S.s,scCl(S.l,.28,.62)):scHsl2hex(P.h+30,P.s,scCl(P.l+.1,.3,.62)),
-    accent: scHsl2hex(Ac.h,Math.max(Ac.s,.55),scCl(Ac.l,.45,.66)),
-    highlight: scHsl2hex(Hl.h,Math.max(Hl.s,.55),Math.max(Hl.l,.72))  
-};
-
-  {
-    const hx=h => [1,3,5].map(i => parseInt(h.substr(i,2),16)),u=hx(o.highlight),v=hx(o.accent);
-    if(Math.hypot(u[0]-v[0],u[1]-v[1],u[2]-v[2])<60) o.highlight=scHsl2hex(Hl.h+35,.65,.8)
-  }
-
-  return o
-}
-
-const scImg=src => new Promise((ok,no) => {
-  const im=new Image();
-  if(!/^(data|blob):/.test(src)) im.crossOrigin='anonymous';
-  im.onload=() => ok(im);
-  im.onerror=no;
-  im.src=src
-});
-
-async function scPaletteFromUrl(src) {
-  const im=await scImg(src),k=Math.min(1,64/Math.max(im.width,im.height)),w=Math.max(1,Math.round(im.width*k)),h=Math.max(1,Math.round(im.height*k)),c=document.createElement('canvas');
-  c.width=w;
-  c.height=h;
-  const x=c.getContext('2d',{ willReadFrequently: true });
-  x.drawImage(im,0,0,w,h);
-  const p=scFromPixels(x.getImageData(0,0,w,h).data);
-  c.width=c.height=0;
-  if(!p) throw new Error('blank read');
-  return p
-}
-
+const {scHex,scRgb2hsl,scHsl2hex,scHex2hsl,scLuma,scRel,scText,scMix,scCl,scDerive,scGrey,scFromPixels,scImg,scPaletteFromUrl}=window.ShelfShowcaseColor;
 window.scPaletteFromUrl=scPaletteFromUrl;
 
 async function scPalette(m) {
@@ -816,9 +494,9 @@ async function scPalette(m) {
   if(SCP.pal[m.id]) return SCP.pal[m.id];
   let p;
   for(const k of ['t','m','']) {
-    if(!covers[m.id+k]) continue;
+    if(!window.ShelfCovers.get(m.id+k)) continue;
     try {
-      p=await scPaletteFromUrl(covers[m.id+k]);
+      p=await scPaletteFromUrl(window.ShelfCovers.get(m.id+k));
       break
     } catch(e) { }
   }
@@ -925,8 +603,8 @@ const rgCap=k => k[0].toUpperCase()+k.slice(1);
 /** Best-quality copy of a showcase image (full size first, thumbnail last). */
 async function scBest(m) {
   for(const k of ['','m','t']) {
-    if(!covers[m.id+k]) continue;
-    try { return await scImg(covers[m.id+k]) } catch(e) { }
+    if(!window.ShelfCovers.get(m.id+k)) continue;
+    try { return await scImg(window.ShelfCovers.get(m.id+k)) } catch(e) { }
   }
   throw new Error('no image')
 }
@@ -1197,6 +875,10 @@ function scEdRender() {
 
 /* apply */
 
+function notifyShowcaseChange() {
+  window.dispatchEvent(new CustomEvent('shelf:showcasechange',{detail:{tokens:SCP.tok,template:SCP.tpl}}))
+}
+
 function scApply(p) {
   if(!p) return;
   SCP.cur=p;
@@ -1209,7 +891,8 @@ function scApply(p) {
 
   scLs('sc.last',JSON.stringify(p));
   scEdRender();
-  rgSync()
+  rgSync();
+  notifyShowcaseChange()
 }
 
 function scTheme(m) {
@@ -1229,7 +912,8 @@ function scSetTpl(n,fade) {
     if(fade&&e.animate) e.animate([{ opacity: .15 },{ opacity: 1 }],{ duration: 800,easing: 'ease' })
   }
 
-  document.querySelectorAll('#sc_tabs button').forEach(b => b.setAttribute('aria-pressed',+b.dataset.tp===n))
+  document.querySelectorAll('#sc_tabs button').forEach(b => b.setAttribute('aria-pressed',+b.dataset.tp===n));
+  notifyShowcaseChange()
 }
 
 function scExport() {
@@ -1564,8 +1248,10 @@ draggable: 'figure',animation: 150,delay: 150,delayOnTouchOnly: true,forceFallba
 
     for(const f of fs) {
       b.textContent='…';b.title=`Adding ${++k} of ${fs.length}`;
+      let im=null;
       try {
-        const im=await createImageBitmap(f),mx=Math.max(im.width,im.height),mn=Math.min(im.width,im.height),id='s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),
+        im=await createImageBitmap(f);
+        const mx=Math.max(im.width,im.height),mn=Math.min(im.width,im.height),id='s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),
           full=f.type==='image/gif'
             // GIFs are stored untouched: compressing would keep only the first frame.
             ? await new Promise((ok,no) => {
@@ -1576,16 +1262,16 @@ draggable: 'figure',animation: 150,delay: 150,delayOnTouchOnly: true,forceFallba
               r.readAsDataURL(f)
             })
             : await shrink(f,{ lim: 800000,maxd: Math.min(mx,Math.max(2200,1100*mx/mn)) });
-        await putCover(id+'t',thumbOf(im));
-        await putCover(id+'m',midOf(im));
-        await putCover(id,full);
+        if(!await window.ShelfCovers.putBatch([[id+'t',thumbOf(im)],[id+'m',midOf(im)],[id,full]])) throw new Error('image save failed');
         man.push({ id,w: im.width,h: im.height })
       } catch(x) {
         warn('One image couldn’t be added. GIFs must be under 15 MB.')
+      } finally {
+        if(im&&typeof im.close==='function') im.close()
       }
     }
 
-    await scSave(man);
+    if(!await scSave(man)) warn('The showcase list couldn’t be saved. Any successfully stored images are still in storage; retry saving the showcase.');
     b.disabled=false;
     b.textContent='+'
   };
@@ -1600,16 +1286,20 @@ draggable: 'figure',animation: 150,delay: 150,delayOnTouchOnly: true,forceFallba
     const a=e.target.closest('[data-sm]')?.dataset.sm;
     if(!a||!SC.n) return;
     const man=scMan(),j=SC.i%SC.n;
-    let gone=[];
+    let gone=[],removed=new Map();
 
     if(a==='del') {
       if(!confirm('Remove this image from the showcase?')) return;
       const [r]=man.splice(j,1);
       gone=[r.id,r.id+'t',r.id+'s',r.id+'m'];
-      for(const k of gone) delete covers[k]
+      removed=window.ShelfCovers.remove(gone);
     }
 
-    await scSave(man);
+    if(!await scSave(man)) {
+      window.ShelfCovers.restore(removed);
+      warn('The Showcase could not be updated; the image has not been removed.');
+      return
+    }
 
     if(covRef) for(const k of gone) {
       try {
@@ -1627,7 +1317,7 @@ draggable: 'figure',animation: 150,delay: 150,delayOnTouchOnly: true,forceFallba
   };
 
   window.scShow=() => {
-    const m=SC.items[SC.i%SC.n],d=covers[m.id]||covers[m.id+'t'],im=$('#sc_vi');
+    const m=SC.items[SC.i%SC.n],d=window.ShelfCovers.get(m.id)||window.ShelfCovers.get(m.id+'t'),im=$('#sc_vi');
     im.src=d;
     im.alt='';
     $('#sc_vc').textContent=(SC.i%SC.n+1)+' / '+SC.n;
@@ -1654,3 +1344,19 @@ draggable: 'figure',animation: 150,delay: 150,delayOnTouchOnly: true,forceFallba
 
   renderShowcase()
 })();
+
+/* Explicit render API used by the Library and Data page modules. */
+window.renderShowcase=renderShowcase;
+window.ShelfShowcase=Object.freeze({
+  navigate: scGo,
+  getTemplate: () => SCP.tpl,
+  getPaletteTokens: () => {
+    if(SCP.tok) return Object.freeze({...SCP.tok});
+    try {
+      const p=JSON.parse(localStorage.getItem('shelf.sc.last'));
+      return p&&p.primary? Object.freeze(scTokens(p)):null
+    } catch(_) { return null }
+  },
+  mixColors: scMix,
+  contrastRatio: scCr
+});

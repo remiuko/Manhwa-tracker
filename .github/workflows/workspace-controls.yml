@@ -1,0 +1,36 @@
+name: Workspace control interaction tests
+
+on:
+  push:
+    branches:
+      - feature/performance-architecture-v1-16
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  workspace-control-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out development branch
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check edited JavaScript syntax
+        run: |
+          node --check js/03-library-render.js
+          node --check js/06-showcase-color-engine.js
+          node --check js/06-showcase.js
+          node --check js/07-settings-theme-data.js
+          node --check js/17-match-showcase.js
+          node --check js/18-webgl-sky.js
+          node --check js/19-glass-header.js
+          node --check js/20-fx-controls.js
+          node --check js/23-notion-editor.js
+          node --check js/14-studio-trackers.js
+      - name: Test architecture, core ownership, Workspace and Title Page interactions
+        run: node --test tests/showcase-color-boundary.test.js tests/library-showcase-boundary.test.js tests/render-performance-regression.test.js tests/core-bootstrap-ownership.test.js tests/workspace-control-interactions.test.js tests/notion-editor-customisation.test.js tests/customizer-regression.test.js tests/window-manager-regression.test.js

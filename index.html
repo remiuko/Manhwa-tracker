@@ -208,10 +208,10 @@
     class="seg" id="io" role="group" aria-label="Import and export"><button
     id="im">Import Comix / backup</button><button
     id="gb" hidden></button><button
-    id="ij">Import JSON</button><input
+    id="ij">Import JSON</button><button id="ir" hidden>Restore one title…</button><input
     id="jf" type="file" hidden><button
     id="xj">Export JSON</button><button
-    id="xc">Export CSV</button><button
+    id="xc">Export CSV</button><button id="xr" hidden>Export raw recovery</button><button
     id="xa">Export app data</button><button
     id="ia">Import app data</button><input
     id="af" type="file" accept=".json,application/json" hidden><button
@@ -239,64 +239,6 @@ const showErr=m => {
 addEventListener('error',e => showErr((e.message||'unknown')+(e.filename&&e.message!=='Script error.'? ' at '+e.filename.split('/').pop()+':'+e.lineno:'')));
 addEventListener('unhandledrejection',e => showErr(String((e.reason&&e.reason.message)||e.reason||'unknown')));
 
-const idb=new Promise((ok,no) => {
-  const r=indexedDB.open('manhwa-shelf',1);
-  r.onupgradeneeded=() => r.result.createObjectStore('d');
-  r.onsuccess=() => ok(r.result);
-  r.onerror=() => no(r.error)
-});
-
-const run=async (mode,f) => {
-  const db=await idb;
-  return new Promise((ok,no) => {
-    const t=db.transaction('d',mode),q=f(t.objectStore('d'));
-    t.oncomplete=() => ok(q.result);
-    t.onerror=t.onabort=() => no(t.error)
-  })
-};
-
-const doc=p => ({ set: v => run('readwrite',o => o.put(v,p)),delete: () => run('readwrite',o => o.delete(p)),onSnapshot: (cb,err) => run('readonly',o => o.get(p)).then(v => cb({ exists: !!v,data: () => v,metadata: { fromCache: false } }),err) });
-
-const collection=p => ({  
-doc: k => doc(p+'/'+k),onSnapshot: async (cb,err) => {
-    try {
-      const r=IDBKeyRange.bound(p+'/',p+'/\uffff'),keys=await run('readonly',o => o.getAllKeys(r)),vals=await run('readonly',o => o.getAll(r));
-      cb({ docs: keys.map((k,n) => ({ id: k.slice(p.length+1),data: () => vals[n] })) })
-    } catch(e) {
-      err(e)
-    }
-  }
-});
-
-window.claude={  
-use: async n => ({    
-db: { doc,collection },user: { id: async () => 'me' },downloads: {      
-save: async ({ filename,data }) => {
-        const a=document.createElement('a');
-        a.href=URL.createObjectURL(new Blob([data]));
-        a.download=filename;
-        a.click()
-      }    
-}  
-}[n])
-};
-
-navigator.storage?.persist?.();
-if('serviceWorker' in navigator) addEventListener('load',() => {
-  const had=!!navigator.serviceWorker.controller;
-  navigator.serviceWorker.register('sw.js').catch(() => { });
-  navigator.serviceWorker.addEventListener('controllerchange',() => {
-    if(!had||document.getElementById('upd_bar')) return;
-    const b=document.createElement('div');
-    b.id='upd_bar';
-    b.setAttribute('role','status');
-    b.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:99999;display:flex;align-items:center;gap:10px;justify-content:space-between;padding:10px 12px;background:#181c22;color:#eef0f2;border:1px solid #303743;border-radius:12px;box-shadow:0 8px 24px #0008;font-size:14px';
-    b.innerHTML='<span>Shelf was updated.</span><span><button type="button" class="main" id="upd_go">Reload</button> <button type="button" id="upd_x" aria-label="Dismiss">Later</button></span>';
-    document.body.appendChild(b);
-    b.querySelector('#upd_go').onclick=() => location.reload();
-    b.querySelector('#upd_x').onclick=() => b.remove()
-  })
-});
 
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" crossorigin="anonymous" defer></script>
@@ -306,7 +248,7 @@ if('serviceWorker' in navigator) addEventListener('load',() => {
 <script defer src="js/02-storage-sync.js"></script>
 <script defer src="js/03-library-render.js"></script>
 <script defer src="js/04-import-export.js"></script>
-<script defer src="js/05-reviews-insights.js"></script><script defer src="js/06-showcase.js"></script>
+<script defer src="js/05-reviews-insights.js"></script><script defer src="js/06-showcase-color-engine.js"></script><script defer src="js/06-showcase.js"></script>
 
 <script defer src="js/07-settings-theme-data.js"></script>
 <script defer src="js/26-cloud-sync.js"></script>

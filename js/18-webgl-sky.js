@@ -51,7 +51,7 @@ void main(){
  if(sh>0.9972&&uv.y>0.16){float tw=0.45+0.55*sin(uTime*2.2+sh*200.0);
   col+=vec3(1.0,0.97,0.92)*tw*smoothstep(0.16,0.62,uv.y)*(1.0-cloudA*0.7)*0.9;}
  gl_FragColor=vec4(clamp(col,0.0,1.0),1.0);}`;
-  let gl,cv,U,dead=false;
+  let gl,cv,U,dead=false,enabled=true;
   const cache=new Map(),cc=document.createElement('canvas').getContext('2d');
   const rgb=c => { cc.fillStyle='#000'; cc.fillStyle=c; const h=cc.fillStyle; return [1,3,5].map(i => parseInt(h.substr(i,2),16)/255) };
   function init() {
@@ -89,10 +89,10 @@ void main(){
   async function sync() {
     const my=++seq,els=[document.getElementById('sc'),document.getElementById('pgbg')].filter(Boolean);
     const off=() => els.forEach(e => { e.removeAttribute('data-gl') });
+    if(!enabled) return off();
     try {
-      if(typeof SCP==='undefined'||SCP.tpl!==5) return off();
-      let T=SCP.tok;
-      if(!T) { try { const q=JSON.parse(localStorage.getItem('shelf.sc.last')); if(q&&q.primary) T=scTokens(q) } catch(_) { } }
+      if(window.ShelfShowcase?.getTemplate()!==5) return off();
+      const T=window.ShelfShowcase?.getPaletteTokens();
       if(!T) return off();
       const u=await bake(T);
       if(my!==seq) return;
@@ -100,11 +100,15 @@ void main(){
       els.forEach(e => { e.style.setProperty('--sk-gl','url("'+u+'")'); e.setAttribute('data-gl','1') })
     } catch(e) { els.forEach(x => x.removeAttribute('data-gl')) }
   }
-  return { sync,bake };
+  function setEnabled(value) {
+    enabled=!!value;
+    if(enabled) return sync();
+    seq++;
+    [document.getElementById('sc'),document.getElementById('pgbg')].filter(Boolean).forEach(e=>e.removeAttribute('data-gl'));
+    return Promise.resolve()
+  }
+  return { sync,bake,setEnabled };
 })();
 window.GLSKY=GLSKY;
-(() => {
-  const a0=scApply; scApply=function() { const r=a0.apply(this,arguments); GLSKY.sync(); return r };
-  const t0=scSetTpl; scSetTpl=function() { const r=t0.apply(this,arguments); GLSKY.sync(); return r };
-  GLSKY.sync()
-})();
+window.addEventListener('shelf:showcasechange',GLSKY.sync);
+GLSKY.sync();

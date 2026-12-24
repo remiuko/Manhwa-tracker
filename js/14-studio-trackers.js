@@ -63,7 +63,7 @@ function tag(p) {
   }
   if(as) {
     as.dataset.lay='aside';
-    const m=list[+location.hash.slice(3)],T=trOf(m),u=T.unit.toLowerCase();
+    const m=window.ShelfLibraryState.items[+location.hash.slice(3)],T=trOf(m),u=T.unit.toLowerCase();
     [...as.children].forEach(c => {
       if(c.matches('.props')) {
         c.dataset.blk='props'; c.dataset.lay='props';
@@ -104,6 +104,11 @@ function applyBlock(el) {
   if(b.style==='colour'&&b.color) el.style.setProperty('--lc',b.color); else el.style.removeProperty('--lc');
   el.style.maxHeight=b.h? b.h+'px':''; el.style.overflowY=b.h? 'auto':'';
   el.style.width=b.w&&b.w<100? b.w+'%':'';
+  el.style.padding=[0,6,10,14,18,22].includes(Number(b.padding))?Number(b.padding)+'px':'';
+  el.style.borderRadius=[0,6,10,14,18,22].includes(Number(b.radius))?Number(b.radius)+'px':'';
+  el.style.marginBottom=[0,4,8,12,16,20,24].includes(Number(b.spacing))?Number(b.spacing)+'px':'';
+  el.style.fontSize=[90,95,100,105,110,115,120].includes(Number(b.scale))?Number(b.scale)+'%':'';
+  el.style.textAlign=['left','center','right'].includes(b.align)?b.align:'';
   const stat=b.open==='always';
   el.classList.toggle('lay-static',stat);
   if(stat) {
@@ -175,15 +180,26 @@ ${st==='colour'? `<div class="sw">${SW.map(c => `<button data-lc="color:${c}" st
 <div class="g">Height</div><div class="seg2">${[[0,'Auto'],[120,'Short'],[220,'Medium'],[360,'Tall']].map(([v,l]) => seg('h',v,l,h===v)).join('')}</div>
 <input type="range" min="60" max="600" step="10" value="${h||220}" data-lcr="h" aria-label="Custom height">
 <div class="g">Width</div><div class="seg2">${[[100,'Full'],[75,'¾'],[50,'½']].map(([v,l]) => seg('w',v,l,w===v)).join('')}</div>
+<div class="g">Inner spacing</div><div class="seg2">${[0,6,10,14,18,22].map(v=>seg('padding',v,v===0?'None':v+'px',Number(b.padding||0)===v)).join('')}</div>
+<div class="g">Corner rounding</div><div class="seg2">${[0,6,10,14,18,22].map(v=>seg('radius',v,v===0?'Square':v+'px',Number(b.radius||0)===v)).join('')}</div>
+<div class="g">Space below</div><div class="seg2">${[0,4,8,12,16,20,24].map(v=>seg('spacing',v,v===0?'None':v+'px',Number(b.spacing||0)===v)).join('')}</div>
+<div class="g">Text size</div><div class="seg2">${[90,95,100,105,110,115,120].map(v=>seg('scale',v,v+'%',Number(b.scale||100)===v)).join('')}</div>
+<div class="g">Text alignment</div><div class="seg2">${[['left','Left'],['center','Centre'],['right','Right']].map(([v,l])=>seg('align',v,l,(b.align||'left')===v)).join('')}</div>
 <div class="row2"><button data-lc="reset:1">Reset this block</button><button data-lc="close:1" class="main">Done</button></div>`
 }
 let cfgId='';
-function openCfg(id) { cfgId=id; const d=$1('#lay_dlg'); d.innerHTML=cfgHtml(id); if(!d.open) d.showModal() }
+function openCfg(id) { cfgId=id; const d=$1('#lay_dlg'); d.innerHTML=cfgHtml(id); if(!d.open) window.ShelfDialogs.showModal(d) }
 function setB(k,v) {
   const b=LAY.blocks[cfgId]=LAY.blocks[cfgId]||{};
-  if(k==='h'||k==='w') v=+v;
+  if(k==='h') v=Math.max(60,Math.min(600,Number(v)||0));
+  if(k==='w') v=[50,75,100].includes(Number(v))?Number(v):100;
+  if(k==='padding') v=[0,6,10,14,18,22].includes(Number(v))?Number(v):0;
+  if(k==='radius') v=[0,6,10,14,18,22].includes(Number(v))?Number(v):0;
+  if(k==='spacing') v=[0,4,8,12,16,20,24].includes(Number(v))?Number(v):0;
+  if(k==='scale') v=[90,95,100,105,110,115,120].includes(Number(v))?Number(v):100;
+  if(k==='align'&&!['left','center','right'].includes(v)) v='left';
   if(k==='color') b.style='colour';
-  if(k==='h'&&!v) delete b.h; else if(k==='w'&&v>=100) delete b.w; else b[k]=v;
+  if((k==='h'||k==='w'||k==='padding'||k==='radius'||k==='spacing'||k==='scale')&&!v) delete b[k]; else b[k]=v;
   saveLay();
   const el=pg().querySelector(`[data-blk="${cfgId}"]`); if(el) applyBlock(el)
 }
@@ -192,12 +208,12 @@ function trkHtml() {
   const rows=TR.map((t,i) => `<div class="trow"><input data-tr="icon" data-i="${i}" value="${esc(t.icon||'')}" maxlength="2" aria-label="Icon"><input data-tr="name" data-i="${i}" value="${esc(t.name)}" aria-label="Name"><select data-tr="unit" data-i="${i}" aria-label="Unit">${['Chapter','Episode','Volume','Issue','Page'].map(u => `<option ${u===t.unit? 'selected':''}>${u}</option>`).join('')}</select><select data-tr="src" data-i="${i}" aria-label="Search and sync source"><option value="anilist" ${srcOf(t)==='anilist'? 'selected':''}>AniList</option><option value="mal" ${srcOf(t)==='mal'? 'selected':''}>Novels (MyAnimeList)</option></select>${TR.length>1? `<button data-stu="trdel" data-i="${i}" aria-label="Delete tracker">×</button>`:''}</div>`).join('');
   return `<h3>Trackers</h3><p class="mut">Separate shelves inside this site. Each title belongs to one tracker; the unit changes the wording on its page.</p>${rows}<div class="g">Add a tracker</div><div class="chips">${PRESETS.map((p,i) => `<button data-stu="tradd" data-i="${i}">${p[2]} ${p[0]}</button>`).join('')}<button data-stu="tradd" data-i="-1">＋ Custom</button></div><div class="row2"><button data-stu="trclose" class="main">Done</button></div>`
 }
-function openTrk() { const d=$1('#trk_dlg'); d.innerHTML=trkHtml(); if(!d.open) d.showModal() }
+function openTrk() { const d=$1('#trk_dlg'); d.innerHTML=trkHtml(); if(!d.open) window.ShelfDialogs.showModal(d) }
 
 function openLayout() {
   document.querySelectorAll('dialog[open]').forEach(d => d.close());
   if(!/^#t-\d+$/.test(location.hash)) {
-    if(!list.length) { warn('Add a title first, then you can edit its page layout.'); return }
+    if(!window.ShelfLibraryState.items.length) { warn('Add a title first, then you can edit its page layout.'); return }
     location.hash='#t-0'
   }
   editOn=true; setTimeout(() => { run(); decorate() },50)
@@ -209,7 +225,7 @@ document.addEventListener('click',e => {
   const sum=t.closest&&t.closest('.lay-static>summary,.lay-static .sx-t[data-ai]');
   if(sum) { e.preventDefault(); e.stopPropagation(); return }
   const tb=t.closest&&t.closest('[data-trk]');
-  if(tb) { curT=tb.dataset.trk; saveTR(); trkBar(); draw(); return }
+  if(tb) { curT=tb.dataset.trk; saveTR(); trkBar(); window.dispatchEvent(new CustomEvent('shelf:trackerchange',{detail:{trackerId:curT}})); draw(); return }
   const lc=t.closest&&t.closest('[data-lc]');
   if(lc) {
     const [k,v]=lc.dataset.lc.split(':');
@@ -236,8 +252,8 @@ document.addEventListener('click',e => {
   } else if(act==='trdel') {
     const x=TR[i]; if(!x||TR.length<2) return;
     if(!confirm('Delete the "'+x.name+'" tracker? Its titles move to "'+(i? TR[0].name:TR[1].name)+'".')) return;
-    const fall=i? TR[0].id:TR[1].id; list.forEach(m => { if(trOf(m).id===x.id) m.kind=fall });
-    TR.splice(i,1); if(curT===x.id) curT=''; saveTR(); trkBar(); save(); openTrk()
+    const fall=i? TR[0].id:TR[1].id; window.ShelfLibraryState.items.forEach((m,index) => { if(trOf(m).id===x.id) window.ShelfLibraryState.update(index,{...m,kind:fall}) });
+    TR.splice(i,1); if(curT===x.id) curT=''; saveTR(); trkBar(); window.dispatchEvent(new CustomEvent('shelf:trackerchange',{detail:{trackerId:curT}})); save(); openTrk()
   }
 });
 document.addEventListener('input',e => {
@@ -274,11 +290,11 @@ addEventListener('hashchange',() => { if(!/^#t-\d+$/.test(location.hash)) { edit
 #tabrow #tabs{flex:0 1 auto;min-width:0;overflow-x:auto;margin:0}
 #tabrow #add{margin-left:auto;flex:none}
 @media(max-width:700px){
-#nav{flex-wrap:wrap;height:auto!important;row-gap:8px;padding-top:8px;padding-bottom:8px}
-#nav .wm{display:none}
-#nav #trk{order:1;margin:0;flex:1 1 0;min-width:0;max-width:none}
-#nav .um{order:2;margin-left:8px}
-#nav .sch{order:3;flex:1 1 100%;margin:0;min-width:0}}`;
+#nav{display:flex;flex-wrap:wrap;align-items:center;height:auto!important;row-gap:8px;padding-top:8px;padding-bottom:8px}
+#nav .wm{display:inline-flex!important;order:1;flex:0 0 auto;min-width:0}
+#nav .um{order:2;display:flex;flex:0 0 auto;margin:0 0 0 auto;gap:6px}
+#nav #trk{order:3;flex:1 1 100%;width:100%;max-width:none;min-width:0;margin:0;overflow-x:auto;overscroll-behavior-x:contain}
+#nav .sch{order:4;flex:1 1 100%;width:100%;margin:0;min-width:0;max-width:none}}`;
   document.head.appendChild(st)
 }
 trkBar(); watch(); run();
