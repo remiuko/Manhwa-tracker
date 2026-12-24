@@ -122,7 +122,7 @@
     }
     throw last||new Error('provider did not supply a cover image')
   };
-  const hasCover=m => { try { return !!src(m) } catch(_) { return !!m.cover } };
+  const hasCover=m => { try { return !!window.ShelfCovers.source(m) } catch(_) { return !!m.cover } };
   window.NOVEL={
     async search(q,sig) {
       const e=encodeURIComponent(q);
@@ -208,7 +208,7 @@
       let cv=false;
       try {
         const d=await shrink(await fetchCover([x.coverImage.large,x.coverImage.medium])),k='c'+now.toString(36)+Math.random().toString(36).slice(2,6);
-        if(await putCover(k,d)) { m.cover=k; cv=true }
+        if(await window.ShelfCovers.put(k,d)) { m.cover=k; cv=true }
       } catch(_) { }
       list.push(m); save();
       $2('#note').textContent='Added '+t+(cv? '.':' without a cover (it couldn’t be downloaded).');
@@ -231,7 +231,7 @@
       if(!urls||!urls.length){missing++;return false}
       note.textContent='Downloading cover… '+done+' of '+items.length;
       const data=await shrink(await fetchCover(urls)),key='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-      if(!await putCover(key,data))throw new Error('image could not be saved to this device');
+      if(!await window.ShelfCovers.put(key,data))throw new Error('image could not be saved to this device');
       m.cover=key;return true
     };
     const discover=async m=>{
