@@ -48,7 +48,7 @@ res.onclick=async e => {
   if(gm) { const f=gm; gm=null; dlg.close(); f(x); return }
   if(list.some(m => +m.al===x.id)) { $('#note').textContent=t+' is already in your library.'; dlg.close(); return }
   b.disabled=true;
-  const now=Date.now(),fin=x.status==='FINISHED'&&x.chapters>0,m=clean({ title: t,al: x.id,genre: (x.genres||[]).join(', '),status: 'Backlog',rel: M[x.status]||'',latest: fin? x.chapters:'',total: fin? x.chapters:'',read: 0,desc: plain(x.description),added: now,updated: now });
+  const now=Date.now(),fin=x.status==='FINISHED'&&x.chapters>0,m=window.ShelfDomain.cleanTitle({ title: t,al: x.id,genre: (x.genres||[]).join(', '),status: 'Backlog',rel: M[x.status]||'',latest: fin? x.chapters:'',total: fin? x.chapters:'',read: 0,desc: plain(x.description),added: now,updated: now });
   let cv=false;
   try {
     const bl=await (await fetch(x.coverImage.large)).blob(),d=await new Promise((ok,no) => { const f=new FileReader(); f.onload=() => ok(f.result); f.onerror=no; f.readAsDataURL(bl) }),k='c'+now.toString(36)+Math.random().toString(36).slice(2,6);
@@ -148,7 +148,7 @@ function dupUI() {
     const sc=m => (m.cover? 4:0)+(m.reviews||[]).length+(+m.read||0)/1e3,pi=[...a].sort((x,y) => sc(list[y])-sc(list[x]))[0],P=list[pi],o=a.filter(i => i!==pi).map(i => list[i]);
     const mx=k => Math.max(...[P,...o].map(m => +m[k]||0))||'',ids=new Set(),rv=[...P.reviews||[],...o.flatMap(m => m.reviews||[])].filter(r => { const k=r.id+'|'+r.t; return ids.has(k)? false:ids.add(k) });
     const gl=[...new Set([P,...o].flatMap(GS))].join(', '),gal=[...new Set([P,...o].flatMap(m => String(m.gallery||'').split(',')).filter(Boolean))].join(',');
-    const M=clean({ ...P,read: mx('read'),total: mx('total'),latest: mx('latest'),genre: gl,gallery: gal,cover: P.cover||o.map(m => m.cover).find(Boolean)||'',desc: P.desc||o.map(m => m.desc).find(Boolean)||'',al: P.al||o.map(m => m.al).find(Boolean)||'',bm: [P,...o].some(m => m.bm)? 1:'',added: (a => Number.isFinite(a)? a:Date.now())(Math.min(...[P,...o].map(m => +m.added||Infinity))),updated: Date.now(),reviews: rv });
+    const M=window.ShelfDomain.cleanTitle({ ...P,read: mx('read'),total: mx('total'),latest: mx('latest'),genre: gl,gallery: gal,cover: P.cover||o.map(m => m.cover).find(Boolean)||'',desc: P.desc||o.map(m => m.desc).find(Boolean)||'',al: P.al||o.map(m => m.al).find(Boolean)||'',bm: [P,...o].some(m => m.bm)? 1:'',added: (a => Number.isFinite(a)? a:Date.now())(Math.min(...[P,...o].map(m => +m.added||Infinity))),updated: Date.now(),reviews: rv });
     list[pi]=M;
     [...a].filter(i => i!==pi).sort((x,y) => y-x).forEach(i => list.splice(i,1));
     sel.clear();
