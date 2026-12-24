@@ -1122,10 +1122,10 @@ html[data-nx-density="spacious"] #list h2 {
 }
 #list .cv {
   overflow:hidden;
-  aspect-ratio:var(--nx-cover-ratio,5/6)!important;
-  border-radius:var(--nx-radius,8px)!important;
-  border-color:color-mix(in srgb,var(--line) var(--nx-border-opacity,35%),transparent)!important;
-  box-shadow:0 5px 16px color-mix(in srgb,#000 var(--nx-shadow-strength,55%),transparent)!important;
+  aspect-ratio:var(--nx-cover-ratio,2/3)!important;
+  border-radius:var(--nx-radius,4px)!important;
+  border-color:color-mix(in srgb,var(--line) var(--nx-border-opacity,100%),transparent)!important;
+  box-shadow:0 5px 16px color-mix(in srgb,#000 var(--nx-shadow-strength,0%),transparent)!important;
 }
 #list .cv img {
   scale:var(--nx-cover-zoom,1)!important;

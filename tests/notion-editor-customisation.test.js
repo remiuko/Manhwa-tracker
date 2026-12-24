@@ -49,7 +49,7 @@ test('customise workspace exposes working sliders and compact appearance choices
   assert.match(source, /body\.dataset\.nxInsightColumns=nxCfg\.insightColumns/);
   for (const feature of ['coverFit','coverRatio','showBadges','showChapters','showTitle','titleLines','titleWeight','titleSpacing','titleLineHeight','hoverLift','coverSaturation','coverContrast','coverPosition']) assert.ok(source.includes(feature), 'missing workspace feature: '+feature);
   assert.ok(hasCss('#list .cv img{scale:var(--nx-cover-zoom,1)'));
-  assert.match(source, /coverRatio:'hybrid'/);
+  assert.match(source, /coverRatio:'portrait'/);
   assert.match(source, /hybrid:'5\/6'/);
   assert.match(compactCss, /html\[data-nx-cover-fit="contain"\]/);
   assert.match(compactCss, /html\[data-nx-show-badges="false"\]/);
@@ -235,4 +235,21 @@ test('Data Insights controls only change visual density and card columns', () =>
   assert.match(css, /body\[data-nx-insight-density="comfortable"\] \.vw \.vg/);
   assert.match(css, /body\[data-nx-insight-density="spacious"\] \.vw \.jd/);
   assert.match(css, /--nx-insight-columns/);
+});
+
+
+test('Library cover defaults restore the pre-Workspace appearance and migrate untouched old defaults', () => {
+  assert.match(source, /radius:4/);
+  assert.match(source, /border:100,shadow:0/);
+  assert.match(source, /coverFit:'cover',coverRatio:'portrait'/);
+  assert.ok(source.includes("portrait:'2/3'"));
+  assert.ok(source.includes("NX_COVER_DEFAULT_VERSION=1"));
+  assert.ok(source.includes("v.coverRatio==='hybrid')v.coverRatio='portrait'"));
+  assert.ok(source.includes("Number(v.radius)===8)v.radius=4"));
+  assert.ok(source.includes("Number(v.border)===35)v.border=100"));
+  assert.ok(source.includes("Number(v.shadow)===55)v.shadow=0"));
+  assert.ok(hasCss('aspect-ratio:var(--nx-cover-ratio,2/3)!important;'));
+  assert.ok(hasCss('border-radius:var(--nx-radius,4px)!important;'));
+  assert.ok(hasCss('--nx-border-opacity,100%'));
+  assert.ok(hasCss('--nx-shadow-strength,0%'));
 });
