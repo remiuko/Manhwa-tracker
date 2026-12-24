@@ -11,6 +11,15 @@
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(KEY) || '{}') || {} } catch (_) { saved = {} }
   const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(saved)) } catch (_) {} };
+  /* The Workspace default changed from centred to left-aligned. Clear only its
+     obsolete saved position once; later user-dragged positions remain persistent. */
+  try {
+    if (localStorage.getItem('shelf_wmx_nx_left_v1') !== '1') {
+      delete saved.nx_customizer;
+      persist();
+      localStorage.setItem('shelf_wmx_nx_left_v1', '1');
+    }
+  } catch (_) {}
   const coarse = () => matchMedia('(pointer:coarse)').matches;
   /* Use the actually visible viewport on mobile. Safari can shrink or pan it when
      the on-screen keyboard opens, while innerWidth/innerHeight still describe
