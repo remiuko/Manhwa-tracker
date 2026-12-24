@@ -318,3 +318,11 @@ test('WebGL sky consumes the public Showcase API instead of private template and
   assert.match(sky, /ShelfShowcase\?\.getTemplate\(\)/);
   assert.match(sky, /ShelfShowcase\?\.getPaletteTokens\(\)/);
 });
+
+
+test('Select mode and Select all target rendered Library cards', () => {
+  assert.ok(source.includes("$('#list').querySelectorAll(':scope > [data-open]')"));
+  assert.equal(source.includes("querySelectorAll('#window.ShelfLibraryState.items [data-open]')"), false);
+  assert.match(source, /\$\('#sel_b'\)\.onclick=\(\) => \{\s*selOn=!selOn;\s*sel\.clear\(\);\s*onlySel=askDel=false;\s*draw\(\)\s*\}/);
+  assert.match(source, /if\(selOn\) \{\s*const k=\+c\.dataset\.open,on=!sel\.has\(k\);\s*on\? sel\.add\(k\):sel\.delete\(k\)/);
+});
