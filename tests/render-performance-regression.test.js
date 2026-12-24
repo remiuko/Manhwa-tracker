@@ -196,6 +196,18 @@ test('Showcase publishes palette and template changes without cross-module funct
   }
 });
 
+test('baked and live sky coordinate through an explicit lifecycle API', () => {
+  const baked = fs.readFileSync(path.join(root, 'js/18-webgl-sky.js'), 'utf8');
+  const effects = fs.readFileSync(path.join(root, 'js/20-fx-controls.js'), 'utf8');
+  assert.match(baked, /function setEnabled\(value\)/);
+  assert.match(baked, /return \{ sync,bake,setEnabled \}/);
+  assert.match(baked, /addEventListener\('shelf:showcasechange',GLSKY\.sync\)/);
+  assert.doesNotMatch(baked, /scApply\s*=\s*function|scSetTpl\s*=\s*function/);
+  assert.match(effects, /GLSKY\.setEnabled\(false\)/);
+  assert.match(effects, /GLSKY\.setEnabled\(true\)/);
+  assert.doesNotMatch(effects, /GLSKY\.sync\s*=\s*function|origSync/);
+});
+
 test('theme and effects consumers use the shared settings service', () => {
   const settings = fs.readFileSync(path.join(root, 'js/07-settings-theme-data.js'), 'utf8');
   const matching = fs.readFileSync(path.join(root, 'js/17-match-showcase.js'), 'utf8');
